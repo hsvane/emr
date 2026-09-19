@@ -1,0 +1,79 @@
+# CLAUDE.md — Mjolnir
+
+Starter codebase: React admin panel (`apps/adminpanel`) + Fastify API and worker (`apps/api`), pnpm + Turborepo monorepo.
+Single-tenant by default, multi-tenant (database per tenant) by configuration. Everything in this repo is written in English; the product is multilingual.
+
+The full design lives in `spec.md`. Section references below are `§N` of that file. The implementation plan lives in `plan/` (one file per stage); when you finish a task, tick its checkbox in the stage file and keep `spec.md` in sync with any decision you change.
+
+## Where to look (`spec.md`)
+
+| Topic | Section |
+|---|---|
+| Purpose, maxims (security > performance > flexibility), modes | §1 |
+| Repository layout, processes, topologies, request lifecycle | §4 |
+| `mjolnir.config` keys, generated files, `reconfigure.sh`, `service.sh` | §5 |
+| Tenancy: modes, resolution, `ctx`, provisioning, impersonation, isolation | §6 |
+| Data layer: dialect-agnostic tables, `DbRouter`, `TenantDbManager`, all tables | §7 |
+| Migrations and deployment order | §8 |
+| Sessions, login, MFA, step-up, API keys, RBAC catalog | §9 |
+| API conventions: route scopes, schemas, Problem Details, pagination | §10 |
+| Core modules: users, roles, audit, settings registry, files, email, AI capabilities | §11 |
+| Stores (`SessionStore`, `CacheStore`, …), jobs, crons, scheduled tasks, SSE | §12 |
+| Meta integrations: OAuth, webhooks, inbox, publishing | §13 |
+| Security controls and threat model | §14 |
+| i18n and user-generated content translation | §15 |
+| Panel structure, forms, client error reporting | §16 |
+| Logging (service, error, performance streams), health, Grafana path | §17 |
+| Testing layers and the mandatory isolation suite | §18 |
+| Local development, commands, runbooks | §19 |
+
+## Commands
+
+```
+./script/reconfigure.sh                 # interactive setup; rewrites every generated file, installs, migrates, seeds
+./script/service.sh start|stop|status   # dev services (infra, api, worker, panel); also restart, logs
+pnpm dev | build | test | lint | typecheck
+pnpm test:isolation                     # cross-tenant isolation suite
+pnpm db:generate:tenant | db:generate:system
+pnpm db:migrate:system | db:migrate:tenants | db:status | seed
+pnpm openapi:emit                       # regenerate openapi.json + typed client
+pnpm i18n:check                         # missing/unused message keys
+pnpm config:validate | config:generate  # normally run by reconfigure.sh
+```
+
+## Architecture pointers
+
+- API module = `apps/api/src/modules/<name>/{routes,service,repository,schemas,jobs,index}.ts`; `jobs.ts` declares job handlers, crons (`defineCron`) and task types (`defineTask`) (§12.6). Panel feature = `apps/adminpanel/src/features/<name>/`.
+- Every request has `request.ctx` (§6.4): tenant, `db` (`read`/`write`/`transaction`), principal, permissions, locale, `audit()`, pre-bound `jobs`, `cache`, `storage`, `log`.
+- Route scopes (§10.1): `/health/*`, `/auth/*`, `/v1/*` (tenant), `/platform/*` (multi mode only), `/webhooks/*`, `/files/*`, `/public/config`, `/docs`.
+- Schemas (TypeBox) and the permission and settings catalogs live in `packages/schemas` and are shared with the panel.
+- Tables are defined once with the dialect-agnostic builders in `packages/db/src/dsl` (§7.1); `schema/tenant/*` exists in every database, `schema/platform/*` only in the system DB.
+- Stores and drivers are interfaces selected at boot (§12.1): Redis when `REDIS_URL` is set, SQL implementations otherwise.
+- Message catalogs: `packages/i18n/messages/<locale>/*.json`; `en` is the source of truth, `es` must stay complete.
+- Configuration: `mjolnir.config` (root, gitignored) → `packages/config` → generated `.env` files (§5.5).
+
+## Hard rules
+
+1. `mjolnir.config` is the only source of configuration. Never edit a generated file (they carry a `GENERATED` header). A new setting means: add it to `mjolnir.config.example`, to the schema in `packages/config`, and to the generator that feeds the consumer. Then run `./script/reconfigure.sh`.
+2. Never touch tenant data without `ctx`. No global Drizzle instance, no repository function without a `Db` from `ctx.db`.
+3. Never authorize by a tenant id or slug supplied by the client. The session or API key decides the tenant; the hint is only validated against it (§6.3).
+4. Reads use `ctx.db.read`, writes and read-after-write use `ctx.db.write` or `ctx.db.transaction` (§7.3). `ctx.db.primary` needs a justifying comment.
+5. No Postgres-only features in shared code (§7.1): no `jsonb` operators, arrays, `RETURNING` on update/delete, `LISTEN/NOTIFY`, advisory locks, `ILIKE`. Dialect-specific code lives in `packages/db/src/dialects/*`.
+6. Every route declares request and response schemas with TypeBox and a static `permission` (or is explicitly public). Responses are serialized from the schema.
+7. Secrets at rest go through `packages/crypto` with an AAD of table, column and row id (§14.4). Secrets never appear in logs, responses or the panel `.env`.
+8. Every mutation writes an audit entry via `ctx.audit()` in the same transaction (§11.3). `audit_log` is append-only.
+9. Every user-facing string, including API error titles and emails, comes from the i18n catalogs (§15.2). Add `en` and `es` together.
+10. No SQL built by string interpolation. Use Drizzle or the parameterized helpers in `packages/db/src/sql`.
+11. Migrations are expand/contract (§8.4) and committed for both dialect folders once Stage 10 exists.
+12. Every tenant-scoped route is registered in the isolation manifest (§18.3). A route missing from it fails CI.
+13. Errors go through the logger (`ctx.log` or the module logger), never `console.*`. Unexpected errors are rethrown, not swallowed.
+14. Every job payload carries `tenantId`; handlers are idempotent (§12.5). Outbound HTTP, AI provider calls too, goes through `safeFetch` (§14.5).
+15. New dependencies need a one-line justification in the PR description. Prefer the libraries already chosen in §4.1.
+16. Do not write code that only works in one tenancy mode or one resolution topology; test both when the change touches routing, cookies or URLs.
+
+## Working on a stage
+
+- Read `plan/00-overview.md`, then the stage file. Implement in the order of its checklist; each task is meant to be one reviewable change.
+- Before marking a stage done, run its acceptance criteria literally (commands and expected results are listed there).
+- If a task reveals that `spec.md` is wrong or incomplete, fix `spec.md` in the same change and mention the section in the commit message.
+- Keep `mjolnir.config.example` and `spec.md` §5.3 identical in keys and defaults.

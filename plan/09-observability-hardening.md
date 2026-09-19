@@ -1,0 +1,65 @@
+# Stage 9 — Observability and hardening
+
+## Goal
+
+Logs already written to files are shipped to Loki and visible in Grafana with base dashboards, optional metrics and traces exist, the security controls of §14 are verified against the running system, and deployment is documented for both topologies.
+
+## Scope
+
+Compose `observability` profile, dashboards, metrics endpoint, optional OpenTelemetry, security review with fixes, load tests, deployment docs and images.
+
+## Depends on
+
+Stages 5 and 6. Can run in parallel with 7 and 8.
+
+## Tasks
+
+### Logs to Grafana (§17.4)
+- [ ] Compose services under profile `observability`: Loki, Grafana Alloy (tails `LOG_DIR/*.jsonl`, labels `service`, `env`, `level`, JSON pipeline extracting `tenant`, `requestId`, `code`, `event`, `route`, `taskKey`; `performance.jsonl` labelled `stream=performance`), Grafana with provisioned Loki datasource; `SERVICES_OBSERVABILITY_ENABLED` and `SERVICES_GRAFANA_PORT` wired in the generator.
+- [ ] Dashboards provisioned as JSON: "Errors by tenant and code", "Request latency and status by route", "Jobs: failures and durations", "Auth: failed logins and lockouts", "Performance: slow queries, requests, jobs, AI tokens" (from `performance.jsonl`, §17.5).
+- [ ] `docs/runbooks/logs-and-grafana.md` including production shipping options (files vs stdout).
+
+### Metrics and traces
+- [ ] `GET /metrics` (Prometheus format, behind the bearer token `LOG_METRICS_TOKEN` of §5.3; empty disables the route) with HTTP, DB pool, job and store metrics; Prometheus + datasource in the observability profile.
+- [ ] Optional OpenTelemetry tracing (`LOG_OTEL_EXPORTER_URL` of §5.3, empty = off) for HTTP, DB and jobs with `tenant` and `requestId` attributes.
+
+### Security review (§14)
+- [ ] Verify headers/CSP/HSTS per topology with an automated check against a running instance.
+- [ ] CSRF test matrix: missing header, wrong origin, cross-site form post, subdomain to subdomain.
+- [ ] Session tests: fixation, regeneration, revoke-all, cookie attributes per HTTPS/dev.
+- [ ] Upload abuse tests: polyglot files, zip bombs (size caps), SVG with script, path traversal keys.
+- [ ] SSRF tests on every user-supplied URL path (link posts, media URLs, SMTP host validation at config time, storage endpoint validation).
+- [ ] Secret leakage scan of logs and API responses using canary values.
+- [ ] Dependency audit gate in CI at `high`; SBOM generated on build.
+- [ ] Encryption key rotation as the platform task type `crypto.rotate` declared with `defineTask({ permission: 'platform.settings.write', schedulable: false, sideEffects: 'mutation' })` (§12.6), run from the platform panel under step-up with progress per table; `docs/runbooks/rotate-encryption-keys.md`; `encryption_keys` metadata maintained.
+- [ ] Rate-limit review: every `/auth/*` and webhook route has an explicit limit; limits documented in §12.4 match code.
+
+### Load and resilience
+- [ ] k6 scripts for login, list endpoints, inbox read, webhook ingestion; baseline numbers recorded in `docs/perf.md` for `sql` and `redis` backends, together with the `perf.*` thresholds of §17.5, how to tune them per installation and how to read the performance dashboard.
+- [ ] Chaos checks: replica down (reads degrade to primary), Redis down after boot (behaviour documented and alerts logged), tenant DB down (only that tenant returns 503).
+
+### Deployment (§8.5, §4.4)
+- [ ] Dockerfiles for `api`/`worker` (same image, different command) and `panel` (static + nginx or Caddy), non-root, read-only FS, healthchecks; `--frozen-intrinsics` where compatible.
+- [ ] `infra/caddy/` production configs for path and subdomain topologies with CSP for the panel; `docs/runbooks/first-deploy.md` production section including migration order, `db:migrate:tenants` batching, backups pointer.
+- [ ] `docs/runbooks/enable-redis.md`.
+
+## Deliverables
+
+- Observability profile with dashboards, metrics, security verification suite, load baseline, production images and docs.
+
+## Acceptance criteria
+
+1. With `SERVICES_OBSERVABILITY_ENABLED=true`, an error induced in the API appears in Grafana's error dashboard filtered by tenant within 30 s.
+2. `GET /metrics` without the token returns 401; with it returns Prometheus text including `http_requests_total` labelled by route and status.
+3. The security verification suite passes; every finding raised during the review is either fixed or recorded in `docs/security-review.md` with a rationale.
+4. Production images start with a read-only root filesystem, pass their healthchecks, and run migrations from an init container as documented.
+5. k6 baseline documented; no endpoint exceeds the documented p95 by more than 20 % in CI smoke runs.
+6. Key rotation re-encrypts every registered column and the old key can be removed afterwards without errors.
+
+## Out of scope
+
+Full SIEM integration, WAF, multi-region.
+
+## Spec refs
+
+§4.4, §5.3, §8.5, §12.4, §12.6, §14, §17, §17.5.

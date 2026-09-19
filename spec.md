@@ -1,0 +1,1565 @@
+# Mjolnir — Technical Specification
+
+Version 0.1 · 2026-09-19 · Status: baseline for Stage 1 (see `plan/`).
+
+This document is the single technical reference for the Mjolnir starter. `CLAUDE.md` and every file under `plan/` cite sections of this document as `§N` (for example `§6.4`). When code and this document disagree, fix one of them in the same change.
+
+Conventions: **MUST** / **MUST NOT** / **SHOULD** / **MAY** are normative. Identifiers in `code font` are the exact names used in the repository (tables, interfaces, config keys, scripts).
+
+---
+
+## Table of contents
+
+1. Purpose & scope
+2. Glossary
+3. Product requirements
+4. Architecture overview
+5. Configuration (`mjolnir.config`) & scripts
+6. Multi-tenancy
+7. Data layer
+8. Migrations & deployment
+9. Authentication, MFA & authorization
+10. API conventions
+11. Core modules
+12. Fast-path stores & background jobs
+13. Integrations (Meta)
+14. Security
+15. i18n & user-generated content
+16. Admin panel
+17. Logging & observability
+18. Testing strategy
+19. Local development & operations
+20. Roadmap
+
+---
+
+## 1. Purpose & scope
+
+### 1.1 What Mjolnir is
+
+Mjolnir is a reusable starter codebase for products that need an administration panel and an HTTP API from day one. It ships:
+
+- `apps/adminpanel`: a React single-page application (the "panel").
+- `apps/api`: a Node.js HTTP API (Fastify) plus a background `worker` process.
+- Shared packages for configuration, database access, validation schemas, cryptography, i18n, storage, email templates, integrations and translation.
+
+A new project starts by cloning this repository, running `./script/reconfigure.sh`, then `./script/service.sh start`, and then adding its own modules on top of the conventions described here.
+
+### 1.2 What Mjolnir is not
+
+- Not a CMS, not an e-commerce platform, not a public marketing site.
+- Not a hosted SaaS control plane. It contains what a single product needs to run one or many tenants on infrastructure the operator controls.
+- Not framework-agnostic. Fastify, React, Drizzle and the choices in §4 are fixed; alternatives are out of scope.
+
+### 1.3 Maxims
+
+Decisions are made in this order of priority:
+
+1. **Security.** Default-deny, least privilege, encrypted secrets, audited mutations, strict tenant isolation.
+2. **Performance.** Schema-driven serialization, connection pooling, no per-request reflection, optional Redis fast paths.
+3. **Flexibility.** Pluggable drivers (database dialect, storage, translation, stores) behind small interfaces; single-tenant by default, multi-tenant by configuration.
+
+When two maxims conflict, the higher one wins and the trade-off is documented in this file.
+
+### 1.4 Operating modes
+
+- **Single-tenant (default).** `TENANCY_MODE=single`. One database, one organization (the *system tenant*), one panel. Nothing about tenants is visible to end users.
+- **Multi-tenant.** `TENANCY_MODE=multi`. The system tenant becomes the *platform*; additional tenants get their own database, users, settings, storage prefix and panel URL. Switching modes requires no data migration (§6.1).
+
+### 1.5 Scale assumptions
+
+- Hundreds of tenants, tens of thousands of users per tenant, single region.
+- One API deployment serves all tenants; tenant databases live on a shared cluster or on external servers.
+- One Meta App at platform level shared by all tenants (bring-your-own app per tenant is roadmap, §20).
+
+### 1.6 Language policy
+
+- Specification, code, comments, commit messages, logs and runbooks: **English**.
+- The product itself is multilingual (§15): every user-facing string is translatable and `en` and `es` ship complete.
+
+---
+
+## 2. Glossary
+
+| Term | Meaning |
+|---|---|
+| **Tenant** | An isolated organization with its own database, users, roles, settings, files and integrations. Identified by an immutable `id` (UUIDv7) and a URL-safe `slug`. |
+| **System tenant** | The special tenant that exists in every installation. Its slug is `admin`. In `single` mode it is the only tenant. In `multi` mode its users may hold *platform permissions*. |
+| **Platform** | The set of capabilities that manage tenants: registry, provisioning, migrations, impersonation, platform settings. Only available in `multi` mode and only to system tenant users with `platform.*` permissions. |
+| **System DB** | The database of the system tenant. It contains the *tenant schema* (like every tenant DB) plus the *platform schema* (§7.4). |
+| **Tenant DB** | A database that contains only the tenant schema. |
+| **Context (`ctx`)** | Per-request object built by the API (`request.ctx`) that carries the resolved tenant, its database router, the authenticated principal, locale and request id. Every tenant-scoped operation goes through it. |
+| **Principal** | Whoever is acting: a user session, an API key, an impersonation session or the system (jobs, seeds). |
+| **Impersonation** | A platform admin opening a tenant session under a tenant-defined role, fully audited, time-boxed. |
+| **Resolution** | How the request's tenant is determined: hint (`X-Tenant` header, `/site/<slug>` path, subdomain) validated against the session. |
+| **Store** | An interface with a `sql` and a `redis` implementation selected at boot (`SessionStore`, `CacheStore`, `RateLimitStore`, `LockProvider`, `EventBus`, `JobQueue`). |
+| **Driver** | An implementation chosen by configuration: database dialect (`postgres`, `mariadb`), storage (`local`, `s3`), translation provider (`none`, `libretranslate`, `deepl`, `llm`), AI provider (`none`, `openai-compatible`, `anthropic`). |
+| **Cron** | A recurring job declared in code with `defineCron`: `platform` scope runs once per installation, `tenant` scope runs once per active tenant. Configurable at runtime in three layers (§12.6). |
+| **Task** | A one-off unit of work of a declared task type (`defineTask`) executed by the worker with progress, result and cancellation. Created manually, by a routine (`scheduled_tasks`), by the API or by the AI agent (§12.6). |
+| **Channel** | A connected external account used for messaging or publishing: a WhatsApp Business phone number, a Facebook Page, an Instagram professional account. |
+| **Generated file** | A file written by `packages/config` from `mjolnir.config`. It carries a `GENERATED` header and is never edited by hand. |
+| **Step-up** | Re-verifying MFA within a short window before a sensitive action. |
+| **UI locale** | The language the interface is rendered in for the current user. |
+| **Content locale** | The language a specific piece of user-generated text was written in (`source_locale`). |
+
+---
+
+## 3. Product requirements
+
+### 3.1 Personas
+
+| Persona | Mode | Needs |
+|---|---|---|
+| **Operator** | both | Installs and runs the system; edits `mjolnir.config`; runs scripts; reads logs; deploys. |
+| **Tenant owner / admin** | both | Manages users, roles, settings, SMTP, storage usage, integrations, MFA policy of their organization. |
+| **Tenant member** | both | Uses the modules the project adds on top of the starter; uses the inbox and publishing tools when enabled. |
+| **Platform admin** | multi | Creates, suspends, migrates and impersonates tenants; manages platform settings and the shared Meta app. |
+| **Developer** | both | Extends the starter following `CLAUDE.md`; adds modules, tables, permissions, settings and translations. |
+
+### 3.2 Feature map
+
+| Area | Single mode | Multi mode | Spec |
+|---|---|---|---|
+| Users, invitations, password reset | ✔ | ✔ per tenant | §9, §11.1 |
+| Roles & permissions (RBAC) | ✔ | ✔ per tenant + platform permissions | §9.7 |
+| Sessions (cookie) + API keys with scopes | ✔ | ✔ per tenant | §9.1, §9.6 |
+| MFA: TOTP, email OTP, WhatsApp OTP, recovery codes | ✔ | ✔ policy per tenant | §9.4 |
+| Audit log (append-only) | ✔ | ✔ per tenant; platform actions in system DB | §11.3 |
+| Settings registry with generated UI | ✔ | platform + tenant scopes | §11.4 |
+| Files & media (`local`, `s3` drivers) | ✔ | ✔ per-tenant prefix | §11.5 |
+| Email via SMTP (tenant SMTP + platform SMTP) | ✔ | ✔ | §11.6 |
+| Background jobs, configurable crons, routine and one-off tasks, events, cache, rate limits | ✔ | ✔ tenant-aware, per-tenant overrides | §12 |
+| Tenant registry, provisioning, suspension | – | ✔ | §6.5 |
+| Tenant resolution by subdomain and/or path | – | ✔ | §6.3 |
+| Impersonation (under tenant rules) | – | ✔ | §6.6 |
+| Meta messaging inbox (WhatsApp, Messenger, Instagram DM) | ✔ | ✔ per tenant | §13.5 |
+| Meta publishing (Facebook Pages, Instagram) | ✔ | ✔ per tenant | §13.7 |
+| Content translation of user-generated text | ✔ | ✔ provider per tenant | §15.4 |
+| AI capabilities: image analysis, speech to text, text to speech, agent chat over system tasks (opt-in) | ✔ | ✔ provider and features per tenant | §11.7 |
+| Structured logs to files (service, error and performance streams), Loki-ready | ✔ | ✔ | §17 |
+| Postgres or MariaDB by configuration | ✔ | ✔ | §7.1 |
+| Read-only replica routing | ✔ | ✔ per tenant | §7.3 |
+| Optional Redis fast paths | ✔ | ✔ | §12.1 |
+
+### 3.3 Non-goals (v1)
+
+- Billing, subscriptions, metering.
+- Public sign-up flows (users enter by invitation; tenants are created by platform admins).
+- Real-time collaboration/CRDTs.
+- Mobile applications.
+- Per-tenant Meta apps, SSO/OIDC, passkeys, AI model training or fine-tuning (all roadmap, §20).
+
+---
+
+## 4. Architecture overview
+
+### 4.1 Stack
+
+| Layer | Choice | Notes |
+|---|---|---|
+| Runtime | Node.js 24 LTS, TypeScript (strict), ESM | `engines` enforced in `package.json` |
+| API | Fastify 5 | Schema-driven validation (Ajv) and serialization (fast-json-stringify) |
+| Validation | TypeBox | One schema feeds Fastify, OpenAPI, the generated client and `react-hook-form` |
+| Database | PostgreSQL (reference) or MariaDB, selected by `DB_DRIVER` | Drizzle ORM; `pg` and `mysql2` drivers |
+| Fast paths | Optional Redis (`ioredis`) | `sql` implementations used when `REDIS_URL` is empty |
+| Jobs | pg-boss (Postgres) · BullMQ (Redis) · SQL queue with `SKIP LOCKED` (MariaDB) | Behind `JobQueue` (§12.5); crons and routine tasks are driven by the worker scheduler with `cron-parser` (§12.6) |
+| Panel | React 19, Vite 7, TypeScript, React Router, TanStack Query, Tailwind CSS, shadcn/ui, react-i18next, react-hook-form | SPA, static build |
+| API client | `openapi-typescript` + `openapi-fetch` generated from the API's OpenAPI document | `packages/api-client` |
+| Password hashing | Argon2id (`@node-rs/argon2`) | §14.3 |
+| Crypto | AES-256-GCM with key ids (`packages/crypto`) | §14.4 |
+| Email | Nodemailer over SMTP | §11.6 |
+| Storage | AWS SDK v3 (S3-compatible) · local filesystem | §11.5 |
+| AI providers | `packages/ai` with `openai-compatible` and `anthropic` drivers over `safeFetch` | §11.7 |
+| Logging | pino → stdout + JSON-lines files (`pino-roll`) | §17 |
+| Monorepo | pnpm workspaces + Turborepo | §4.2 |
+| Tests | Vitest, testcontainers, Playwright (optional) | §18 |
+
+### 4.2 Repository layout
+
+```
+mjolnir.js/
+├── mjolnir.config                # single source of configuration (gitignored)
+├── mjolnir.config.example        # committed template with every key documented
+├── CLAUDE.md
+├── spec.md
+├── plan/                         # implementation stages (00-overview.md … 12-ai.md)
+├── script/
+│   ├── reconfigure.sh            # interactive setup; regenerates every generated file
+│   └── service.sh                # start | stop | status | restart | logs for dev services
+├── apps/
+│   ├── api/                      # Fastify API + worker entry point
+│   │   ├── src/
+│   │   │   ├── server.ts         # builds the Fastify instance
+│   │   │   ├── main.ts           # API process entry
+│   │   │   ├── worker.ts         # worker process entry
+│   │   │   ├── worker/           # scheduler.ts (crons, routines), task runner, cron/task run wrapper
+│   │   │   ├── plugins/          # ctx, auth, tenancy, logging, rate-limit, security headers…
+│   │   │   ├── modules/<name>/   # routes.ts · service.ts · repository.ts · schemas.ts · jobs.ts (jobs, crons, task types) · index.ts
+│   │   │   └── lib/              # shared helpers (problem details, pagination, safeFetch, perf, jobs registry…)
+│   │   └── test/                 # unit, integration, isolation suites
+│   └── adminpanel/               # React SPA
+│       └── src/
+│           ├── app/              # router, providers, layouts
+│           ├── features/<name>/  # pages, components, hooks per module
+│           ├── components/       # shared UI (shadcn/ui based)
+│           └── lib/              # api client wrapper, auth store, i18n init
+├── packages/
+│   ├── config/                   # mjolnir.config parser, TypeBox schema, generators (CLI: config:generate, config:validate)
+│   ├── db/                       # dialect-agnostic table layer, schemas, migrations, DbRouter, TenantDbManager, CLI db:*
+│   ├── schemas/                  # TypeBox schemas shared by API and panel (DTOs, enums, permission catalog)
+│   ├── api-client/               # generated OpenAPI types + typed fetch client
+│   ├── crypto/                   # AES-256-GCM envelope encryption, hashing helpers, key providers
+│   ├── i18n/                     # message catalogs (en, es) + loader + i18n:check
+│   ├── email-templates/          # MJML/React-email templates, localized
+│   ├── storage/                  # StorageDriver + local/s3 implementations
+│   ├── integrations/             # connector interfaces, Meta implementations, webhook verification
+│   ├── translation/              # TranslationProvider + drivers, language detection
+│   ├── ai/                       # Chat/Vision/SpeechToText/TextToSpeech providers + drivers (none, openai-compatible, anthropic)
+│   ├── tsconfig/                 # shared tsconfig bases
+│   └── eslint-config/            # shared lint rules
+├── infra/
+│   ├── docker-compose.yml        # postgres | mariadb, mailpit, minio, redis, libretranslate, loki/grafana (profiles)
+│   ├── .env                      # GENERATED
+│   └── caddy/                    # example reverse-proxy configs for subdomain and path topologies
+├── docs/
+│   └── runbooks/                 # operational procedures (provisioning, key rotation, restore…)
+├── logs/                         # GENERATED at runtime, gitignored
+├── data/                         # local volumes: db, minio, storage, redis (gitignored)
+└── .run/                         # PID files written by service.sh (gitignored)
+```
+
+Package names use the `@mjolnir/` scope (`@mjolnir/api`, `@mjolnir/adminpanel`, `@mjolnir/db`, …).
+
+### 4.3 Processes
+
+| Process | Entry | Responsibility |
+|---|---|---|
+| `api` | `apps/api/src/main.ts` | HTTP server: routes, auth, webhooks, file serving, SSE. Enqueues jobs; never runs them. |
+| `worker` | `apps/api/src/worker.ts` | Consumes `JobQueue`, runs the scheduler (crons and routine tasks, §12.6), executes tasks, listens to `EventBus`. Same codebase and config as `api`; started as a separate process. |
+| `panel` | `apps/adminpanel` | Static SPA served by a CDN/reverse proxy (production) or Vite dev server (development). |
+
+Both `api` and `worker` load the same `apps/api/.env`. The worker MUST be able to run with several replicas; jobs are idempotent (§12.5) and the scheduler tick is serialized through `LockProvider` (§12.6).
+
+### 4.4 Deployment topologies
+
+**Subdomain topology** (`TENANCY_RESOLUTION=subdomain`)
+
+```
+https://admin.SITE.com      → panel (system tenant / platform)
+https://<slug>.SITE.com     → panel (tenant <slug>)
+https://api.SITE.com        → api
+```
+
+Panel and API are same-site (same registrable domain), so session cookies use `SameSite=Lax` and CORS allows `https://*.SITE.com` origins computed from `APP_BASE_DOMAIN`. Requires a wildcard DNS record and a wildcard TLS certificate.
+
+**Path topology** (`TENANCY_RESOLUTION=path`)
+
+```
+https://app.SITE.com/admin           → panel (system tenant / platform)
+https://app.SITE.com/site/<slug>     → panel (tenant <slug>)
+https://app.SITE.com/api/*           → api (reverse-proxied, path prefix stripped)
+```
+
+Everything is same-origin; no CORS, no wildcard certificate. This is the default and the recommended topology for small deployments.
+
+**Both** (`TENANCY_RESOLUTION=both`) accepts either form of hint; useful during a migration between topologies.
+
+In `single` mode the panel is served at the site root (`https://app.SITE.com/`) and the API at `/api`; resolution settings are ignored.
+
+### 4.5 Request lifecycle
+
+1. Reverse proxy terminates TLS, forwards to `api` (respecting `SECURITY_TRUST_PROXY`).
+2. `requestId` plugin: reads `X-Request-Id` or generates one; attaches to logger.
+3. Security plugin: security headers, CORS check, body limits.
+4. Tenancy plugin (§6.3): computes the *tenant hint* from `X-Tenant`, path prefix or subdomain; loads the tenant record from the registry cache; rejects unknown or suspended tenants.
+5. Auth plugin (§9): reads the per-tenant session cookie or the `Authorization: Bearer mj_…` API key; loads the principal; verifies the principal belongs to the hinted tenant (403 on mismatch).
+6. `ctx` plugin: builds `request.ctx` (§6.4) with the tenant's `DbRouter`, principal, locale (§15.1), permissions and `audit()` helper.
+7. Route handler: validated body/query/params (TypeBox), business logic in `service.ts`, data access via `ctx.db`, mutations write audit entries, jobs enqueued with `tenantId`.
+8. Response serialized from the route's response schema; errors converted to Problem Details (§10.3); the log line in the service log carries `tenant`, `requestId`, `userId`, status and latency. When the latency exceeds `perf.slow_request_ms`, an `http.slow_request` event is also written to the performance log (§17.5).
+
+---
+
+## 5. Configuration (`mjolnir.config`) & scripts
+
+### 5.1 Principles
+
+- `mjolnir.config` at the repository root is the **only** place where configuration is written by humans.
+- It is **gitignored**. `mjolnir.config.example` is committed and documents every key with its default.
+- Every other configuration file consumed by an app, package or infrastructure service is **generated** from it by `packages/config` and carries the header `# GENERATED by script/reconfigure.sh from mjolnir.config — do not edit`. Generated files are gitignored.
+- Any new app, package or service added to the repository MUST take its configuration from `mjolnir.config` by adding keys to the example, to the TypeBox schema in `packages/config` and to a generator. No exceptions, no hand-written `.env`.
+- Whenever `mjolnir.config` changes, `./script/reconfigure.sh` is run again. The API refuses to start if a generated file is older than `mjolnir.config` (hash mismatch, §5.6).
+
+### 5.2 File format
+
+`KEY=VALUE` lines, one per line; `#` starts a comment; blank lines allowed; values MAY be wrapped in single or double quotes; no variable interpolation; no multi-line values. Lists are comma-separated. Booleans are `true`/`false`. The format is sourceable by bash (`set -a; . ./mjolnir.config; set +a`) and parsed by `packages/config` without third-party dependencies.
+
+Keys are grouped by prefix. The complete key table is in §5.3; the example file reproduces it with comments.
+
+### 5.3 Key reference
+
+Legend for *Consumers*: `api` (API and worker), `panel` (via `VITE_*`), `infra` (docker compose), `db` (drizzle-kit and `db:*` CLI), `scripts`.
+
+#### `APP_*` — identity and public URLs
+
+| Key | Type / values | Default | Required | Consumers |
+|---|---|---|---|---|
+| `APP_NAME` | string | `Mjolnir` | no | api, panel |
+| `APP_ENV` | `development` · `test` · `production` | `development` | no | all |
+| `APP_URL` | URL of the panel origin | `http://localhost:5173` | yes | api (links in emails, CORS), panel |
+| `APP_API_URL` | Public URL of the API as seen by browsers | `http://localhost:5173/api` | yes | api (OAuth redirect URIs, signed URLs), panel |
+| `APP_BASE_DOMAIN` | hostname | `localhost` | in subdomain resolution | api, panel |
+| `APP_DEFAULT_LOCALE` | locale code | `en` | no | api, panel |
+| `APP_SUPPORTED_LOCALES` | list | `en,es` | no | api, panel |
+| `APP_TIMEZONE` | IANA tz | `UTC` | no | api |
+
+#### `TENANCY_*` — tenancy mode and resolution
+
+| Key | Type / values | Default | Required | Consumers |
+|---|---|---|---|---|
+| `TENANCY_MODE` | `single` · `multi` | `single` | no | api, panel |
+| `TENANCY_RESOLUTION` | `subdomain` · `path` · `both` | `path` | no (multi) | api, panel |
+| `TENANCY_PATH_PREFIX` | path | `/site` | no | api, panel |
+| `TENANCY_ADMIN_SUBDOMAIN` | label | `admin` | no | api, panel |
+| `TENANCY_API_SUBDOMAIN` | label | `api` | no | api |
+| `TENANCY_RESERVED_SLUGS` | list | `admin,api,app,www,mail,platform,system,static,files,health` | no | api |
+| `TENANCY_MAX_TENANT_POOLS` | integer | `50` | no | api |
+| `TENANCY_DB_NAME_PREFIX` | identifier prefix | `mj_t_` | no | api |
+| `TENANCY_IMPERSONATION_ENABLED` | bool | `true` | no | api, panel |
+| `TENANCY_IMPERSONATION_MAX_MINUTES` | integer | `60` | no | api |
+
+#### `DB_*` — primary database
+
+| Key | Type / values | Default | Required | Consumers |
+|---|---|---|---|---|
+| `DB_DRIVER` | `postgres` · `mariadb` | `postgres` | no | api, db, infra |
+| `DB_URL` | DSN of the system DB | `postgres://mjolnir:mjolnir@127.0.0.1:5432/mjolnir` | yes | api, db |
+| `DB_ADMIN_URL` | DSN of a role allowed to `CREATE DATABASE` / `CREATE USER` | empty | multi + managed provisioning | api |
+| `DB_POOL_MIN` | integer | `0` | no | api |
+| `DB_POOL_MAX` | integer | `10` | no | api |
+| `DB_TENANT_POOL_MAX` | integer per tenant pool | `5` | no | api |
+| `DB_SSL` | bool | `false` | no | api, db |
+| `DB_LOG_QUERIES` | bool | `false` | no | api |
+
+#### `DB_READONLY_*` — read replica (optional)
+
+| Key | Type / values | Default | Required | Consumers |
+|---|---|---|---|---|
+| `DB_READONLY_URL` | DSN | empty | no | api, db |
+| `DB_READONLY_POOL_MAX` | integer | `10` | no | api |
+
+#### `REDIS_*` — optional fast paths
+
+| Key | Type / values | Default | Required | Consumers |
+|---|---|---|---|---|
+| `REDIS_URL` | `redis://…` | empty | no | api |
+| `REDIS_REQUIRED` | bool | `false` | no | api |
+| `REDIS_KEY_PREFIX` | string | `mj` | no | api |
+
+#### `STORAGE_*` — files and media
+
+| Key | Type / values | Default | Required | Consumers |
+|---|---|---|---|---|
+| `STORAGE_DRIVER` | `local` · `s3` | `local` | no | api |
+| `STORAGE_LOCAL_ROOT` | path | `./data/storage` | driver local | api, scripts |
+| `STORAGE_S3_ENDPOINT` | URL (empty = AWS) | empty | driver s3 (non-AWS) | api |
+| `STORAGE_S3_REGION` | string | `us-east-1` | driver s3 | api |
+| `STORAGE_S3_BUCKET` | string | empty | driver s3 | api |
+| `STORAGE_S3_ACCESS_KEY` | string | empty | driver s3 | api |
+| `STORAGE_S3_SECRET_KEY` | secret | empty | driver s3 | api |
+| `STORAGE_S3_FORCE_PATH_STYLE` | bool | `false` | no | api |
+| `STORAGE_MAX_UPLOAD_MB` | integer | `25` | no | api, panel |
+| `STORAGE_SIGNED_URL_TTL_SECONDS` | integer | `900` | no | api |
+
+#### `SMTP_*` — platform SMTP
+
+| Key | Type / values | Default | Required | Consumers |
+|---|---|---|---|---|
+| `SMTP_HOST` | hostname | `127.0.0.1` | yes | api |
+| `SMTP_PORT` | integer | `1025` | yes | api |
+| `SMTP_SECURE` | bool (implicit TLS) | `false` | no | api |
+| `SMTP_USER` | string | empty | no | api |
+| `SMTP_PASSWORD` | secret | empty | no | api |
+| `SMTP_FROM_EMAIL` | email | `no-reply@localhost` | yes | api |
+| `SMTP_FROM_NAME` | string | `Mjolnir` | no | api |
+| `SMTP_TENANT_FALLBACK_TO_PLATFORM` | bool | `true` | no | api |
+
+#### `META_*` — Meta platform app
+
+| Key | Type / values | Default | Required | Consumers |
+|---|---|---|---|---|
+| `META_ENABLED` | bool | `false` | no | api, panel |
+| `META_APP_ID` | string | empty | if enabled | api |
+| `META_APP_SECRET` | secret | empty | if enabled | api |
+| `META_LOGIN_CONFIG_ID` | Facebook Login for Business configuration id | empty | if enabled | api |
+| `META_WA_EMBEDDED_SIGNUP_CONFIG_ID` | WhatsApp Embedded Signup configuration id | empty | if WhatsApp | api |
+| `META_WEBHOOK_VERIFY_TOKEN` | secret | generated | if enabled | api |
+| `META_GRAPH_VERSION` | `vNN.N` | `v23.0` | no | api |
+
+#### `TRANSLATION_*` — content translation providers
+
+| Key | Type / values | Default | Required | Consumers |
+|---|---|---|---|---|
+| `TRANSLATION_DEFAULT_PROVIDER` | `none` · `libretranslate` · `deepl` · `llm` | `none` | no | api |
+| `TRANSLATION_LIBRETRANSLATE_URL` | URL | `http://127.0.0.1:5000` | provider libretranslate | api |
+| `TRANSLATION_LIBRETRANSLATE_API_KEY` | secret | empty | no | api |
+| `TRANSLATION_DEEPL_API_KEY` | secret | empty | provider deepl | api |
+| `TRANSLATION_LLM_BASE_URL` | URL (OpenAI-compatible) | empty | provider llm | api |
+| `TRANSLATION_LLM_API_KEY` | secret | empty | provider llm | api |
+| `TRANSLATION_LLM_MODEL` | string | empty | provider llm | api |
+
+#### `AI_*` — AI providers (§11.7, Stage 12)
+
+| Key | Type | Default | Required | Consumers |
+|---|---|---|---|---|
+| `AI_ENABLED` | bool; master switch, `false` mounts no `/v1/ai/*` routes and hides the AI section | `false` | no | api, worker |
+| `AI_DRIVER` | `none` · `openai-compatible` · `anthropic` | `none` | no | api, worker |
+| `AI_BASE_URL` | URL of the OpenAI-compatible server (OpenAI, Azure OpenAI, Ollama, vLLM, LM Studio, LocalAI…) | empty | driver openai-compatible | api, worker |
+| `AI_API_KEY` | secret | empty | driver anthropic | api, worker |
+| `AI_SPEECH_BASE_URL` | URL; separate OpenAI-compatible speech server (whisper/TTS); empty = `AI_BASE_URL` | empty | no | api, worker |
+| `AI_SPEECH_API_KEY` | secret; empty = `AI_API_KEY` | empty | no | api, worker |
+| `AI_CHAT_MODEL` | string | empty | driver ≠ none | api, worker |
+| `AI_VISION_MODEL` | string; empty = `AI_CHAT_MODEL` | empty | no | api, worker |
+| `AI_STT_MODEL` | string | empty | no | api, worker |
+| `AI_TTS_MODEL` | string | empty | no | api, worker |
+| `AI_TIMEOUT_MS` | integer; per provider call | `60000` | no | api, worker |
+
+#### `LOG_*` — logging
+
+| Key | Type / values | Default | Required | Consumers |
+|---|---|---|---|---|
+| `LOG_LEVEL` | `trace`…`fatal` | `info` | no | api |
+| `LOG_DIR` | path | `./logs` | no | api, scripts |
+| `LOG_PRETTY` | bool (stdout pretty printing) | `true` in development | no | api |
+| `LOG_ROTATE_MAX_SIZE_MB` | integer | `50` | no | api |
+| `LOG_ROTATE_MAX_FILES` | integer | `10` | no | api |
+| `LOG_CLIENT_ERRORS_ENABLED` | bool | `true` | no | api, panel |
+| `LOG_PERF_ENABLED` | bool; enables the performance log stream and page timing reports (§17.5) | `true` | no | api, worker, panel |
+| `LOG_METRICS_TOKEN` | secret; bearer token required by `GET /metrics`; empty disables the endpoint (Stage 9) | empty | no | api, worker |
+| `LOG_OTEL_EXPORTER_URL` | url; OTLP/HTTP endpoint for traces; empty disables tracing (Stage 9) | empty | no | api, worker |
+
+#### `SECURITY_*` — secrets and policies
+
+| Key | Type / values | Default | Required | Consumers |
+|---|---|---|---|---|
+| `SECURITY_ENCRYPTION_KEYS` | list of `kid:base64(32 bytes)` | generated by `reconfigure.sh` | yes | api |
+| `SECURITY_ENCRYPTION_ACTIVE_KID` | kid | `k1` | yes | api |
+| `SECURITY_STATE_SECRET` | base64 (32 bytes) | generated | yes | api |
+| `SECURITY_SESSION_IDLE_MINUTES` | integer | `60` | no | api |
+| `SECURITY_SESSION_ABSOLUTE_HOURS` | integer | `12` | no | api |
+| `SECURITY_LOGIN_MAX_ATTEMPTS` | integer | `5` | no | api |
+| `SECURITY_LOGIN_LOCK_MINUTES` | integer | `15` | no | api |
+| `SECURITY_TRUST_PROXY` | bool or CIDR list | `false` | no | api |
+| `SECURITY_CORS_EXTRA_ORIGINS` | list of origins | empty | no | api |
+| `SECURITY_API_KEY_PREFIX` | string | `mj` | no | api |
+
+#### `SERVICES_*` — development services managed by `service.sh`
+
+| Key | Type / values | Default | Required | Consumers |
+|---|---|---|---|---|
+| `SERVICES_DATA_DIR` | path | `./data` | no | infra, scripts |
+| `SERVICES_API_HOST` | bind address | `127.0.0.1` | no | api, scripts |
+| `SERVICES_API_PORT` | integer | `3000` | no | api, panel (dev proxy), scripts |
+| `SERVICES_PANEL_PORT` | integer | `5173` | no | panel, scripts |
+| `SERVICES_WORKER_ENABLED` | bool | `true` | no | scripts |
+| `SERVICES_DB_MANAGED` | bool (compose runs the DB) | `true` | no | infra, scripts |
+| `SERVICES_DB_PORT` | integer | `5432` (`3306` for mariadb) | no | infra |
+| `SERVICES_MAILPIT_ENABLED` | bool | `true` | no | infra |
+| `SERVICES_MAILPIT_SMTP_PORT` | integer | `1025` | no | infra |
+| `SERVICES_MAILPIT_UI_PORT` | integer | `8025` | no | infra |
+| `SERVICES_MINIO_ENABLED` | bool | `false` | no | infra |
+| `SERVICES_MINIO_PORT` | integer | `9000` | no | infra |
+| `SERVICES_MINIO_CONSOLE_PORT` | integer | `9001` | no | infra |
+| `SERVICES_REDIS_ENABLED` | bool | `false` | no | infra |
+| `SERVICES_REDIS_PORT` | integer | `6379` | no | infra |
+| `SERVICES_LIBRETRANSLATE_ENABLED` | bool | `false` | no | infra |
+| `SERVICES_LIBRETRANSLATE_PORT` | integer | `5000` | no | infra |
+| `SERVICES_OBSERVABILITY_ENABLED` | bool (Loki + Alloy + Grafana) | `false` | no | infra |
+| `SERVICES_GRAFANA_PORT` | integer | `3001` | no | infra |
+
+### 5.4 Validation
+
+`packages/config` exposes:
+
+- `parseMjolnirConfig(text): Record<string, string>` — the dependency-free parser.
+- `ConfigSchema` — a TypeBox object with every key, its type, default and description. Cross-field rules (for example `META_APP_ID` required when `META_ENABLED=true`, `DB_ADMIN_URL` required for managed provisioning in `multi` mode) are implemented as explicit checks after schema validation.
+- `loadConfig(): MjolnirConfig` — parse + validate + apply defaults. Used by the generators and by the API at boot (through the generated `.env`, then re-validated with the same schema).
+- CLI: `pnpm config:validate` (exit code ≠ 0 on error, prints every problem) and `pnpm config:generate` (writes every generated file).
+
+The API and worker MUST fail fast at boot with a readable list of configuration errors; they MUST NOT start with a partially valid configuration.
+
+### 5.5 Generated files
+
+| Generated file | Source keys | Consumer |
+|---|---|---|
+| `apps/api/.env` | every group except `SERVICES_PANEL_*`, `SERVICES_*_PORT` of infra services, plus derived `API_HOST`, `API_PORT`, `CONFIG_HASH` | api, worker |
+| `apps/adminpanel/.env` | `VITE_APP_NAME`, `VITE_API_URL`, `VITE_TENANCY_MODE`, `VITE_TENANCY_RESOLUTION`, `VITE_TENANCY_PATH_PREFIX`, `VITE_APP_BASE_DOMAIN`, `VITE_DEFAULT_LOCALE`, `VITE_SUPPORTED_LOCALES`, `VITE_MAX_UPLOAD_MB`, `VITE_CLIENT_ERRORS_ENABLED`, `VITE_DEV_API_PROXY_TARGET` (`http://SERVICES_API_HOST:SERVICES_API_PORT`), `VITE_DEV_PORT` | panel |
+| `infra/.env` | `SERVICES_*`, `DB_DRIVER`, DB credentials parsed from `DB_URL`, derived `COMPOSE_PROFILES` (for example `postgres,mailpit,minio`) | docker compose |
+| `packages/db/.env` | `DB_DRIVER`, `DB_URL`, `DB_SSL` | drizzle-kit, `db:*` CLI |
+| `.run/config.hash` | SHA-256 of `mjolnir.config` | api boot check (§5.6), `service.sh status` |
+
+Rule: the panel never receives a secret. Generators MUST reject any attempt to map a key marked `secret` into `apps/adminpanel/.env`.
+
+### 5.6 Staleness check
+
+`packages/config` writes `CONFIG_HASH` into `apps/api/.env` and `.run/config.hash`. At boot the API recomputes the hash of `mjolnir.config` when the file exists (development) and refuses to start with the message `mjolnir.config changed after the last reconfigure; run ./script/reconfigure.sh`. In production images without `mjolnir.config` the check is skipped.
+
+### 5.7 `script/reconfigure.sh`
+
+No parameters. Bash (runs under Git Bash or WSL on Windows). Behaviour:
+
+1. **Preflight.** Verifies `node` (≥ 24), `pnpm` (via corepack), `docker compose` (only if any managed service is enabled), `git`. Prints what is missing and how to install it.
+2. **Load current values.** If `mjolnir.config` exists, it is sourced and its values become the defaults of every prompt. Otherwise `mjolnir.config.example` supplies the defaults.
+3. **Interactive prompts** grouped and ordered: application (name, env, URLs), tenancy (mode; resolution and base domain only when `multi`), database (driver; managed or external; for managed: port, user, password, database name → composes `DB_URL`; for external: DSN; optional read-only DSN; optional admin DSN when `multi`), Redis (enabled?, URL, required?), storage (driver and its keys), platform SMTP (host, port, security, credentials, from), Meta (enabled?, ids), translation provider, logging, dev services. Secrets that are empty are **generated** (`SECURITY_ENCRYPTION_KEYS`, `SECURITY_STATE_SECRET`, `META_WEBHOOK_VERIFY_TOKEN`). Every prompt validates its input (ports numeric, URLs well-formed, DSN scheme matches `DB_DRIVER`).
+4. **Write `mjolnir.config`** preserving comments from the example and keeping unknown keys (with a warning).
+5. **Create directories** under `SERVICES_DATA_DIR`: `db`, `storage`, `minio`, `redis`; plus `LOG_DIR` and `.run`.
+6. **Verify `.gitignore`** contains: `mjolnir.config`, `.env`, `*.env`, `!*.env.example`, `logs/`, `data/`, `.run/`, `node_modules/`, `dist/`, `coverage/`, `packages/api-client/openapi.json`. Missing lines are appended.
+7. **Install** dependencies: `pnpm install --frozen-lockfile` when `pnpm-lock.yaml` is unchanged, otherwise `pnpm install`.
+8. **Generate** every generated file: `pnpm config:generate`.
+9. **Start the database** (`./script/service.sh start db`) and wait for readiness when `SERVICES_DB_MANAGED=true`; otherwise test the connection to `DB_URL`.
+10. **Migrate**: `pnpm db:migrate:system` (and `pnpm db:migrate:tenants` when `multi`).
+11. **Seed**: `pnpm seed` (idempotent: system tenant, default roles, permission catalog, first owner user when none exists — credentials printed once).
+12. **Summary**: prints the URLs, the first-run credentials (if created) and the next command: `./script/service.sh start`.
+
+The script is idempotent: running it twice without changes rewrites the same files and performs no destructive action. It never deletes data directories.
+
+### 5.8 `script/service.sh`
+
+```
+./script/service.sh start   [db|infra|api|worker|panel|all]   # default: all
+./script/service.sh stop    [db|infra|api|worker|panel|all]
+./script/service.sh restart [target]
+./script/service.sh status
+./script/service.sh logs    [api|worker|panel] [-f]
+```
+
+- `infra` = every compose service enabled in `SERVICES_*` (database, mailpit, minio, redis, libretranslate, observability). `db` = the database service only.
+- `api`, `worker`, `panel` are started as background Node processes (`pnpm --filter @mjolnir/api dev`, `pnpm --filter @mjolnir/api dev:worker`, `pnpm --filter @mjolnir/adminpanel dev`) with PID files in `.run/<name>.pid` and stdout/stderr redirected to `logs/<name>.out.log`.
+- `start` refuses to run when `.run/config.hash` is missing or differs from the hash of `mjolnir.config` (prints the reconfigure hint). It starts `infra` first, waits for the database health check, then `api`, `worker` (if `SERVICES_WORKER_ENABLED`), then `panel`.
+- `status` prints one line per service: name, state (`running`/`stopped`/`unhealthy`), PID, port, health (`GET /health/ready` for api, compose health for infra, HTTP 200 for panel), log file path, and the config staleness state.
+- `stop` sends `SIGTERM`, waits up to 15 s, then `SIGKILL`; compose services use `docker compose stop` (volumes are never removed).
+- Exit codes: `0` ok, `1` usage error, `2` service failed to start or is unhealthy.
+
+---
+
+## 6. Multi-tenancy
+
+### 6.1 Modes
+
+**`single` (default).** One database (`DB_URL`) containing both schema groups. Exactly one tenant row exists: the system tenant (`slug = admin`). Tenant resolution is bypassed: every request is attributed to the system tenant. `/platform/*` routes are not mounted; the panel hides the platform section. Cookies are named as in `multi` mode (`sid_admin`) so switching modes keeps sessions valid.
+
+**`multi`.** The same system tenant becomes the platform. `/platform/*` routes are mounted; tenant resolution (§6.3) is enforced; provisioning (§6.5) and impersonation (§6.6) become available. Existing data is untouched: the system tenant keeps its users, settings and integrations. Switching back to `single` is allowed only when no non-system tenant is `active` (the API refuses to boot otherwise, with a clear message).
+
+Switching is done by editing `TENANCY_MODE` and running `./script/reconfigure.sh`.
+
+### 6.2 Schema groups
+
+- **Tenant schema** (`packages/db/src/schema/tenant/*`): tables that describe one organization. Present in *every* database, including the system DB. Listed in §7.5.
+- **Platform schema** (`packages/db/src/schema/platform/*`): tables that describe the installation. Present *only* in the system DB. Listed in §7.6.
+
+A tenant DB never contains platform tables. Platform code never reads tenant tables through anything but the tenant's own `DbRouter`.
+
+### 6.3 Tenant resolution
+
+Inputs, in order of precedence:
+
+1. `X-Tenant: <slug>` request header (always sent by the panel).
+2. API key prefix: `mj_<slug>_…` (§9.6).
+3. Signed tokens that embed the tenant id (file URLs §11.5, OAuth `state` §13.3, invitation and reset links §9.3).
+4. Path prefix `TENANCY_PATH_PREFIX/<slug>` when the API is called through a same-origin path (`path`/`both`).
+5. Subdomain of the `Origin` (or `Host` for direct navigation) matched against `APP_BASE_DOMAIN` (`subdomain`/`both`). `TENANCY_ADMIN_SUBDOMAIN` maps to the system tenant.
+
+The result is the **tenant hint**. Rules:
+
+- Slugs are `^[a-z0-9](?:[a-z0-9-]{1,61}[a-z0-9])?$`, unique, immutable after creation, and never one of `TENANCY_RESERVED_SLUGS`.
+- The hint is resolved against a cached tenant registry (`CacheStore`, TTL 60 s, invalidated on any tenant mutation). Unknown slug → `404 tenant_not_found`. Suspended → `423 tenant_suspended`. Provisioning/deleting → `503 tenant_unavailable`.
+- **The session is the authority.** Once the principal is loaded, its `tenant_id` MUST equal the hinted tenant, otherwise `403 tenant_mismatch`. A client can never widen its access by changing the hint.
+- Routes without a hint: `/health/*`, `/webhooks/*` (tenant resolved from `channel_routes`, §13.4), `/auth/*` (the hint is required: login is always to a specific tenant), `/platform/*` (hint MUST be the system tenant).
+
+### 6.4 Request context
+
+```ts
+interface RequestContext {
+  requestId: string;
+  tenant: { id: string; slug: string; isSystem: boolean; defaultLocale: string; status: TenantStatus };
+  db: DbRouter;                 // §7.3 — read / write / transaction
+  principal:
+    | { kind: 'user'; id: string; sessionId: string; roles: string[]; mfaVerifiedAt: Date | null }
+    | { kind: 'api_key'; id: string; scopes: string[] }
+    | { kind: 'impersonation'; platformUserId: string; sessionId: string; roleKey: string; expiresAt: Date; reason: string }
+    | { kind: 'anonymous' };
+  permissions: ReadonlySet<string>;
+  locale: string;               // §15.1
+  can(permission: string): boolean;
+  require(permission: string): void;          // throws 403 problem
+  requireStepUp(maxAgeMinutes?: number): void; // §9.5
+  audit(entry: AuditInput): Promise<void>;     // §11.3
+  jobs: JobQueue;                              // pre-bound with tenantId
+  cache: CacheStore;                           // pre-prefixed with tenant id
+  storage: StorageDriver;                      // pre-prefixed with tenant id
+  log: Logger;                                 // child logger with tenant/request/user fields
+}
+```
+
+`ctx` is the only path to tenant data. Repository functions take `ctx.db` (or a transaction from it), never a global connection. Jobs receive a `ctx` built by the worker from the job's `tenantId` (§12.6).
+
+### 6.5 Tenant lifecycle
+
+**Registry** (`tenants` table, §7.6) stores for each tenant: slug, name, status, `db_mode` (`managed` | `external`), encrypted primary DSN, encrypted optional read-only DSN, `schema_version`, default locale, timestamps.
+
+**Provisioning** is a job (`tenant.provision`) with idempotent steps recorded in `tenant_migration_runs` and the tenant's `status`:
+
+1. `validate` — slug free and not reserved; for `external`, the DSN connects, the database is empty or already at a known schema version, and the role has DDL rights.
+2. `create_db` — `managed` only: using `DB_ADMIN_URL`, create a dedicated role with a generated password and a database named `TENANCY_DB_NAME_PREFIX<slug>` owned by that role (no superuser, no access to other databases). Skip if both already exist.
+3. `store_dsn` — encrypt the DSN (`packages/crypto`, AAD `tenants|db_url_enc|<tenantId>`) and save it.
+4. `migrate` — run the tenant migration group to the current version.
+5. `seed` — default roles, permission catalog, default settings, `content_translations` glossary placeholder.
+6. `create_owner` — create the first owner user (email supplied at creation) in the **tenant** DB and send the invitation through the **platform** SMTP (the tenant has no SMTP yet).
+7. `activate` — status `active`; invalidate the registry cache; emit `tenant.provisioned` on the `EventBus`.
+
+Failures leave the tenant in `provisioning` with the failing step and error recorded; the platform panel offers *retry* (resumes from the failing step) and *abort* (runs deprovision).
+
+**Suspension** (`suspended`): sessions of the tenant are revoked, webhooks for its channels are acknowledged but dropped, the scheduler stops fanning out crons to the tenant and skips its own routines (on restore `next_run_at` is recomputed forward, never replayed, §12.6), the panel shows a localized "suspended" page. Reversible.
+
+**Deprovisioning** (`deleting` → `deleted`): requires platform permission `platform.tenants.delete` and a step-up; optional dump to storage under `platform/dumps/<slug>/`; soft-delete for 30 days (database kept, tenant hidden) then a job (`tenant.deprovision`) drops the managed database and role. External databases are never dropped; the DSN is deleted from the registry. Derived rows in the system DB (`tenant_cron_state`, §12.6) are deleted.
+
+### 6.6 Impersonation
+
+Preconditions: `TENANCY_MODE=multi`, `TENANCY_IMPERSONATION_ENABLED=true`, the tenant setting `security.impersonation_enabled` is `true` (default `true`), the caller is a system tenant user with `platform.tenants.impersonate`, has completed a step-up within 5 minutes and supplies a non-empty `reason`.
+
+Flow:
+
+1. `POST /platform/tenants/:id/impersonate { reason }`.
+2. The API creates a **tenant session** for `<slug>` with `principal.kind = 'impersonation'`, `roleKey` = tenant setting `security.support_access_role` (default `admin`; the tenant can pick any of its roles or `none` to disable), `expiresAt = now + min(TENANCY_IMPERSONATION_MAX_MINUTES, tenant setting security.impersonation_max_minutes)`.
+3. An `impersonation_sessions` row is written in the system DB and an `audit_log` entry in **both** databases (`action = impersonation.start`).
+4. The response sets the tenant cookie (`sid_<slug>`) and returns the tenant panel URL (`https://<slug>.SITE.com/` or `/site/<slug>/`). The platform session stays alive in its own cookie (`sid_admin`); both can be used at the same time.
+5. Inside the tenant, **tenant rules apply**: permissions come from the tenant role, tenant settings and limits apply, `mfa_policy` of the tenant is considered satisfied by the platform step-up, and platform permissions are **not** present in `ctx.permissions`. `GET /auth/me` returns `impersonation: { by, reason, expiresAt }` and the panel shows a persistent banner.
+6. Every mutation during the session is audited with `actor_type = impersonation`, `actor_id = <platform user id>`.
+7. Ends on expiry, on `DELETE /auth/session`, on tenant suspension, or when the tenant disables impersonation (active sessions are revoked immediately). An `impersonation.end` audit entry closes the record.
+
+No handoff token exists; the cookie is set directly because panel and API are same-site in both topologies.
+
+### 6.7 Isolation guarantees
+
+| Layer | Guarantee |
+|---|---|
+| Database | One database per tenant; per-tenant credentials for managed tenants; no cross-database queries; `ctx.db` is the only accessor. |
+| Sessions | Session rows carry `tenant_id`; cookie names are per tenant (`sid_<slug>`); mismatch → 403. |
+| Cache / rate limits / locks | Every key is prefixed `mj:<tenantId>:` by the pre-bound stores in `ctx`; platform keys use `mj:platform:`. |
+| Jobs | Every job payload carries `tenantId`; the worker builds `ctx` from it; per-tenant fairness (§12.5). Cron overrides, routines and tasks live in the tenant database; the scheduler fans out from the tenant registry and never runs one tenant's routine under another tenant's `ctx` (§12.6). |
+| Storage | Keys are `t/<tenantId>/…`; the local driver resolves and verifies the real path stays inside the tenant root. |
+| Files served | Signed URLs embed the tenant id and expire. |
+| Webhooks | `channel_routes` maps external ids to exactly one tenant; unknown ids are acknowledged and dropped. |
+| Logs | Every line carries `tenant`; log files are shared but never exposed to tenants. |
+| Tests | The isolation suite (§18.3) runs every tenant-scoped route against two tenants and fails on any leak. |
+
+Pitfalls to avoid (each has a lint rule or a test): importing a Drizzle instance directly, accepting a `tenantId` from a request body, building cache keys by hand, running raw SQL with string interpolation, enqueuing jobs without `tenantId`.
+
+---
+
+## 7. Data layer
+
+### 7.1 Dialect-agnostic table layer
+
+`packages/db/src/dsl/` exposes a small set of builders that produce either `drizzle-orm/pg-core` or `drizzle-orm/mysql-core` column and table definitions depending on `DB_DRIVER`:
+
+```ts
+import { t } from '@mjolnir/db/dsl';
+
+export const users = t.table('users', {
+  id: t.id(),                          // uuid v7, primary key (uuid in pg, char(36) in mariadb)
+  email: t.text('email').notNull(),
+  locale: t.text('locale', { length: 10 }),
+  status: t.enum('status', ['active', 'invited', 'disabled']).notNull(),
+  meta: t.json('meta'),                // jsonb in pg, json in mariadb
+  createdAt: t.timestamp('created_at').notNull().defaultNow(),
+  updatedAt: t.timestamp('updated_at').notNull().defaultNow(),
+}, (cols) => [t.unique('users_email_uq').on(cols.email)]);
+```
+
+Available builders: `id`, `uuidRef`, `text`, `varchar`, `integer`, `bigint`, `boolean`, `timestamp` (UTC, millisecond precision), `json`, `enum` (emulated with `varchar` + check where native enums are unavailable), `bytes`, `decimal`, `index`, `unique`, `foreignKey`.
+
+Rules for **shared** code (`packages/db`, `apps/api/src/modules/*`):
+
+- MUST NOT use `jsonb` operators, arrays, `RETURNING` on `UPDATE`/`DELETE`, `ON CONFLICT … RETURNING`, `LISTEN/NOTIFY`, advisory locks, CTE-with-data-modification, `ILIKE`, or any pg-only function. Use `sql` fragments only through helpers in `packages/db/src/sql/` that provide both dialects (`ilike()`, `jsonGet()`, `nowUtc()`, `upsert()`).
+- Inserts that need the created row read it back by id (`id` is generated client-side as UUIDv7).
+- Text search uses `LIKE` on normalized columns in the core; dialect-specific full-text search MAY be added inside dialect adapters.
+
+Dialect-specific code lives in `packages/db/src/dialects/{postgres,mariadb}/` (connection, migration lock, queue implementation, event bus) and is selected once at boot.
+
+### 7.2 Connections
+
+- Postgres: `pg` `Pool` (`DB_POOL_MIN`/`DB_POOL_MAX`), `statement_timeout` 30 s, `application_name = mjolnir-<service>`.
+- MariaDB: `mysql2` pool with `timezone: 'Z'`, `supportBigNumbers`, `dateStrings: false`.
+- Every pool logs `acquire`/`timeout` events; `DB_LOG_QUERIES=true` logs SQL at `debug` with parameters redacted.
+- Query timings are measured on every pool through a single `onQuery({ sql, durationMs, pool, rows })` hook in `DbRouter` (shared by `pg` and `mysql2`); queries slower than `perf.slow_query_ms` emit `db.slow_query` to the performance log (§17.5).
+
+### 7.3 `DbRouter` (primary / read-only)
+
+```ts
+interface DbRouter {
+  read: Db;                                    // read-only replica when configured, else primary
+  write: Db;                                   // primary
+  transaction<T>(fn: (tx: Db) => Promise<T>): Promise<T>; // always primary
+  primary: Db;                                 // explicit escape hatch; usage must be justified in a comment
+}
+```
+
+- Built with Drizzle `withReplicas()` when a read-only DSN exists (`DB_READONLY_URL` for the system DB; `db_readonly_url_enc` for a tenant), otherwise both members point to the primary pool.
+- **Sticky primary:** the first write in a request flips `ctx.db.read` to the primary for the rest of that request, so read-after-write within a request never observes replica lag. Jobs get the same behaviour per job execution.
+- Transactions always run on the primary. Repository functions that must read the freshest data (for example uniqueness checks before insert) use `ctx.db.write` explicitly.
+- Health: `/health/ready` reports replica reachability separately; a failing replica degrades to primary reads with a warning (no restart needed).
+
+### 7.4 `TenantDbManager`
+
+- Owns one `DbRouter` per tenant, created lazily on first use, with a per-tenant pool (`DB_TENANT_POOL_MAX`) and an LRU of at most `TENANCY_MAX_TENANT_POOLS` open tenants; evicted pools drain and close.
+- Decrypts DSNs on demand; never caches plaintext DSNs outside the pool config.
+- Refuses to hand out a router for tenants whose `status` is not `active` (or `suspended` for platform read-only operations) or whose `schema_version` is below `REQUIRED_TENANT_SCHEMA_VERSION` (exported by `packages/db`), returning `503 tenant_unavailable`.
+- In `single` mode it holds only the system tenant, backed by `DB_URL` / `DB_READONLY_URL`.
+
+### 7.5 Tenant schema (present in every database)
+
+| Table | Purpose / key columns |
+|---|---|
+| `users` | `id`, `email` (unique, lowercase), `email_verified_at`, `password_hash` (nullable while invited), `name`, `locale`, `timezone`, `status` (`active`,`invited`,`disabled`), `last_login_at`, timestamps |
+| `roles` | `id`, `key` (unique, e.g. `owner`), `name`, `description`, `is_system` (seeded roles cannot be deleted) |
+| `role_permissions` | `role_id`, `permission` (string from the catalog, §9.7) |
+| `user_roles` | `user_id`, `role_id` |
+| `invitations` | `id`, `email`, `role_id`, `token_hash`, `invited_by`, `expires_at`, `accepted_at` |
+| `password_resets` | `id`, `user_id`, `token_hash`, `expires_at`, `used_at` |
+| `api_keys` | `id`, `name`, `prefix` (display), `key_hash` (SHA-256), `scopes` json, `created_by`, `last_used_at`, `expires_at`, `revoked_at` |
+| `mfa_methods` | `id`, `user_id`, `type` (`totp`,`email`,`whatsapp`), `secret_enc` (TOTP), `destination` (email or E.164), `verified_at`, `is_primary` |
+| `mfa_challenges` | `id`, `user_id`, `method_id`, `code_hash`, `purpose` (`login`,`step_up`,`enroll`), `attempts`, `expires_at`, `consumed_at` |
+| `mfa_recovery_codes` | `id`, `user_id`, `code_hash`, `used_at` |
+| `settings` | `key`, `value` json, `updated_by`, `updated_at`; tenant-scoped settings (§11.4). In the system DB it also holds platform-scoped keys |
+| `audit_log` | `id`, `actor_type` (`user`,`api_key`,`impersonation`,`system`), `actor_id`, `impersonator_id`, `action`, `entity_type`, `entity_id`, `before` json, `after` json, `ip`, `user_agent`, `request_id`, `created_at` — append-only (§11.3) |
+| `files` | `id`, `storage_driver`, `storage_key`, `original_name`, `mime`, `size`, `sha256`, `visibility` (`private`,`public`), `owner_id`, `created_at`, `deleted_at` |
+| `email_log` | `id`, `to`, `subject`, `template`, `locale`, `status` (`queued`,`sent`,`failed`), `provider_message_id`, `error`, `created_at`, `sent_at` |
+| `cron_overrides` | `key` PK, `enabled`, `schedule` (null = inherited), `timezone` (null = inherited), `next_run_at` (only with an own `schedule`), `updated_by`, `updated_at` — tenant layer of §12.6 |
+| `scheduled_tasks` | `id`, `name`, `task_key`, `params` json, `schedule`, `timezone`, `enabled`, `next_run_at`, `last_run_at`, `last_status`, `created_by`, `updated_by`, `created_at`, `updated_at` — tenant routines (§12.6) |
+| `tasks` | `id`, `task_key`, `name`, `params` json, `origin` (`manual`,`schedule`,`api`,`agent`), `scheduled_task_id`, `status` (`queued`,`running`,`succeeded`,`failed`,`cancelled`), `attempts`, `progress`, `progress_message`, `result` json, `result_file_id`, `error`, `requested_by`, `job_id`, `queued_at`, `started_at`, `finished_at` — one-off tasks (§12.6) |
+| `cron_runs` | `id`, `key`, `origin` (`schedule`,`manual`), `scheduled_for`, `job_id`, `attempt`, `started_at`, `finished_at`, `status` (`running`,`succeeded`,`failed`), `error`, `worker_id` — cron history (§12.6) |
+| `ai_interactions` | `id`, `kind` (`chat`,`vision`,`stt`,`tts`,`agent`,`test`), `task_key`, `task_id`, `conversation_id`, `provider`, `model`, `request` json (per `ai.store_payloads`), `response` json, `input_tokens`, `output_tokens`, `duration_ms`, `status` (`succeeded`,`failed`,`timeout`,`cancelled`), `error_code`, `error`, `rating` (`up`,`down`), `correction`, `feedback_by`, `feedback_at`, `requested_by`, `created_at` — every AI call (§11.7) |
+| `ai_lessons` | `id`, `task_key` (null = all), `trigger` (`failure`,`feedback`,`manual`), `summary`, `instruction`, `source_interaction_id`, `enabled`, `created_by`, `created_at`, `updated_at` — learned instructions injected into prompts (§11.7) |
+| `content_translations` | `id`, `entity_type`, `entity_id`, `field`, `source_locale`, `target_locale`, `source_hash`, `text`, `provider`, `status` (`machine`,`reviewed`), `reviewed_by`, `reviewed_at`, timestamps; unique (`entity_type`,`entity_id`,`field`,`target_locale`) (§15.4) |
+| `channels` | `id`, `provider` (`meta`), `type` (`whatsapp`,`facebook_page`,`instagram`), `external_id`, `display_name`, `access_token_enc`, `token_expires_at`, `status` (`active`,`needs_reauth`,`disabled`), `mfa_sender` bool, `meta` json, timestamps (§13) |
+| `contacts` | `id`, `display_name`, `locale`, `notes`, timestamps |
+| `contact_identities` | `id`, `contact_id`, `channel_type`, `external_id` (WA id, PSID, IGSID), unique per (`channel_type`,`external_id`) |
+| `conversations` | `id`, `channel_id`, `contact_id`, `status` (`open`,`closed`), `assigned_to`, `last_inbound_at`, `window_expires_at`, `unread_count` |
+| `messages` | `id`, `conversation_id`, `direction` (`in`,`out`), `external_id`, `type`, `body`, `payload` json, `status` (`queued`,`sent`,`delivered`,`read`,`failed`), `error`, `sent_by`, `created_at` |
+| `message_attachments` | `message_id`, `file_id` |
+| `wa_templates` | `id`, `channel_id`, `name`, `language`, `category`, `status`, `components` json, `synced_at` |
+| `social_posts` | `id`, `author_id`, `body`, `media` json (file ids), `scheduled_at`, `status` (`draft`,`scheduled`,`publishing`,`published`,`partially_failed`,`failed`), timestamps |
+| `social_post_targets` | `id`, `post_id`, `channel_id`, `external_post_id`, `status`, `error`, `published_at`, `insights` json, `insights_fetched_at` |
+
+### 7.6 Platform schema (system DB only)
+
+| Table | Purpose / key columns |
+|---|---|
+| `tenants` | `id`, `slug` (unique), `name`, `status` (`provisioning`,`active`,`suspended`,`deleting`,`deleted`), `db_mode` (`managed`,`external`), `db_url_enc`, `db_readonly_url_enc`, `schema_version`, `default_locale`, `is_system`, `created_at`, `suspended_at`, `deleted_at` |
+| `tenant_migration_runs` | `id`, `tenant_id`, `kind` (`provision`,`migrate`,`deprovision`), `step`, `from_version`, `to_version`, `status`, `error`, `started_at`, `finished_at` |
+| `sessions` | `id`, `token_hash`, `tenant_id`, `user_id` (nullable for impersonation), `impersonator_user_id`, `role_key` (impersonation), `state` (`active`,`pending_mfa`), `mfa_verified_at`, `created_at`, `last_seen_at`, `idle_expires_at`, `absolute_expires_at`, `ip`, `user_agent`, `reason` — used by the `sql` `SessionStore` |
+| `auth_attempts` | `id`, `tenant_id`, `subject` (`email:<hash>` or `ip:<addr>`), `attempts`, `locked_until`, `updated_at` |
+| `impersonation_sessions` | `id`, `platform_user_id`, `tenant_id`, `session_id`, `role_key`, `reason`, `started_at`, `ended_at`, `end_reason` |
+| `channel_routes` | `id`, `provider`, `external_id` (phone number id, page id, IG account id), `tenant_id`, `channel_id`; unique (`provider`,`external_id`) |
+| `webhook_events` | `id`, `provider`, `external_event_id`, `tenant_id`, `received_at`, `processed_at` — dedupe only, payload goes to the job |
+| `encryption_keys` | `kid`, `created_at`, `retired_at`, `rotated_by` — metadata; key material lives only in configuration |
+| `cache_entries` | `key`, `value` blob, `expires_at` — `sql` `CacheStore` |
+| `rate_limits` | `key`, `count`, `window_start` — `sql` `RateLimitStore` |
+| `locks` | `name`, `owner`, `expires_at` — `sql` `LockProvider` |
+| `events` | `id`, `topic`, `payload` json, `created_at` — polling `EventBus` |
+| `cron_schedules` | `key` PK, `scope` (`platform`,`tenant`), `enabled`, `schedule` (null = code default), `timezone`, `tenant_adjustable`, `orphaned`, `next_run_at`, `last_run_at`, `updated_by`, `updated_at` — platform layer of §12.6 |
+| `tenant_cron_state` | `tenant_id`, `key`, `last_run_at`, `last_status`; unique (`tenant_id`, `key`) — derived state for the platform view only, no tenant data |
+| `jobs` | SQL queue (MariaDB) with a `run_at` column for delayed jobs — pg-boss creates its own `pgboss` schema on Postgres |
+
+### 7.7 Conventions
+
+- Primary keys are UUIDv7 generated in the application (`uuid` package, `v7()`), so inserts never need `RETURNING`.
+- Timestamps are UTC, named `*_at`; every table has `created_at`; mutable tables have `updated_at` maintained by the repository layer.
+- Soft delete only where the spec says so (`files`, `tenants`); everything else hard-deletes with an audit entry.
+- Money and quantities use `decimal`, never floats.
+- Column and table names are `snake_case`; TypeScript properties are `camelCase` (Drizzle mapping).
+- Repositories return plain objects typed by `packages/schemas` DTOs, never Drizzle row types, to keep the API surface independent of the ORM.
+
+---
+
+## 8. Migrations & deployment
+
+### 8.1 Layout
+
+```
+packages/db/migrations/
+├── postgres/
+│   ├── tenant/   0001_init.sql … 
+│   └── system/   0001_init.sql …
+└── mariadb/
+    ├── tenant/
+    └── system/
+```
+
+Migrations are generated by drizzle-kit from the schema groups (`pnpm db:generate:tenant`, `pnpm db:generate:system`) for the dialect in `DB_DRIVER`, then reviewed and committed. Both dialect folders MUST reach the same schema version; CI fails when they diverge (§18.5).
+
+### 8.2 Commands
+
+| Command | Effect |
+|---|---|
+| `pnpm db:generate:tenant` / `pnpm db:generate:system` | Generate a migration for the current dialect from the schema group. |
+| `pnpm db:migrate:system` | Apply `tenant` then `system` migrations to the system DB. |
+| `pnpm db:migrate:tenants [--tenant <slug>] [--concurrency N]` | Apply `tenant` migrations to every active tenant (or one), recording `tenant_migration_runs`. |
+| `pnpm db:status` | Print the schema version of the system DB and of each tenant, and the required version. |
+| `pnpm seed` | Idempotent seed (roles, permissions, settings defaults, system tenant, first owner). |
+
+### 8.3 Locking and versioning
+
+- A migration run takes a dialect-native lock (`pg_advisory_lock` / `GET_LOCK`) implemented inside `packages/db/src/dialects/*` so that concurrent deploys cannot interleave.
+- `packages/db` exports `REQUIRED_TENANT_SCHEMA_VERSION` (the last committed tenant migration). `TenantDbManager` refuses tenants below it (§7.4). `tenants.schema_version` is updated after each successful run.
+- The API and worker log a warning at boot when any active tenant is behind; `/health/ready` stays green (tenants are gated individually).
+
+### 8.4 Expand / contract
+
+Schema changes are backwards compatible with the previous release: add columns nullable or with defaults, backfill in a job, switch code, then drop in a later release. Renames are two migrations. Destructive migrations require a note in the migration file header and a runbook entry.
+
+### 8.5 Deployment order
+
+1. Build images (`api` and `panel`), non-root, read-only filesystem except `LOG_DIR` and temp.
+2. Run `pnpm db:migrate:system` once from a job/init container.
+3. Deploy the new `api` and `worker`.
+4. Run `pnpm db:migrate:tenants` (tenants are gated until migrated; large fleets migrate in batches with `--concurrency`).
+5. Deploy the panel build.
+
+Rollback is code-only; migrations are never rolled back automatically.
+
+---
+
+## 9. Authentication, MFA & authorization
+
+### 9.1 Sessions
+
+- Opaque token: 32 random bytes, base64url. The cookie holds the token; the store holds `SHA-256(token)`.
+- Cookie: name `sid_<slug>` (`__Host-sid_<slug>` when served over HTTPS), `HttpOnly`, `Secure` (except plain-http local development), `SameSite=Lax`, `Path=/`, no `Domain`. One cookie per tenant allows a platform session and a tenant session in the same browser.
+- Timeouts: idle `SECURITY_SESSION_IDLE_MINUTES`, absolute `SECURITY_SESSION_ABSOLUTE_HOURS`; `last_seen_at` is written at most once per minute.
+- The session id is regenerated at login, after MFA completion and after any privilege change (role change, password change). Password change and MFA reset revoke every other session of the user.
+- `SessionStore` (§12.2) keeps sessions in Redis when available, otherwise in the `sessions` table of the system DB. Sessions are platform data (they reference `tenant_id`), which lets the platform revoke all sessions of a tenant on suspension.
+- States: `active` and `pending_mfa`. A `pending_mfa` session may call only `/auth/mfa/*` and `/auth/logout`.
+
+### 9.2 Login
+
+`POST /auth/login { email, password }` with the tenant hint. Argon2id verification (§14.3) runs even when the user does not exist (constant-time behaviour with a dummy hash). Throttling (§9.8) is checked before verification. On success: if MFA is required by policy or enrolled, the session is `pending_mfa` and the response lists available methods; otherwise `active`.
+
+### 9.3 Invitations, verification and password reset
+
+- Users are created by invitation (`users.write`). The invitation email carries a single-use token (`token_hash` stored), valid 7 days, bound to the tenant id in the signed link. Accepting sets the password, marks `email_verified_at`, and activates the user.
+- Password reset: `POST /auth/password/forgot { email }` always returns 202; a single-use token valid 60 minutes is emailed when the user exists. Reset revokes all sessions.
+- Email changes require re-verification of the new address.
+
+### 9.4 MFA
+
+Methods (a user may enrol several, one is primary):
+
+| Method | Enrolment | Verification |
+|---|---|---|
+| `totp` | Server generates a secret (encrypted at rest), returns the `otpauth://` URI as a QR code and as a manual key; the user confirms with one code. RFC 6238, 30 s, 6 digits, ±1 step, replay of the last code rejected. | Code from the authenticator app. |
+| `email` | Destination is the user's verified email. Enrolment confirmed by entering a code sent to it. | 6-digit code, 10 min validity, 5 attempts, hashed at rest, one active challenge per purpose. |
+| `whatsapp` | Destination is an E.164 number verified by a code sent through WhatsApp. Available only when the tenant has a `channels` row with `mfa_sender = true` and `status = active`, or when the tenant setting `security.mfa_whatsapp_fallback_to_platform` (default `true`) allows using the system tenant's MFA sender. Messages use a Meta *authentication* template with an OTP button (§13.6). | Same challenge rules as `email`. |
+| Recovery codes | 10 codes generated at first enrolment, shown once, stored hashed, each usable once; regenerable. | A code consumes itself and is audited. |
+
+WhatsApp delivery goes through the `MfaSender` interface (`send(destination, code, locale)`) declared in the auth module. The implementation backed by a `channels` row arrives with the messaging integration (§13.6); until a sender exists the auth module registers a `NotConfigured` sender, the method is hidden in the panel, and enrolment answers `409` with `code = mfa_sender_unavailable`.
+
+Policy (tenant setting `security.mfa_policy`): `optional` (default), `required_admins` (users holding any role with `roles.manage` or `users.write`), `required_all`. Users who fall under a policy without an enrolled method are forced into enrolment right after login and may access only `/auth/mfa/*` until done.
+
+Challenge flow: `POST /auth/mfa/challenge { methodId }` (creates/sends), `POST /auth/mfa/verify { methodId, code }` → session becomes `active`, `mfa_verified_at = now`. Rate limits apply per user and per session.
+
+### 9.5 Step-up
+
+Sensitive actions call `ctx.requireStepUp(maxAgeMinutes = 5)`: if `mfa_verified_at` is older than the window (or null and the user has a method), the API answers `403` with `code = step_up_required`; the panel opens the MFA dialog and retries. Users without any MFA method are asked to re-enter their password instead (`POST /auth/reauth`). Actions requiring step-up: changing password/email, managing MFA methods, creating/revoking API keys, changing SMTP or storage settings, managing channels, impersonating, deprovisioning tenants, rotating encryption keys, saving AI provider credentials (`ai.provider_credentials`, `ai.speech_credentials`, §11.7).
+
+### 9.6 API keys
+
+- Format: `<SECURITY_API_KEY_PREFIX>_<slug>_<secret>` where `secret` is 32 base62 characters. The slug is a routing hint only.
+- Stored: `prefix` = first 8 characters of the secret (for display), `key_hash` = SHA-256 of the full key. Lookup by hash, then verify tenant.
+- Sent as `Authorization: Bearer <key>`. Never accepted in query strings.
+- `scopes` are permission strings from the catalog; a key can never hold permissions its creator lacks. Keys are tenant principals (`actor_type = api_key`), never platform principals.
+- Optional `expires_at`; `last_used_at` updated at most once per minute; revocation is immediate (registry cache invalidated).
+
+### 9.7 RBAC and the permission catalog
+
+The catalog is code (`packages/schemas/src/permissions.ts`), exported to the panel for UI and to the seed for defaults:
+
+```
+users.read  users.write  roles.manage  apikeys.manage  audit.read
+settings.read  settings.write  files.read  files.write  email.manage
+jobs.read  jobs.manage  translations.review  ai.use  ai.manage
+channels.manage  inbox.read  inbox.write
+posts.read  posts.write  posts.publish
+platform.tenants.read  platform.tenants.write  platform.tenants.provision
+platform.tenants.delete  platform.tenants.impersonate  platform.settings.write
+platform.jobs.manage  platform.migrations.run
+```
+
+- `platform.*` permissions can be granted only to roles of the system tenant and are ignored elsewhere.
+- Seeded roles per tenant: `owner` (all non-platform permissions, cannot be deleted or stripped from the last owner), `admin`, `member`, `viewer`. The system tenant also seeds `platform_admin` (all `platform.*` permissions). `jobs.manage`, `ai.use` and `ai.manage` are seeded to `owner` and `admin`; `member` and `viewer` receive neither.
+- Route handlers declare permissions statically: `{ config: { permission: 'users.write' } }`; the auth plugin enforces them before the handler runs. Handlers MAY refine with `ctx.can()` for row-level rules.
+- Permissions of a principal are computed at request time from `user_roles` → `role_permissions` (cached per tenant for 30 s in `CacheStore`, invalidated on role changes), from `api_keys.scopes`, or from the impersonation `role_key`.
+
+### 9.8 Login throttling
+
+`auth_attempts` (or the `RateLimitStore` when Redis exists) counts failures per `email` hash and per IP within a tenant. After `SECURITY_LOGIN_MAX_ATTEMPTS` failures the subject is locked for `SECURITY_LOGIN_LOCK_MINUTES`; the response is the same generic `401 invalid_credentials` plus a `Retry-After` header when locked. Successful login resets the counter. Attempts are audited at `warn` level.
+
+---
+
+## 10. API conventions
+
+### 10.1 Route scopes
+
+| Prefix | Auth | Tenant hint | Notes |
+|---|---|---|---|
+| `/health/live`, `/health/ready` | none | no | Process and dependency health |
+| `/auth/*` | session (partly anonymous) | required | Login, logout, MFA, password, `me` |
+| `/v1/*` | session or API key | required | Tenant-scoped resources; every route declares a permission |
+| `/platform/*` | session of the system tenant with `platform.*` permission | must be system tenant | Mounted only in `multi` mode |
+| `/webhooks/*` | provider signature | resolved from payload | Meta webhooks |
+| `/files/*` | signed URL | embedded | Serving for the `local` driver and thumbnails |
+| `/public/config` | none | optional | Non-secret bootstrap for the panel login screen |
+| `/docs` | `settings.read` in production, open in development | required | OpenAPI UI |
+
+### 10.2 Schemas
+
+Every route declares `body`, `querystring`, `params` and `response` schemas with TypeBox from `packages/schemas`. Fastify validates inputs (Ajv, `removeAdditional: false`, `coerceTypes: false`) and serializes outputs from the response schema (unknown properties are dropped, which prevents accidental leaks). The OpenAPI document is produced by `@fastify/swagger` and written by `pnpm openapi:emit` to `packages/api-client/openapi.json`, from which `openapi-typescript` generates the client types.
+
+### 10.3 Errors
+
+RFC 9457 Problem Details, `Content-Type: application/problem+json`:
+
+```json
+{ "type": "https://mjolnir.dev/problems/validation", "title": "Validation failed", "status": 422,
+  "code": "validation_failed", "detail": "…localized…", "instance": "/v1/users", "requestId": "…",
+  "errors": [{ "path": "/email", "code": "format", "message": "…localized…" }] }
+```
+
+`code` is stable and machine-readable; `title`/`detail` are localized (§15.2). Unexpected errors return `500 internal_error` without internals; the full error goes to the logs with the `requestId`.
+
+### 10.4 Pagination, filtering, sorting
+
+Cursor pagination: `?limit=50&cursor=<opaque>`; responses `{ items, nextCursor }`. Cursors are base64url of the sort key + id, signed with `SECURITY_STATE_SECRET` to prevent tampering. Filters are explicit query parameters validated by schema; sorting is `?sort=field,-other` restricted to a per-route allowlist.
+
+### 10.5 Headers
+
+- `X-Request-Id` accepted (max 64 chars, alphanumeric and `-`) and echoed.
+- `X-Tenant` slug hint (§6.3).
+- `X-Requested-With: mjolnir` required on every state-changing request from the panel (CSRF, §14.2).
+- `Retry-After` on 429 and locked logins.
+- `Idempotency-Key` accepted on `POST` routes that create side effects outside the database (messages, posts); stored for 24 h in `CacheStore`.
+
+### 10.6 Versioning and deprecation
+
+`/v1` is the only version. Breaking changes require `/v2` routes side by side and a deprecation header on `/v1` for at least one release.
+
+---
+
+## 11. Core modules
+
+Each module lives in `apps/api/src/modules/<name>/` and, when it has UI, `apps/adminpanel/src/features/<name>/`.
+
+### 11.1 Users
+
+CRUD under `/v1/users`, invitations (`/v1/invitations`), role assignment, disable/enable, force logout, per-user locale and timezone, profile self-service under `/auth/me`. The last `owner` cannot be disabled or demoted.
+
+### 11.2 Roles
+
+CRUD under `/v1/roles`; permission matrix editor in the panel; `is_system` roles are read-only except for `admin`, `member`, `viewer` permission edits. Every change invalidates the permission cache and is audited with `before`/`after`.
+
+### 11.3 Audit log
+
+- `ctx.audit({ action, entityType, entityId, before, after })` writes one `audit_log` row in the same transaction as the mutation when one is open, otherwise immediately.
+- Append-only: no update/delete routes; the database role used by the API MAY be denied `UPDATE`/`DELETE` on the table in production (documented in the deployment runbook).
+- Retention: the tenant cron `audit.retention` (daily, §12.6) exports rows older than the tenant setting `audit.retention_days` (default 365) to storage as JSON lines and deletes them. On-demand exports of a date range are the task type `audit.export` (§12.6).
+- `GET /v1/audit` supports filtering by actor, action, entity and date range (`audit.read`). Platform actions are written to the system DB's `audit_log`; impersonated actions are written to the tenant's log with `impersonator_id` set.
+
+### 11.4 Settings registry
+
+Settings are declared in code (`packages/schemas/src/settings.ts`):
+
+```ts
+defineSetting({ key: 'security.mfa_policy', scope: 'tenant', schema: Type.Union([...]), default: 'optional',
+  secret: false, permission: 'settings.write', group: 'security', restartRequired: false });
+```
+
+- Scopes: `platform` (system DB only, editable with `platform.settings.write`) and `tenant` (every tenant, `settings.write`). In the system tenant, `platform`-scoped settings (and platform crons, §12.6) are administered through `/v1/*` by users holding the corresponding `platform.*` permission, so they are manageable in `single` mode without mounting `/platform/*`.
+- Values are stored in `settings` as JSON, validated by the declared schema on write; `secret: true` values are encrypted with `packages/crypto` and returned masked by the API.
+- The panel renders the settings pages from the registry (groups, labels and help texts come from i18n keys `settings.<key>.label|help`).
+- Reads go through `ctx.settings.get(key)` with the per-tenant cache; changes invalidate the cache and are audited (secrets audited as `[redacted]`). Performance thresholds (`perf.*`) are additionally exposed through a process-level snapshot refreshed within 60 s (§17.5).
+- Day-one keys: `general.name`, `general.default_locale`, `general.timezone`, `security.mfa_policy`, `security.impersonation_enabled`, `security.support_access_role`, `security.impersonation_max_minutes`, `security.mfa_whatsapp_fallback_to_platform`, `email.smtp.*` (host, port, secure, user, password, from_email, from_name), `email.fallback_to_platform`, `files.max_upload_mb` (bounded by `STORAGE_MAX_UPLOAD_MB`), `audit.retention_days`, `translation.provider`, `translation.mode`, `translation.target_locales`, `translation.glossary`, `translation.provider_credentials` (secret), `inbox.auto_assign`, `publishing.default_timezone`; `jobs.history_retention_days` (30), `jobs.tenant_max_scheduled_tasks` (20), `jobs.tenant_min_interval_minutes` (5) (platform, Stage 5, §12.6); `perf.slow_query_ms` (500), `perf.slow_request_ms` (2000), `perf.slow_job_ms` (60000), `perf.slow_page_ms` (3000), `perf.slow_outbound_ms` (5000), `perf.ai_slow_ms` (20000), `perf.ai_max_tokens` (8000) (platform, group `performance`, Stage 4, §17.5); `ai.*` (tenant, group `ai`, Stage 12, §11.7).
+
+### 11.5 Files & media
+
+```ts
+interface StorageDriver {
+  put(key: string, body: Readable | Buffer, opts: { contentType: string; size?: number }): Promise<void>;
+  get(key: string): Promise<Readable>;
+  delete(key: string): Promise<void>;
+  exists(key: string): Promise<boolean>;
+  signedUrl(key: string, opts: { expiresInSeconds: number; disposition?: 'inline' | 'attachment' }): Promise<string>;
+}
+```
+
+- Drivers: `s3` (AWS SDK v3; works with AWS, MinIO, Cloudflare R2 through `STORAGE_S3_ENDPOINT`/`STORAGE_S3_FORCE_PATH_STYLE`; signed URLs are pre-signed GETs) and `local` (root `STORAGE_LOCAL_ROOT`; keys resolved under `<root>/t/<tenantId>/`; path traversal rejected by realpath check; signed URLs are `/files/<token>` served by the API with `Content-Disposition` and streaming).
+- Keys: `t/<tenantId>/<yyyy>/<mm>/<fileId>/<sanitized-name>`. The tenant prefix is applied by the `ctx.storage` wrapper, never by callers.
+- Upload: multipart through `@fastify/multipart` with limits from settings; validation by magic bytes (`file-type`) against a MIME allowlist; images re-encoded with `sharp` (strips metadata); SVG/HTML/PDF always served as `attachment`; `sha256` stored for dedupe.
+- Access: `files.read`/`files.write`; `visibility = public` files get long-lived URLs; private files get short signed URLs. Deleting is soft (30 days) then a cron purges storage.
+
+### 11.6 Email
+
+- Transport: Nodemailer SMTP. Tenant SMTP from settings `email.smtp.*` (password encrypted); platform SMTP from `SMTP_*`.
+- Selection: a tenant email uses the tenant SMTP when configured and verified; otherwise, if `email.fallback_to_platform` (tenant setting, default `true`) **and** `SMTP_TENANT_FALLBACK_TO_PLATFORM` are both `true`, it uses the platform SMTP; otherwise the send fails with `email_not_configured`. Platform emails (tenant owner invitations, platform alerts) always use the platform SMTP.
+- "Send test email" action in the panel (`email.manage`, step-up) verifies the configuration and stores `email.smtp.verified_at`.
+- All sends are jobs (`email.send`) with retries; each attempt is recorded in `email_log`. Templates come from `packages/email-templates`, localized (§15.3), with a text alternative. Provider errors are logged; message bodies are not.
+
+### 11.7 AI capabilities
+
+**Scope and principle.** The platform can call AI providers for four capabilities: image analysis (vision), speech to text, text to speech and an agent chat that interprets a request and executes system task types. Everything is opt-in at three levels: `AI_ENABLED` at platform level (`false` mounts no `/v1/ai/*` routes and hides the panel section), `ai.enabled` per tenant, and `ai.features` per capability. Nothing calls a provider unless a user or a routine explicitly asks for it. Day one delivers configuration, testing and manual use; nothing in the core modules depends on AI. "Learning" means capture + feedback + lessons (below), not model training (roadmap, §20).
+
+**Package `packages/ai`.** Provider interfaces:
+
+```ts
+interface ChatProvider { chat(input: { system: string; messages: ChatMessage[]; tools?: ToolSpec[]; maxTokens?: number; signal: AbortSignal }): Promise<{ message: ChatMessage; toolCalls?: ToolCall[]; usage: AiUsage; model: string }> }
+interface VisionProvider { analyzeImage(input: { image: Buffer; mimeType: string; prompt: string; outputSchema?: TSchema; signal: AbortSignal }): Promise<{ text: string; data?: unknown; usage: AiUsage; model: string }> }
+interface SpeechToTextProvider { transcribe(input: { audio: Buffer; mimeType: string; language?: string; signal: AbortSignal }): Promise<{ text: string; language: string; segments?: Segment[]; durationSeconds: number; usage: AiUsage; model: string }> }
+interface TextToSpeechProvider { synthesize(input: { text: string; voice?: string; locale: string; format: 'mp3' | 'wav' | 'ogg'; signal: AbortSignal }): Promise<{ audio: Buffer; mimeType: string; usage: AiUsage; model: string }> }
+interface AiUsage { inputTokens: number; outputTokens: number; durationMs: number; costUsd?: number }
+```
+
+Drivers: `none`, `openai-compatible` (chat and vision through chat completions with image parts; STT through `/audio/transcriptions`; TTS through `/audio/speech`; `AI_SPEECH_BASE_URL` allows a speech server different from the chat server — covers OpenAI, Azure OpenAI, Ollama, vLLM, LM Studio, LocalAI and compatible whisper/TTS servers) and `anthropic` (Messages API with tool use; chat and vision only). Every driver declares `supports: { chat, vision, stt, tts, tools }`; the runner answers `422 ai_capability_unsupported` for anything the effective driver does not support. The factory `createAiProviders(platformConfig, tenantSettings)` resolves the platform `AI_*` keys (§5.3) with the tenant override. All calls go through `safeFetch` (§14.5) with `AI_TIMEOUT_MS`; provider requests never contain tenant, user or entity identifiers (same rule as §15.4). Self-hosted models are first-class for sensitive data.
+
+**Configuration.** Platform: the `AI_*` keys of §5.3. Tenant settings (registry group `ai`, `permission: 'ai.manage'`, §11.4): `ai.enabled` (`false`), `ai.provider` (`inherit` · `none` · `openai-compatible` · `anthropic`, default `inherit`), `ai.provider_base_url`, `ai.provider_credentials` (secret, step-up), `ai.speech_base_url`, `ai.speech_credentials` (secret, step-up), `ai.models` (json `{ chat, vision, stt, tts }`), `ai.features` (multi-select `vision` · `stt` · `tts` · `agent`, default empty), `ai.agent.allowed_task_types` (default empty), `ai.agent.require_confirmation` (`true`), `ai.sync_timeout_ms` (`30000`), `ai.monthly_token_budget` (`0` = unlimited), `ai.store_payloads` (`full` · `redacted` · `none`, default `redacted`), `ai.retention_days` (`90`), `ai.learning.auto_lessons` (`false`), `ai.learning.few_shot_examples` (`0`).
+
+**Task types and runner.** AI operations are task types declared with `defineTask` in `apps/api/src/modules/ai/jobs.ts` (§12.6), queue `ai` (§12.5), permission `ai.use`, `sideEffects: 'read'`: `ai.analyze_image { fileId, prompt?, outputSchema? }`, `ai.transcribe { fileId, language? }`, `ai.synthesize { text, voice?, locale? }` (result stored as an audio file through `storeResult`), `ai.agent_chat { conversationId, messages, confirmedToolCallIds? }` and `ai.learning.export { from, to }` (`ai.manage`). Being task types, they appear in `GET /v1/task-types` and can be scheduled as tenant routines. The runner `ctx.ai.run(taskKey, params, { mode: 'sync' | 'async' })`:
+
+- `sync`: runs inline under `ai.sync_timeout_ms` (`504 ai_timeout` on expiry), returns the result and writes only `ai_interactions`.
+- `async`: creates a `tasks` row (`origin` `api`, `manual` or `agent`) and enqueues `tasks.run`; the handler calls the same runner and stores `result`/`result_file_id`. The task is visible in *Jobs › Tasks* like any other task.
+- Gating before any provider call, in order: `AI_ENABLED` → `ai.enabled` → the capability is in `ai.features` → the effective driver supports it → the monthly budget (`ai.monthly_token_budget`, counted from `ai_interactions`) is not exhausted. Errors: `403 ai_disabled`, `403 ai_feature_disabled`, `422 ai_provider_not_configured`, `422 ai_capability_unsupported`, `429 ai_budget_exceeded`, `504 ai_timeout`.
+- Every call, sync or async, succeeded or failed, writes one `ai_interactions` row (§7.5) and one `info` line in the service log without content (`taskKey`, `provider`, `model`, `inputTokens`, `outputTokens`, `durationMs`, `interactionId`), and emits `ai.slow` / `ai.high_tokens` to the performance log when the thresholds `perf.ai_slow_ms` / `perf.ai_max_tokens` are exceeded (§17.5).
+
+**Agent.** `ai.agent_chat` exposes system task types as tools: the tool set is the task registry ∩ `ai.agent.allowed_task_types` ∩ the caller's permissions, each tool's schema being the task's `paramsSchema`. Task types with `sideEffects: 'mutation'` always require confirmation; with `ai.agent.require_confirmation = true` every tool call does. A call needing confirmation returns `status = needs_confirmation` with the proposed tool calls; the panel shows a dialog and the next request carries `confirmedToolCallIds`. Each executed tool call becomes a `tasks` row with `origin = agent` and an audit entry `ai.agent.tool_call` with `taskId`. A parameter validation failure is returned to the model exactly once (self-correction); a second failure is recorded as a failed interaction and becomes a lesson candidate. The agent is stateless on the server: the panel keeps the transcript and resends it; `conversation_id` correlates the `ai_interactions` rows. The system prompt is fixed text in code plus `general.name` and the locale, the enabled lessons (bounded to a fixed number of characters) and `ai.learning.few_shot_examples` interactions rated `up`. It never contains secrets, sensitive settings or data of another tenant: everything comes from the caller's `ctx`. In `multi` mode the system tenant's agent has no platform task types in its allow-list by default.
+
+**Learning.** Two tenant tables (§7.5): `ai_interactions` (every call with tokens, latency, status, error, optional payloads per `ai.store_payloads`, rating and correction) and `ai_lessons` (short instructions injected into the system prompt, each with a `trigger` of `failure`, `feedback` or `manual` and a `source_interaction_id`). Users rate an interaction with `POST /v1/ai/interactions/:id/feedback { rating, correction?, comment? }`. With `ai.learning.auto_lessons = true`, a `down` rating with a correction and every failure (timeout, invalid response, rejected tool call) create a lesson with `enabled = false` for review; lessons can always be created and edited by hand. `ai.learning.export` produces a JSONL dataset `{ input, output, rating, correction, lesson }` in `files` for external fine-tuning (roadmap). Retention: the tenant cron `ai.history_cleanup` (daily, `tenantAdjustable: false`) deletes interactions older than `ai.retention_days`; lessons never expire.
+
+**Routes** (all under `/v1/*`, registered in the isolation manifest, §18.3):
+
+| Route | Permission | Notes |
+|---|---|---|
+| `POST /v1/ai/run { taskKey, params, mode }` | `ai.use` (+ the task type's permission) | sync → `200 { result, interactionId, usage }`; async → `202 { taskId }` |
+| `GET /v1/ai/status` | `ai.use` | effective configuration per capability (provider, model, enabled, supported), budget used; credentials masked |
+| `POST /v1/ai/test { capability }` | `ai.manage` | minimal call per capability (chat "ping", embedded test image, embedded test audio, one-sentence TTS); recorded with `kind = test` |
+| `GET /v1/ai/interactions`, `GET /v1/ai/interactions/:id` | `ai.use` (own) · `ai.manage` (all) | filters `kind`, `status`, `rating`, date range; cursor pagination |
+| `POST /v1/ai/interactions/:id/feedback` | `ai.use` (own) · `ai.manage` (all) | `{ rating, correction?, comment? }` |
+| `GET`/`POST /v1/ai/lessons`, `PUT`/`DELETE /v1/ai/lessons/:id` | `ai.manage` | |
+
+**Permissions, audit, security.** Tenant permissions `ai.use` and `ai.manage` (§9.7). Step-up for `ai.provider_credentials` and `ai.speech_credentials` (§9.5). Audit actions: `ai.run_requested` (`taskKey`, `mode`, `interactionId`/`taskId`, never content), `ai.feedback_given`, `ai.lesson.created|updated|deleted`, `ai.agent.tool_call`, `ai.test_run`. Threat model row "Prompt injection via agent tools" in §14.8. Privacy follows §15.4: sensitive data goes to a self-hosted provider or one with a DPA; `ai.store_payloads = none` keeps prompts and outputs out of the database. Isolation: interactions and lessons live in the tenant database, the agent only executes task types under the caller's tenant `ctx`, and provider credentials are encrypted with `packages/crypto` (§14.4).
+
+**Panel** (§16.2). Section **AI**, visible only when `GET /public/config` reports `ai.enabled`: *Settings* (generated from the registry, "Test connection" button per capability), *Playground* (tabs *Image analysis* — upload or pick a file —, *Speech to text* — upload or record from the microphone —, *Text to speech* with playback, *Agent chat* with the confirmation dialog and links to the created tasks; every result shows tokens, latency and the rating control; a "run in background" toggle sends the request as `async` and links to *Jobs › Tasks*), *Interactions* (list, filters, detail, feedback) and *Lessons* (list, enable/disable, create). `GET /auth/me` adds the tenant's effective AI capabilities to the feature flags.
+
+---
+
+## 12. Fast-path stores & background jobs
+
+### 12.1 Selection at boot
+
+`apps/api/src/plugins/stores.ts` builds every store once:
+
+| Interface | `REDIS_URL` set | `REDIS_URL` empty (Postgres) | `REDIS_URL` empty (MariaDB) |
+|---|---|---|---|
+| `SessionStore` | Redis hashes with TTL | `sessions` table | `sessions` table |
+| `CacheStore` | Redis strings with TTL | `cache_entries` + cleanup cron | same |
+| `RateLimitStore` | Redis `INCR`/`PEXPIRE` | `rate_limits` upsert | same |
+| `LockProvider` | Redis `SET NX PX` | `locks` table with expiry | same |
+| `EventBus` | Redis pub/sub | `LISTEN/NOTIFY` (dialect adapter) | `events` table polled every 1 s |
+| `JobQueue` | BullMQ | pg-boss | `jobs` table with `SKIP LOCKED` |
+
+If `REDIS_URL` is set but Redis is unreachable at boot: `REDIS_REQUIRED=true` aborts startup; `false` logs a warning and starts with the `sql` implementations. The choice is fixed for the process lifetime (no hot failover, which would split sessions and queues across two systems). Mixed fleets (some processes on Redis, some on SQL) are forbidden; `/health/ready` exposes `stores.backend` so operators can verify.
+
+### 12.2 Interfaces
+
+```ts
+interface SessionStore { get(id): Promise<Session|null>; create(s): Promise<void>; touch(id, at): Promise<void>;
+  update(id, patch): Promise<void>; delete(id): Promise<void>; deleteByUser(tenantId, userId, exceptId?): Promise<number>;
+  deleteByTenant(tenantId): Promise<number>; }
+interface CacheStore { get<T>(key): Promise<T|null>; set<T>(key, value, ttlSeconds): Promise<void>; delete(key): Promise<void>;
+  deletePrefix(prefix): Promise<void>; getOrSet<T>(key, ttl, fn): Promise<T>; }
+interface RateLimitStore { hit(key, windowMs, max): Promise<{ allowed: boolean; remaining: number; resetAt: Date }>; }
+interface LockProvider { withLock<T>(name, ttlMs, fn: () => Promise<T>): Promise<T|undefined>; }
+interface EventBus { publish(topic, payload): Promise<void>; subscribe(topic, handler): () => void; }
+interface JobQueue { enqueue(name, payload: { tenantId: string } & object, opts?: JobOptions & { runAt?: Date }): Promise<string>;
+  work(name, handler, opts?): void; cancel(id): Promise<void>; stats(): Promise<QueueStats>; }
+```
+
+Keys passed to `CacheStore`, `RateLimitStore` and `LockProvider` are automatically prefixed by the `ctx` wrappers (`mj:<tenantId>:` or `mj:platform:`); the raw stores are reachable only from the platform layer.
+
+### 12.3 Cache
+
+Used for: tenant registry, permission sets, settings, Meta token metadata, idempotency keys, translation results (§15.4), the per-tenant scheduler summary `mj:<tenantId>:scheduler` (§12.6) and the performance threshold snapshot (§17.5). TTLs are short (≤ 5 min) except where invalidation is explicit. Cached values never contain decrypted secrets.
+
+### 12.4 Rate limiting
+
+`@fastify/rate-limit` with a custom store over `RateLimitStore`. Defaults: 600 requests / minute per session or API key, 60 / minute per IP on `/auth/*`, 10 / minute on `/auth/mfa/verify`, per-tenant outbound quotas for messaging and publishing (§13). Limits are tenant settings where documented.
+
+### 12.5 Jobs
+
+- Queues: `default`, `email`, `webhooks`, `messaging`, `publishing`, `translation`, `maintenance`, `tenant` (provisioning/migrations), `tasks` (one-off and routine tasks, §12.6) and `ai` (AI task types, §11.7). Each has its own concurrency and retry policy (exponential backoff with jitter, max attempts 5 by default; `webhooks` 10; `tasks` and `ai` use the task type's `maxAttempts`).
+- Delayed jobs: `enqueue(name, payload, { runAt })` maps to pg-boss `startAfter`, BullMQ `delay` and the `run_at` column of the SQL queue. There is no cron API in the queue: recurring work is driven by the worker scheduler (§12.6).
+- Job contract: `{ name, tenantId, payload, requestId?, actor? }`. Handlers receive `(ctx, payload, job)`; `ctx` is built by the worker (§6.4) and includes `ctx.db` for the tenant.
+- Fairness: the worker limits concurrent jobs per tenant (`maintenance`, `messaging`, `tasks` and `ai` queues) so one tenant cannot starve others.
+- Tasks: the job `tasks.run { tenantId, taskId }` loads the `tasks` row, skips it when already `cancelled`, marks it `running` and executes the task type's handler with a `TaskContext` — `progress(pct, message)`, `log` (child logger with `taskId`), `signal` (cooperative cancellation, checked by `progress()`), `storeResult(stream | buffer, { filename, mimeType })` (writes a `files` row and sets `result_file_id`). The handler ends with `succeeded` (`result` json and/or `result_file_id`) or, after `maxAttempts`, `failed` (§12.6).
+- Idempotency: handlers must tolerate duplicates (at-least-once delivery). Side effects outside the DB (sending a message, publishing a post) check a durable marker first (`messages.external_id`, `social_post_targets.external_post_id`).
+- Dead letters: after max attempts the job is kept with `failed` status; the platform panel lists them with retry/discard (`platform.jobs.manage`); tenant users see their own failed jobs read-only (`jobs.read`).
+
+### 12.6 Crons and scheduled tasks
+
+Recurring work (crons) and one-off heavy work (tasks) share the worker and the `JobQueue`, but are configured and recorded in their own tables: the queue holds transient execution (a job lives as long as its attempt), while crons and tasks are durable configuration and history with different lifecycles, retention and permissions. Crons never use queue-native scheduling (`pg-boss` singleton keys, BullMQ repeatable jobs); the worker scheduler below behaves identically on every backend.
+
+**Registries.** Each module declares its crons and task types in `jobs.ts`; the registries live in `apps/api/src/lib/jobs-registry.ts`.
+
+```ts
+defineCron({ key: 'files.purge', scope: 'tenant', queue: 'maintenance', schedule: '0 3 * * *',
+  timezone: 'UTC', configurable: true, tenantAdjustable: true, minIntervalMinutes: 60, description: 'crons.files_purge' });
+defineTask({ key: 'audit.export', queue: 'tasks', paramsSchema: Type.Object({ from: Type.String(), to: Type.String(), format: Type.Union([Type.Literal('csv'), Type.Literal('json')]) }),
+  permission: 'audit.read', schedulable: true, maxAttempts: 3, sideEffects: 'read', description: 'tasks.audit_export' });
+```
+
+- `scope: 'platform'` runs once per installation with the system tenant's `ctx`; `scope: 'tenant'` runs once per `active` tenant (in `single` mode the only tenant is the system tenant). `configurable: false` freezes the cron for everyone (its schedule is a code constant); `tenantAdjustable: false` lets only the platform layer change it. Descriptions are i18n keys.
+- `defineTask` declares a **task type**: something that can run once on demand and, when `schedulable`, be put on a tenant routine. `paramsSchema` (TypeBox) validates `params` and generates the panel form with the settings registry generator; `permission` is required in addition to `jobs.manage`; `sideEffects` (`read` by default, `mutation`) drives the agent confirmation rule of §11.7.
+
+**Configuration layers.**
+
+| Layer | Who | Lives in | Effect |
+|---|---|---|---|
+| a. Platform | `platform.jobs.manage` | `cron_schedules` (system DB), one row per key | enable/disable, expression, timezone, `tenant_adjustable`; the only layer for `scope: platform` |
+| b. Tenant defaults | code + layer a | `defineCron` + `cron_schedules` | every active tenant receives the cron unless excluded |
+| c. Tenant | `jobs.manage` (tenant) | `cron_overrides`, `scheduled_tasks` (tenant DB) | exclude (`enabled = false`), own schedule/timezone (only when `tenant_adjustable`), routines over `schedulable` task types |
+| One-off tasks | `jobs.manage` + the type's `permission` | `tasks` (tenant DB) | single execution with status, progress, result, cancellation, expiry |
+
+Effective values of a tenant cron: code → platform row → tenant override (only when `tenant_adjustable`). Default timezone is `UTC` for the platform layer and the tenant setting `general.timezone` for overrides and routines. In the system tenant, `GET /v1/crons` also lists the `platform` crons, editable there with `platform.jobs.manage` (same convention as `platform`-scoped settings, §11.4), so `single` mode has a full UI without mounting `/platform/*`.
+
+**Scheduler** (`apps/api/src/worker/scheduler.ts`).
+
+- Every worker ticks every 60 s under `LockProvider.withLock('scheduler', 55_000)`; only the lock holder runs the tick. At boot `reconcile` aligns `cron_schedules` with the code: missing keys are inserted with code defaults, `configurable: false` keys get their code values forced, keys that no longer exist are marked `orphaned` (listed, never run).
+- A tick reads **only the system DB and the cache**: (1) due `platform` crons (`enabled`, `next_run_at <= now`) → insert a `cron_runs` row in the system DB, enqueue `<key>` with `tenantId = system`, advance `next_run_at` with `cron-parser`; (2) due `tenant` crons per layer a → for every `active` tenant of the cached registry (§6.5) enqueue `<key>` with that `tenantId`, unless the tenant's cached summary excludes it or gives it an own schedule; (3) tenant-owned entries (overrides with a schedule, `scheduled_tasks`) come from the cache entry `mj:<tenantId>:scheduler` = `{ excluded[], custom[], nextDue }`; the scheduler opens a tenant DB only when `nextDue <= now` or the entry is missing. Every write through the API and every enqueue invalidates the entry, so hundreds of tenants do not mean hundreds of connections per minute under `TENANCY_MAX_TENANT_POOLS`; (4) a due routine creates a `tasks` row (`origin = schedule`) and enqueues `tasks.run { tenantId, taskId }`.
+- **Catch-up:** after missed ticks (worker down) each overdue cron runs **once** and `next_run_at` jumps to the next future occurrence; missed slots are never replayed.
+- **Suspension:** tenants that are not `active` get no fan-out and their entries are ignored; on restore `next_run_at` is recomputed forward (no burst). Deprovisioning deletes the tenant's `tenant_cron_state` rows.
+- **Run wrapper:** the worker wraps every cron handler: it inserts/updates `cron_runs` in the tenant DB (`started_at`, `finished_at`, `status`, `error`, `attempt`, `origin: schedule | manual`), upserts `tenant_cron_state` in the system DB for tenant crons (`tenant_id`, `key`, `last_run_at`, `last_status`; derived state only, never tenant data), emits `job.slow` / `task.slow` to the performance log when the run exceeds `perf.slow_job_ms` (§17.5), and publishes `tenant:<id>:crons`, `tenant:<id>:tasks` or `platform:crons` on the `EventBus`.
+
+**Tasks.** A task is one execution of a task type: `tasks` row (`origin` `manual | schedule | api | agent`, status `queued → running → succeeded | failed | cancelled`, `progress`, `progress_message`, `result` json, `result_file_id`, `error`, `attempts`, timestamps) plus the job `tasks.run` in the `tasks` queue (low concurrency, per-tenant limit, retries per `maxAttempts`). The handler receives the `TaskContext` of §12.5. Cancelling sets `status = cancelled`, calls `JobQueue.cancel` when still queued, and raises the cooperative flag that `progress()` checks when already running. `GET /v1/tasks/:id/result` returns a signed URL of the result file (§11.5).
+
+**Retention.** The tenant cron `jobs.history_cleanup` (daily, `tenantAdjustable: false`) deletes `cron_runs` and finished `tasks` older than `jobs.history_retention_days` together with their result files.
+
+**Guardrails and errors.** Five-field expressions validated with `cron-parser`; `jobs.tenant_min_interval_minutes` and the cron's `minIntervalMinutes` bound overrides and routines; `jobs.tenant_max_scheduled_tasks` caps routines per tenant; `params` are validated against `paramsSchema`; "run now" and `runAt` respect the per-tenant queue limit. Errors: `403 cron_not_adjustable` (`configurable: false` or `tenant_adjustable: false`), `422 invalid_cron_expression`, `422 cron_interval_too_short`, `422 scheduled_tasks_limit_reached`.
+
+**Routes.** Tenant scope (`/v1/*`, all in the isolation manifest, §18.3):
+
+| Route | Permission | Notes |
+|---|---|---|
+| `GET /v1/crons` | `jobs.read` | effective list: key, scope, description, effective schedule and timezone, `source` (`default`, `platform`, `tenant`), enabled, adjustable, last and next run |
+| `PUT /v1/crons/:key` `{ enabled, schedule?, timezone? }`, `DELETE /v1/crons/:key` (back to default) | `jobs.manage` | platform crons in the system tenant need `platform.jobs.manage` |
+| `POST /v1/crons/:key/run` | `jobs.manage` | enqueues one run with `origin = manual` |
+| `GET /v1/crons/:key/runs` | `jobs.read` | cursor over `cron_runs` |
+| `GET /v1/crons/preview?schedule=&timezone=` | `jobs.read` | next five occurrences; keeps `cron-parser` out of the panel |
+| `GET`, `POST /v1/scheduled-tasks`; `GET`, `PUT`, `DELETE /v1/scheduled-tasks/:id`; `POST /v1/scheduled-tasks/:id/run` | `jobs.read` for `GET`, `jobs.manage` otherwise, plus the task type's `permission` | routines |
+| `GET /v1/task-types` | `jobs.read` | registry with `paramsSchema`, `schedulable`, `permission` |
+| `GET`, `POST /v1/tasks`; `GET /v1/tasks/:id`; `POST /v1/tasks/:id/cancel`; `GET /v1/tasks/:id/result` | `jobs.read` for `GET`, `jobs.manage` + the type's `permission` for `POST` | one-off tasks; `result` answers with a signed URL |
+| `GET /v1/jobs` | `jobs.read` | dead letters of the queue, unchanged |
+
+Platform scope (`/platform/*`, `multi` only, `platform.jobs.manage`): `GET /platform/crons` (every key with scope, state, `tenant_adjustable`, `orphaned`, count of exclusions and overrides), `PUT /platform/crons/:key { enabled, schedule, timezone, tenantAdjustable }`, `POST /platform/crons/:key/run { tenantId? }` (one tenant or fan-out), `GET /platform/crons/:key/runs` (system DB), `GET /platform/crons/:key/tenants` (from `tenant_cron_state`).
+
+**Panel.** Tenant page *Jobs* with the tabs *System crons* (toggle, presets hourly/daily/weekly/custom plus expression, preview of next runs, run now, history), *Routine tasks* (CRUD with a type picker and the form generated from `paramsSchema`), *Tasks* (live progress over SSE, cancel, download result) and *Dead letters* (read-only queue failures). Platform page *Crons* (Stage 6): every key, edit, `tenant_adjustable` lock, run now for one or all tenants, `orphaned` markers, last state per tenant.
+
+**Audit.** `cron.override_set`, `cron.override_cleared`, `cron.run_requested`, `scheduled_task.created | updated | deleted | run_requested`, `task.requested`, `task.cancelled`; platform: `platform.cron.updated`, `platform.cron.run_requested`. Task `params` are omitted from the audit entry when the type marks them sensitive.
+
+**Day-one crons.** Platform scope: `sessions.cleanup` (hourly), `cache.cleanup` (hourly, `sql` backend only), `tenant.schema_check` (daily, schema drift; in `single` mode it checks the system DB only). Tenant scope: `audit.retention` (daily, §11.3), `files.purge` (daily, soft-deleted files), `email_log.cleanup` (weekly), `jobs.history_cleanup` (daily, `tenantAdjustable: false`), `channels.token_check` (daily, `tenantAdjustable: false`, §13.9), `publishing.insights` (every 6 h, adjustable, §13.8), `publishing.scheduler` (every minute, `configurable: false`, §13.7), `ai.history_cleanup` (daily, `tenantAdjustable: false`, §11.7).
+
+**Day-one task types by stage.** Stage 5: `audit.export` (date range → CSV/JSON in `files`, `audit.read`), `users.export` (CSV, `users.read`). Stage 7: `inbox.export` (conversations CSV, `inbox.read`). Stage 9: `crypto.rotate` (platform, step-up, §14.4). Stage 11: `translation.backfill` (translates existing content through the provider, `translations.review`; the canonical "heavy task against another API"). Stage 12: `ai.analyze_image`, `ai.transcribe`, `ai.synthesize`, `ai.agent_chat`, `ai.learning.export` (§11.7).
+
+### 12.7 Real-time
+
+The API exposes `GET /v1/events` (SSE) per tenant; the worker publishes to `EventBus` topics `tenant:<id>:<topic>` (`crons`, `tasks`, `jobs`, `inbox`, …) and `platform:<topic>` (`crons`, `settings`); the API fans out to connected clients. Used by the inbox, the jobs page (live cron runs and task progress) and the AI playground. Polling fallback exists in the panel when SSE is unavailable.
+
+---
+
+## 13. Integrations (Meta)
+
+### 13.1 Scope
+
+Messaging: WhatsApp Cloud API, Messenger (Facebook Pages), Instagram Direct. Publishing: Facebook Page feed (text, photos, videos, links), Instagram professional accounts (image, carousel, reel), scheduling and basic insights. One platform-level Meta App (`META_*`); each tenant connects its own assets (phone numbers, Pages, IG accounts) through OAuth.
+
+### 13.2 Package structure
+
+```
+packages/integrations/src/
+├── core/            # interfaces, connectorRegistry, errors, MediaPolicy
+├── meta/
+│   ├── graph.ts     # MetaGraphClient (fetch wrapper: version, appsecret_proof, retries, rate-limit headers)
+│   ├── oauth.ts     # OAuthConnector: Facebook Login for Business + WhatsApp Embedded Signup
+│   ├── webhooks.ts  # WebhookVerifier + payload normalizers
+│   ├── whatsapp.ts  # MessagingConnector for WhatsApp
+│   ├── messenger.ts # MessagingConnector for Pages
+│   ├── instagram.ts # MessagingConnector (DM) + PublishingConnector (IG)
+│   └── facebook.ts  # PublishingConnector (Pages)
+└── index.ts
+```
+
+```ts
+interface OAuthConnector { authorizeUrl(state, opts): string; exchangeCode(code): Promise<TokenSet>;
+  listAssets(token): Promise<Asset[]>; subscribeWebhooks(asset, token): Promise<void>; revoke(asset): Promise<void>; }
+interface MessagingConnector { sendText(channel, to, text, opts?): Promise<SendResult>;
+  sendMedia(channel, to, media, opts?): Promise<SendResult>; sendTemplate(channel, to, template, params): Promise<SendResult>;
+  markRead(channel, messageId): Promise<void>; parseInbound(event): NormalizedInbound[]; }
+interface PublishingConnector { publish(channel, post): Promise<PublishResult>; delete(channel, externalId): Promise<void>;
+  insights(channel, externalId): Promise<Insights>; }
+interface WebhookVerifier { verifyChallenge(query): string | null; verifySignature(rawBody, header): boolean; }
+connectorRegistry.get(provider: 'meta', capability: 'oauth' | 'messaging' | 'publishing', type: ChannelType)
+```
+
+`MetaGraphClient` uses `undici`, pins `META_GRAPH_VERSION`, adds `appsecret_proof`, honours `X-Business-Use-Case-Usage`/`X-App-Usage` headers (backs off when usage > 90 %), retries only on 429 and 5xx with jitter, and never logs tokens.
+
+### 13.3 OAuth and Embedded Signup
+
+- Pages/Instagram: Facebook Login for Business with `META_LOGIN_CONFIG_ID`. WhatsApp: Embedded Signup with `META_WA_EMBEDDED_SIGNUP_CONFIG_ID`.
+- `state` = base64url of `{ tenantId, userId, nonce, exp }` signed with HMAC-SHA256 (`SECURITY_STATE_SECRET`), single use (nonce stored in `CacheStore` for 10 min).
+- Redirect URI: `APP_API_URL/v1/integrations/meta/callback` (must be registered in the Meta app).
+- After the exchange: long-lived user token → Page tokens / WABA system user token; the user picks assets; each becomes a `channels` row (token encrypted, AAD `channels|access_token_enc|<channelId>`); `channel_routes` in the system DB maps the asset's external id to the tenant; webhooks are subscribed per asset.
+- Deauthorize and data-deletion callbacks (`/webhooks/meta/deauthorize`, `/webhooks/meta/data-deletion`) mark channels `disabled`, schedule deletion of stored conversation data for the affected identities and return the confirmation code Meta expects.
+
+### 13.4 Webhooks
+
+- `GET /webhooks/meta` verifies `hub.verify_token` with `timingSafeEqual` against `META_WEBHOOK_VERIFY_TOKEN` and echoes `hub.challenge`.
+- `POST /webhooks/meta`: raw body captured; `X-Hub-Signature-256` verified with `META_APP_SECRET`; each `entry` is looked up in `channel_routes` by its external id; unknown → acknowledged and counted; known → `webhook_events` dedupe insert (provider + event id, or a hash of entry + timestamp when Meta gives no id) then `enqueue('webhooks.meta', { tenantId, channelId, entry })`. The handler responds `200` within 2 s regardless of processing.
+- The `webhooks` job normalizes the entry (`parseInbound`) into contacts, conversations and messages, updates delivery statuses, downloads media through the Graph API into storage, and publishes `inbox.message` events.
+
+### 13.5 Inbox model
+
+- A `contact` groups identities across channels (WhatsApp id, PSID, IGSID); merges are manual (`inbox.write`) and audited.
+- A `conversation` is one contact on one channel; `window_expires_at` = last inbound + 24 h (WhatsApp/Messenger/Instagram customer-service window). Outside the window, WhatsApp requires an approved template; Messenger/Instagram require a message tag or fail. The API enforces this and the panel shows the state.
+- Messages: `direction`, `type` (`text`, `image`, `video`, `audio`, `document`, `sticker`, `location`, `template`, `interactive`, `reaction`, `unsupported`), `payload` keeps the normalized provider payload; attachments are `files`.
+- Assignment, open/close, unread counts, search over body (and translations, §15.4). SSE keeps the panel live.
+
+### 13.6 Outbound messaging
+
+- `POST /v1/inbox/conversations/:id/messages` creates a `queued` message and enqueues `messaging.send`. The job calls the connector, stores `external_id`, and updates status from webhook status events. Retries only on 429/5xx; 4xx are final (`failed` with the provider error code and a localized explanation).
+- Per-tenant outbound limits (tenant settings, defaults 80 msg/s WhatsApp aggregate, lower for Messenger) enforced with `RateLimitStore`.
+- WhatsApp templates: `wa_templates` synced from the WABA (`GET /v1/channels/:id/templates/sync`), status tracked from webhooks; sending a template validates parameter counts.
+- **MFA sender**: a WhatsApp channel with `mfa_sender = true` sends OTP messages with an *authentication* category template (`otp_code` with copy-code button). The channel-backed `MfaSender` (§9.4) calls `MessagingConnector.sendTemplate` directly (bypassing the inbox tables) with a dedicated rate limit.
+
+### 13.7 Publishing pipeline
+
+- `social_posts` are authored in the panel (`posts.write`), with one `social_post_targets` row per selected channel. `posts.publish` enqueues `publishing.publish` per target immediately; posts with `scheduled_at` are picked up by the tenant cron `publishing.scheduler` (every minute, declared with `defineCron` and `configurable: false`, §12.6), which enqueues the due targets and marks the post `publishing`.
+- Facebook Page: text → `/{page}/feed`; photos → `/{page}/photos` (unpublished then attached for multi-photo); videos → resumable upload.
+- Instagram: create media container (`image_url`/`video_url` must be publicly reachable → a temporary signed public URL from storage, 1 h), poll `status_code` until `FINISHED`, then `media_publish`; carousels create child containers first. Reels use `media_type=REELS`.
+- `MediaPolicy` validates aspect ratio, size, duration and format per target before enqueueing; failures are reported at author time.
+- A target failure marks the post `partially_failed`; retries follow §12.5. Deleting a published post deletes each target remotely when possible.
+
+### 13.8 Insights
+
+The tenant cron `publishing.insights` (every 6 h, `tenantAdjustable: true`, §12.6) fetches impressions, reach, engagement (Pages) and impressions, reach, likes, comments, saves (Instagram) for targets published in the last 30 days; stored in `social_post_targets.insights`; displayed in the panel.
+
+### 13.9 Token lifecycle
+
+The tenant cron `channels.token_check` (daily, `tenantAdjustable: false`, §12.6) calls `debug_token` for every active channel; tokens expiring within 7 days or invalid mark the channel `needs_reauth`, emit an event, notify tenant admins by email once, and pause sending on that channel. Reconnecting through OAuth restores it.
+
+### 13.10 Meta permissions and App Review
+
+Documented in `docs/runbooks/meta-app.md`: required permissions (`pages_show_list`, `pages_messaging`, `pages_manage_posts`, `pages_read_engagement`, `instagram_basic`, `instagram_manage_messages`, `instagram_content_publish`, `instagram_manage_insights`, `whatsapp_business_management`, `whatsapp_business_messaging`, `business_management`), the App Review submission checklist, test users and the privacy/data-deletion URLs the app must expose.
+
+---
+
+## 14. Security
+
+### 14.1 Headers and transport
+
+`@fastify/helmet` with a strict CSP for the API responses; the panel's CSP is set by the reverse proxy (`default-src 'self'`, `connect-src` to `APP_API_URL`, `img-src` to storage origins, no inline scripts). HSTS in production. `SECURITY_TRUST_PROXY` controls `X-Forwarded-*` handling; client IPs are taken only from trusted proxies.
+
+### 14.2 CORS and CSRF
+
+- Path topology: same origin, CORS disabled.
+- Subdomain topology: `@fastify/cors` allows `https://<label>.APP_BASE_DOMAIN` for known tenant slugs and the admin subdomain, plus `SECURITY_CORS_EXTRA_ORIGINS`; `credentials: true`.
+- CSRF: cookies are `SameSite=Lax`; every state-changing request must carry `X-Requested-With: mjolnir` (a custom header forces a CORS preflight for cross-origin callers) and an `Origin`/`Sec-Fetch-Site` that matches the allowed origins. Requests failing this are rejected with `403 csrf_rejected` before body parsing.
+
+### 14.3 Passwords
+
+Argon2id, memory 64 MiB, iterations 3, parallelism 1 (tunable by constants in `packages/crypto`); minimum length 12, checked against a breached-password bloom filter shipped in `packages/crypto` (offline) and against the user's email; no composition rules.
+
+### 14.4 Encryption at rest (`packages/crypto`)
+
+- AES-256-GCM envelope: ciphertext format `v1.<kid>.<iv>.<tag>.<data>` (base64url). AAD is `"<table>|<column>|<rowId>"` so a ciphertext cannot be moved between rows.
+- Keys come from `SECURITY_ENCRYPTION_KEYS` (`kid:base64`) through a `KeyProvider` (`env` today, `kms` roadmap). `SECURITY_ENCRYPTION_ACTIVE_KID` encrypts; any listed key decrypts.
+- Rotation: add a new key, set it active, run the platform task type `crypto.rotate` (platform panel, step-up, §12.6) which re-encrypts every registered encrypted column (`tenants.db_url_enc`, `tenants.db_readonly_url_enc`, `channels.access_token_enc`, `mfa_methods.secret_enc`, secret settings) in batches; retire the old kid afterwards (`encryption_keys.retired_at`).
+- Hashing helpers: `sha256`, `hmac`, `timingSafeEqual`, `randomToken(bytes)`.
+
+### 14.5 Uploads and outbound requests
+
+Uploads follow §11.5. All outbound HTTP from the API goes through `safeFetch` (`apps/api/src/lib/safe-fetch.ts`): resolves DNS first, rejects private/loopback/link-local ranges unless allow-listed (SMTP hosts and storage endpoints are validated at configuration time), caps redirects and body size, and enforces timeouts. User-supplied URLs (link posts, media URLs), translation providers (§15.4) and AI providers (§11.7) always pass through it. Calls slower than `perf.slow_outbound_ms` emit `outbound.slow` to the performance log (§17.5).
+
+### 14.6 Secrets handling
+
+- Secrets never appear in logs (pino `redact` on known paths plus a serializer that masks values of keys matching `/(secret|password|token|key|dsn|url_enc)/i`), never in API responses (masked), never in the panel `.env`. The performance log never contains SQL parameters, request bodies or prompt contents (§17.5).
+- Generated files containing secrets are created with mode `0600`.
+- `mjolnir.config` is gitignored; CI verifies it is not committed.
+
+### 14.7 Supply chain and runtime
+
+- `pnpm` with a committed lockfile; `pnpm audit` and dependency review in CI; new dependencies require a justification in the PR description.
+- Docker images run as non-root, read-only root filesystem, no shell in production images; Node started with `--disable-proto=delete --frozen-intrinsics` where compatible.
+- Body size limits (1 MiB JSON, uploads per settings), JSON depth limits, `@fastify/under-pressure` sheds load at 503 when the event loop lags.
+
+### 14.8 Threat model (summary)
+
+| Threat | Control |
+|---|---|
+| Cross-tenant data access | §6.7 isolation, session authority, isolation suite |
+| Credential stuffing | Argon2id, throttling, MFA policies, breached password filter |
+| Session theft | HttpOnly/Secure cookies, hashed tokens, idle/absolute timeouts, regeneration, revoke-all |
+| CSRF | SameSite + custom header + origin check |
+| SSRF | `safeFetch` |
+| Malicious uploads | magic-byte validation, re-encoding, attachment disposition, signed URLs |
+| Webhook forgery / replay | HMAC signature, dedupe table, fast ack |
+| Secret leakage | encryption at rest with AAD, redaction, masked responses |
+| Privilege escalation via impersonation | tenant role, no platform permissions, audited both sides, tenant opt-out |
+| Prompt injection via agent tools | allow-listed task types, caller permissions enforced server-side, confirmation for mutations, no secrets or cross-tenant data in prompts, tool outputs treated as data (§11.7) |
+| Cross-tenant scheduling | cron and task configuration in the tenant database, fan-out from the tenant registry only, the scheduler never reuses a `ctx` across tenants, isolation suite cases (§18.3) |
+| Supply chain | lockfile, audit, review |
+
+---
+
+## 15. i18n & user-generated content
+
+### 15.1 Locale resolution
+
+For each request: `user.locale` → tenant setting `general.default_locale` → `Accept-Language` (matched against `APP_SUPPORTED_LOCALES`) → `APP_DEFAULT_LOCALE`. The result is `ctx.locale`. The panel uses the same order with `localStorage` as a pre-login cache and sends `Accept-Language` accordingly.
+
+### 15.2 Catalogs
+
+`packages/i18n/messages/<locale>/{common,errors,validation,enums,settings,emails,inbox,publishing}.json`. `en` is the source of truth; `es` ships complete; missing keys fall back to `en` at runtime and fail `pnpm i18n:check` in CI. Keys are namespaced (`errors.tenant_mismatch`, `settings.security.mfa_policy.label`). The API localizes Problem Details (`title`, `detail`, per-field validation messages mapped from Ajv error keywords) and emails; the panel uses react-i18next with the same files (bundled per locale, lazy-loaded). Dates, numbers and relative times use `Intl` with `ctx.locale` and the user's timezone.
+
+### 15.3 Emails
+
+Templates in `packages/email-templates` receive `locale`; subject and body come from the `emails` namespace; a plain-text version is always generated; the tenant name and branding come from settings.
+
+### 15.4 User-generated content in several languages
+
+**Problem.** The UI locale changes with the viewer; the content people write (notes, records, messages) is in whatever language they wrote it. Two bilingual users must be able to work on the same record in different languages, and readers must always be able to see the original.
+
+**Principles.**
+
+1. **Original is immutable.** The text the author typed is stored as written, together with `source_locale`.
+2. **Translations are derived data.** They live in `content_translations` (§7.5), keyed by entity, field and target locale, cached by the hash of the source text, and can be regenerated at any time.
+3. **Machine output is labeled.** The UI always shows which language is being displayed, whether it is machine-translated or reviewed, and offers *view original*.
+4. **Prefer codified data.** Whenever a field can be an enum, a code (for example ICD/SNOMED in medical contexts), a structured form or a template with parameters, model it that way; those render natively in any locale without translation. Free text is the last resort.
+5. **Provider is a tenant decision.** Sensitive content (medical, legal, financial) requires a self-hosted provider or one under a signed data-processing agreement; the platform never forces a provider on a tenant.
+
+**Data model.** Any table with translatable free text declares the fields with `translatable('notes')` in its repository, which (a) adds `notes_locale` (source locale) next to the field, (b) registers the (`entity_type`, `field`) pair in the translation registry, (c) hooks writes to update `source_hash` and enqueue translation according to the tenant mode.
+
+**Detection.** `source_locale` defaults to the author's `ctx.locale`; when the text is long enough (≥ 20 characters) `tinyld` detection runs and, if it confidently disagrees, the detected locale wins and the UI shows a hint the author can correct. Detection is also applied to inbound messages (§13.5) to infer the contact's locale.
+
+**Provider.**
+
+```ts
+interface TranslationProvider {
+  readonly id: 'none' | 'libretranslate' | 'deepl' | 'llm';
+  translate(input: { text: string; sourceLocale: string; targetLocale: string; glossary?: Record<string,string>; format: 'text' | 'html' }): Promise<{ text: string; detectedSourceLocale?: string }>;
+  supportedLocales(): Promise<string[]>;
+  healthcheck(): Promise<boolean>;
+}
+```
+
+Drivers: `none` (translation features hidden), `libretranslate` (self-hosted, compose profile), `deepl`, `llm` (a fixed system prompt that forbids additions or summaries and preserves placeholders; implemented over the `ChatProvider` of `packages/ai` (§11.7, Stage 12) while `TRANSLATION_LLM_*` remain the translation-specific endpoint, key and model). Platform defaults come from `TRANSLATION_*`; a tenant overrides with settings `translation.provider` and `translation.provider_credentials` (secret) so a tenant can point at its own DeepL account or its own LibreTranslate.
+
+**Modes** (tenant setting `translation.mode`): `off`, `on_demand` (a viewer clicks *translate*, result cached for everyone), `eager` (a job translates every new or changed field into `translation.target_locales`). `translation.glossary` is a map of terms that must not be translated or must be translated a fixed way; it is sent to providers that support it and applied as a post-check otherwise.
+
+**Job.** `translation.translate { tenantId, entityType, entityId, field, targetLocale }` reads the source, skips when a row with the same `source_hash` exists, calls the provider, upserts `content_translations` with `status = machine`. Editing the source invalidates by hash: stale translations are shown with a *stale* badge until regenerated. Human edits set `status = reviewed` with the reviewer id; a reviewed translation is not overwritten automatically when the source changes, it is marked stale instead.
+
+**API.** Translatable fields are returned as `{ text, locale, translations?: { [locale]: { text, status, stale } } }` when the client asks with `?translate=<locale>`; `POST /v1/translations/{entityType}/{entityId}/{field}` requests one on demand; `PUT …` submits a reviewed translation (`translations.review`).
+
+**Panel.** `<TranslatableText>` renders the best available text for the viewer's locale (reviewed → machine → original), the origin badge, *view original*, *translate now* and *edit translation*. Forms save the original only.
+
+**Search.** Text search runs over the original column and over `content_translations.text` for the viewer's locale, results tagged with which one matched.
+
+**Privacy.** Provider calls carry only the text and locales, never identifiers; requests go through `safeFetch`; the audit log records that a translation was requested (not its content). Tenants can restrict which entity types may be sent to external providers (`translation.allowed_entities`).
+
+---
+
+## 16. Admin panel
+
+### 16.1 Bootstrapping
+
+- Build-time env (`VITE_*`, §5.5) defines API URL, tenancy mode/resolution, path prefix and base domain.
+- At start the panel computes its **tenant slug** and **router basename**: `single` → basename `/`, slug `admin`; `multi` + `subdomain` → slug from `location.hostname`, basename `/`; `multi` + `path` → basename `/admin` or `<prefix>/<slug>`, slug parsed from the path; `both` → subdomain first, then path.
+- `GET /public/config` returns non-secret runtime facts (supported locales, MFA methods enabled, Meta enabled, tenant name/branding, `translation` enabled, `ai: { enabled }` from `AI_ENABLED`, `perf: { slowPageMs }` from `perf.slow_page_ms` with `0` meaning off, §17.5) before login. `GET /auth/me` after login returns user, tenant, permissions, locale, `impersonation` and feature flags, including the tenant's effective AI capabilities (§11.7).
+- Every request carries `X-Tenant`, `X-Requested-With: mjolnir`, `Accept-Language`; `credentials: 'include'`.
+
+### 16.2 Structure
+
+- Auth routes: login, MFA challenge, MFA enrolment (QR + manual key, email, WhatsApp), recovery code, forgot/reset password, accept invitation.
+- Tenant app: dashboard, users, roles, API keys, audit log, settings (generated), files, email, jobs (tabs *System crons*, *Routine tasks*, *Tasks*, *Dead letters*, §12.6), inbox, channels, publishing calendar, translations review queue, AI (*Settings*, *Playground*, *Interactions*, *Lessons*; only when `/public/config` reports `ai.enabled`, §11.7), profile & security (sessions, MFA methods, recovery codes).
+- Platform app (only when `multi` and the user has `platform.*`): tenants list/detail (status, schema version, migrations, suspend, impersonate, delete), provisioning wizard, platform settings, crons (every key, overrides, run now, per-tenant state, §12.6), jobs and dead letters, encryption keys.
+- Layout: shadcn/ui components, responsive sidebar, command palette, toasts, confirmation dialogs with step-up integration, persistent impersonation banner.
+
+### 16.3 Data and forms
+
+- TanStack Query for server state with the generated client (`packages/api-client`); mutations invalidate by resource key; optimistic updates only in the inbox.
+- Forms with react-hook-form and `@hookform/resolvers/typebox` using the same schemas as the API; server validation errors (`errors[]` in Problem Details) are mapped to fields.
+- Tables: server-side cursor pagination, column visibility, saved filters in `localStorage`.
+- SSE subscription hook (`useTenantEvents`) with reconnect and polling fallback.
+
+### 16.4 Client error and performance reporting
+
+`window.onerror`, `unhandledrejection` and an error boundary send `{ message, stack, url, userAgent, locale, release }` to `POST /v1/client-errors` (rate limited, `LOG_CLIENT_ERRORS_ENABLED`). The API writes them to `logs/panel.jsonl` with `service = panel` (§17). No PII beyond the authenticated user id.
+
+The hook `usePagePerf` measures every route: navigation (Navigation Timing / `PerformanceObserver`), first render of the route and the time until the initial TanStack Query requests settle. When a phase exceeds `perf.slowPageMs` from `/public/config` (`0` disables the hook) it sends `{ page, phase, durationMs, thresholdMs, url, release }` (`page` is the route pattern, `phase` is `navigation | render | data`) to `POST /v1/client-perf` (rate limited like `/v1/client-errors`, gated by `LOG_PERF_ENABLED`). The API writes the event as `panel.slow_page` with `service = panel` to `logs/performance.jsonl` (§17.5). No PII beyond the authenticated user id.
+
+---
+
+## 17. Logging & observability
+
+### 17.1 Logger
+
+pino, JSON lines. Every line has: `time` (ISO), `level`, `service` (`api`, `worker`, `panel`, `script`), `env`, `release`, `requestId`, `tenant` (slug), `userId`, `msg`, and `err` (`type`, `message`, `stack`, `code`) when present. Redaction per §14.6. `LOG_PRETTY=true` adds a human-readable stdout transport in development; production writes JSON to stdout **and** to files.
+
+### 17.2 Files
+
+Three streams: **service**, **error** and **performance**; `panel.jsonl` collects client reports.
+
+- `LOG_DIR/<service>.jsonl` — all levels ≥ `LOG_LEVEL` for that service.
+- `LOG_DIR/error.jsonl` — levels ≥ `error` from every service (one shared file, append).
+- `LOG_DIR/performance.jsonl` — performance events from `api` and `worker` (and `panel.slow_page` reported by the panel), level `warn`, only when a configurable threshold is exceeded (§17.5). Gated by `LOG_PERF_ENABLED`.
+- Rotation with `pino-roll`: size `LOG_ROTATE_MAX_SIZE_MB`, keep `LOG_ROTATE_MAX_FILES`, gzip old files.
+- `uncaughtException` and `unhandledRejection` are logged at `fatal` with full context, then the process exits (the supervisor restarts it). Fastify's `onError` hook logs at `error` with the Problem Details `code`.
+- Slow operations are written to the performance log (§17.5); the normal end-of-request line stays in the service log.
+
+### 17.3 Health
+
+- `GET /health/live` → `200` when the process is up.
+- `GET /health/ready` → `200` when the system DB (and replica if configured), the store backend (Redis when required), storage and SMTP configuration checks pass; body lists each dependency with status and latency plus `stores.backend`, `config.hash`, `release`.
+- Platform: `GET /platform/health/tenants` aggregates per-tenant DB reachability and schema version.
+
+### 17.4 Path to Grafana
+
+The compose profile `observability` (`SERVICES_OBSERVABILITY_ENABLED`) runs Loki, Grafana Alloy (tailing `LOG_DIR/*.jsonl` with labels `service`, `env`, `level`) and Grafana with a provisioned datasource and three dashboards (errors by tenant, request latency, performance: slow queries, requests, jobs and AI tokens from `performance.jsonl`). Production deployments point Alloy at the same files or ship stdout. Optional Prometheus metrics (`/metrics`, behind a token) and OpenTelemetry tracing are added in Stage 9.
+
+### 17.5 Performance log
+
+**Purpose.** Answer "what was slow or expensive, where, for which tenant" without reading the service log: slow database queries, slow API requests, slow jobs and tasks, AI calls that are slow or burn many tokens, slow outbound HTTP calls and slow panel pages. Everything is always measured; a line is written only when a threshold is exceeded, so the cost per request is a comparison against an in-memory snapshot.
+
+**Stream.** `LOG_DIR/performance.jsonl`, shared by `api` and `worker` like `error.jsonl` (in development also pretty-printed to stdout). Level `warn`, the fixed fields of §17.1 plus `event`, `durationMs` and `thresholdMs`. `LOG_PERF_ENABLED=false` (§5.3) disables the stream, the `/v1/client-perf` route and the panel hook; thresholds are not configuration keys.
+
+**Thresholds** are platform settings of the registry (§11.4, group `performance`, `platform.settings.write`), changed at runtime from the panel without a restart and audited; in `single` mode they are managed through `/v1/settings` in the system tenant. Code defaults live in `PERF_DEFAULTS` (`apps/api/src/lib/perf.ts`) and apply from Stage 1 until the settings registry exists (Stage 4).
+
+| Setting | Default | Event |
+|---|---|---|
+| `perf.slow_query_ms` | 500 | `db.slow_query` |
+| `perf.slow_request_ms` | 2000 | `http.slow_request` |
+| `perf.slow_job_ms` | 60000 | `job.slow`, `task.slow` |
+| `perf.slow_page_ms` | 3000 | `panel.slow_page` |
+| `perf.slow_outbound_ms` | 5000 | `outbound.slow` |
+| `perf.ai_slow_ms` | 20000 | `ai.slow` |
+| `perf.ai_max_tokens` | 8000 | `ai.high_tokens` (input + output) |
+
+**Snapshot.** Hooks read `perf.thresholds()`, a process-level snapshot refreshed within 60 s from `CacheStore` and invalidated immediately by the `EventBus` topic `platform:settings`.
+
+**Module** `apps/api/src/lib/perf.ts`: `PERF_DEFAULTS`, `perf.thresholds()`, `perf.record(event, fields)` (compares against the threshold and writes through a child pino logger whose only transport is `performance.jsonl`, plus stdout in development) and `perf.time(event, fn)`. Every emitter goes through `perf.record`; nothing else writes to the stream.
+
+| Event | Fields | Emitter |
+|---|---|---|
+| `db.slow_query` | `sql` (normalized, never with parameters, §14.6), `pool` (`primary`, `replica`), `rows` | the single `onQuery` hook of `DbRouter` (§7.2), `pg` and `mysql2` alike |
+| `http.slow_request` | `method`, `route` (pattern, not URL), `status`, `dbMs`, `dbQueries` | Fastify `onResponse` hook (§4.5) |
+| `job.slow`, `task.slow` | `job`, `queue`, `attempt`, `taskKey`, `taskId` | the worker run wrapper (§12.6) |
+| `ai.slow`, `ai.high_tokens` | `taskKey`, `provider`, `model`, `inputTokens`, `outputTokens`, `thresholdTokens`, `interactionId` | the AI runner on every call (§11.7) |
+| `outbound.slow` | `host`, `method`, `status` | `safeFetch` (§14.5) |
+| `panel.slow_page` | `page`, `phase` (`navigation`, `render`, `data`), `release`, `service = panel` | the API on `POST /v1/client-perf` (§16.4) |
+
+**Retention and shipping.** Rotated with `pino-roll` like the other files (§17.2); Alloy tails it with the rest of `LOG_DIR/*.jsonl` and extracts `event`, `route` and `taskKey` for the "Performance" dashboard (§17.4). `docs/perf.md` documents every threshold and how to tune it.
+
+---
+
+## 18. Testing strategy
+
+### 18.1 Layers
+
+| Layer | Tool | Location |
+|---|---|---|
+| Unit (pure logic, schemas, crypto, config parser) | Vitest | next to the source |
+| Integration (repositories, services, routes) | Vitest + real database (testcontainers, or the compose DB with a fresh database per test file) | `apps/api/test/integration/` |
+| Isolation suite | Vitest | `apps/api/test/isolation/` |
+| Connector contract tests | Vitest + `undici` `MockAgent` with recorded Meta fixtures | `packages/integrations/test/` |
+| AI provider contract tests | Vitest + `undici` `MockAgent` with recorded provider fixtures | `packages/ai/test/` |
+| Panel components and hooks | Vitest + Testing Library | `apps/adminpanel/src/**/*.test.tsx` |
+| End-to-end smoke (login, MFA, invite, upload, inbox) | Playwright (optional, `pnpm test:e2e`) | `apps/adminpanel/e2e/` |
+
+### 18.2 Fixtures
+
+`apps/api/test/support/` builds an app instance with an in-process config, creates tenants (`single` and `multi` modes), users with roles and API keys, and exposes `asUser(tenant, user)` / `asKey(key)` request helpers. Emails go to a fake `Mailer`; storage uses a temp `local` root; jobs run inline when `runJobsInline()` is enabled.
+
+### 18.3 Isolation suite (mandatory)
+
+Every `/v1/*` route MUST be registered in the isolation manifest (`apps/api/test/isolation/manifest.ts`) with a factory that creates a resource in tenant A. The suite then, for each route, calls it as tenant B (user and API key) with tenant A's ids and expects `404`/`403` and no rows touched; calls it with `X-Tenant: A` from tenant B's session and expects `403 tenant_mismatch`; and checks that cache keys, storage keys and job payloads created during the test are prefixed with the right tenant. A route missing from the manifest fails the suite.
+
+The manifest includes `/v1/crons/*`, `/v1/scheduled-tasks/*`, `/v1/tasks/*`, `/v1/task-types`, `/v1/ai/*`, `/v1/client-errors` and `/v1/client-perf` (§12.6, §11.7, §16.4). The suite also covers the scheduler: a routine of tenant A never runs with a `ctx` of tenant B; tenant B cannot see or cancel tenant A's tasks; a foreign `X-Tenant` on `/v1/crons/*` answers `403`; `POST /platform/crons/:key/run { tenantId }` enqueues the job with exactly that `tenantId`.
+
+### 18.4 Coverage and gates
+
+CI runs lint, typecheck, unit + integration + isolation, `pnpm i18n:check`, `pnpm config:validate` against the example, and OpenAPI drift (`pnpm openapi:emit` produces no diff). Coverage thresholds: 80 % lines on `packages/*`, 70 % on `apps/api`.
+
+### 18.5 Dialect matrix
+
+Once MariaDB is implemented (Stage 10) the integration and isolation suites run twice in CI (`DB_DRIVER=postgres`, `DB_DRIVER=mariadb`), and a job compares that both migration folders produce the same schema version.
+
+---
+
+## 19. Local development & operations
+
+### 19.1 First run
+
+```
+git clone … mjolnir.js && cd mjolnir.js
+./script/reconfigure.sh        # answers become mjolnir.config; installs, generates, migrates, seeds
+./script/service.sh start      # infra + api + worker + panel
+./script/service.sh status
+```
+
+Open `APP_URL` (default `http://localhost:5173`). Mailpit UI at `http://localhost:8025`. API docs at `http://localhost:5173/api/docs`.
+
+### 19.2 Multi-tenant locally
+
+Path mode works out of the box: `http://localhost:5173/admin` and `http://localhost:5173/site/<slug>`. Subdomain mode uses `APP_BASE_DOMAIN=localhost` and `http://admin.localhost:5173`, `http://<slug>.localhost:5173` (modern browsers resolve `*.localhost` to loopback). In development the Vite dev server proxies `/api` to the API, so panel and API are always same-origin locally.
+
+### 19.3 Everyday commands
+
+| Command | Purpose |
+|---|---|
+| `pnpm dev` | Runs api, worker and panel in the foreground through Turborepo (alternative to `service.sh`) |
+| `pnpm build` · `pnpm test` · `pnpm lint` · `pnpm typecheck` | Standard pipeline |
+| `pnpm test:isolation` · `pnpm test:e2e` | Focused suites |
+| `pnpm db:generate:tenant` · `pnpm db:generate:system` · `pnpm db:migrate:system` · `pnpm db:migrate:tenants` · `pnpm db:status` · `pnpm seed` | Data layer (§8.2) |
+| `pnpm openapi:emit` | Regenerate `openapi.json` and the client |
+| `pnpm i18n:check` | Missing/unused translation keys |
+| `pnpm config:validate` · `pnpm config:generate` | Configuration (§5.4); normally invoked by `reconfigure.sh` |
+
+### 19.4 Runbooks (`docs/runbooks/`)
+
+`first-deploy.md`, `provision-tenant.md`, `suspend-restore-tenant.md`, `rotate-encryption-keys.md`, `restore-from-backup.md`, `meta-app.md`, `switch-tenancy-mode.md`, `switch-resolution-topology.md`, `enable-redis.md`, `enable-readonly-replica.md`, `logs-and-grafana.md`.
+
+### 19.5 Backups
+
+The starter does not implement backups; the runbook documents `pg_dump`/`mariadb-dump` per tenant (iterate the registry), storage sync and the restore procedure that re-registers a tenant DSN.
+
+---
+
+## 20. Roadmap
+
+Not in v1, in rough priority order:
+
+1. Bring-your-own Meta App per tenant (tenant-level `META_*` in settings, per-tenant webhook paths).
+2. SSO: OIDC (Google, Microsoft Entra) and SAML per tenant; passkeys (WebAuthn) as an MFA method and as passwordless login.
+3. `kms` key provider (AWS KMS, GCP KMS, Vault) for `packages/crypto`.
+4. Prometheus metrics and OpenTelemetry traces by default.
+5. Additional storage drivers (Azure Blob, GCS) and translation providers (Google, Azure, local Transformers.js models).
+6. Billing and usage metering per tenant.
+7. Multi-region tenant placement.
+8. Public sign-up with tenant self-service creation.
+9. Email notifications on task failure and outbound-webhook task types.
+10. AI: streaming responses, fine-tuning, RAG and embeddings over exported datasets, a compose profile with a local model server, an agent with persistent memory.
