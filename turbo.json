@@ -1,0 +1,42 @@
+{
+  "$schema": "https://turbo.build/schema.json",
+  "globalDependencies": [
+    "tsconfig.base.json",
+    "mjolnir.config",
+    "apps/api/.env",
+    "apps/adminpanel/.env"
+  ],
+  "tasks": {
+    "dev": {
+      "cache": false,
+      "persistent": true,
+      "dependsOn": ["^generate"]
+    },
+    "dev:worker": {
+      "cache": false,
+      "persistent": true
+    },
+    "build": {
+      "dependsOn": ["^build", "^generate"],
+      "outputs": ["dist/**"]
+    },
+    "test": {
+      "dependsOn": ["^generate"],
+      "outputs": ["coverage/**"]
+    },
+    "lint": {
+      "dependsOn": ["^generate"]
+    },
+    "typecheck": {
+      "dependsOn": ["^generate"]
+    },
+    "openapi:emit": {
+      "cache": false,
+      "outputs": ["../../packages/api-client/openapi.json"]
+    },
+    "generate": {
+      "dependsOn": ["@mjolnir/api#openapi:emit"],
+      "outputs": ["src/generated/**"]
+    }
+  }
+}

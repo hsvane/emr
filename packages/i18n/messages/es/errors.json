@@ -1,0 +1,20 @@
+{
+  "bad_request": "Petición incorrecta",
+  "validation_failed": "La validación ha fallado",
+  "unauthorized": "Autenticación necesaria",
+  "forbidden": "Prohibido",
+  "csrf_rejected": "Petición rechazada",
+  "not_found": "No encontrado",
+  "method_not_allowed": "Método no permitido",
+  "payload_too_large": "Contenido demasiado grande",
+  "unsupported_media_type": "Tipo de contenido no admitido",
+  "rate_limited": "Demasiadas peticiones",
+  "internal_error": "Error interno",
+  "service_unavailable": "Servicio no disponible",
+  "tenant_not_found": "Tenant no encontrado",
+  "tenant_suspended": "Tenant suspendido",
+  "tenant_unavailable": "Tenant no disponible",
+  "tenant_mismatch": "El tenant no coincide",
+  "network_error": "No se ha podido contactar con la API",
+  "unknown": "Error inesperado"
+}

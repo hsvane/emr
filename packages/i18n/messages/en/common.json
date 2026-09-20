@@ -1,0 +1,71 @@
+{
+  "nav": {
+    "home": "Home",
+    "menu": "Menu",
+    "open_menu": "Open menu",
+    "close_menu": "Close menu",
+    "skip_to_content": "Skip to content"
+  },
+  "locale": {
+    "label": "Language",
+    "en": "English",
+    "es": "Spanish"
+  },
+  "actions": {
+    "retry": "Retry",
+    "reload": "Reload",
+    "go_home": "Go to the home page",
+    "cancel": "Cancel",
+    "save": "Save",
+    "close": "Close"
+  },
+  "state": {
+    "loading": "Loading…",
+    "empty": "Nothing to show yet.",
+    "unknown": "Unknown"
+  },
+  "home": {
+    "title": "System status",
+    "description": "What the API reports about itself and this installation.",
+    "public_config": "Public configuration",
+    "readiness": "Readiness",
+    "status_label": "Status",
+    "release": "Release",
+    "config_hash": "Configuration hash",
+    "store_backend": "Store backend",
+    "dependencies": "Dependencies",
+    "no_dependencies": "No dependencies are checked yet.",
+    "tenancy_mode": "Mode",
+    "tenancy_resolution": "Resolution",
+    "tenant": "Tenant",
+    "tenant_slug": "Tenant slug",
+    "basename": "Router basename",
+    "locales": "Locales",
+    "features": "Features",
+    "feature_on": "on",
+    "feature_off": "off",
+    "feature_client_errors": "Client error reports",
+    "feature_perf": "Slow page reports",
+    "feature_mfa": "MFA methods",
+    "feature_meta": "Meta integrations",
+    "feature_translation": "Content translation",
+    "feature_ai": "AI",
+    "status": {
+      "ok": "Healthy",
+      "degraded": "Degraded",
+      "fail": "Failing"
+    }
+  },
+  "not_found": {
+    "title": "Page not found",
+    "description": "The address {{path}} does not match any page in this panel."
+  },
+  "error_boundary": {
+    "title": "Something went wrong",
+    "description": "The error has been reported. Reloading the page usually helps.",
+    "request_id": "Request id"
+  },
+  "tenant_not_found": {
+    "description": "The address does not name a tenant. Check the URL you were given."
+  }
+}

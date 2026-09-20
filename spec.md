@@ -157,13 +157,13 @@ When two maxims conflict, the higher one wins and the trade-off is documented in
 
 | Layer | Choice | Notes |
 |---|---|---|
-| Runtime | Node.js 24 LTS, TypeScript (strict), ESM | `engines` enforced in `package.json` |
+| Runtime | Node.js 24 LTS, TypeScript 5.9 (strict), ESM | `engines` enforced in `package.json`; `apps/api` is bundled with `tsup` for production, run with `tsx` in development |
 | API | Fastify 5 | Schema-driven validation (Ajv) and serialization (fast-json-stringify) |
-| Validation | TypeBox | One schema feeds Fastify, OpenAPI, the generated client and `react-hook-form` |
+| Validation | TypeBox 0.34 | One schema feeds Fastify, OpenAPI, the generated client and `react-hook-form` |
 | Database | PostgreSQL (reference) or MariaDB, selected by `DB_DRIVER` | Drizzle ORM; `pg` and `mysql2` drivers |
 | Fast paths | Optional Redis (`ioredis`) | `sql` implementations used when `REDIS_URL` is empty |
 | Jobs | pg-boss (Postgres) · BullMQ (Redis) · SQL queue with `SKIP LOCKED` (MariaDB) | Behind `JobQueue` (§12.5); crons and routine tasks are driven by the worker scheduler with `cron-parser` (§12.6) |
-| Panel | React 19, Vite 7, TypeScript, React Router, TanStack Query, Tailwind CSS, shadcn/ui, react-i18next, react-hook-form | SPA, static build |
+| Panel | React 19, Vite 7, TypeScript, React Router 7 (framework-less, `react-router` package), TanStack Query 5, Tailwind CSS 4, shadcn/ui on the unified `radix-ui` package, react-i18next, react-hook-form | SPA, static build |
 | API client | `openapi-typescript` + `openapi-fetch` generated from the API's OpenAPI document | `packages/api-client` |
 | Password hashing | Argon2id (`@node-rs/argon2`) | §14.3 |
 | Crypto | AES-256-GCM with key ids (`packages/crypto`) | §14.4 |
@@ -172,7 +172,7 @@ When two maxims conflict, the higher one wins and the trade-off is documented in
 | AI providers | `packages/ai` with `openai-compatible` and `anthropic` drivers over `safeFetch` | §11.7 |
 | Logging | pino → stdout + JSON-lines files (`pino-roll`) | §17 |
 | Monorepo | pnpm workspaces + Turborepo | §4.2 |
-| Tests | Vitest, testcontainers, Playwright (optional) | §18 |
+| Tests | Vitest 4 (one root config with a project per package), testcontainers, Playwright (optional) | §18 |
 
 ### 4.2 Repository layout
 
@@ -298,6 +298,8 @@ Keys are grouped by prefix. The complete key table is in §5.3; the example file
 ### 5.3 Key reference
 
 Legend for *Consumers*: `api` (API and worker), `panel` (via `VITE_*`), `infra` (docker compose), `db` (drizzle-kit and `db:*` CLI), `scripts`.
+
+Keys marked **secret** in `packages/config` (passwords, API keys, signing and encryption material, and every DSN or URL that may embed credentials: `DB_URL`, `DB_READONLY_URL`, `DB_ADMIN_URL`, `REDIS_URL`) are never mapped to the panel, never echoed by the scripts (prompts show `********`) and their values are omitted from validation messages.
 
 #### `APP_*` — identity and public URLs
 
@@ -483,7 +485,9 @@ Legend for *Consumers*: `api` (API and worker), `panel` (via `VITE_*`), `infra` 
 - `parseMjolnirConfig(text): Record<string, string>` — the dependency-free parser.
 - `ConfigSchema` — a TypeBox object with every key, its type, default and description. Cross-field rules (for example `META_APP_ID` required when `META_ENABLED=true`, `DB_ADMIN_URL` required for managed provisioning in `multi` mode) are implemented as explicit checks after schema validation.
 - `loadConfig(): MjolnirConfig` — parse + validate + apply defaults. Used by the generators and by the API at boot (through the generated `.env`, then re-validated with the same schema).
-- CLI: `pnpm config:validate` (exit code ≠ 0 on error, prints every problem) and `pnpm config:generate` (writes every generated file).
+- CLI: `pnpm config:validate [file] [--strict]` (exit code 1 on configuration problems, 2 on usage or I/O errors, prints every problem; `[file]` is relative to the repository root and defaults to `mjolnir.config`, else the example) and `pnpm config:generate [file]` (validates in strict mode, then writes every generated file).
+
+Semantics: an absent or empty value means *use the default*; keys marked *Required* have no default and an empty value is a problem. Unknown keys are warnings (kept, ignored). Strict mode additionally requires the generated secrets (`SECURITY_ENCRYPTION_KEYS`, `SECURITY_STATE_SECRET`, `META_WEBHOOK_VERIFY_TOKEN` when Meta is enabled) to be present, which is what `reconfigure.sh` guarantees. An empty `DB_ADMIN_URL` in `multi` mode is a warning (managed provisioning unavailable, §6.5), not an error.
 
 The API and worker MUST fail fast at boot with a readable list of configuration errors; they MUST NOT start with a partially valid configuration.
 
@@ -492,26 +496,28 @@ The API and worker MUST fail fast at boot with a readable list of configuration 
 | Generated file | Source keys | Consumer |
 |---|---|---|
 | `apps/api/.env` | every group except `SERVICES_PANEL_*`, `SERVICES_*_PORT` of infra services, plus derived `API_HOST`, `API_PORT`, `CONFIG_HASH` | api, worker |
-| `apps/adminpanel/.env` | `VITE_APP_NAME`, `VITE_API_URL`, `VITE_TENANCY_MODE`, `VITE_TENANCY_RESOLUTION`, `VITE_TENANCY_PATH_PREFIX`, `VITE_APP_BASE_DOMAIN`, `VITE_DEFAULT_LOCALE`, `VITE_SUPPORTED_LOCALES`, `VITE_MAX_UPLOAD_MB`, `VITE_CLIENT_ERRORS_ENABLED`, `VITE_DEV_API_PROXY_TARGET` (`http://SERVICES_API_HOST:SERVICES_API_PORT`), `VITE_DEV_PORT` | panel |
-| `infra/.env` | `SERVICES_*`, `DB_DRIVER`, DB credentials parsed from `DB_URL`, derived `COMPOSE_PROFILES` (for example `postgres,mailpit,minio`) | docker compose |
+| `apps/adminpanel/.env` | `VITE_APP_NAME`, `VITE_API_URL`, `VITE_TENANCY_MODE`, `VITE_TENANCY_RESOLUTION`, `VITE_TENANCY_PATH_PREFIX`, `VITE_TENANCY_ADMIN_SUBDOMAIN`, `VITE_APP_BASE_DOMAIN`, `VITE_DEFAULT_LOCALE`, `VITE_SUPPORTED_LOCALES`, `VITE_MAX_UPLOAD_MB`, `VITE_CLIENT_ERRORS_ENABLED`, `VITE_DEV_API_PROXY_TARGET` (`http://SERVICES_API_HOST:SERVICES_API_PORT`), `VITE_DEV_PORT` | panel |
+| `infra/.env` | `SERVICES_*`, `DB_DRIVER`, DB credentials parsed from `DB_URL` (`DB_USER`, `DB_PASSWORD`, `DB_NAME`), derived `COMPOSE_PROJECT_NAME` (`mjolnir`), `COMPOSE_PROFILES` (for example `postgres,mailpit,minio`), `SERVICES_DATA_DIR_ABS`, `LOG_DIR_ABS` (absolute bind-mount paths) and `MINIO_ROOT_USER` / `MINIO_ROOT_PASSWORD` (from `STORAGE_S3_*`, default `minioadmin`) | docker compose |
 | `packages/db/.env` | `DB_DRIVER`, `DB_URL`, `DB_SSL` | drizzle-kit, `db:*` CLI |
 | `.run/config.hash` | SHA-256 of `mjolnir.config` | api boot check (§5.6), `service.sh status` |
+
+Every generated file starts with the header `# GENERATED by script/reconfigure.sh from mjolnir.config — do not edit` followed by `# source hash: <sha256>` (no timestamp, so an unchanged configuration produces byte-identical files). Files that carry secrets are written with mode `0600`.
 
 Rule: the panel never receives a secret. Generators MUST reject any attempt to map a key marked `secret` into `apps/adminpanel/.env`.
 
 ### 5.6 Staleness check
 
-`packages/config` writes `CONFIG_HASH` into `apps/api/.env` and `.run/config.hash`. At boot the API recomputes the hash of `mjolnir.config` when the file exists (development) and refuses to start with the message `mjolnir.config changed after the last reconfigure; run ./script/reconfigure.sh`. In production images without `mjolnir.config` the check is skipped.
+`packages/config` writes `CONFIG_HASH` into `apps/api/.env` and `.run/config.hash`. At boot the API recomputes the hash of `mjolnir.config` when the file exists (development) and refuses to start with the message `mjolnir.config changed after the last reconfigure; run ./script/reconfigure.sh`. `service.sh` performs the same comparison before starting anything (`mjolnir.config changed since the generated files were written: run ./script/reconfigure.sh`, exit code 2) and reports it as `stale` in `status`. In production images without `mjolnir.config` the check is skipped.
 
 ### 5.7 `script/reconfigure.sh`
 
-No parameters. Bash (runs under Git Bash or WSL on Windows). Behaviour:
+No parameters. Bash ≥ 5 (Git Bash on Windows; see `docs/runbooks/first-deploy.md`). Non-interactive mode — stdin not a terminal, or `MJOLNIR_ASSUME_DEFAULTS=1` — takes the current value of every prompt (from `mjolnir.config`, else the example default); CI uses it. Behaviour:
 
 1. **Preflight.** Verifies `node` (≥ 24), `pnpm` (via corepack), `docker compose` (only if any managed service is enabled), `git`. Prints what is missing and how to install it.
 2. **Load current values.** If `mjolnir.config` exists, it is sourced and its values become the defaults of every prompt. Otherwise `mjolnir.config.example` supplies the defaults.
-3. **Interactive prompts** grouped and ordered: application (name, env, URLs), tenancy (mode; resolution and base domain only when `multi`), database (driver; managed or external; for managed: port, user, password, database name → composes `DB_URL`; for external: DSN; optional read-only DSN; optional admin DSN when `multi`), Redis (enabled?, URL, required?), storage (driver and its keys), platform SMTP (host, port, security, credentials, from), Meta (enabled?, ids), translation provider, logging, dev services. Secrets that are empty are **generated** (`SECURITY_ENCRYPTION_KEYS`, `SECURITY_STATE_SECRET`, `META_WEBHOOK_VERIFY_TOKEN`). Every prompt validates its input (ports numeric, URLs well-formed, DSN scheme matches `DB_DRIVER`).
+3. **Interactive prompts** grouped and ordered: application (name, env, URLs), tenancy (mode; resolution and base domain only when `multi`), database (driver; managed or external; for managed: port, user, password, database name → composes `DB_URL`; for external: DSN; optional read-only DSN; optional admin DSN when `multi`), Redis (enabled?, URL, required?), storage (driver and its keys), platform SMTP (host, port, security, credentials, from), Meta (enabled?, ids), translation provider, logging, dev services. Secrets that are empty are **generated** (`SECURITY_ENCRYPTION_KEYS`, `SECURITY_STATE_SECRET`, `META_WEBHOOK_VERIFY_TOKEN`). Secret prompts read without echo: Enter keeps the current value, `-` clears it. Every prompt validates its input (ports numeric, URLs well-formed, DSN scheme matches `DB_DRIVER`).
 4. **Write `mjolnir.config`** preserving comments from the example and keeping unknown keys (with a warning).
-5. **Create directories** under `SERVICES_DATA_DIR`: `db`, `storage`, `minio`, `redis`; plus `LOG_DIR` and `.run`.
+5. **Create directories** under `SERVICES_DATA_DIR`: `db`, `storage`, `mailpit`, `minio`, `redis`, `libretranslate`; plus `STORAGE_LOCAL_ROOT`, `LOG_DIR` and `.run`.
 6. **Verify `.gitignore`** contains: `mjolnir.config`, `.env`, `*.env`, `!*.env.example`, `logs/`, `data/`, `.run/`, `node_modules/`, `dist/`, `coverage/`, `packages/api-client/openapi.json`. Missing lines are appended.
 7. **Install** dependencies: `pnpm install --frozen-lockfile` when `pnpm-lock.yaml` is unchanged, otherwise `pnpm install`.
 8. **Generate** every generated file: `pnpm config:generate`.
@@ -532,11 +538,11 @@ The script is idempotent: running it twice without changes rewrites the same fil
 ./script/service.sh logs    [api|worker|panel] [-f]
 ```
 
-- `infra` = every compose service enabled in `SERVICES_*` (database, mailpit, minio, redis, libretranslate, observability). `db` = the database service only.
+- `infra` = every compose service enabled in `SERVICES_*` (database, mailpit, minio, redis, libretranslate; the observability profile joins in Stage 9). `db` = the database service only. When Docker is not installed, compose targets are skipped with a warning and `status` shows them as `unavailable` (`docker missing`); the Node processes still start, so an external database and SMTP server can be used without Docker.
 - `api`, `worker`, `panel` are started as background Node processes (`pnpm --filter @mjolnir/api dev`, `pnpm --filter @mjolnir/api dev:worker`, `pnpm --filter @mjolnir/adminpanel dev`) with PID files in `.run/<name>.pid` and stdout/stderr redirected to `logs/<name>.out.log`.
 - `start` refuses to run when `.run/config.hash` is missing or differs from the hash of `mjolnir.config` (prints the reconfigure hint). It starts `infra` first, waits for the database health check, then `api`, `worker` (if `SERVICES_WORKER_ENABLED`), then `panel`.
 - `status` prints one line per service: name, state (`running`/`stopped`/`unhealthy`), PID, port, health (`GET /health/ready` for api, compose health for infra, HTTP 200 for panel), log file path, and the config staleness state.
-- `stop` sends `SIGTERM`, waits up to 15 s, then `SIGKILL`; compose services use `docker compose stop` (volumes are never removed).
+- `stop` sends `SIGTERM`, waits up to 15 s, then `SIGKILL`; compose services use `docker compose stop` (volumes are never removed). Under Git Bash the PID belongs to the shell wrapper, so the script also records the Windows PID (`.run/<name>.winpid`) and terminates the whole process tree with `taskkill /T /F`.
 - Exit codes: `0` ok, `1` usage error, `2` service failed to start or is unhealthy.
 
 ---
@@ -923,7 +929,7 @@ platform.jobs.manage  platform.migrations.run
 
 ### 10.2 Schemas
 
-Every route declares `body`, `querystring`, `params` and `response` schemas with TypeBox from `packages/schemas`. Fastify validates inputs (Ajv, `removeAdditional: false`, `coerceTypes: false`) and serializes outputs from the response schema (unknown properties are dropped, which prevents accidental leaks). The OpenAPI document is produced by `@fastify/swagger` and written by `pnpm openapi:emit` to `packages/api-client/openapi.json`, from which `openapi-typescript` generates the client types.
+Every route declares `body`, `querystring`, `params` and `response` schemas with TypeBox from `packages/schemas`. Fastify validates inputs (Ajv, `removeAdditional: false`, `allErrors: true`, `coerceTypes: 'array'` so query and path strings become the declared numbers, booleans and arrays; bodies are JSON and arrive typed) and serializes outputs from the response schema (unknown properties are dropped, which prevents accidental leaks). Schemas shared by several routes carry an `$id`, are registered once with `app.addSchema()` and referenced through `ref()` (`apps/api/src/lib/schemas.ts`), so they appear as named components in the OpenAPI document instead of being inlined. The OpenAPI document is produced by `@fastify/swagger` and written by `pnpm openapi:emit` to `packages/api-client/openapi.json`, from which `openapi-typescript` generates the client types.
 
 ### 10.3 Errors
 
@@ -932,10 +938,10 @@ RFC 9457 Problem Details, `Content-Type: application/problem+json`:
 ```json
 { "type": "https://mjolnir.dev/problems/validation", "title": "Validation failed", "status": 422,
   "code": "validation_failed", "detail": "…localized…", "instance": "/v1/users", "requestId": "…",
-  "errors": [{ "path": "/email", "code": "format", "message": "…localized…" }] }
+  "errors": [{ "path": "/body/email", "code": "format", "message": "…localized…" }] }
 ```
 
-`code` is stable and machine-readable; `title`/`detail` are localized (§15.2). Unexpected errors return `500 internal_error` without internals; the full error goes to the logs with the `requestId`.
+`code` is stable and machine-readable and `type` is always `https://mjolnir.dev/problems/<code>` (a documentation URL, not dereferenced). `title`/`detail` are localized (§15.2; English until Stage 4). Schema validation failures answer `422 validation_failed` with one `errors[]` entry per failing property (`path` is a JSON pointer prefixed by the part: `/body/email`, `/querystring/limit`; `code` is the Ajv keyword). Malformed JSON and unknown content types answer `400 bad_request` and `415 unsupported_media_type`. Unexpected errors return `500 internal_error` without internals; the full error goes to the logs with the `requestId`.
 
 ### 10.4 Pagination, filtering, sorting
 
@@ -1334,7 +1340,7 @@ For each request: `user.locale` → tenant setting `general.default_locale` → 
 
 ### 15.2 Catalogs
 
-`packages/i18n/messages/<locale>/{common,errors,validation,enums,settings,emails,inbox,publishing}.json`. `en` is the source of truth; `es` ships complete; missing keys fall back to `en` at runtime and fail `pnpm i18n:check` in CI. Keys are namespaced (`errors.tenant_mismatch`, `settings.security.mfa_policy.label`). The API localizes Problem Details (`title`, `detail`, per-field validation messages mapped from Ajv error keywords) and emails; the panel uses react-i18next with the same files (bundled per locale, lazy-loaded). Dates, numbers and relative times use `Intl` with `ctx.locale` and the user's timezone.
+`packages/i18n/messages/<locale>/{common,errors,validation,enums,settings,emails,inbox,publishing}.json` (Stage 1 ships `common` and `errors`; the other namespaces are added by the stage that needs them). `en` is the source of truth; `es` ships complete; missing keys fall back to `en` at runtime and fail `pnpm i18n:check` in CI. Keys are namespaced (`errors.tenant_mismatch`, `settings.security.mfa_policy.label`). The API localizes Problem Details (`title`, `detail`, per-field validation messages mapped from Ajv error keywords) and emails; the panel uses react-i18next with the same files (bundled per locale, lazy-loaded). Dates, numbers and relative times use `Intl` with `ctx.locale` and the user's timezone.
 
 ### 15.3 Emails
 
@@ -1388,7 +1394,7 @@ Drivers: `none` (translation features hidden), `libretranslate` (self-hosted, co
 ### 16.1 Bootstrapping
 
 - Build-time env (`VITE_*`, §5.5) defines API URL, tenancy mode/resolution, path prefix and base domain.
-- At start the panel computes its **tenant slug** and **router basename**: `single` → basename `/`, slug `admin`; `multi` + `subdomain` → slug from `location.hostname`, basename `/`; `multi` + `path` → basename `/admin` or `<prefix>/<slug>`, slug parsed from the path; `both` → subdomain first, then path.
+- At start the panel computes its **tenant slug** and **router basename**: `single` → basename `/`, slug `admin`; `multi` + `subdomain` → slug from `location.hostname`, basename `/`; `multi` + `path` → basename `/admin` or `<prefix>/<slug>`, slug parsed from the path; `both` → subdomain first, then path. In `multi` mode a URL that yields no slug (or one that fails the §6.3 pattern) renders a static *tenant not found* page instead of the router; nothing is requested from the API.
 - `GET /public/config` returns non-secret runtime facts (supported locales, MFA methods enabled, Meta enabled, tenant name/branding, `translation` enabled, `ai: { enabled }` from `AI_ENABLED`, `perf: { slowPageMs }` from `perf.slow_page_ms` with `0` meaning off, §17.5) before login. `GET /auth/me` after login returns user, tenant, permissions, locale, `impersonation` and feature flags, including the tenant's effective AI capabilities (§11.7).
 - Every request carries `X-Tenant`, `X-Requested-With: mjolnir`, `Accept-Language`; `credentials: 'include'`.
 
@@ -1410,7 +1416,7 @@ Drivers: `none` (translation features hidden), `libretranslate` (self-hosted, co
 
 `window.onerror`, `unhandledrejection` and an error boundary send `{ message, stack, url, userAgent, locale, release }` to `POST /v1/client-errors` (rate limited, `LOG_CLIENT_ERRORS_ENABLED`). The API writes them to `logs/panel.jsonl` with `service = panel` (§17). No PII beyond the authenticated user id.
 
-The hook `usePagePerf` measures every route: navigation (Navigation Timing / `PerformanceObserver`), first render of the route and the time until the initial TanStack Query requests settle. When a phase exceeds `perf.slowPageMs` from `/public/config` (`0` disables the hook) it sends `{ page, phase, durationMs, thresholdMs, url, release }` (`page` is the route pattern, `phase` is `navigation | render | data`) to `POST /v1/client-perf` (rate limited like `/v1/client-errors`, gated by `LOG_PERF_ENABLED`). The API writes the event as `panel.slow_page` with `service = panel` to `logs/performance.jsonl` (§17.5). No PII beyond the authenticated user id.
+The hook `usePagePerf` measures every route: navigation (Navigation Timing / `PerformanceObserver`, first document load only), first render of the route (from the router state change to the commit of the route element) and the time until the initial TanStack Query requests settle. `page` comes from the matched route's `handle.page`, so the pattern, never the URL, is reported. When a phase exceeds `perf.slowPageMs` from `/public/config` (`0` disables the hook) it sends `{ page, phase, durationMs, thresholdMs, url, release }` (`page` is the route pattern, `phase` is `navigation | render | data`) to `POST /v1/client-perf` (rate limited like `/v1/client-errors`, gated by `LOG_PERF_ENABLED`). The API decides with its own `perf.slow_page_ms` (the client's `thresholdMs` is informative) and writes the event as `panel.slow_page` with `service = panel` and the panel build as `clientRelease` to `logs/performance.jsonl` (§17.5). Both routes are public until Stage 3 (then they require a session) and, being state-changing, require `X-Requested-With: mjolnir`. No PII beyond the authenticated user id.
 
 ---
 
@@ -1418,16 +1424,16 @@ The hook `usePagePerf` measures every route: navigation (Navigation Timing / `Pe
 
 ### 17.1 Logger
 
-pino, JSON lines. Every line has: `time` (ISO), `level`, `service` (`api`, `worker`, `panel`, `script`), `env`, `release`, `requestId`, `tenant` (slug), `userId`, `msg`, and `err` (`type`, `message`, `stack`, `code`) when present. Redaction per §14.6. `LOG_PRETTY=true` adds a human-readable stdout transport in development; production writes JSON to stdout **and** to files.
+pino, JSON lines. Every line has: `time` (ISO), `level`, `service` (`api`, `worker`, `panel`, `script`), `env`, `release` (build metadata, not configuration: `MJOLNIR_RELEASE` set by CI to the commit or tag, else the package version), `requestId`, `tenant` (slug), `userId`, `msg`, and `err` (`type`, `message`, `stack`, `code`) when present. Client reports written on behalf of the panel carry the panel build as `clientRelease`. Redaction per §14.6. `LOG_PRETTY=true` adds a human-readable stdout transport in development; production writes JSON to stdout **and** to files.
 
 ### 17.2 Files
 
 Three streams: **service**, **error** and **performance**; `panel.jsonl` collects client reports.
 
-- `LOG_DIR/<service>.jsonl` — all levels ≥ `LOG_LEVEL` for that service.
+- `LOG_DIR/<service>.jsonl` — all levels ≥ `LOG_LEVEL` for that service. On disk pino-roll names the files `<name>.<n>.jsonl` (`api.1.jsonl`, `error.1.jsonl`, …); this document uses the bare name.
 - `LOG_DIR/error.jsonl` — levels ≥ `error` from every service (one shared file, append).
 - `LOG_DIR/performance.jsonl` — performance events from `api` and `worker` (and `panel.slow_page` reported by the panel), level `warn`, only when a configurable threshold is exceeded (§17.5). Gated by `LOG_PERF_ENABLED`.
-- Rotation with `pino-roll`: size `LOG_ROTATE_MAX_SIZE_MB`, keep `LOG_ROTATE_MAX_FILES`, gzip old files.
+- Rotation with `pino-roll`: size `LOG_ROTATE_MAX_SIZE_MB`, keep `LOG_ROTATE_MAX_FILES`; old files are not compressed (a log shipper or logrotate can). All streams run in-process through `pino.multistream` (no worker-thread transports) so `flushSync()` on the fatal path and `close()` on shutdown are deterministic.
 - `uncaughtException` and `unhandledRejection` are logged at `fatal` with full context, then the process exits (the supervisor restarts it). Fastify's `onError` hook logs at `error` with the Problem Details `code`.
 - Slow operations are written to the performance log (§17.5); the normal end-of-request line stays in the service log.
 
@@ -1461,7 +1467,7 @@ The compose profile `observability` (`SERVICES_OBSERVABILITY_ENABLED`) runs Loki
 
 **Snapshot.** Hooks read `perf.thresholds()`, a process-level snapshot refreshed within 60 s from `CacheStore` and invalidated immediately by the `EventBus` topic `platform:settings`.
 
-**Module** `apps/api/src/lib/perf.ts`: `PERF_DEFAULTS`, `perf.thresholds()`, `perf.record(event, fields)` (compares against the threshold and writes through a child pino logger whose only transport is `performance.jsonl`, plus stdout in development) and `perf.time(event, fn)`. Every emitter goes through `perf.record`; nothing else writes to the stream.
+**Module** `apps/api/src/lib/perf.ts`: `PERF_DEFAULTS`, `perf.thresholds()`, `perf.record(event, fields, { logger? })` (compares against the threshold and writes through a dedicated pino logger whose only transport is `performance.jsonl`, plus stdout in development; the panel origin uses a second instance of the same stream bound to `service: panel`, because pino never dedupes bindings) and `perf.time(event, fn)`. Every emitter goes through `perf.record`; nothing else writes to the stream.
 
 | Event | Fields | Emitter |
 |---|---|---|
@@ -1470,7 +1476,7 @@ The compose profile `observability` (`SERVICES_OBSERVABILITY_ENABLED`) runs Loki
 | `job.slow`, `task.slow` | `job`, `queue`, `attempt`, `taskKey`, `taskId` | the worker run wrapper (§12.6) |
 | `ai.slow`, `ai.high_tokens` | `taskKey`, `provider`, `model`, `inputTokens`, `outputTokens`, `thresholdTokens`, `interactionId` | the AI runner on every call (§11.7) |
 | `outbound.slow` | `host`, `method`, `status` | `safeFetch` (§14.5) |
-| `panel.slow_page` | `page`, `phase` (`navigation`, `render`, `data`), `release`, `service = panel` | the API on `POST /v1/client-perf` (§16.4) |
+| `panel.slow_page` | `page`, `phase` (`navigation`, `render`, `data`), `url`, `clientRelease`, `service = panel` | the API on `POST /v1/client-perf` (§16.4) |
 
 **Retention and shipping.** Rotated with `pino-roll` like the other files (§17.2); Alloy tails it with the rest of `LOG_DIR/*.jsonl` and extracts `event`, `route` and `taskKey` for the "Performance" dashboard (§17.4). `docs/perf.md` documents every threshold and how to tune it.
 
@@ -1502,7 +1508,7 @@ The manifest includes `/v1/crons/*`, `/v1/scheduled-tasks/*`, `/v1/tasks/*`, `/v
 
 ### 18.4 Coverage and gates
 
-CI runs lint, typecheck, unit + integration + isolation, `pnpm i18n:check`, `pnpm config:validate` against the example, and OpenAPI drift (`pnpm openapi:emit` produces no diff). Coverage thresholds: 80 % lines on `packages/*`, 70 % on `apps/api`.
+CI runs `./script/reconfigure.sh` with `MJOLNIR_ASSUME_DEFAULTS=1` (proves the generators on a clean checkout), then lint, typecheck, `pnpm format:check` (Prettier; Markdown is excluded through `.prettierignore`), unit + integration + isolation, `pnpm i18n:check`, `pnpm config:validate` against the example, and OpenAPI drift (`pnpm openapi:emit` produces no diff). Coverage thresholds: 80 % lines on `packages/*`, 70 % on `apps/api`.
 
 ### 18.5 Dialect matrix
 
@@ -1532,12 +1538,12 @@ Path mode works out of the box: `http://localhost:5173/admin` and `http://localh
 | Command | Purpose |
 |---|---|
 | `pnpm dev` | Runs api, worker and panel in the foreground through Turborepo (alternative to `service.sh`) |
-| `pnpm build` · `pnpm test` · `pnpm lint` · `pnpm typecheck` | Standard pipeline |
+| `pnpm build` · `pnpm test` · `pnpm lint` · `pnpm typecheck` · `pnpm format` · `pnpm format:check` | Standard pipeline |
 | `pnpm test:isolation` · `pnpm test:e2e` | Focused suites |
 | `pnpm db:generate:tenant` · `pnpm db:generate:system` · `pnpm db:migrate:system` · `pnpm db:migrate:tenants` · `pnpm db:status` · `pnpm seed` | Data layer (§8.2) |
 | `pnpm openapi:emit` | Regenerate `openapi.json` and the client |
 | `pnpm i18n:check` | Missing/unused translation keys |
-| `pnpm config:validate` · `pnpm config:generate` | Configuration (§5.4); normally invoked by `reconfigure.sh` |
+| `pnpm config:validate [file] [--strict]` · `pnpm config:generate [file]` | Configuration (§5.4); `[file]` is relative to the repository root; normally invoked by `reconfigure.sh` |
 
 ### 19.4 Runbooks (`docs/runbooks/`)
 

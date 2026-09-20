@@ -1,0 +1,25 @@
+# configuration (single source of truth is mjolnir.config; generated files are never committed)
+mjolnir.config
+.env
+*.env
+!*.env.example
+
+# runtime
+logs/
+data/
+.run/
+
+# build
+node_modules/
+dist/
+coverage/
+.turbo/
+packages/api-client/src/generated/
+
+# editors and OS
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
+packages/api-client/openapi.json

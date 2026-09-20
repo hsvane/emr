@@ -1,0 +1,26 @@
+{
+  "name": "@mjolnir/i18n",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Message catalogs (en is the source of truth, es ships complete) and the i18n:check CLI.",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "check": "tsx src/cli.ts",
+    "test": "vitest run",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@mjolnir/eslint-config": "workspace:*",
+    "@mjolnir/tsconfig": "workspace:*",
+    "@types/node": "^24.10.1",
+    "eslint": "^9.39.0",
+    "tsx": "^4.20.6",
+    "typescript": "^5.9.3",
+    "vitest": "^4.1.11"
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "name": "@mjolnir/tsconfig",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Shared TypeScript configuration bases (base, node, react).",
+  "license": "MIT",
+  "files": [
+    "base.json",
+    "node.json",
+    "react.json"
+  ]
+}

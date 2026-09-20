@@ -1,0 +1,133 @@
+# infra/docker-compose.yml — development services (spec §4.2, §5.8).
+#
+# Driven entirely by the GENERATED infra/.env (script/reconfigure.sh): COMPOSE_PROFILES selects
+# the enabled services, SERVICES_*_PORT the published ports, SERVICES_DATA_DIR_ABS the host
+# directory that holds every volume, LOG_DIR_ABS the log files Alloy tails (Stage 9).
+# Managed through ./script/service.sh; invoke compose by hand as
+#   docker compose --project-directory infra --env-file infra/.env -f infra/docker-compose.yml …
+# `docker compose stop` never removes volumes; data lives under SERVICES_DATA_DIR.
+
+name: ${COMPOSE_PROJECT_NAME:-mjolnir}
+
+services:
+  # --- database: exactly one of the two, selected by DB_DRIVER through COMPOSE_PROFILES -------
+  postgres:
+    image: postgres:17-alpine
+    profiles: [postgres]
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${DB_USER}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_DB: ${DB_NAME}
+    ports:
+      - '${SERVICES_DB_PORT:-5432}:5432'
+    volumes:
+      - ${SERVICES_DATA_DIR_ABS}/db/postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+
+  mariadb:
+    image: mariadb:11
+    profiles: [mariadb]
+    restart: unless-stopped
+    environment:
+      # The application user is also root's password holder so DB_ADMIN_URL can reuse it locally.
+      MARIADB_ROOT_PASSWORD: ${DB_PASSWORD}
+      MARIADB_USER: ${DB_USER}
+      MARIADB_PASSWORD: ${DB_PASSWORD}
+      MARIADB_DATABASE: ${DB_NAME}
+    ports:
+      - '${SERVICES_DB_PORT:-3306}:3306'
+    volumes:
+      - ${SERVICES_DATA_DIR_ABS}/db/mariadb:/var/lib/mysql
+    healthcheck:
+      test: ['CMD', 'healthcheck.sh', '--connect', '--innodb_initialized']
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 15s
+
+  # --- platform SMTP catch-all -----------------------------------------------------------------
+  mailpit:
+    image: axllent/mailpit:latest
+    profiles: [mailpit]
+    restart: unless-stopped
+    environment:
+      MP_SMTP_AUTH_ACCEPT_ANY: '1'
+      MP_SMTP_AUTH_ALLOW_INSECURE: '1'
+      MP_DATABASE: /data/mailpit.db
+    ports:
+      - '${SERVICES_MAILPIT_SMTP_PORT:-1025}:1025'
+      - '${SERVICES_MAILPIT_UI_PORT:-8025}:8025'
+    volumes:
+      - ${SERVICES_DATA_DIR_ABS}/mailpit:/data
+    healthcheck:
+      test: ['CMD', '/mailpit', 'readyz']
+      interval: 5s
+      timeout: 5s
+      retries: 6
+
+  # --- S3-compatible storage (STORAGE_DRIVER=s3) ------------------------------------------------
+  minio:
+    image: minio/minio:latest
+    profiles: [minio]
+    restart: unless-stopped
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
+    ports:
+      - '${SERVICES_MINIO_PORT:-9000}:9000'
+      - '${SERVICES_MINIO_CONSOLE_PORT:-9001}:9001'
+    volumes:
+      - ${SERVICES_DATA_DIR_ABS}/minio:/data
+    healthcheck:
+      test: ['CMD', 'mc', 'ready', 'local']
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+
+  # --- Redis (REDIS_ENABLED): sessions, cache, queue, rate limits, SSE fan-out -----------------
+  redis:
+    image: redis:7-alpine
+    profiles: [redis]
+    restart: unless-stopped
+    command: redis-server --appendonly yes
+    ports:
+      - '${SERVICES_REDIS_PORT:-6379}:6379'
+    volumes:
+      - ${SERVICES_DATA_DIR_ABS}/redis:/data
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 5s
+      timeout: 3s
+      retries: 6
+
+  # --- self-hosted translation (TRANSLATION_PROVIDER=libretranslate) --------------------------
+  libretranslate:
+    image: libretranslate/libretranslate:latest
+    profiles: [libretranslate]
+    restart: unless-stopped
+    environment:
+      LT_LOAD_ONLY: en,es
+      LT_UPDATE_MODELS: 'true'
+    ports:
+      - '${SERVICES_LIBRETRANSLATE_PORT:-5000}:5000'
+    volumes:
+      - ${SERVICES_DATA_DIR_ABS}/libretranslate:/home/libretranslate/.local
+    healthcheck:
+      test: ['CMD-SHELL', './venv/bin/python scripts/healthcheck.py']
+      interval: 30s
+      timeout: 10s
+      retries: 10
+      start_period: 120s
+
+  # --- observability profile (SERVICES_OBSERVABILITY_ENABLED) ---------------------------------
+  # Loki, Grafana Alloy (tailing ${LOG_DIR_ABS}/*.jsonl) and Grafana with provisioned
+  # dashboards are added in Stage 9 (spec §17.4). The profile name is reserved here so that
+  # COMPOSE_PROFILES=…,observability is already valid.

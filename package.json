@@ -1,0 +1,42 @@
+{
+  "name": "mjolnir",
+  "version": "0.1.0",
+  "private": true,
+  "description": "React admin panel + Fastify API and worker starter. Single-tenant by default, multi-tenant by configuration.",
+  "license": "MIT",
+  "type": "module",
+  "packageManager": "pnpm@12.4.2",
+  "engines": {
+    "node": ">=24.0.0",
+    "pnpm": ">=10.0.0"
+  },
+  "scripts": {
+    "dev": "turbo run dev dev:worker",
+    "build": "turbo run build",
+    "test": "turbo run test",
+    "test:isolation": "node script/stage-gate.mjs 6 test:isolation",
+    "test:e2e": "node script/stage-gate.mjs 6 test:e2e",
+    "lint": "turbo run lint",
+    "typecheck": "turbo run typecheck",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "db:generate:tenant": "node script/stage-gate.mjs 2 db:generate:tenant",
+    "db:generate:system": "node script/stage-gate.mjs 2 db:generate:system",
+    "db:migrate:system": "node script/stage-gate.mjs 2 db:migrate:system",
+    "db:migrate:tenants": "node script/stage-gate.mjs 2 db:migrate:tenants",
+    "db:status": "node script/stage-gate.mjs 2 db:status",
+    "seed": "node script/stage-gate.mjs 2 seed",
+    "openapi:emit": "pnpm --filter @mjolnir/api openapi:emit && pnpm --filter @mjolnir/api-client generate",
+    "i18n:check": "pnpm --filter @mjolnir/i18n check",
+    "config:validate": "pnpm --filter @mjolnir/config config:validate",
+    "config:generate": "pnpm --filter @mjolnir/config config:generate"
+  },
+  "devDependencies": {
+    "@mjolnir/eslint-config": "workspace:*",
+    "@mjolnir/tsconfig": "workspace:*",
+    "prettier": "^3.9.8",
+    "turbo": "^2.11.2",
+    "typescript": "^5.9.3",
+    "vitest": "^4.1.11"
+  }
+}

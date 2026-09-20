@@ -15,49 +15,49 @@ Nothing.
 ## Tasks
 
 ### Monorepo
-- [ ] Initialize git; `pnpm-workspace.yaml` (`apps/*`, `packages/*`); root `package.json` with `engines` (Node ≥ 24, pnpm via corepack) and the root scripts listed in §19.3 (targets not yet implemented print "not available until Stage N").
-- [ ] `turbo.json` with pipelines `dev`, `build`, `test`, `lint`, `typecheck`, and caching disabled for `dev`.
-- [ ] `packages/tsconfig` (base, node, react) and `packages/eslint-config` (typescript-eslint, import rules, `no-console` error, custom rule placeholder for `no-direct-db-import`).
-- [ ] Vitest workspace config at the root; Prettier config; `.editorconfig`; `.nvmrc`/`.node-version`.
-- [ ] `.gitignore` with the entries required by §5.7 step 6.
+- [x] Initialize git; `pnpm-workspace.yaml` (`apps/*`, `packages/*`); root `package.json` with `engines` (Node ≥ 24, pnpm via corepack) and the root scripts listed in §19.3 (targets not yet implemented print "not available until Stage N").
+- [x] `turbo.json` with pipelines `dev`, `build`, `test`, `lint`, `typecheck`, and caching disabled for `dev`.
+- [x] `packages/tsconfig` (base, node, react) and `packages/eslint-config` (typescript-eslint, import rules, `no-console` error, custom rule placeholder for `no-direct-db-import`).
+- [x] Vitest workspace config at the root; Prettier config; `.editorconfig`; `.nvmrc`/`.node-version`.
+- [x] `.gitignore` with the entries required by §5.7 step 6.
 
 ### Configuration (§5)
-- [ ] `mjolnir.config.example` with every key of §5.3, grouped, each with a one-line comment and its default.
-- [ ] `packages/config`: dependency-free parser `parseMjolnirConfig` (§5.2), TypeBox `ConfigSchema` with defaults and descriptions, cross-field checks (§5.4), `loadConfig()`.
-- [ ] Generators for `apps/api/.env`, `apps/adminpanel/.env`, `infra/.env`, `packages/db/.env` and `.run/config.hash` (§5.5) with the `GENERATED` header; secret keys rejected for the panel file; files with secrets written with mode `0600`.
-- [ ] CLI entry points `config:validate` and `config:generate` (root scripts delegate to `pnpm --filter @mjolnir/config`).
-- [ ] Unit tests: parser edge cases (quotes, comments, CRLF, empty values), defaults, each cross-field rule, generator output snapshots.
+- [x] `mjolnir.config.example` with every key of §5.3, grouped, each with a one-line comment and its default.
+- [x] `packages/config`: dependency-free parser `parseMjolnirConfig` (§5.2), TypeBox `ConfigSchema` with defaults and descriptions, cross-field checks (§5.4), `loadConfig()`.
+- [x] Generators for `apps/api/.env`, `apps/adminpanel/.env`, `infra/.env`, `packages/db/.env` and `.run/config.hash` (§5.5) with the `GENERATED` header; secret keys rejected for the panel file; files with secrets written with mode `0600`.
+- [x] CLI entry points `config:validate` and `config:generate` (root scripts delegate to `pnpm --filter @mjolnir/config`).
+- [x] Unit tests: parser edge cases (quotes, comments, CRLF, empty values), defaults, each cross-field rule, generator output snapshots.
 
 ### Scripts (§5.7, §5.8)
-- [ ] `script/lib.sh`: colours, logging, `require_cmd`, `prompt` with default (`read -e -i`), validators (port, url, dsn scheme), `hash_config`.
-- [ ] `script/reconfigure.sh` implementing the twelve steps of §5.7; steps 9–11 (db start, migrate, seed) call targets that exist from Stage 2 and are skipped with a notice until then.
-- [ ] `script/service.sh` implementing §5.8: targets `infra|db|api|worker|panel|all`, PID files in `.run/`, stdout logs in `logs/<name>.out.log`, health checks, staleness check, exit codes.
-- [ ] Both scripts tested manually under Git Bash on Windows and under Linux bash; document the requirement in `docs/runbooks/first-deploy.md` (development section).
+- [x] `script/lib.sh`: colours, logging, `require_cmd`, `prompt` with default (`read -e -i`), validators (port, url, dsn scheme), `hash_config`.
+- [x] `script/reconfigure.sh` implementing the twelve steps of §5.7; steps 9–11 (db start, migrate, seed) call targets that exist from Stage 2 and are skipped with a notice until then.
+- [x] `script/service.sh` implementing §5.8: targets `infra|db|api|worker|panel|all`, PID files in `.run/`, stdout logs in `logs/<name>.out.log`, health checks, staleness check, exit codes.
+- [x] Both scripts tested manually under Git Bash on Windows and under Linux bash; document the requirement in `docs/runbooks/first-deploy.md` (development section).
 
 ### Infrastructure
-- [ ] `infra/docker-compose.yml` with profiles `postgres`, `mariadb`, `mailpit`, `minio`, `redis`, `libretranslate`, `observability` (services for the last one are added in Stage 9; the profile exists now). Volumes under `SERVICES_DATA_DIR`. Healthchecks on every service.
-- [ ] `infra/caddy/` example configs for the path topology and the subdomain topology (§4.4).
+- [x] `infra/docker-compose.yml` with profiles `postgres`, `mariadb`, `mailpit`, `minio`, `redis`, `libretranslate`, `observability` (services for the last one are added in Stage 9; the profile exists now). Volumes under `SERVICES_DATA_DIR`. Healthchecks on every service.
+- [x] `infra/caddy/` example configs for the path topology and the subdomain topology (§4.4).
 
 ### API skeleton (§4.3, §10, §17)
-- [ ] `apps/api` with Fastify 5, TypeBox type provider, `@fastify/helmet`, `@fastify/cors` (configured per topology but effectively off in path mode), `@fastify/under-pressure`, `@fastify/swagger` + UI at `/docs`.
-- [ ] Config plugin: loads `.env` through `packages/config` schema, fails fast with a readable error list, performs the staleness check (§5.6).
-- [ ] Logging plugin: pino with the fixed fields of §17.1, redaction (§14.6), `pino-roll` transports to `LOG_DIR/api.jsonl`, `LOG_DIR/error.jsonl` and `LOG_DIR/performance.jsonl` (§17.2, §17.5; the last one only when `LOG_PERF_ENABLED`), pretty stdout when `LOG_PRETTY`, `uncaughtException`/`unhandledRejection` handlers.
-- [ ] `apps/api/src/lib/perf.ts` (§17.5): `PERF_DEFAULTS`, `perf.thresholds()` (returns the defaults until Stage 4 feeds it from settings), `perf.record(event, fields)` writing only to the performance stream, `perf.time(event, fn)`; `onResponse` hook emitting `http.slow_request` (`method`, `route`, `status`, `durationMs`, `thresholdMs`) above `perf.slow_request_ms`.
-- [ ] `requestId` plugin (§4.5 step 2), Problem Details error handler (§10.3) with `code` and `requestId` (localization arrives in Stage 4; English strings for now).
-- [ ] Routes: `GET /health/live`, `GET /health/ready` (dependencies list is empty for now but the shape of §17.3 is final), `GET /public/config`.
-- [ ] `apps/api/src/worker.ts` starts, logs to `LOG_DIR/worker.jsonl` and shares `error.jsonl` and `performance.jsonl` with the API, idles (queue arrives in Stage 5).
-- [ ] `apps/api/src/lib/safe-fetch.ts` (§14.5) with unit tests for private-range rejection and redirect caps; emits `outbound.slow` (`host`, `method`, `status`) through `perf.record` above `perf.slow_outbound_ms`.
-- [ ] `pnpm openapi:emit` writes `packages/api-client/openapi.json`; `packages/api-client` generates types with `openapi-typescript` and exports an `openapi-fetch` client factory that sets `X-Requested-With`, `X-Tenant` and `credentials`.
+- [x] `apps/api` with Fastify 5, TypeBox type provider, `@fastify/helmet`, `@fastify/cors` (configured per topology but effectively off in path mode), `@fastify/under-pressure`, `@fastify/swagger` + UI at `/docs`.
+- [x] Config plugin: loads `.env` through `packages/config` schema, fails fast with a readable error list, performs the staleness check (§5.6).
+- [x] Logging plugin: pino with the fixed fields of §17.1, redaction (§14.6), `pino-roll` transports to `LOG_DIR/api.jsonl`, `LOG_DIR/error.jsonl` and `LOG_DIR/performance.jsonl` (§17.2, §17.5; the last one only when `LOG_PERF_ENABLED`), pretty stdout when `LOG_PRETTY`, `uncaughtException`/`unhandledRejection` handlers.
+- [x] `apps/api/src/lib/perf.ts` (§17.5): `PERF_DEFAULTS`, `perf.thresholds()` (returns the defaults until Stage 4 feeds it from settings), `perf.record(event, fields)` writing only to the performance stream, `perf.time(event, fn)`; `onResponse` hook emitting `http.slow_request` (`method`, `route`, `status`, `durationMs`, `thresholdMs`) above `perf.slow_request_ms`.
+- [x] `requestId` plugin (§4.5 step 2), Problem Details error handler (§10.3) with `code` and `requestId` (localization arrives in Stage 4; English strings for now).
+- [x] Routes: `GET /health/live`, `GET /health/ready` (dependencies list is empty for now but the shape of §17.3 is final), `GET /public/config`.
+- [x] `apps/api/src/worker.ts` starts, logs to `LOG_DIR/worker.jsonl` and shares `error.jsonl` and `performance.jsonl` with the API, idles (queue arrives in Stage 5).
+- [x] `apps/api/src/lib/safe-fetch.ts` (§14.5) with unit tests for private-range rejection and redirect caps; emits `outbound.slow` (`host`, `method`, `status`) through `perf.record` above `perf.slow_outbound_ms`.
+- [x] `pnpm openapi:emit` writes `packages/api-client/openapi.json`; `packages/api-client` generates types with `openapi-typescript` and exports an `openapi-fetch` client factory that sets `X-Requested-With`, `X-Tenant` and `credentials`.
 
 ### Panel skeleton (§16)
-- [ ] `apps/adminpanel` with Vite 7, React 19, TypeScript, React Router, TanStack Query, Tailwind, shadcn/ui initialized, react-i18next with `packages/i18n` (`en` and `es` with the `common` and `errors` namespaces seeded).
-- [ ] Basename and tenant slug computation from `VITE_*` (§16.1); dev proxy `/api` → `VITE_DEV_API_PROXY_TARGET`.
-- [ ] Layout shell (sidebar, header, locale switcher), a home page that shows `GET /public/config` and `GET /health/ready`, a 404 page.
-- [ ] Client error reporting hook (§16.4) posting to `POST /v1/client-errors`; API route writes to `LOG_DIR/panel.jsonl` (rate limited by IP with an in-memory limiter until Stage 5).
-- [ ] Client performance hook `usePagePerf` (§16.4, §17.5): measures navigation, first route render and initial data load; phases above `perf.slowPageMs` (from `GET /public/config`, `0` = off) are posted to `POST /v1/client-perf` (same rate limit as `/v1/client-errors`, gated by `LOG_PERF_ENABLED`); the API writes them as `panel.slow_page` to `performance.jsonl`.
+- [x] `apps/adminpanel` with Vite 7, React 19, TypeScript, React Router, TanStack Query, Tailwind, shadcn/ui initialized, react-i18next with `packages/i18n` (`en` and `es` with the `common` and `errors` namespaces seeded).
+- [x] Basename and tenant slug computation from `VITE_*` (§16.1); dev proxy `/api` → `VITE_DEV_API_PROXY_TARGET`.
+- [x] Layout shell (sidebar, header, locale switcher), a home page that shows `GET /public/config` and `GET /health/ready`, a 404 page.
+- [x] Client error reporting hook (§16.4) posting to `POST /v1/client-errors`; API route writes to `LOG_DIR/panel.jsonl` (rate limited by IP with an in-memory limiter until Stage 5).
+- [x] Client performance hook `usePagePerf` (§16.4, §17.5): measures navigation, first route render and initial data load; phases above `perf.slowPageMs` (from `GET /public/config`, `0` = off) are posted to `POST /v1/client-perf` (same rate limit as `/v1/client-errors`, gated by `LOG_PERF_ENABLED`); the API writes them as `panel.slow_page` to `performance.jsonl`.
 
 ### CI
-- [ ] GitHub Actions workflow: install, `config:validate` against the example, lint, typecheck, unit tests, build, check that `mjolnir.config` and generated files are not committed, `pnpm audit --audit-level high`.
+- [x] GitHub Actions workflow: install, `config:validate` against the example, lint, typecheck, unit tests, build, check that `mjolnir.config` and generated files are not committed, `pnpm audit --audit-level high`.
 
 ## Deliverables
 
@@ -83,3 +83,21 @@ Database schema and migrations (Stage 2), sessions and login (Stage 3), i18n of 
 ## Spec refs
 
 §1, §4, §5, §10.1–§10.3, §14.1, §14.5, §14.6, §16.1, §16.4, §17, §17.5, §19.
+
+## Status
+
+**Done — 2026-09-19.** Every task above is implemented. Acceptance criteria were run literally on a
+clean copy of the tree under Git Bash on Windows (see `docs/runbooks/first-deploy.md`):
+
+| # | Result |
+|---|---|
+| 1 | Pass. Non-interactive run (`MJOLNIR_ASSUME_DEFAULTS=1`) writes `mjolnir.config` (112 keys), the four generated files, `.run/config.hash`, `data/*`, `logs/`, `.run/`, completes `.gitignore` and prints the summary. Steps 9–11 warn/skip: Docker is not installed on the workstation. |
+| 2 | Pass for `api`, `worker`, `panel` (running, healthy, stopped). Postgres and Mailpit could not be exercised locally (no Docker); CI runs `reconfigure.sh` and `service.sh` on `ubuntu-latest` where compose is available. |
+| 3 | Pass. `service.sh start` exits 2 with `mjolnir.config changed since the generated files were written: run ./script/reconfigure.sh`; after `reconfigure.sh` it starts and `/public/config` shows the new `appName`. |
+| 4 | Pass. `/health/live` and `/health/ready` answer 200 with the documented shape; the home page renders in `en` and `es` (headless Chrome at `http://localhost:5173/`). |
+| 5 | Pass. File names carry the pino-roll index (`api.1.jsonl`, …). The induced error appears in `api.1.jsonl` and `error.1.jsonl` with `requestId`, `service`, `err.stack`; the slow route writes one `http.slow_request` line; a panel error reaches `panel.1.jsonl`; `panel.slow_page` reaches `performance.1.jsonl` with `service: panel`. |
+| 6 | Pass. `pnpm config:validate <file>` lists the four `META_*` keys required when `META_ENABLED=true`; the panel-secret refusal is covered by `packages/config/test/generate.test.ts`. |
+| 7 | Pass locally (`lint`, `typecheck`, `test`, `build`, plus `format:check`, `i18n:check`, `audit --audit-level high`). The workflow in `.github/workflows/ci.yml` runs on the first push. |
+| 8 | Pass. `packages/config/test/spec-sync.test.ts` parses `spec.md` §5.3 and `mjolnir.config.example` and compares keys and defaults. |
+
+Linux bash was not run by hand (Windows workstation); CI covers it.

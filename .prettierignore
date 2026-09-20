@@ -1,0 +1,15 @@
+node_modules
+dist
+coverage
+.turbo
+.run
+logs
+data
+pnpm-lock.yaml
+packages/api-client/openapi.json
+packages/api-client/src/generated
+*.env
+mjolnir.config
+
+# hand-maintained prose (design, plan, runbooks): prettier would rewrap tables and lists
+*.md

@@ -1,0 +1,71 @@
+{
+  "nav": {
+    "home": "Inicio",
+    "menu": "Menú",
+    "open_menu": "Abrir el menú",
+    "close_menu": "Cerrar el menú",
+    "skip_to_content": "Ir al contenido"
+  },
+  "locale": {
+    "label": "Idioma",
+    "en": "Inglés",
+    "es": "Español"
+  },
+  "actions": {
+    "retry": "Reintentar",
+    "reload": "Recargar",
+    "go_home": "Ir a la página de inicio",
+    "cancel": "Cancelar",
+    "save": "Guardar",
+    "close": "Cerrar"
+  },
+  "state": {
+    "loading": "Cargando…",
+    "empty": "Todavía no hay nada que mostrar.",
+    "unknown": "Desconocido"
+  },
+  "home": {
+    "title": "Estado del sistema",
+    "description": "Lo que la API informa sobre sí misma y sobre esta instalación.",
+    "public_config": "Configuración pública",
+    "readiness": "Disponibilidad",
+    "status_label": "Estado",
+    "release": "Versión",
+    "config_hash": "Hash de la configuración",
+    "store_backend": "Motor de almacenes",
+    "dependencies": "Dependencias",
+    "no_dependencies": "Todavía no se comprueba ninguna dependencia.",
+    "tenancy_mode": "Modo",
+    "tenancy_resolution": "Resolución",
+    "tenant": "Tenant",
+    "tenant_slug": "Identificador del tenant",
+    "basename": "Base del enrutador",
+    "locales": "Idiomas",
+    "features": "Funciones",
+    "feature_on": "activado",
+    "feature_off": "desactivado",
+    "feature_client_errors": "Informes de errores del cliente",
+    "feature_perf": "Informes de páginas lentas",
+    "feature_mfa": "Métodos MFA",
+    "feature_meta": "Integraciones con Meta",
+    "feature_translation": "Traducción de contenido",
+    "feature_ai": "IA",
+    "status": {
+      "ok": "Correcto",
+      "degraded": "Degradado",
+      "fail": "Con fallos"
+    }
+  },
+  "not_found": {
+    "title": "Página no encontrada",
+    "description": "La dirección {{path}} no corresponde a ninguna página de este panel."
+  },
+  "error_boundary": {
+    "title": "Algo ha salido mal",
+    "description": "El error se ha notificado. Recargar la página suele resolverlo.",
+    "request_id": "Id de la petición"
+  },
+  "tenant_not_found": {
+    "description": "La dirección no identifica ningún tenant. Revisa la URL que te proporcionaron."
+  }
+}

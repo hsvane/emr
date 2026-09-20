@@ -33,20 +33,20 @@ A reusable starter: React admin panel + Fastify API + worker, with authenticatio
 
 ## Stage map
 
-| Stage | File | Summary |
-|---|---|---|
-| 1 | `01-foundation.md` | Monorepo, `packages/config`, `mjolnir.config.example`, scripts, compose, logging, hello API and panel, CI |
-| 2 | `02-data-layer.md` | `packages/db`: DSL, schema groups, migrations, CLI, `DbRouter`, `TenantDbManager`, `ctx`, single mode, audit table |
-| 3 | `03-auth-rbac-mfa.md` | Sessions, login, invitations, reset, API keys, RBAC, MFA, step-up, auth screens |
-| 4 | `04-core-modules.md` | Settings registry, files, email, users/roles/audit UI, complete `en`/`es` catalogs |
-| 5 | `05-jobs-realtime.md` | `JobQueue`, `EventBus`, `CacheStore`, `RateLimitStore`, `LockProvider`, worker, scheduler, crons, scheduled tasks, SSE |
-| 6 | `06-multitenant.md` | Multi mode: registry, provisioning, resolution, per-tenant cookies, impersonation, platform panel, isolation suite |
-| 7 | `07-integrations-messaging.md` | Meta OAuth, webhooks, inbox, outbound, WhatsApp templates, token lifecycle, WhatsApp OTP |
-| 8 | `08-integrations-publishing.md` | Facebook and Instagram publishing, scheduling, insights, calendar |
-| 9 | `09-observability-hardening.md` | Loki/Alloy/Grafana, metrics, security review, load tests, deployment docs |
-| 10 | `10-mariadb.md` | MariaDB dialect, migrations, SQL queue, polling bus, CI matrix |
-| 11 | `11-content-translation.md` | `packages/translation`, providers, detection, `content_translations`, jobs, UI, inbox dogfooding |
-| 12 | `12-ai.md` | `packages/ai`, providers, AI task types (vision, STT, TTS, agent chat), interactions, feedback, lessons, AI panel |
+| Stage | File | Summary | Status |
+|---|---|---|---|
+| 1 | `01-foundation.md` | Monorepo, `packages/config`, `mjolnir.config.example`, scripts, compose, logging, hello API and panel, CI | done 2026-09-19 |
+| 2 | `02-data-layer.md` | `packages/db`: DSL, schema groups, migrations, CLI, `DbRouter`, `TenantDbManager`, `ctx`, single mode, audit table | pending |
+| 3 | `03-auth-rbac-mfa.md` | Sessions, login, invitations, reset, API keys, RBAC, MFA, step-up, auth screens | pending |
+| 4 | `04-core-modules.md` | Settings registry, files, email, users/roles/audit UI, complete `en`/`es` catalogs | pending |
+| 5 | `05-jobs-realtime.md` | `JobQueue`, `EventBus`, `CacheStore`, `RateLimitStore`, `LockProvider`, worker, scheduler, crons, scheduled tasks, SSE | pending |
+| 6 | `06-multitenant.md` | Multi mode: registry, provisioning, resolution, per-tenant cookies, impersonation, platform panel, isolation suite | pending |
+| 7 | `07-integrations-messaging.md` | Meta OAuth, webhooks, inbox, outbound, WhatsApp templates, token lifecycle, WhatsApp OTP | pending |
+| 8 | `08-integrations-publishing.md` | Facebook and Instagram publishing, scheduling, insights, calendar | pending |
+| 9 | `09-observability-hardening.md` | Loki/Alloy/Grafana, metrics, security review, load tests, deployment docs | pending |
+| 10 | `10-mariadb.md` | MariaDB dialect, migrations, SQL queue, polling bus, CI matrix | pending |
+| 11 | `11-content-translation.md` | `packages/translation`, providers, detection, `content_translations`, jobs, UI, inbox dogfooding | pending |
+| 12 | `12-ai.md` | `packages/ai`, providers, AI task types (vision, STT, TTS, agent chat), interactions, feedback, lessons, AI panel | pending |
 
 ## Dependency graph
 

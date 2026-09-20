@@ -1,0 +1,9 @@
+{
+  "extends": "@mjolnir/tsconfig/react.json",
+  "compilerOptions": {
+    "baseUrl": ".",
+    "paths": { "@/*": ["./src/*"] },
+    "types": ["vite/client", "node"]
+  },
+  "include": ["src", "test", "vite.config.ts", "vitest.config.ts", "eslint.config.js"]
+}

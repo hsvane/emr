@@ -1,0 +1,87 @@
+# Continuous integration (plan Stage 1). Mirrors the local flow of spec §19: a clean clone,
+# `./script/reconfigure.sh` with every default, then the root scripts. Nothing here reads
+# configuration from anywhere but `mjolnir.config`.
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: lint, typecheck, test, build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      CI: 'true'
+      MJOLNIR_ASSUME_DEFAULTS: '1'
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Enable pnpm (version from package.json#packageManager)
+        run: corepack enable
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - name: Validate the example configuration
+        run: pnpm config:validate mjolnir.config.example
+
+      # Acceptance criterion 1: a clean clone plus the defaults is a working checkout. The script
+      # writes mjolnir.config, generates the secrets and the four generated files, creates the
+      # runtime directories and, because the runner has docker compose, starts the database.
+      - name: Reconfigure with defaults
+        run: ./script/reconfigure.sh
+
+      - name: Generated files stay out of git
+        run: |
+          set -euo pipefail
+          tracked="$(git ls-files -- mjolnir.config '**/.env' '.env' .run 'packages/api-client/openapi.json' 'packages/api-client/src/generated' data logs || true)"
+          if [ -n "$tracked" ]; then
+            echo "generated or local files are committed:"; echo "$tracked"; exit 1
+          fi
+          if [ -n "$(git status --porcelain)" ]; then
+            echo "reconfigure.sh left the working tree dirty (missing .gitignore entries?):"
+            git status --porcelain; exit 1
+          fi
+
+      - name: Emit OpenAPI and the typed client
+        run: pnpm openapi:emit
+
+      - name: Lint
+        run: pnpm lint
+
+      - name: Typecheck
+        run: pnpm typecheck
+
+      - name: Format check
+        run: pnpm format:check
+
+      - name: Message catalogs
+        run: pnpm i18n:check
+
+      - name: Unit tests
+        run: pnpm test
+
+      - name: Build
+        run: pnpm build
+
+      - name: Audit dependencies
+        run: pnpm audit --audit-level high
+
+      - name: Stop services
+        if: always()
+        run: ./script/service.sh stop || true

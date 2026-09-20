@@ -1,0 +1,26 @@
+# Subdomain topology (spec §4.4): one host per tenant, the API on its own host.
+#   https://admin.SITE.com     panel, system tenant
+#   https://<slug>.SITE.com    panel, tenant <slug>
+#   https://api.SITE.com       api
+#
+# A wildcard certificate requires the DNS challenge; replace <provider> with the Caddy DNS
+# module of your DNS host (https://caddyserver.com/docs/modules/) and build Caddy with it.
+
+api.SITE.com {
+	encode zstd gzip
+	reverse_proxy 127.0.0.1:3000 {
+		flush_interval -1
+	}
+}
+
+*.SITE.com {
+	encode zstd gzip
+	tls {
+		dns <provider> {env.DNS_API_TOKEN}
+	}
+	root * /srv/mjolnir/panel
+	try_files {path} /index.html
+	file_server
+	header /assets/* Cache-Control "public, max-age=31536000, immutable"
+	header /index.html Cache-Control "no-cache"
+}

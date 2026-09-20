@@ -1,0 +1,101 @@
+/**
+ * Problem Details (RFC 9457, spec §10.3). `AppError` is the only error type route code throws
+ * on purpose; the error handler plugin turns everything else into `internal_error`.
+ *
+ * Titles are English here; the panel renders its own localized text from `code` (spec §15.2),
+ * and the API localizes `title` once the i18n catalogs reach the server in Stage 3.
+ */
+import { Type, type Static } from '@sinclair/typebox';
+
+export const PROBLEM_TYPE_BASE = 'https://mjolnir.dev/problems/';
+export const PROBLEM_CONTENT_TYPE = 'application/problem+json';
+
+export const ProblemFieldError = Type.Object(
+  {
+    path: Type.String({ description: 'JSON pointer of the offending field' }),
+    code: Type.String(),
+    message: Type.String(),
+  },
+  { $id: 'ProblemFieldError' },
+);
+
+export const Problem = Type.Object(
+  {
+    type: Type.String({ format: 'uri' }),
+    title: Type.String(),
+    status: Type.Integer(),
+    code: Type.String(),
+    detail: Type.Optional(Type.String()),
+    instance: Type.Optional(Type.String()),
+    requestId: Type.String(),
+    errors: Type.Optional(Type.Array(ProblemFieldError)),
+  },
+  { $id: 'Problem', description: 'RFC 9457 Problem Details' },
+);
+export type Problem = Static<typeof Problem>;
+export type ProblemFieldErrorType = Static<typeof ProblemFieldError>;
+
+export const PROBLEM_TITLES: Record<string, string> = {
+  bad_request: 'Bad request',
+  validation_failed: 'Validation failed',
+  unauthorized: 'Authentication required',
+  forbidden: 'Forbidden',
+  csrf_rejected: 'Request rejected',
+  not_found: 'Not found',
+  method_not_allowed: 'Method not allowed',
+  payload_too_large: 'Payload too large',
+  unsupported_media_type: 'Unsupported media type',
+  rate_limited: 'Too many requests',
+  internal_error: 'Internal error',
+  service_unavailable: 'Service unavailable',
+};
+
+export interface AppErrorOptions {
+  status: number;
+  code: string;
+  title?: string;
+  detail?: string;
+  errors?: ProblemFieldErrorType[];
+  /** Extra response headers, e.g. `Retry-After`. */
+  headers?: Record<string, string>;
+  cause?: unknown;
+}
+
+export class AppError extends Error {
+  override readonly name = 'AppError';
+  readonly status: number;
+  readonly code: string;
+  readonly title: string;
+  readonly detail: string | undefined;
+  readonly errors: ProblemFieldErrorType[] | undefined;
+  readonly headers: Record<string, string> | undefined;
+
+  constructor(options: AppErrorOptions) {
+    const title = options.title ?? PROBLEM_TITLES[options.code] ?? options.code;
+    super(options.detail ?? title, { cause: options.cause });
+    this.status = options.status;
+    this.code = options.code;
+    this.title = title;
+    this.detail = options.detail;
+    this.errors = options.errors;
+    this.headers = options.headers;
+  }
+
+  toProblem(requestId: string, instance: string): Problem {
+    const problem: Problem = {
+      type: `${PROBLEM_TYPE_BASE}${this.code}`,
+      title: this.title,
+      status: this.status,
+      code: this.code,
+      requestId,
+      instance,
+    };
+    if (this.detail !== undefined) problem.detail = this.detail;
+    if (this.errors !== undefined) problem.errors = this.errors;
+    return problem;
+  }
+}
+
+export function isAppError(err: unknown): err is AppError {
+  return err instanceof AppError;
+}

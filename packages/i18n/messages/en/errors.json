@@ -1,0 +1,20 @@
+{
+  "bad_request": "Bad request",
+  "validation_failed": "Validation failed",
+  "unauthorized": "Authentication required",
+  "forbidden": "Forbidden",
+  "csrf_rejected": "Request rejected",
+  "not_found": "Not found",
+  "method_not_allowed": "Method not allowed",
+  "payload_too_large": "Payload too large",
+  "unsupported_media_type": "Unsupported media type",
+  "rate_limited": "Too many requests",
+  "internal_error": "Internal error",
+  "service_unavailable": "Service unavailable",
+  "tenant_not_found": "Tenant not found",
+  "tenant_suspended": "Tenant suspended",
+  "tenant_unavailable": "Tenant unavailable",
+  "tenant_mismatch": "Tenant mismatch",
+  "network_error": "The API could not be reached",
+  "unknown": "Unexpected error"
+}

@@ -1,0 +1,103 @@
+/**
+ * Baseline HTTP security (spec §14.1, §14.2): helmet headers, CORS allow-list derived from the
+ * topology, load shedding with under-pressure, and the `X-Requested-With: mjolnir` requirement on
+ * state-changing requests (checked before the body is parsed).
+ */
+import cors from '@fastify/cors';
+import helmet from '@fastify/helmet';
+import underPressure from '@fastify/under-pressure';
+import type { FastifyPluginAsync } from 'fastify';
+import fp from 'fastify-plugin';
+
+import type { MjolnirConfig } from '@mjolnir/config';
+
+import { AppError } from '../lib/problem.js';
+
+export const REQUESTED_WITH_HEADER = 'x-requested-with';
+export const REQUESTED_WITH_VALUE = 'mjolnir';
+
+const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
+/** Route scopes whose state-changing requests must carry the header (spec §14.2). */
+const CSRF_PROTECTED_PREFIXES = ['/v1/', '/auth/', '/platform/'];
+
+function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+/** Origins allowed by CORS: the panel origin, the extra origins and, in multi mode with a subdomain topology, every tenant subdomain. */
+export function corsOrigins(config: MjolnirConfig): (string | RegExp)[] {
+  const origins: (string | RegExp)[] = [];
+  const appUrl = new URL(config.APP_URL);
+  origins.push(appUrl.origin);
+  for (const extra of config.SECURITY_CORS_EXTRA_ORIGINS.split(',')) {
+    const trimmed = extra.trim();
+    if (trimmed) origins.push(trimmed);
+  }
+  if (config.TENANCY_MODE === 'multi' && config.TENANCY_RESOLUTION !== 'path') {
+    const port = appUrl.port ? `:${appUrl.port}` : '';
+    origins.push(
+      new RegExp(
+        `^${escapeRegExp(appUrl.protocol)}//[a-z0-9-]+\\.${escapeRegExp(config.APP_BASE_DOMAIN)}${escapeRegExp(port)}$`,
+        'i',
+      ),
+    );
+  }
+  return origins;
+}
+
+class UnderPressureError extends AppError {
+  constructor() {
+    super({ status: 503, code: 'service_unavailable', headers: { 'retry-after': '5' } });
+  }
+}
+
+const securityPlugin: FastifyPluginAsync = async (app) => {
+  const { config } = app.apiConfig;
+
+  await app.register(helmet, {
+    // A JSON API serves no documents; Swagger UI sets its own policy on /docs (staticCSP).
+    contentSecurityPolicy: {
+      directives: { defaultSrc: ["'none'"], frameAncestors: ["'none'"] },
+    },
+    crossOriginEmbedderPolicy: false,
+  });
+
+  await app.register(cors, {
+    origin: corsOrigins(config),
+    credentials: true,
+    methods: ['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+    allowedHeaders: [
+      'Accept',
+      'Accept-Language',
+      'Authorization',
+      'Content-Type',
+      'X-Request-Id',
+      'X-Requested-With',
+      'X-Tenant',
+    ],
+    exposedHeaders: ['X-Request-Id', 'Retry-After'],
+    maxAge: 600,
+  });
+
+  await app.register(underPressure, {
+    maxEventLoopDelay: 1000,
+    maxEventLoopUtilization: 0.98,
+    retryAfter: 5,
+    customError: UnderPressureError,
+  });
+
+  app.addHook('onRequest', async (request) => {
+    if (SAFE_METHODS.has(request.method)) return;
+    const { url } = request;
+    if (!CSRF_PROTECTED_PREFIXES.some((prefix) => url.startsWith(prefix))) return;
+    if (request.headers[REQUESTED_WITH_HEADER] !== REQUESTED_WITH_VALUE) {
+      throw new AppError({
+        status: 403,
+        code: 'csrf_rejected',
+        detail: `state-changing requests require the header ${REQUESTED_WITH_HEADER}: ${REQUESTED_WITH_VALUE}`,
+      });
+    }
+  });
+};
+
+export default fp(securityPlugin, { name: 'security', dependencies: ['request-id'] });

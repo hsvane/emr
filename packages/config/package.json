@@ -1,0 +1,30 @@
+{
+  "name": "@mjolnir/config",
+  "version": "0.1.0",
+  "private": true,
+  "description": "mjolnir.config parser, TypeBox schema, validation and generators of every generated file.",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "config:validate": "tsx src/cli.ts validate",
+    "config:generate": "tsx src/cli.ts generate",
+    "test": "vitest run",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@sinclair/typebox": "^0.34.41"
+  },
+  "devDependencies": {
+    "@mjolnir/eslint-config": "workspace:*",
+    "@mjolnir/tsconfig": "workspace:*",
+    "@types/node": "^24.10.1",
+    "eslint": "^9.39.0",
+    "tsx": "^4.20.6",
+    "typescript": "^5.9.3",
+    "vitest": "^4.1.11"
+  }
+}
