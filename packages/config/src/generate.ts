@@ -103,7 +103,8 @@ export function generateInfraEnv(config: MjolnirConfig, options: GenerateOptions
 }
 
 export function generateDbEnv(config: MjolnirConfig, options: GenerateOptions): GeneratedFile {
-  const lines = (['DB_DRIVER', 'DB_URL', 'DB_SSL'] as const).map((key) => line(key, config[key]));
+  const lines = keysFor('db').map((key) => line(key, config[key]));
+  lines.push(line('CONFIG_HASH', options.hash));
   return { path: 'packages/db/.env', content: render(options.hash, lines), secret: true };
 }
 

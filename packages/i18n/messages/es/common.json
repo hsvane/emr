@@ -67,5 +67,29 @@
   },
   "tenant_not_found": {
     "description": "La dirección no identifica ningún tenant. Revisa la URL que te proporcionaron."
+  },
+  "roles": {
+    "seeded": {
+      "owner": {
+        "name": "Propietario",
+        "description": "Acceso total al tenant, incluidos los ajustes sensibles y la gestión de roles."
+      },
+      "admin": {
+        "name": "Administrador",
+        "description": "Gestiona usuarios, roles, ajustes e integraciones."
+      },
+      "member": {
+        "name": "Miembro",
+        "description": "Trabaja con los datos del tenant y usa las herramientas de IA."
+      },
+      "viewer": {
+        "name": "Lector",
+        "description": "Acceso de solo lectura."
+      },
+      "platform_admin": {
+        "name": "Administrador de la plataforma",
+        "description": "Gestiona los tenants y los ajustes globales de la plataforma."
+      }
+    }
   }
 }

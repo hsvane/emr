@@ -1,0 +1,27 @@
+{
+  "name": "@mjolnir/crypto",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Encryption at rest (spec §14.4): versioned AES-256-GCM envelopes bound to table, column and row id, plus hashing helpers.",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@node-rs/argon2": "^2.2.1"
+  },
+  "devDependencies": {
+    "@mjolnir/eslint-config": "workspace:*",
+    "@mjolnir/tsconfig": "workspace:*",
+    "@types/node": "^24.10.1",
+    "eslint": "^9.39.0",
+    "typescript": "^5.9.3",
+    "vitest": "^4.1.11"
+  }
+}

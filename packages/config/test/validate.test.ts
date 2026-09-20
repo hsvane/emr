@@ -104,6 +104,28 @@ describe('validateConfig', () => {
     expect(problems.join('\n')).toContain('DB_URL: must be a connection URL');
   });
 
+  it('validates only the keys of one consumer when `consumer` is set (partial .env files)', () => {
+    const dbEnv = {
+      DB_DRIVER: 'postgres',
+      DB_URL: 'postgres://u:p@h:5432/db',
+      SECURITY_ENCRYPTION_KEYS: KEY_A,
+      SECURITY_ENCRYPTION_ACTIVE_KID: 'k1',
+    };
+    const result = validateConfig(dbEnv, { requireGeneratedSecrets: true, consumer: 'db' });
+    expect(result.problems).toEqual([]);
+    expect(result.config?.DB_URL).toBe('postgres://u:p@h:5432/db');
+    expect(result.config?.TENANCY_MODE).toBe('single');
+    // Out-of-scope required keys are silently defaulted, in-scope ones still fail.
+    expect(result.config?.APP_URL).toBe(keyMeta('APP_URL').default);
+    const { DB_URL: _omitted, ...missing } = dbEnv;
+    expect(validateConfig(missing, { consumer: 'db' }).problems.map((p) => p.key)).toEqual([
+      'DB_URL',
+    ]);
+    expect(
+      validateConfig({ ...dbEnv, TENANCY_MODE: 'nope' }, { consumer: 'db' }).problems,
+    ).toHaveLength(1);
+  });
+
   it('collects every problem instead of stopping at the first one', () => {
     const problems = problemsOf(withSecrets({ APP_URL: '', DB_SSL: 'x', SMTP_PORT: 'p' }));
     expect(problems).toHaveLength(3);

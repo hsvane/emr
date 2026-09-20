@@ -1,0 +1,27 @@
+{
+  "name": "@mjolnir/schemas",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Shared TypeBox schemas: DTOs of the API, the permission catalog (spec §9.7), the settings registry (§11.4) and pagination (§10.4).",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@sinclair/typebox": "^0.34.41"
+  },
+  "devDependencies": {
+    "@mjolnir/eslint-config": "workspace:*",
+    "@mjolnir/tsconfig": "workspace:*",
+    "@types/node": "^24.10.1",
+    "eslint": "^9.39.0",
+    "typescript": "^5.9.3",
+    "vitest": "^4.1.11"
+  }
+}

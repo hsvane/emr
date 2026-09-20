@@ -1,0 +1,133 @@
+/**
+ * Integration test support (spec §18.2): an embedded Postgres, a migrated and seeded system
+ * database, optional extra tenants (multi mode) and a server built with a real data layer.
+ * Every log line is captured in memory.
+ */
+import { type MjolnirConfig } from '@mjolnir/config';
+import { envKeyProvider } from '@mjolnir/crypto';
+import {
+  REQUIRED_TENANT_SCHEMA_VERSION,
+  encryptDbUrl,
+  migrateSystem,
+  migrateTenants,
+  newId,
+  seedSystem,
+  type TenantRecord,
+} from '@mjolnir/db';
+import { tenants } from '@mjolnir/db/schema/platform';
+import { silentLog, startTestPostgres, type TestPostgres } from '@mjolnir/db/testing';
+
+import { buildApiConfig } from '../../src/config.js';
+import { createDataLayer, type DataLayer } from '../../src/db.js';
+import { perf } from '../../src/lib/perf.js';
+import { createLoggers, type Loggers } from '../../src/logging/logger.js';
+import { buildServer, type App } from '../../src/server.js';
+import { captureStream, exampleConfig, type LogCapture } from '../helpers.js';
+
+export const TEST_KEY = Buffer.alloc(32, 5).toString('base64');
+export const TEST_STATE_SECRET = Buffer.alloc(32, 6).toString('base64');
+
+export interface TestTenantSpec {
+  slug: string;
+  status?: TenantRecord['status'];
+  schemaVersion?: number;
+  defaultLocale?: string;
+}
+
+export interface TestApp {
+  app: App;
+  data: DataLayer;
+  loggers: Loggers;
+  logs: LogCapture;
+  config: MjolnirConfig;
+  postgres: TestPostgres;
+  /** Tenant ids by slug, including the seeded system tenant under `admin`. */
+  tenantIds: Record<string, string>;
+  close(): Promise<void>;
+}
+
+export interface TestAppOptions {
+  config?: Partial<MjolnirConfig>;
+  /** Extra tenants to provision (multi mode); each gets its own migrated database. */
+  tenants?: TestTenantSpec[];
+  /** Registers test-only routes before the server is ready. */
+  extend?: (app: App) => Promise<void>;
+}
+
+export async function startTestApp(options: TestAppOptions = {}): Promise<TestApp> {
+  const postgres = await startTestPostgres();
+  const systemUrl = await postgres.createDatabase('system');
+  const config = exampleConfig({
+    APP_ENV: 'test',
+    LOG_LEVEL: 'debug',
+    DB_URL: systemUrl,
+    DB_POOL_MIN: 0,
+    DB_POOL_MAX: 4,
+    DB_TENANT_POOL_MAX: 2,
+    SECURITY_ENCRYPTION_KEYS: `k1:${TEST_KEY}`,
+    SECURITY_ENCRYPTION_ACTIVE_KID: 'k1',
+    SECURITY_STATE_SECRET: TEST_STATE_SECRET,
+    ...options.config,
+  });
+  const keys = envKeyProvider(new Map([['k1', TEST_KEY]]), 'k1');
+  await migrateSystem({ config, log: silentLog, service: 'test' });
+  const seeded = await seedSystem({ config, keys, log: silentLog, service: 'test' });
+  const tenantIds: Record<string, string> = { admin: seeded.tenantId };
+
+  const logs = captureStream();
+  const loggers = await createLoggers({
+    service: 'api',
+    env: config.APP_ENV,
+    release: 'test',
+    level: config.LOG_LEVEL,
+    logDir: '',
+    pretty: false,
+    rotate: { maxSizeMb: 1, maxFiles: 1 },
+    perfEnabled: config.LOG_PERF_ENABLED,
+    stdout: logs,
+    files: false,
+  });
+  perf.configure({ logger: loggers.perf });
+  const data = createDataLayer({ config, log: loggers.logger, service: 'test' });
+
+  for (const spec of options.tenants ?? []) {
+    const id = newId();
+    const url = await postgres.createDatabase(`tenant_${spec.slug}`);
+    await data.system.write.insert(tenants).values({
+      id,
+      slug: spec.slug,
+      name: spec.slug,
+      status: spec.status ?? 'active',
+      dbMode: 'managed',
+      dbUrlEnc: encryptDbUrl(keys, id, url),
+      dbReadonlyUrlEnc: null,
+      schemaVersion: spec.schemaVersion ?? REQUIRED_TENANT_SCHEMA_VERSION,
+      defaultLocale: spec.defaultLocale ?? 'en',
+      isSystem: false,
+    });
+    tenantIds[spec.slug] = id;
+  }
+  if ((options.tenants ?? []).length > 0) {
+    await migrateTenants({ config, keys, log: silentLog, service: 'test' });
+  }
+
+  const apiConfig = buildApiConfig(config, { configHash: 'test-hash' });
+  const app = await buildServer({ apiConfig, loggers, data });
+  if (options.extend) await options.extend(app);
+  await app.ready();
+  return {
+    app,
+    data,
+    loggers,
+    logs,
+    config,
+    postgres,
+    tenantIds,
+    async close() {
+      await app.close();
+      await data.close();
+      await loggers.close();
+      await postgres.stop();
+    },
+  };
+}

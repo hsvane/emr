@@ -1,0 +1,93 @@
+/**
+ * `audit_log` access (spec §11.3). Inserts happen on the caller's `ctx.db.write`, which inside
+ * `ctx.db.transaction()` is the open transaction; nothing here updates or deletes.
+ */
+import { and, desc, eq, gte, lt, lte, or } from 'drizzle-orm';
+
+import { newId, type Db } from '@mjolnir/db';
+import { auditLog } from '@mjolnir/db/schema/tenant';
+import type { AuditActorType, AuditEntry } from '@mjolnir/schemas';
+
+export interface AuditRow {
+  actorType: AuditActorType;
+  actorId: string | null;
+  impersonatorId: string | null;
+  action: string;
+  entityType: string;
+  entityId: string | null;
+  before: unknown;
+  after: unknown;
+  ip: string | null;
+  userAgent: string | null;
+  requestId: string | null;
+}
+
+export async function insertAuditEntry(db: Db, row: AuditRow): Promise<string> {
+  const id = newId();
+  await db.insert(auditLog).values({ id, ...row });
+  return id;
+}
+
+export interface AuditFilters {
+  actorType?: AuditActorType;
+  actorId?: string;
+  action?: string;
+  entityType?: string;
+  entityId?: string;
+  from?: Date;
+  to?: Date;
+}
+
+export interface AuditPage {
+  /** Exclusive: rows strictly before `(createdAt, id)` in the `createdAt desc, id desc` order. */
+  after?: { createdAt: Date; id: string };
+  limit: number;
+}
+
+function toEntry(row: typeof auditLog.$inferSelect): AuditEntry {
+  return {
+    id: row.id,
+    actorType: row.actorType,
+    actorId: row.actorId,
+    impersonatorId: row.impersonatorId,
+    action: row.action,
+    entityType: row.entityType,
+    entityId: row.entityId,
+    before: row.before,
+    after: row.after,
+    ip: row.ip,
+    userAgent: row.userAgent,
+    requestId: row.requestId,
+    createdAt: row.createdAt.toISOString(),
+  };
+}
+
+/** Returns up to `limit + 1` rows so the caller knows whether a next page exists. */
+export async function listAuditEntries(
+  db: Db,
+  filters: AuditFilters,
+  page: AuditPage,
+): Promise<AuditEntry[]> {
+  const conditions = [
+    filters.actorType !== undefined ? eq(auditLog.actorType, filters.actorType) : undefined,
+    filters.actorId !== undefined ? eq(auditLog.actorId, filters.actorId) : undefined,
+    filters.action !== undefined ? eq(auditLog.action, filters.action) : undefined,
+    filters.entityType !== undefined ? eq(auditLog.entityType, filters.entityType) : undefined,
+    filters.entityId !== undefined ? eq(auditLog.entityId, filters.entityId) : undefined,
+    filters.from !== undefined ? gte(auditLog.createdAt, filters.from) : undefined,
+    filters.to !== undefined ? lte(auditLog.createdAt, filters.to) : undefined,
+    page.after !== undefined
+      ? or(
+          lt(auditLog.createdAt, page.after.createdAt),
+          and(eq(auditLog.createdAt, page.after.createdAt), lt(auditLog.id, page.after.id)),
+        )
+      : undefined,
+  ];
+  const rows = await db
+    .select()
+    .from(auditLog)
+    .where(and(...conditions))
+    .orderBy(desc(auditLog.createdAt), desc(auditLog.id))
+    .limit(page.limit + 1);
+  return rows.map(toEntry);
+}

@@ -1,0 +1,91 @@
+/**
+ * `pnpm db:migrate:system | db:migrate:tenants | db:status | seed` (spec §8.2). Reads the
+ * generated `packages/db/.env`; exit code 1 on any failure. This is the only place the package
+ * prints to the console: the owner credentials are shown once here and nowhere else.
+ */
+import pino from 'pino';
+
+import { parseEncryptionKeys } from '@mjolnir/config';
+import { envKeyProvider } from '@mjolnir/crypto';
+
+import { loadDbEnv } from './env.js';
+import { migrateSystem, migrateTenants, migrationStatus } from './migrate/index.js';
+import { seedSystem } from './seed/index.js';
+
+const COMMANDS = ['migrate:system', 'migrate:tenants', 'status', 'seed'] as const;
+type Command = (typeof COMMANDS)[number];
+
+function isCommand(value: string | undefined): value is Command {
+  return COMMANDS.includes(value as Command);
+}
+
+async function main(argv: string[]): Promise<number> {
+  const command = argv[0];
+  if (!isCommand(command)) {
+    console.error(`usage: db <${COMMANDS.join('|')}>`);
+    return 2;
+  }
+  const { config } = loadDbEnv();
+  const log = pino({ level: config.DB_LOG_QUERIES ? 'debug' : 'info' });
+  const keys = () => {
+    const parsed = parseEncryptionKeys(config.SECURITY_ENCRYPTION_KEYS);
+    if (!parsed) throw new Error('SECURITY_ENCRYPTION_KEYS is empty; run ./script/reconfigure.sh');
+    return envKeyProvider(parsed, config.SECURITY_ENCRYPTION_ACTIVE_KID);
+  };
+
+  switch (command) {
+    case 'migrate:system': {
+      const summary = await migrateSystem({ config, log });
+      console.log(
+        `system database: tenant schema v${summary.tenant.version} (${summary.tenant.applied.length} applied), ` +
+          `system schema v${summary.system.version} (${summary.system.applied.length} applied)`,
+      );
+      return 0;
+    }
+    case 'migrate:tenants': {
+      const summaries = await migrateTenants({ config, log, keys: keys() });
+      if (config.TENANCY_MODE === 'single') {
+        console.log('single mode: no tenant databases to migrate');
+        return 0;
+      }
+      for (const s of summaries) {
+        console.log(
+          `${s.slug}: v${s.fromVersion} -> v${s.toVersion}${s.error ? ` FAILED: ${s.error}` : ''}`,
+        );
+      }
+      return summaries.some((s) => s.error) ? 1 : 0;
+    }
+    case 'status': {
+      const status = await migrationStatus({ config, log });
+      console.log(
+        `system database: tenant schema v${status.system.tenant}/${status.required.tenant}, ` +
+          `system schema v${status.system.system}/${status.required.system}`,
+      );
+      for (const tenant of status.tenants) {
+        console.log(
+          `  ${tenant.slug} (${tenant.status}): v${tenant.schemaVersion}${tenant.behind ? ' BEHIND' : ''}`,
+        );
+      }
+      return 0;
+    }
+    case 'seed': {
+      const result = await seedSystem({ config, keys: keys(), log });
+      if (result.ownerCreated) {
+        console.log('');
+        console.log('First owner created. These credentials are shown once:');
+        console.log(`  email:    ${result.ownerCreated.email}`);
+        console.log(`  password: ${result.ownerCreated.password}`);
+        console.log('');
+      }
+      return 0;
+    }
+  }
+}
+
+main(process.argv.slice(2)).then(
+  (code) => process.exit(code),
+  (err: unknown) => {
+    console.error(err instanceof Error ? err.message : String(err));
+    process.exit(1);
+  },
+);

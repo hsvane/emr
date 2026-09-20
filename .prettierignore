@@ -13,3 +13,6 @@ mjolnir.config
 
 # hand-maintained prose (design, plan, runbooks): prettier would rewrap tables and lists
 *.md
+
+# drizzle-kit output
+packages/db/migrations/**/meta/

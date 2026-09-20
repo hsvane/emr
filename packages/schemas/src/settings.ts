@@ -1,0 +1,324 @@
+/**
+ * Settings registry (spec §11.4). Settings are declared in code; values live in the `settings`
+ * table of each database as JSON, validated by the declared schema on write. The panel renders
+ * its settings pages from this registry (labels and help from `settings.<key>.label|help`).
+ *
+ * Stage 2 declares the day-one keys and seeds their defaults. Stage 4 adds the read/write API
+ * and the `perf.*` group, Stage 5 `jobs.*`, Stage 12 `ai.*`.
+ */
+import { type Static, type TSchema, Type } from '@sinclair/typebox';
+
+import type { Permission } from './permissions.js';
+
+export type SettingScope = 'platform' | 'tenant';
+
+export interface SettingDefinition<T extends TSchema = TSchema> {
+  key: string;
+  scope: SettingScope;
+  schema: T;
+  default: Static<T>;
+  /** Encrypted at rest and returned masked by the API. */
+  secret: boolean;
+  /** Permission required to change the value. */
+  permission: Permission;
+  /** Panel page the setting is rendered on. */
+  group: string;
+  /** The API or worker must restart for a change to take effect. */
+  restartRequired: boolean;
+}
+
+const registry = new Map<string, SettingDefinition>();
+
+export function defineSetting<T extends TSchema>(
+  definition: SettingDefinition<T>,
+): SettingDefinition<T> {
+  if (registry.has(definition.key)) {
+    throw new Error(`setting "${definition.key}" is already defined`);
+  }
+  registry.set(definition.key, definition as SettingDefinition);
+  return definition;
+}
+
+/** Every declared setting, in declaration order. */
+export function allSettings(): readonly SettingDefinition[] {
+  return [...registry.values()];
+}
+
+export function settingsForScope(scope: SettingScope): readonly SettingDefinition[] {
+  return allSettings().filter((setting) => setting.scope === scope);
+}
+
+export function getSetting(key: string): SettingDefinition | undefined {
+  return registry.get(key);
+}
+
+const tenant = (permission: Permission = 'settings.write') => ({
+  scope: 'tenant' as const,
+  permission,
+});
+const platform = { scope: 'platform' as const, permission: 'platform.settings.write' as const };
+
+const Locale = Type.String({ minLength: 2, maxLength: 10 });
+const Timezone = Type.String({ minLength: 1, maxLength: 64 });
+const OptionalString = Type.Union([Type.String(), Type.Null()]);
+
+// --- general ------------------------------------------------------------------------------
+
+defineSetting({
+  key: 'general.name',
+  ...tenant(),
+  schema: Type.String({ minLength: 1, maxLength: 120 }),
+  default: 'Mjolnir',
+  secret: false,
+  group: 'general',
+  restartRequired: false,
+});
+defineSetting({
+  key: 'general.default_locale',
+  ...tenant(),
+  schema: Locale,
+  default: 'en',
+  secret: false,
+  group: 'general',
+  restartRequired: false,
+});
+defineSetting({
+  key: 'general.timezone',
+  ...tenant(),
+  schema: Timezone,
+  default: 'UTC',
+  secret: false,
+  group: 'general',
+  restartRequired: false,
+});
+
+// --- security -----------------------------------------------------------------------------
+
+export const MfaPolicy = Type.Union([
+  Type.Literal('optional'),
+  Type.Literal('required'),
+  Type.Literal('required_for_admins'),
+]);
+
+defineSetting({
+  key: 'security.mfa_policy',
+  ...tenant(),
+  schema: MfaPolicy,
+  default: 'optional',
+  secret: false,
+  group: 'security',
+  restartRequired: false,
+});
+defineSetting({
+  key: 'security.impersonation_enabled',
+  ...tenant(),
+  schema: Type.Boolean(),
+  default: true,
+  secret: false,
+  group: 'security',
+  restartRequired: false,
+});
+defineSetting({
+  key: 'security.support_access_role',
+  ...tenant(),
+  schema: Type.String({ minLength: 1, maxLength: 64 }),
+  default: 'viewer',
+  secret: false,
+  group: 'security',
+  restartRequired: false,
+});
+defineSetting({
+  key: 'security.impersonation_max_minutes',
+  ...tenant(),
+  schema: Type.Integer({ minimum: 5, maximum: 24 * 60 }),
+  default: 60,
+  secret: false,
+  group: 'security',
+  restartRequired: false,
+});
+defineSetting({
+  key: 'security.mfa_whatsapp_fallback_to_platform',
+  ...tenant(),
+  schema: Type.Boolean(),
+  default: true,
+  secret: false,
+  group: 'security',
+  restartRequired: false,
+});
+
+// --- email --------------------------------------------------------------------------------
+
+defineSetting({
+  key: 'email.smtp.host',
+  ...tenant('email.manage'),
+  schema: OptionalString,
+  default: null,
+  secret: false,
+  group: 'email',
+  restartRequired: false,
+});
+defineSetting({
+  key: 'email.smtp.port',
+  ...tenant('email.manage'),
+  schema: Type.Union([Type.Integer({ minimum: 1, maximum: 65535 }), Type.Null()]),
+  default: null,
+  secret: false,
+  group: 'email',
+  restartRequired: false,
+});
+defineSetting({
+  key: 'email.smtp.secure',
+  ...tenant('email.manage'),
+  schema: Type.Boolean(),
+  default: false,
+  secret: false,
+  group: 'email',
+  restartRequired: false,
+});
+defineSetting({
+  key: 'email.smtp.user',
+  ...tenant('email.manage'),
+  schema: OptionalString,
+  default: null,
+  secret: false,
+  group: 'email',
+  restartRequired: false,
+});
+defineSetting({
+  key: 'email.smtp.password',
+  ...tenant('email.manage'),
+  schema: OptionalString,
+  default: null,
+  secret: true,
+  group: 'email',
+  restartRequired: false,
+});
+defineSetting({
+  key: 'email.smtp.from_email',
+  ...tenant('email.manage'),
+  schema: OptionalString,
+  default: null,
+  secret: false,
+  group: 'email',
+  restartRequired: false,
+});
+defineSetting({
+  key: 'email.smtp.from_name',
+  ...tenant('email.manage'),
+  schema: OptionalString,
+  default: null,
+  secret: false,
+  group: 'email',
+  restartRequired: false,
+});
+defineSetting({
+  key: 'email.fallback_to_platform',
+  ...tenant('email.manage'),
+  schema: Type.Boolean(),
+  default: true,
+  secret: false,
+  group: 'email',
+  restartRequired: false,
+});
+
+// --- files / audit ------------------------------------------------------------------------
+
+defineSetting({
+  key: 'files.max_upload_mb',
+  ...tenant(),
+  schema: Type.Integer({ minimum: 1, maximum: 1024 }),
+  default: 25,
+  secret: false,
+  group: 'files',
+  restartRequired: false,
+});
+defineSetting({
+  key: 'audit.retention_days',
+  ...tenant(),
+  schema: Type.Integer({ minimum: 30, maximum: 3650 }),
+  default: 365,
+  secret: false,
+  group: 'audit',
+  restartRequired: false,
+});
+
+// --- translation --------------------------------------------------------------------------
+
+export const TranslationProvider = Type.Union([
+  Type.Literal('none'),
+  Type.Literal('deepl'),
+  Type.Literal('google'),
+  Type.Literal('ai'),
+]);
+export const TranslationMode = Type.Union([Type.Literal('manual'), Type.Literal('automatic')]);
+
+defineSetting({
+  key: 'translation.provider',
+  ...tenant(),
+  schema: TranslationProvider,
+  default: 'none',
+  secret: false,
+  group: 'translation',
+  restartRequired: false,
+});
+defineSetting({
+  key: 'translation.mode',
+  ...tenant(),
+  schema: TranslationMode,
+  default: 'manual',
+  secret: false,
+  group: 'translation',
+  restartRequired: false,
+});
+defineSetting({
+  key: 'translation.target_locales',
+  ...tenant(),
+  schema: Type.Array(Locale),
+  default: [],
+  secret: false,
+  group: 'translation',
+  restartRequired: false,
+});
+defineSetting({
+  key: 'translation.glossary',
+  ...tenant(),
+  schema: Type.Record(Type.String(), Type.String()),
+  default: {},
+  secret: false,
+  group: 'translation',
+  restartRequired: false,
+});
+defineSetting({
+  key: 'translation.provider_credentials',
+  ...tenant(),
+  schema: OptionalString,
+  default: null,
+  secret: true,
+  group: 'translation',
+  restartRequired: false,
+});
+
+// --- inbox / publishing -------------------------------------------------------------------
+
+defineSetting({
+  key: 'inbox.auto_assign',
+  ...tenant(),
+  schema: Type.Boolean(),
+  default: false,
+  secret: false,
+  group: 'inbox',
+  restartRequired: false,
+});
+defineSetting({
+  key: 'publishing.default_timezone',
+  ...tenant(),
+  schema: Timezone,
+  default: 'UTC',
+  secret: false,
+  group: 'publishing',
+  restartRequired: false,
+});
+
+// `platform` is referenced by later stages (`jobs.*`, `perf.*`); keep the helper exported so the
+// declarations stay uniform.
+export const platformScope = platform;

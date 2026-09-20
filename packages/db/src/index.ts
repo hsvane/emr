@@ -1,0 +1,49 @@
+export * from './ids.js';
+export * from './types.js';
+export { createSystemPools, createTenantPool } from './client.js';
+export type { SystemPools, TenantPoolOptions } from './client.js';
+export { createDbRouter } from './router/index.js';
+export type {
+  DbHealth,
+  DbRouter,
+  ReplicaStatus,
+  RequestDb,
+  RouterOptions,
+} from './router/index.js';
+export { TenantUnavailableError, createTenantDbManager } from './tenant/manager.js';
+export type {
+  TenantDbManager,
+  TenantDbManagerOptions,
+  TenantRef,
+  TenantUnavailableReason,
+} from './tenant/manager.js';
+export {
+  decryptDbUrls,
+  encryptDbUrl,
+  encryptReadonlyDbUrl,
+  findSystemTenant,
+  findTenantById,
+  findTenantBySlug,
+  listTenants,
+  toTenantRecord,
+} from './tenant/registry.js';
+export type { TenantRecord } from './tenant/registry.js';
+export {
+  REQUIRED_SYSTEM_SCHEMA_VERSION,
+  REQUIRED_TENANT_SCHEMA_VERSION,
+  migrateSystem,
+  migrateTenantDatabase,
+  migrateTenants,
+  migrationStatus,
+} from './migrate/index.js';
+export type {
+  MigrateConfig,
+  MigrateOptions,
+  MigrationStatus,
+  SystemMigrationSummary,
+  TenantMigrationSummary,
+} from './migrate/index.js';
+export { SYSTEM_TENANT_SLUG, seedRoles, seedSettings, seedSystem } from './seed/index.js';
+export type { SeedConfig, SeedOptions, SeedResult } from './seed/index.js';
+export { loadDbEnv, StaleDbEnvError } from './env.js';
+export type { DbEnv } from './env.js';

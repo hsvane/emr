@@ -12,7 +12,9 @@ import {
   CONFIG_KEYS,
   ConfigSchema,
   keyMeta,
+  keysFor,
   type ConfigKey,
+  type Consumer,
   type MjolnirConfig,
   type Semantic,
 } from './schema.js';
@@ -29,6 +31,11 @@ export interface ValidateOptions {
    * file validates in CI; `config:generate` and the API boot turn it on.
    */
   requireGeneratedSecrets?: boolean;
+  /**
+   * Validate only the keys of one consumer (a generated `.env` holds nothing else). Keys outside
+   * the set take their defaults silently, even when required, and never produce problems.
+   */
+  consumer?: Consumer;
 }
 
 export interface ValidationResult {
@@ -59,6 +66,8 @@ export function validateConfig(
   const problems: ConfigProblem[] = [];
   const warnings: ConfigProblem[] = [];
   const known = new Set<string>(CONFIG_KEYS);
+  const inScope = options.consumer ? new Set<ConfigKey>(keysFor(options.consumer)) : null;
+  const scoped = (key: ConfigKey) => inScope === null || inScope.has(key);
 
   for (const key of Object.keys(raw)) {
     if (!known.has(key)) warnings.push({ key, message: 'unknown key, ignored' });
@@ -67,7 +76,9 @@ export function validateConfig(
   const values: Record<string, unknown> = {};
   for (const key of CONFIG_KEYS) {
     const schema = ConfigSchema.properties[key] as TSchema;
-    const coerced = coerce(key, schema, raw[key]);
+    const coerced = scoped(key)
+      ? coerce(key, schema, raw[key])
+      : { value: schema['default'] as unknown };
     if (coerced.problem) {
       problems.push({ key, message: coerced.problem });
       values[key] = schema['default'];
@@ -80,7 +91,7 @@ export function validateConfig(
   const failedKeys = new Set(problems.map((problem) => problem.key));
   const report = (key: ConfigKey, message: string) => {
     // One message per key: a structural problem already explains the failure.
-    if (failedKeys.has(key)) return;
+    if (failedKeys.has(key) || !scoped(key)) return;
     failedKeys.add(key);
     problems.push({ key, message });
   };
@@ -89,7 +100,7 @@ export function validateConfig(
   for (const key of CONFIG_KEYS) {
     const meta = keyMeta(key);
     const value = config[key];
-    if (typeof value !== 'string') continue;
+    if (typeof value !== 'string' || !scoped(key)) continue;
     if (value === '') {
       if (!meta.required) continue;
       if (meta.generated) {

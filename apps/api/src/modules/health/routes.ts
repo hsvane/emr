@@ -1,11 +1,14 @@
 /**
  * Health probes (spec §17.3). `/health/live` answers as long as the process runs; `/health/ready`
- * also reports the dependencies (none yet: the data layer arrives in Stage 2) and refuses with
- * 503 while the event loop is under pressure.
+ * also pings the database (and its read replica when configured) and refuses with 503 while a
+ * dependency fails or the event loop is under pressure.
  */
 import type { FastifyPluginAsyncTypebox } from '@fastify/type-provider-typebox';
 import { Type } from '@sinclair/typebox';
 
+import type { PoolHealth } from '@mjolnir/db';
+
+import type { DataLayer } from '../../db.js';
 import { errorResponses, ref } from '../../lib/schemas.js';
 import { RELEASE } from '../../release.js';
 
@@ -38,6 +41,27 @@ const ReadyResponse = Type.Object(
   },
   { $id: 'HealthReady' },
 );
+
+type DependencyStatus = (typeof Dependency)['static'];
+
+/** One entry per pool of the system router; tenant pools are opened lazily and not probed. */
+async function databaseDependencies(data: DataLayer | null): Promise<DependencyStatus[]> {
+  if (!data) return [];
+  const health = await data.system.checkHealth();
+  const entry = (name: string, pool: PoolHealth, degraded: boolean): DependencyStatus => ({
+    name,
+    status: pool.status === 'fail' ? 'fail' : degraded ? 'degraded' : 'ok',
+    ...(pool.latencyMs !== undefined ? { latencyMs: pool.latencyMs } : {}),
+    ...(pool.detail !== undefined ? { detail: pool.detail } : {}),
+  });
+  const dependencies = [entry('db', health.primary, false)];
+  if (health.replica) {
+    // A failing replica degrades the service (reads fall back to the primary) but keeps it ready.
+    const replica = entry('db-replica', health.replica, data.system.replicaStatus() === 'degraded');
+    dependencies.push(replica.status === 'fail' ? { ...replica, status: 'degraded' } : replica);
+  }
+  return dependencies;
+}
 
 const healthRoutes: FastifyPluginAsyncTypebox = async (app) => {
   const { config, configHash } = app.apiConfig;
@@ -73,7 +97,7 @@ const healthRoutes: FastifyPluginAsyncTypebox = async (app) => {
       },
     },
     async (_request, reply) => {
-      const dependencies: (typeof Dependency)['static'][] = [];
+      const dependencies = await databaseDependencies(app.data);
       const failing = dependencies.some((dependency) => dependency.status === 'fail');
       const degraded = dependencies.some((dependency) => dependency.status === 'degraded');
       const underPressure = app.isUnderPressure();

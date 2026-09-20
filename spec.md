@@ -157,7 +157,7 @@ When two maxims conflict, the higher one wins and the trade-off is documented in
 
 | Layer | Choice | Notes |
 |---|---|---|
-| Runtime | Node.js 24 LTS, TypeScript 5.9 (strict), ESM | `engines` enforced in `package.json`; `apps/api` is bundled with `tsup` for production, run with `tsx` in development |
+| Runtime | Node.js 24 LTS, TypeScript 5.9 (strict), ESM | `engines` enforced in `package.json`; `apps/api` is bundled with `tsup` for production (workspace packages are inlined; their runtime dependencies such as `pg`, `uuid` and `@node-rs/argon2` are declared on `apps/api` so the bundle resolves them from its own `node_modules`), run with `tsx` in development |
 | API | Fastify 5 | Schema-driven validation (Ajv) and serialization (fast-json-stringify) |
 | Validation | TypeBox 0.34 | One schema feeds Fastify, OpenAPI, the generated client and `react-hook-form` |
 | Database | PostgreSQL (reference) or MariaDB, selected by `DB_DRIVER` | Drizzle ORM; `pg` and `mysql2` drivers |
@@ -235,7 +235,7 @@ Package names use the `@mjolnir/` scope (`@mjolnir/api`, `@mjolnir/adminpanel`, 
 | Process | Entry | Responsibility |
 |---|---|---|
 | `api` | `apps/api/src/main.ts` | HTTP server: routes, auth, webhooks, file serving, SSE. Enqueues jobs; never runs them. |
-| `worker` | `apps/api/src/worker.ts` | Consumes `JobQueue`, runs the scheduler (crons and routine tasks, §12.6), executes tasks, listens to `EventBus`. Same codebase and config as `api`; started as a separate process. |
+| `worker` | `apps/api/src/worker.ts` | Consumes `JobQueue`, runs the scheduler (crons and routine tasks, §12.6), executes tasks, listens to `EventBus`. Same codebase and config as `api`; started as a separate process. Until Stage 5 it only opens the data layer and idles. |
 | `panel` | `apps/adminpanel` | Static SPA served by a CDN/reverse proxy (production) or Vite dev server (development). |
 
 Both `api` and `worker` load the same `apps/api/.env`. The worker MUST be able to run with several replicas; jobs are idempotent (§12.5) and the scheduler tick is serialized through `LockProvider` (§12.6).
@@ -305,26 +305,27 @@ Keys marked **secret** in `packages/config` (passwords, API keys, signing and en
 
 | Key | Type / values | Default | Required | Consumers |
 |---|---|---|---|---|
-| `APP_NAME` | string | `Mjolnir` | no | api, panel |
+| `APP_NAME` | string | `Mjolnir` | no | api, panel, db |
 | `APP_ENV` | `development` · `test` · `production` | `development` | no | all |
 | `APP_URL` | URL of the panel origin | `http://localhost:5173` | yes | api (links in emails, CORS), panel |
 | `APP_API_URL` | Public URL of the API as seen by browsers | `http://localhost:5173/api` | yes | api (OAuth redirect URIs, signed URLs), panel |
 | `APP_BASE_DOMAIN` | hostname | `localhost` | in subdomain resolution | api, panel |
-| `APP_DEFAULT_LOCALE` | locale code | `en` | no | api, panel |
+| `APP_DEFAULT_LOCALE` | locale code | `en` | no | api, panel, db |
 | `APP_SUPPORTED_LOCALES` | list | `en,es` | no | api, panel |
 | `APP_TIMEZONE` | IANA tz | `UTC` | no | api |
+| `APP_OWNER_EMAIL` | email | `owner@localhost` | no | db (first owner created by `pnpm seed`) |
 
 #### `TENANCY_*` — tenancy mode and resolution
 
 | Key | Type / values | Default | Required | Consumers |
 |---|---|---|---|---|
-| `TENANCY_MODE` | `single` · `multi` | `single` | no | api, panel |
+| `TENANCY_MODE` | `single` · `multi` | `single` | no | api, panel, db |
 | `TENANCY_RESOLUTION` | `subdomain` · `path` · `both` | `path` | no (multi) | api, panel |
 | `TENANCY_PATH_PREFIX` | path | `/site` | no | api, panel |
 | `TENANCY_ADMIN_SUBDOMAIN` | label | `admin` | no | api, panel |
 | `TENANCY_API_SUBDOMAIN` | label | `api` | no | api |
 | `TENANCY_RESERVED_SLUGS` | list | `admin,api,app,www,mail,platform,system,static,files,health` | no | api |
-| `TENANCY_MAX_TENANT_POOLS` | integer | `50` | no | api |
+| `TENANCY_MAX_TENANT_POOLS` | integer | `50` | no | api, db |
 | `TENANCY_DB_NAME_PREFIX` | identifier prefix | `mj_t_` | no | api |
 | `TENANCY_IMPERSONATION_ENABLED` | bool | `true` | no | api, panel |
 | `TENANCY_IMPERSONATION_MAX_MINUTES` | integer | `60` | no | api |
@@ -336,18 +337,18 @@ Keys marked **secret** in `packages/config` (passwords, API keys, signing and en
 | `DB_DRIVER` | `postgres` · `mariadb` | `postgres` | no | api, db, infra |
 | `DB_URL` | DSN of the system DB | `postgres://mjolnir:mjolnir@127.0.0.1:5432/mjolnir` | yes | api, db |
 | `DB_ADMIN_URL` | DSN of a role allowed to `CREATE DATABASE` / `CREATE USER` | empty | multi + managed provisioning | api |
-| `DB_POOL_MIN` | integer | `0` | no | api |
-| `DB_POOL_MAX` | integer | `10` | no | api |
-| `DB_TENANT_POOL_MAX` | integer per tenant pool | `5` | no | api |
+| `DB_POOL_MIN` | integer | `0` | no | api, db |
+| `DB_POOL_MAX` | integer | `10` | no | api, db |
+| `DB_TENANT_POOL_MAX` | integer per tenant pool | `5` | no | api, db |
 | `DB_SSL` | bool | `false` | no | api, db |
-| `DB_LOG_QUERIES` | bool | `false` | no | api |
+| `DB_LOG_QUERIES` | bool | `false` | no | api, db |
 
 #### `DB_READONLY_*` — read replica (optional)
 
 | Key | Type / values | Default | Required | Consumers |
 |---|---|---|---|---|
 | `DB_READONLY_URL` | DSN | empty | no | api, db |
-| `DB_READONLY_POOL_MAX` | integer | `10` | no | api |
+| `DB_READONLY_POOL_MAX` | integer | `10` | no | api, db |
 
 #### `REDIS_*` — optional fast paths
 
@@ -443,8 +444,8 @@ Keys marked **secret** in `packages/config` (passwords, API keys, signing and en
 
 | Key | Type / values | Default | Required | Consumers |
 |---|---|---|---|---|
-| `SECURITY_ENCRYPTION_KEYS` | list of `kid:base64(32 bytes)` | generated by `reconfigure.sh` | yes | api |
-| `SECURITY_ENCRYPTION_ACTIVE_KID` | kid | `k1` | yes | api |
+| `SECURITY_ENCRYPTION_KEYS` | list of `kid:base64(32 bytes)` | generated by `reconfigure.sh` | yes | api, db |
+| `SECURITY_ENCRYPTION_ACTIVE_KID` | kid | `k1` | yes | api, db |
 | `SECURITY_STATE_SECRET` | base64 (32 bytes) | generated | yes | api |
 | `SECURITY_SESSION_IDLE_MINUTES` | integer | `60` | no | api |
 | `SECURITY_SESSION_ABSOLUTE_HOURS` | integer | `12` | no | api |
@@ -498,7 +499,7 @@ The API and worker MUST fail fast at boot with a readable list of configuration 
 | `apps/api/.env` | every group except `SERVICES_PANEL_*`, `SERVICES_*_PORT` of infra services, plus derived `API_HOST`, `API_PORT`, `CONFIG_HASH` | api, worker |
 | `apps/adminpanel/.env` | `VITE_APP_NAME`, `VITE_API_URL`, `VITE_TENANCY_MODE`, `VITE_TENANCY_RESOLUTION`, `VITE_TENANCY_PATH_PREFIX`, `VITE_TENANCY_ADMIN_SUBDOMAIN`, `VITE_APP_BASE_DOMAIN`, `VITE_DEFAULT_LOCALE`, `VITE_SUPPORTED_LOCALES`, `VITE_MAX_UPLOAD_MB`, `VITE_CLIENT_ERRORS_ENABLED`, `VITE_DEV_API_PROXY_TARGET` (`http://SERVICES_API_HOST:SERVICES_API_PORT`), `VITE_DEV_PORT` | panel |
 | `infra/.env` | `SERVICES_*`, `DB_DRIVER`, DB credentials parsed from `DB_URL` (`DB_USER`, `DB_PASSWORD`, `DB_NAME`), derived `COMPOSE_PROJECT_NAME` (`mjolnir`), `COMPOSE_PROFILES` (for example `postgres,mailpit,minio`), `SERVICES_DATA_DIR_ABS`, `LOG_DIR_ABS` (absolute bind-mount paths) and `MINIO_ROOT_USER` / `MINIO_ROOT_PASSWORD` (from `STORAGE_S3_*`, default `minioadmin`) | docker compose |
-| `packages/db/.env` | `DB_DRIVER`, `DB_URL`, `DB_SSL` | drizzle-kit, `db:*` CLI |
+| `packages/db/.env` | every key whose consumers (§5.3) include `db`: `DB_*` (except `DB_ADMIN_URL`), `TENANCY_MODE`, `TENANCY_MAX_TENANT_POOLS`, `SECURITY_ENCRYPTION_*`, `APP_ENV`, `APP_NAME`, `APP_DEFAULT_LOCALE`, `APP_OWNER_EMAIL`, plus derived `CONFIG_HASH` | drizzle-kit, `db:*` CLI, `seed` |
 | `.run/config.hash` | SHA-256 of `mjolnir.config` | api boot check (§5.6), `service.sh status` |
 
 Every generated file starts with the header `# GENERATED by script/reconfigure.sh from mjolnir.config — do not edit` followed by `# source hash: <sha256>` (no timestamp, so an unchanged configuration produces byte-identical files). Files that carry secrets are written with mode `0600`.
@@ -571,7 +572,7 @@ Inputs, in order of precedence:
 1. `X-Tenant: <slug>` request header (always sent by the panel).
 2. API key prefix: `mj_<slug>_…` (§9.6).
 3. Signed tokens that embed the tenant id (file URLs §11.5, OAuth `state` §13.3, invitation and reset links §9.3).
-4. Path prefix `TENANCY_PATH_PREFIX/<slug>` when the API is called through a same-origin path (`path`/`both`).
+4. Path prefix `TENANCY_PATH_PREFIX/<slug>` when the API is called through a same-origin path (`path`/`both`): the API reads it from the `Referer` pathname, since the API routes themselves never carry the slug.
 5. Subdomain of the `Origin` (or `Host` for direct navigation) matched against `APP_BASE_DOMAIN` (`subdomain`/`both`). `TENANCY_ADMIN_SUBDOMAIN` maps to the system tenant.
 
 The result is the **tenant hint**. Rules:
@@ -579,7 +580,10 @@ The result is the **tenant hint**. Rules:
 - Slugs are `^[a-z0-9](?:[a-z0-9-]{1,61}[a-z0-9])?$`, unique, immutable after creation, and never one of `TENANCY_RESERVED_SLUGS`.
 - The hint is resolved against a cached tenant registry (`CacheStore`, TTL 60 s, invalidated on any tenant mutation). Unknown slug → `404 tenant_not_found`. Suspended → `423 tenant_suspended`. Provisioning/deleting → `503 tenant_unavailable`.
 - **The session is the authority.** Once the principal is loaded, its `tenant_id` MUST equal the hinted tenant, otherwise `403 tenant_mismatch`. A client can never widen its access by changing the hint.
-- Routes without a hint: `/health/*`, `/webhooks/*` (tenant resolved from `channel_routes`, §13.4), `/auth/*` (the hint is required: login is always to a specific tenant), `/platform/*` (hint MUST be the system tenant).
+- Routes without a hint: `/health/*`, `/webhooks/*` (tenant resolved from `channel_routes`, §13.4), `/auth/*` (the hint is required: login is always to a specific tenant), `/platform/*` (hint MUST be the system tenant, otherwise `403 tenant_mismatch`; without a hint it resolves to the system tenant).
+- In `single` mode the system tenant is resolved without a hint; a hint that names any other slug answers `404 tenant_not_found` (there is nothing else to serve).
+- A tenant-scoped route can opt out of resolution with `config.tenant = false`; it is reserved for ingestion endpoints the panel calls before it knows its tenant (`/v1/client-errors`, `/v1/client-perf`, §16.4) and such requests have no `request.ctx`.
+- A tenant-scoped request on a server started without a data layer (no `DB_URL`) answers `503 service_unavailable` instead of resolving.
 
 ### 6.4 Request context
 
@@ -587,7 +591,7 @@ The result is the **tenant hint**. Rules:
 interface RequestContext {
   requestId: string;
   tenant: { id: string; slug: string; isSystem: boolean; defaultLocale: string; status: TenantStatus };
-  db: DbRouter;                 // §7.3 — read / write / transaction
+  db: RequestDb;                // §7.3 — read / write / transaction, sticky to the primary after the first write
   principal:
     | { kind: 'user'; id: string; sessionId: string; roles: string[]; mfaVerifiedAt: Date | null }
     | { kind: 'api_key'; id: string; scopes: string[] }
@@ -711,8 +715,8 @@ interface DbRouter {
 ```
 
 - Built with Drizzle `withReplicas()` when a read-only DSN exists (`DB_READONLY_URL` for the system DB; `db_readonly_url_enc` for a tenant), otherwise both members point to the primary pool.
-- **Sticky primary:** the first write in a request flips `ctx.db.read` to the primary for the rest of that request, so read-after-write within a request never observes replica lag. Jobs get the same behaviour per job execution.
-- Transactions always run on the primary. Repository functions that must read the freshest data (for example uniqueness checks before insert) use `ctx.db.write` explicitly.
+- **Sticky primary:** `DbRouter.forRequest()` returns a `RequestDb` (same interface) whose first write flips `read` to the primary for the rest of that request, so read-after-write within a request never observes replica lag. Jobs get the same behaviour per job execution.
+- Transactions always run on the primary. Inside `transaction(fn)`, `write` (and `read`, once sticky) resolve to the running transaction through `AsyncLocalStorage`, so `ctx.audit()` and nested repository calls join the caller's transaction without passing `tx` around. Repository functions that must read the freshest data (for example uniqueness checks before insert) use `ctx.db.write` explicitly.
 - Health: `/health/ready` reports replica reachability separately; a failing replica degrades to primary reads with a warning (no restart needed).
 
 ### 7.4 `TenantDbManager`
@@ -723,6 +727,8 @@ interface DbRouter {
 - In `single` mode it holds only the system tenant, backed by `DB_URL` / `DB_READONLY_URL`.
 
 ### 7.5 Tenant schema (present in every database)
+
+The tables from `users` to `email_log` exist since Stage 2; the rest are added by the stage that owns them (`plan/`), and the list below is the target state.
 
 | Table | Purpose / key columns |
 |---|---|
@@ -758,6 +764,8 @@ interface DbRouter {
 | `social_post_targets` | `id`, `post_id`, `channel_id`, `external_post_id`, `status`, `error`, `published_at`, `insights` json, `insights_fetched_at` |
 
 ### 7.6 Platform schema (system DB only)
+
+The tables from `tenants` to `events` exist since Stage 2; `cron_schedules`, `tenant_cron_state`, `channel_routes`, `webhook_events` and `jobs` are added by their stages.
 
 | Table | Purpose / key columns |
 |---|---|
@@ -795,8 +803,8 @@ interface DbRouter {
 ```
 packages/db/migrations/
 ├── postgres/
-│   ├── tenant/   0001_init.sql … 
-│   └── system/   0001_init.sql …
+│   ├── tenant/   0000_init.sql … (drizzle-kit numbering, plus meta/ journal)
+│   └── system/   0000_init.sql …
 └── mariadb/
     ├── tenant/
     └── system/
@@ -1502,7 +1510,7 @@ The compose profile `observability` (`SERVICES_OBSERVABILITY_ENABLED`) runs Loki
 
 ### 18.3 Isolation suite (mandatory)
 
-Every `/v1/*` route MUST be registered in the isolation manifest (`apps/api/test/isolation/manifest.ts`) with a factory that creates a resource in tenant A. The suite then, for each route, calls it as tenant B (user and API key) with tenant A's ids and expects `404`/`403` and no rows touched; calls it with `X-Tenant: A` from tenant B's session and expects `403 tenant_mismatch`; and checks that cache keys, storage keys and job payloads created during the test are prefixed with the right tenant. A route missing from the manifest fails the suite.
+Every `/v1/*` route MUST be registered in the isolation manifest (`apps/api/test/isolation/manifest.ts`) with a factory that creates a resource in tenant A. The suite then, for each route, calls it as tenant B (user and API key) with tenant A's ids and expects `404`/`403` and no rows touched; calls it with `X-Tenant: A` from tenant B's session and expects `403 tenant_mismatch`; and checks that cache keys, storage keys and job payloads created during the test are prefixed with the right tenant. A route missing from the manifest fails the suite: `app.routeTable` (filled by the route-policy plugin) is compared with the manifest by a test that exists from Stage 2 on, before the suite runner itself.
 
 The manifest includes `/v1/crons/*`, `/v1/scheduled-tasks/*`, `/v1/tasks/*`, `/v1/task-types`, `/v1/ai/*`, `/v1/client-errors` and `/v1/client-perf` (§12.6, §11.7, §16.4). The suite also covers the scheduler: a routine of tenant A never runs with a `ctx` of tenant B; tenant B cannot see or cancel tenant A's tasks; a foreign `X-Tenant` on `/v1/crons/*` answers `403`; `POST /platform/crons/:key/run { tenantId }` enqueues the job with exactly that `tenantId`.
 

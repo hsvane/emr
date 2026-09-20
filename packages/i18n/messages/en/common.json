@@ -67,5 +67,29 @@
   },
   "tenant_not_found": {
     "description": "The address does not name a tenant. Check the URL you were given."
+  },
+  "roles": {
+    "seeded": {
+      "owner": {
+        "name": "Owner",
+        "description": "Full access to the tenant, including billing-sensitive settings and role management."
+      },
+      "admin": {
+        "name": "Administrator",
+        "description": "Manages users, roles, settings and integrations."
+      },
+      "member": {
+        "name": "Member",
+        "description": "Works with the tenant data and uses the AI tools."
+      },
+      "viewer": {
+        "name": "Viewer",
+        "description": "Read-only access."
+      },
+      "platform_admin": {
+        "name": "Platform administrator",
+        "description": "Manages tenants and platform-wide settings."
+      }
+    }
   }
 }

@@ -14,7 +14,7 @@ import {
 } from '../src/generate.js';
 import { hashConfig, writeGeneratedFiles } from '../src/load.js';
 import { parseMjolnirConfig } from '../src/parse.js';
-import { isSecretKey } from '../src/schema.js';
+import { isSecretKey, keysFor } from '../src/schema.js';
 import { validateConfig } from '../src/validate.js';
 
 const ROOT = resolve(import.meta.dirname, '..', '..', '..');
@@ -131,13 +131,20 @@ describe('generateAll', () => {
     );
   });
 
-  it('writes packages/db/.env with the three drizzle keys', () => {
+  it('writes packages/db/.env with every db-consumer key and the config hash', () => {
     const files = generateAll(config({ DB_SSL: 'true' }), OPTIONS);
-    expect(parseMjolnirConfig(files[3]!.content)).toEqual({
+    const parsed = parseMjolnirConfig(files[3]!.content);
+    expect(Object.keys(parsed)).toEqual([...keysFor('db'), 'CONFIG_HASH']);
+    expect(parsed).toMatchObject({
       DB_DRIVER: 'postgres',
       DB_URL: 'postgres://mjolnir:p%40ss%20word@127.0.0.1:5432/mjolnir',
       DB_SSL: 'true',
+      TENANCY_MODE: 'single',
+      SECURITY_ENCRYPTION_ACTIVE_KID: 'k1',
+      CONFIG_HASH: OPTIONS.hash,
     });
+    expect(parsed).not.toHaveProperty('DB_ADMIN_URL');
+    expect(files[3]!.secret).toBe(true);
   });
 });
 

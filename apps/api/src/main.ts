@@ -1,11 +1,12 @@
 /**
  * API process entry point (spec §4.2): load the generated configuration, open the log streams,
- * build the server and listen. Configuration problems are reported and end the process with
+ * open the data layer, build the server and listen. Configuration problems are reported and end the process with
  * exit code 1 before anything listens.
  */
 import { ConfigError } from '@mjolnir/config';
 
 import { StaleConfigError, loadApiConfig, type ApiConfig } from './config.js';
+import { createDataLayer } from './db.js';
 import { perf } from './lib/perf.js';
 import { installFatalHandlers } from './logging/fatal.js';
 import { createLoggers } from './logging/logger.js';
@@ -39,9 +40,11 @@ async function main(): Promise<void> {
   perf.configure({ logger: loggers.perf });
   installFatalHandlers(loggers.logger, () => loggers.flushSync());
 
-  const app = await buildServer({ apiConfig, loggers });
+  const data = createDataLayer({ config, log: loggers.logger, service: 'api' });
+  const app = await buildServer({ apiConfig, loggers, data });
   installShutdown(loggers, async () => {
     await app.close();
+    await data.close();
   });
 
   await app.listen({ host: config.SERVICES_API_HOST, port: config.SERVICES_API_PORT });

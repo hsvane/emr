@@ -533,7 +533,7 @@ start_database() {
 }
 
 # ---------------------------------------------------------------------------------------------
-# 10. Migrate, 11. Seed (targets arrive with Stage 2 of plan/)
+# 10. Migrate, 11. Seed (spec §5.5 steps 10–11; packages/db/src/cli.ts)
 # ---------------------------------------------------------------------------------------------
 
 db_stage_available() { [[ -f packages/db/package.json ]]; }
@@ -541,7 +541,7 @@ db_stage_available() { [[ -f packages/db/package.json ]]; }
 migrate() {
   step 10/12 'Migrate'
   if ! db_stage_available; then
-    skip 'packages/db does not exist yet (plan/ Stage 2): nothing to migrate'
+    skip 'packages/db is missing: nothing to migrate'
     return
   fi
   if [[ "${CUR[SERVICES_DB_MANAGED]}" == true && -z "$DOCKER_COMPOSE" ]]; then
@@ -557,7 +557,7 @@ migrate() {
 seed() {
   step 11/12 'Seed'
   if ! db_stage_available; then
-    skip 'packages/db does not exist yet (plan/ Stage 2): nothing to seed'
+    skip 'packages/db is missing: nothing to seed'
     return
   fi
   if [[ "${CUR[SERVICES_DB_MANAGED]}" == true && -z "$DOCKER_COMPOSE" ]]; then
@@ -583,7 +583,8 @@ summary() {
   if [[ "$SEED_OUTPUT" == *"assword"* ]]; then
     log ''
     log '  First-run credentials (shown once, printed by the seed above):'
-    printf '%s\n' "$SEED_OUTPUT" | grep -i 'assword\|email' | sed 's/^/    /'
+    # Only the human lines of the seed: its JSON log lines mention the email too.
+    printf '%s\n' "$SEED_OUTPUT" | grep -v '^{' | grep -i 'assword\|email' | sed 's/^/    /'
   fi
   log ''
   log "  Next: ./script/service.sh start"

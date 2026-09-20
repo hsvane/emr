@@ -1,11 +1,12 @@
 /**
- * Worker process entry point (spec §4.2, §12). Until the job runner arrives in Stage 2 the
+ * Worker process entry point (spec §4.2, §12). Until the job runner arrives in Stage 5 the
  * worker only proves the process model: it loads the same configuration as the API, opens its
- * own log streams (`worker.jsonl`) and waits for a signal.
+ * own log streams (`worker.jsonl`), the data layer, and waits for a signal.
  */
 import { ConfigError } from '@mjolnir/config';
 
 import { StaleConfigError, loadApiConfig, type ApiConfig } from './config.js';
+import { createDataLayer } from './db.js';
 import { perf } from './lib/perf.js';
 import { installFatalHandlers } from './logging/fatal.js';
 import { createLoggers } from './logging/logger.js';
@@ -38,13 +39,15 @@ async function main(): Promise<void> {
   perf.configure({ logger: loggers.perf });
   installFatalHandlers(loggers.logger, () => loggers.flushSync());
 
-  // Keeps the event loop alive until the job runner (Stage 2) takes over that role.
+  const data = createDataLayer({ config, log: loggers.logger, service: 'worker' });
+  // Keeps the event loop alive until the job runner (Stage 5) takes over that role.
   const keepAlive = setInterval(() => undefined, 60_000);
   installShutdown(loggers, async () => {
     clearInterval(keepAlive);
+    await data.close();
   });
 
-  loggers.logger.info({ configHash: apiConfig.configHash }, 'worker started (idle until Stage 2)');
+  loggers.logger.info({ configHash: apiConfig.configHash }, 'worker started (idle until Stage 5)');
 }
 
 main().catch((err: unknown) => {

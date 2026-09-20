@@ -1,0 +1,50 @@
+{
+  "name": "@mjolnir/db",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Data layer (spec §7, §8): dialect-agnostic table DSL, tenant and platform schemas, migrations, DbRouter and TenantDbManager.",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./dsl": "./src/dsl/index.ts",
+    "./sql": "./src/sql/index.ts",
+    "./schema/tenant": "./src/schema/tenant/index.ts",
+    "./schema/platform": "./src/schema/platform/index.ts",
+    "./client": "./src/client.ts",
+    "./testing": "./src/testing/postgres.ts"
+  },
+  "scripts": {
+    "generate:tenant": "drizzle-kit generate --config drizzle.tenant.config.ts",
+    "generate:system": "drizzle-kit generate --config drizzle.system.config.ts",
+    "migrate:system": "tsx src/cli.ts migrate:system",
+    "migrate:tenants": "tsx src/cli.ts migrate:tenants",
+    "status": "tsx src/cli.ts status",
+    "seed": "tsx src/cli.ts seed",
+    "test": "vitest run",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@mjolnir/config": "workspace:*",
+    "@mjolnir/crypto": "workspace:*",
+    "@mjolnir/i18n": "workspace:*",
+    "@mjolnir/schemas": "workspace:*",
+    "drizzle-orm": "^0.45.2",
+    "pg": "^8.23.0",
+    "pino": "^10.3.1",
+    "uuid": "^14.0.2"
+  },
+  "devDependencies": {
+    "@mjolnir/eslint-config": "workspace:*",
+    "@mjolnir/tsconfig": "workspace:*",
+    "@types/node": "^24.10.1",
+    "@types/pg": "^8.23.1",
+    "drizzle-kit": "^0.31.10",
+    "embedded-postgres": "17.10.0-beta.17",
+    "eslint": "^9.39.0",
+    "tsx": "^4.20.6",
+    "typescript": "^5.9.3",
+    "vitest": "^4.1.11"
+  }
+}

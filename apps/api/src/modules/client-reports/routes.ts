@@ -60,7 +60,7 @@ const clientReportsRoutes: FastifyPluginAsyncTypebox = async (app) => {
   app.post(
     '/v1/client-errors',
     {
-      config: { public: true },
+      config: { public: true, tenant: false },
       schema: {
         tags: ['client-reports'],
         summary: 'Report an uncaught panel error',
@@ -85,7 +85,7 @@ const clientReportsRoutes: FastifyPluginAsyncTypebox = async (app) => {
   app.post(
     '/v1/client-perf',
     {
-      config: { public: true },
+      config: { public: true, tenant: false },
       schema: {
         tags: ['client-reports'],
         summary: 'Report a slow panel page',

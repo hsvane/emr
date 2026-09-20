@@ -36,7 +36,7 @@ A reusable starter: React admin panel + Fastify API + worker, with authenticatio
 | Stage | File | Summary | Status |
 |---|---|---|---|
 | 1 | `01-foundation.md` | Monorepo, `packages/config`, `mjolnir.config.example`, scripts, compose, logging, hello API and panel, CI | done 2026-09-19 |
-| 2 | `02-data-layer.md` | `packages/db`: DSL, schema groups, migrations, CLI, `DbRouter`, `TenantDbManager`, `ctx`, single mode, audit table | pending |
+| 2 | `02-data-layer.md` | `packages/db`: DSL, schema groups, migrations, CLI, `DbRouter`, `TenantDbManager`, `ctx`, single mode, audit table | done 2026-09-19 |
 | 3 | `03-auth-rbac-mfa.md` | Sessions, login, invitations, reset, API keys, RBAC, MFA, step-up, auth screens | pending |
 | 4 | `04-core-modules.md` | Settings registry, files, email, users/roles/audit UI, complete `en`/`es` catalogs | pending |
 | 5 | `05-jobs-realtime.md` | `JobQueue`, `EventBus`, `CacheStore`, `RateLimitStore`, `LockProvider`, worker, scheduler, crons, scheduled tasks, SSE | pending |
