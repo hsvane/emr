@@ -110,7 +110,7 @@ export const ConfigSchema = Type.Object(
       consumers: api,
       semantic: 'timezone',
     }),
-    APP_OWNER_EMAIL: str('owner@localhost', {
+    APP_OWNER_EMAIL: str('owner@example.com', {
       description: 'Email of the first owner user created by `pnpm seed` when no user exists yet.',
       consumers: ['db'],
       semantic: 'email',

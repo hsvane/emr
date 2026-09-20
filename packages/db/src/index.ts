@@ -43,7 +43,13 @@ export type {
   SystemMigrationSummary,
   TenantMigrationSummary,
 } from './migrate/index.js';
-export { SYSTEM_TENANT_SLUG, seedRoles, seedSettings, seedSystem } from './seed/index.js';
-export type { SeedConfig, SeedOptions, SeedResult } from './seed/index.js';
+export {
+  SYSTEM_TENANT_SLUG,
+  seedRoles,
+  seedSettings,
+  seedSystem,
+  seedTenantDatabase,
+} from './seed/index.js';
+export type { SeedConfig, SeedOptions, SeedResult, SeedTenantOptions } from './seed/index.js';
 export { loadDbEnv, StaleDbEnvError } from './env.js';
 export type { DbEnv } from './env.js';

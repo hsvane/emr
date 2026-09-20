@@ -26,3 +26,7 @@ export const errorResponses = {
 
 /** Empty success response. */
 export const NoContent = Type.Null({ description: 'No content' });
+
+/** `Date` columns leave the API as ISO-8601 strings (`Timestamp`). */
+export const iso = (date: Date): string => date.toISOString();
+export const isoOrNull = (date: Date | null): string | null => (date ? date.toISOString() : null);

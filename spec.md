@@ -313,7 +313,7 @@ Keys marked **secret** in `packages/config` (passwords, API keys, signing and en
 | `APP_DEFAULT_LOCALE` | locale code | `en` | no | api, panel, db |
 | `APP_SUPPORTED_LOCALES` | list | `en,es` | no | api, panel |
 | `APP_TIMEZONE` | IANA tz | `UTC` | no | api |
-| `APP_OWNER_EMAIL` | email | `owner@localhost` | no | db (first owner created by `pnpm seed`) |
+| `APP_OWNER_EMAIL` | email | `owner@example.com` | no | db (first owner created by `pnpm seed`) |
 
 #### `TENANCY_*` — tenancy mode and resolution
 
@@ -622,7 +622,7 @@ interface RequestContext {
 2. `create_db` — `managed` only: using `DB_ADMIN_URL`, create a dedicated role with a generated password and a database named `TENANCY_DB_NAME_PREFIX<slug>` owned by that role (no superuser, no access to other databases). Skip if both already exist.
 3. `store_dsn` — encrypt the DSN (`packages/crypto`, AAD `tenants|db_url_enc|<tenantId>`) and save it.
 4. `migrate` — run the tenant migration group to the current version.
-5. `seed` — default roles, permission catalog, default settings, `content_translations` glossary placeholder.
+5. `seed` — `seedTenantDatabase` (`packages/db/src/seed`): default roles, permission catalog, default settings, `content_translations` glossary placeholder. The same function seeds the system tenant in `pnpm seed`.
 6. `create_owner` — create the first owner user (email supplied at creation) in the **tenant** DB and send the invitation through the **platform** SMTP (the tenant has no SMTP yet).
 7. `activate` — status `active`; invalidate the registry cache; emit `tenant.provisioned` on the `EventBus`.
 
@@ -853,11 +853,11 @@ Rollback is code-only; migrations are never rolled back automatically.
 - Timeouts: idle `SECURITY_SESSION_IDLE_MINUTES`, absolute `SECURITY_SESSION_ABSOLUTE_HOURS`; `last_seen_at` is written at most once per minute.
 - The session id is regenerated at login, after MFA completion and after any privilege change (role change, password change). Password change and MFA reset revoke every other session of the user.
 - `SessionStore` (§12.2) keeps sessions in Redis when available, otherwise in the `sessions` table of the system DB. Sessions are platform data (they reference `tenant_id`), which lets the platform revoke all sessions of a tenant on suspension.
-- States: `active` and `pending_mfa`. A `pending_mfa` session may call only `/auth/mfa/*` and `/auth/logout`.
+- States: `active` and `pending_mfa`. A `pending_mfa` session may call only `/auth/mfa/*`, `/auth/logout` and `/auth/me` (the panel needs the method list to render the challenge); anything else answers `403` with `code = mfa_required`.
 
 ### 9.2 Login
 
-`POST /auth/login { email, password }` with the tenant hint. Argon2id verification (§14.3) runs even when the user does not exist (constant-time behaviour with a dummy hash). Throttling (§9.8) is checked before verification. On success: if MFA is required by policy or enrolled, the session is `pending_mfa` and the response lists available methods; otherwise `active`.
+`POST /auth/login { email, password }` with the tenant hint. Argon2id verification (§14.3) runs even when the user does not exist (constant-time behaviour with a dummy hash). Throttling (§9.8) is checked before verification. On success: if the user has a verified MFA method, the session is `pending_mfa` and the response lists the available methods; otherwise `active`. A password login alone never sets `mfa_verified_at`: it does not count as a step-up (§9.5).
 
 ### 9.3 Invitations, verification and password reset
 
@@ -871,20 +871,20 @@ Methods (a user may enrol several, one is primary):
 
 | Method | Enrolment | Verification |
 |---|---|---|
-| `totp` | Server generates a secret (encrypted at rest), returns the `otpauth://` URI as a QR code and as a manual key; the user confirms with one code. RFC 6238, 30 s, 6 digits, ±1 step, replay of the last code rejected. | Code from the authenticator app. |
+| `totp` | Server generates a secret (encrypted at rest), returns the `otpauth://` URI as a QR code and as a manual key; the user confirms with one code. RFC 6238, 30 s, 6 digits, ±1 step, replay rejected by storing the last accepted time step (`mfa_methods.last_used_step`). | Code from the authenticator app. |
 | `email` | Destination is the user's verified email. Enrolment confirmed by entering a code sent to it. | 6-digit code, 10 min validity, 5 attempts, hashed at rest, one active challenge per purpose. |
 | `whatsapp` | Destination is an E.164 number verified by a code sent through WhatsApp. Available only when the tenant has a `channels` row with `mfa_sender = true` and `status = active`, or when the tenant setting `security.mfa_whatsapp_fallback_to_platform` (default `true`) allows using the system tenant's MFA sender. Messages use a Meta *authentication* template with an OTP button (§13.6). | Same challenge rules as `email`. |
 | Recovery codes | 10 codes generated at first enrolment, shown once, stored hashed, each usable once; regenerable. | A code consumes itself and is audited. |
 
 WhatsApp delivery goes through the `MfaSender` interface (`send(destination, code, locale)`) declared in the auth module. The implementation backed by a `channels` row arrives with the messaging integration (§13.6); until a sender exists the auth module registers a `NotConfigured` sender, the method is hidden in the panel, and enrolment answers `409` with `code = mfa_sender_unavailable`.
 
-Policy (tenant setting `security.mfa_policy`): `optional` (default), `required_admins` (users holding any role with `roles.manage` or `users.write`), `required_all`. Users who fall under a policy without an enrolled method are forced into enrolment right after login and may access only `/auth/mfa/*` until done.
+Policy (tenant setting `security.mfa_policy`): `optional` (default), `required_admins` (users holding any role with `roles.manage` or `users.write`), `required_all`. Users who fall under a policy without a verified method get an `active` session but every route outside `/auth/mfa/*`, `/auth/logout` and `/auth/me` answers `403` with `code = mfa_enrollment_required` until a method is verified; `GET /auth/me` reports `mfa.enrollmentRequired = true` and the panel routes them to the enrolment screen. Removing the last verified method under a forcing policy answers `409`. The policy is read through `CacheStore` (30 s).
 
 Challenge flow: `POST /auth/mfa/challenge { methodId }` (creates/sends), `POST /auth/mfa/verify { methodId, code }` → session becomes `active`, `mfa_verified_at = now`. Rate limits apply per user and per session.
 
 ### 9.5 Step-up
 
-Sensitive actions call `ctx.requireStepUp(maxAgeMinutes = 5)`: if `mfa_verified_at` is older than the window (or null and the user has a method), the API answers `403` with `code = step_up_required`; the panel opens the MFA dialog and retries. Users without any MFA method are asked to re-enter their password instead (`POST /auth/reauth`). Actions requiring step-up: changing password/email, managing MFA methods, creating/revoking API keys, changing SMTP or storage settings, managing channels, impersonating, deprovisioning tenants, rotating encryption keys, saving AI provider credentials (`ai.provider_credentials`, `ai.speech_credentials`, §11.7).
+Sensitive actions call `ctx.requireStepUp(maxAgeMinutes = 5)`: if the session's `mfa_verified_at` is null or older than the window, the API answers `403` with `code = step_up_required`; the panel's `StepUpProvider` opens the dialog and retries the request. Users with a verified MFA method confirm with a code (`/auth/mfa/challenge` + `/auth/mfa/verify`); users without one re-enter their password (`POST /auth/reauth { password }`, which regenerates the session id). Both set `mfa_verified_at = now`. API keys and impersonation sessions cannot step up (`403 forbidden`). Actions requiring step-up: changing password/email, managing MFA methods, creating/revoking API keys, changing SMTP or storage settings, managing channels, impersonating, deprovisioning tenants, rotating encryption keys, saving AI provider credentials (`ai.provider_credentials`, `ai.speech_credentials`, §11.7).
 
 ### 9.6 API keys
 
@@ -928,7 +928,7 @@ platform.jobs.manage  platform.migrations.run
 |---|---|---|---|
 | `/health/live`, `/health/ready` | none | no | Process and dependency health |
 | `/auth/*` | session (partly anonymous) | required | Login, logout, MFA, password, `me` |
-| `/v1/*` | session or API key | required | Tenant-scoped resources; every route declares a permission |
+| `/v1/*` | session or API key | required | Tenant-scoped resources; every route declares a `permission`, or `session: true` for routes any signed-in user may call (`/v1/client-errors`, `/v1/client-perf`) |
 | `/platform/*` | session of the system tenant with `platform.*` permission | must be system tenant | Mounted only in `multi` mode |
 | `/webhooks/*` | provider signature | resolved from payload | Meta webhooks |
 | `/files/*` | signed URL | embedded | Serving for the `local` driver and thumbnails |
@@ -949,7 +949,7 @@ RFC 9457 Problem Details, `Content-Type: application/problem+json`:
   "errors": [{ "path": "/body/email", "code": "format", "message": "…localized…" }] }
 ```
 
-`code` is stable and machine-readable and `type` is always `https://mjolnir.dev/problems/<code>` (a documentation URL, not dereferenced). `title`/`detail` are localized (§15.2; English until Stage 4). Schema validation failures answer `422 validation_failed` with one `errors[]` entry per failing property (`path` is a JSON pointer prefixed by the part: `/body/email`, `/querystring/limit`; `code` is the Ajv keyword). Malformed JSON and unknown content types answer `400 bad_request` and `415 unsupported_media_type`. Unexpected errors return `500 internal_error` without internals; the full error goes to the logs with the `requestId`.
+`code` is stable and machine-readable and `type` is always `https://mjolnir.dev/problems/<code>` (a documentation URL, not dereferenced). `title` is localized from the request locale (`Accept-Language`, or the session's locale) through the `errors` catalog, keyed by `code`; `detail` is localized where the module supplies one. Schema validation failures answer `422 validation_failed` with one `errors[]` entry per failing property (`path` is a JSON pointer prefixed by the part: `/body/email`, `/querystring/limit`; `code` is the Ajv keyword). Malformed JSON and unknown content types answer `400 bad_request` and `415 unsupported_media_type`. Unexpected errors return `500 internal_error` without internals; the full error goes to the logs with the `requestId`.
 
 ### 10.4 Pagination, filtering, sorting
 
@@ -979,7 +979,7 @@ CRUD under `/v1/users`, invitations (`/v1/invitations`), role assignment, disabl
 
 ### 11.2 Roles
 
-CRUD under `/v1/roles`; permission matrix editor in the panel; `is_system` roles are read-only except for `admin`, `member`, `viewer` permission edits. Every change invalidates the permission cache and is audited with `before`/`after`.
+CRUD under `/v1/roles` (reads need `users.read` so the users screen can show role names; writes need `roles.manage`); permission matrix editor in the panel; `is_system` roles are read-only except for `admin`, `member`, `viewer` permission edits and cannot be deleted. Deleting a custom role held by any user answers `409` with `code = role_in_use`; deleting one removes its pending invitations. Unknown permissions, and `platform.*` permissions outside the system tenant, answer `422` with `code = invalid_permission`. Every change invalidates the permission cache and is audited with `before`/`after`.
 
 ### 11.3 Audit log
 

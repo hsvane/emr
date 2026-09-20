@@ -3,8 +3,13 @@
     "home": "Inicio",
     "menu": "Menú",
     "open_menu": "Abrir el menú",
-    "close_menu": "Cerrar el menú",
-    "skip_to_content": "Ir al contenido"
+    "skip_to_content": "Ir al contenido",
+    "users": "Usuarios",
+    "roles": "Roles",
+    "api_keys": "Claves de API",
+    "profile": "Perfil",
+    "logout": "Cerrar sesión",
+    "user_menu": "Menú de la cuenta"
   },
   "locale": {
     "label": "Idioma",
@@ -17,12 +22,15 @@
     "go_home": "Ir a la página de inicio",
     "cancel": "Cancelar",
     "save": "Guardar",
-    "close": "Cerrar"
+    "close": "Cerrar",
+    "back": "Volver",
+    "search": "Buscar"
   },
   "state": {
     "loading": "Cargando…",
     "empty": "Todavía no hay nada que mostrar.",
-    "unknown": "Desconocido"
+    "unknown": "Desconocido",
+    "saved": "Guardado."
   },
   "home": {
     "title": "Estado del sistema",
@@ -69,6 +77,22 @@
     "description": "La dirección no identifica ningún tenant. Revisa la URL que te proporcionaron."
   },
   "roles": {
+    "title": "Roles",
+    "description": "Los roles agrupan permisos; cada usuario tiene uno o más roles.",
+    "create": "Nuevo rol",
+    "create_description": "Elige una clave y los permisos que otorga el rol.",
+    "name": "Nombre",
+    "key": "Clave",
+    "key_hint": "Minúsculas, dígitos y guiones bajos; no se puede cambiar después.",
+    "key_format": "Usa minúsculas, dígitos y guiones bajos, empezando por una letra",
+    "permissions": "Permisos",
+    "permissions_description": "Lo que pueden hacer los usuarios con este rol.",
+    "system": "Sistema",
+    "details": "Datos",
+    "description_label": "Descripción",
+    "locked": "Este rol lo gestiona el sistema y no se puede editar.",
+    "delete": "Eliminar el rol",
+    "delete_confirm": "¿Eliminar el rol {{name}}? Sus invitaciones pendientes se eliminarán.",
     "seeded": {
       "owner": {
         "name": "Propietario",
@@ -89,6 +113,188 @@
       "platform_admin": {
         "name": "Administrador de la plataforma",
         "description": "Gestiona los tenants y los ajustes globales de la plataforma."
+      }
+    }
+  },
+  "pagination": {
+    "first": "Primera página",
+    "next": "Página siguiente"
+  },
+  "forbidden": {
+    "title": "Sin acceso",
+    "description": "Tus roles no te permiten abrir esta página."
+  },
+  "profile": {
+    "title": "Perfil",
+    "details": "Datos",
+    "details_description": "Tu nombre y preferencias.",
+    "locale": "Idioma",
+    "locale_hint": "Se usa en el panel y en los correos que recibes.",
+    "locale_auto": "El del navegador",
+    "timezone": "Zona horaria",
+    "timezone_hint": "Un nombre IANA como America/Mexico_City. Déjalo vacío para usar la del navegador.",
+    "password": "Contraseña",
+    "password_description": "Cambiar la contraseña cierra tus otras sesiones.",
+    "password_changed": "Tu contraseña ha cambiado.",
+    "change_password": "Cambiar la contraseña"
+  },
+  "security": {
+    "mfa": "Autenticación en dos pasos",
+    "policy": {
+      "optional": "Opcional para tu cuenta.",
+      "required_admins": "Obligatoria para administradores.",
+      "required_all": "Obligatoria para todos los usuarios."
+    },
+    "no_methods": "Aún no hay un segundo factor.",
+    "primary": "Principal",
+    "added_on": "Añadido el {{date}}",
+    "remove_method": "Quitar",
+    "add_method": "Añadir un método",
+    "regenerate_codes": "Regenerar códigos de recuperación",
+    "generate_codes": "Generar códigos de recuperación",
+    "sessions": "Sesiones",
+    "sessions_description": "Dispositivos donde tienes la sesión iniciada.",
+    "session_device": "Dispositivo",
+    "session_last_seen": "Última actividad",
+    "session_current": "Este dispositivo",
+    "session_revoke": "Cerrar"
+  },
+  "users": {
+    "title": "Usuarios",
+    "description": "Miembros de este tenant y sus roles.",
+    "invite": "Invitar",
+    "search": "Buscar",
+    "status": "Estado",
+    "all_statuses": "Todos los estados",
+    "statuses": {
+      "active": "Activo",
+      "invited": "Invitado",
+      "disabled": "Deshabilitado"
+    },
+    "name": "Nombre",
+    "roles": "Roles",
+    "role": "Rol",
+    "last_login": "Último acceso",
+    "never": "Nunca",
+    "edit": "Datos",
+    "created_on": "Creado el {{date}}",
+    "sessions": "Sesiones",
+    "sessions_description": "Cierra la sesión del usuario en todos los dispositivos.",
+    "logged_out": "Las sesiones del usuario se han cerrado.",
+    "force_logout": "Cerrar sesión en todas partes",
+    "invitations": "Invitaciones pendientes",
+    "invitations_description": "Personas que aún no han aceptado su invitación.",
+    "no_invitations": "No hay invitaciones pendientes.",
+    "expires": "Caduca",
+    "revoke_invitation": "Revocar",
+    "invite_description": "Se enviará un correo con un enlace para crear la cuenta.",
+    "send_invitation": "Enviar la invitación"
+  },
+  "api_keys": {
+    "title": "Claves de API",
+    "description": "Claves para acceso programático con los permisos que elijas.",
+    "create": "Nueva clave",
+    "create_description": "La clave se muestra una sola vez, justo después de crearla.",
+    "name": "Nombre",
+    "prefix": "Prefijo",
+    "scopes": "Permisos",
+    "scopes_required": "Elige al menos un permiso",
+    "last_used": "Último uso",
+    "expires": "Caduca",
+    "expires_hint": "Opcional. La clave deja de funcionar después de esta fecha.",
+    "never": "Nunca",
+    "no_expiry": "Nunca",
+    "revoke": "Revocar",
+    "revoked": "Revocada",
+    "revoke_confirm": "¿Revocar la clave {{name}}? Las peticiones que la usen serán rechazadas.",
+    "created_title": "Clave {{name}} creada",
+    "created_description": "Cópiala ahora; no se volverá a mostrar.",
+    "copy": "Copiar",
+    "copied": "Copiada"
+  },
+  "permission_groups": {
+    "users": "Usuarios",
+    "roles": "Roles",
+    "apikeys": "Claves de API",
+    "audit": "Auditoría",
+    "settings": "Configuración",
+    "files": "Archivos",
+    "email": "Correo",
+    "jobs": "Tareas",
+    "translations": "Traducciones",
+    "ai": "IA",
+    "channels": "Canales",
+    "inbox": "Bandeja de entrada",
+    "posts": "Publicaciones",
+    "platform.tenants": "Plataforma: tenants",
+    "platform.settings": "Plataforma: configuración",
+    "platform.jobs": "Plataforma: tareas",
+    "platform.migrations": "Plataforma: migraciones"
+  },
+  "permissions": {
+    "users": {
+      "read": "Ver usuarios",
+      "write": "Gestionar usuarios e invitaciones"
+    },
+    "roles": {
+      "manage": "Gestionar roles"
+    },
+    "apikeys": {
+      "manage": "Gestionar claves de API"
+    },
+    "audit": {
+      "read": "Ver el registro de auditoría"
+    },
+    "settings": {
+      "read": "Ver la configuración",
+      "write": "Cambiar la configuración"
+    },
+    "files": {
+      "read": "Ver archivos",
+      "write": "Subir y eliminar archivos"
+    },
+    "email": {
+      "manage": "Gestionar el correo y sus plantillas"
+    },
+    "jobs": {
+      "read": "Ver tareas",
+      "manage": "Reintentar y cancelar tareas"
+    },
+    "translations": {
+      "review": "Revisar traducciones"
+    },
+    "ai": {
+      "use": "Usar las herramientas de IA",
+      "manage": "Gestionar la configuración de IA"
+    },
+    "channels": {
+      "manage": "Gestionar canales conectados"
+    },
+    "inbox": {
+      "read": "Ver la bandeja de entrada",
+      "write": "Responder en la bandeja de entrada"
+    },
+    "posts": {
+      "read": "Ver publicaciones",
+      "write": "Redactar publicaciones",
+      "publish": "Publicar"
+    },
+    "platform": {
+      "tenants": {
+        "read": "Ver tenants",
+        "write": "Editar tenants",
+        "provision": "Aprovisionar tenants",
+        "delete": "Eliminar tenants",
+        "impersonate": "Suplantar usuarios de un tenant"
+      },
+      "settings": {
+        "write": "Cambiar la configuración de la plataforma"
+      },
+      "jobs": {
+        "manage": "Gestionar tareas de la plataforma"
+      },
+      "migrations": {
+        "run": "Ejecutar migraciones"
       }
     }
   }

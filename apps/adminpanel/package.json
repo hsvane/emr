@@ -16,6 +16,7 @@
   "dependencies": {
     "@mjolnir/api-client": "workspace:*",
     "@mjolnir/i18n": "workspace:*",
+    "@mjolnir/schemas": "workspace:*",
     "@tanstack/react-query": "^5.103.1",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
@@ -24,6 +25,7 @@
     "radix-ui": "^1.6.7",
     "react": "^19.3.0",
     "react-dom": "^19.3.0",
+    "react-hook-form": "^7.88.0",
     "react-i18next": "^17.0.14",
     "react-router": "^7.18.4",
     "tailwind-merge": "^3.7.0"

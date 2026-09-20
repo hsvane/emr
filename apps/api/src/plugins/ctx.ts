@@ -21,12 +21,12 @@ import { AppError } from '../lib/problem.js';
 import { insertAuditEntry } from '../modules/audit/repository.js';
 
 /** Route scopes that run with a tenant context (spec §10.1). */
-const SCOPED_PREFIXES = ['/v1/', '/auth/', '/platform/', '/files/'];
+export const SCOPED_PREFIXES = ['/v1/', '/auth/', '/platform/', '/files/'];
 const PLATFORM_PREFIX = '/platform/';
 
 const SLUG = /^[a-z0-9](?:[a-z0-9-]{1,61}[a-z0-9])?$/;
 
-export type HintSource = 'header' | 'path' | 'subdomain';
+export type HintSource = 'api_key' | 'header' | 'path' | 'subdomain';
 
 export interface TenantHint {
   slug: string;
@@ -41,6 +41,18 @@ export interface HintInputs {
   adminSubdomain: string;
   apiSubdomain: string;
   systemSlug: string;
+  /** `SECURITY_API_KEY_PREFIX`; API keys carry their tenant slug (`<prefix>_<slug>_<secret>`). */
+  apiKeyPrefix: string;
+}
+
+/** Splits a bearer API key into its parts, or returns null when it does not look like one. */
+export function parseApiKey(
+  value: string,
+  prefix: string,
+): { slug: string; secret: string } | null {
+  const match = /^([a-z0-9]+)_([a-z0-9-]+)_([A-Za-z0-9]{32})$/.exec(value);
+  if (!match || match[1] !== prefix) return null;
+  return { slug: match[2] as string, secret: match[3] as string };
 }
 
 function header(headers: HintInputs['headers'], name: string): string | undefined {
@@ -86,8 +98,13 @@ function subdomainHint(inputs: HintInputs): string | undefined {
   return label;
 }
 
-/** Extracts the tenant hint (spec §6.3 inputs 1, 4 and 5; 2 and 3 arrive with API keys and signed links). */
+/** Extracts the tenant hint (spec §6.3 inputs 1, 2, 4 and 5; signed links carry the tenant id in their body). */
 export function tenantHint(inputs: HintInputs): TenantHint | null {
+  const authorization = header(inputs.headers, 'authorization');
+  if (authorization?.toLowerCase().startsWith('bearer ')) {
+    const parsed = parseApiKey(authorization.slice(7).trim(), inputs.apiKeyPrefix);
+    if (parsed) return { slug: parsed.slug, source: 'api_key' };
+  }
   const fromHeader = header(inputs.headers, 'x-tenant')?.trim().toLowerCase();
   if (fromHeader) return { slug: fromHeader, source: 'header' };
   if (inputs.resolution !== 'subdomain') {
@@ -154,10 +171,6 @@ async function resolveTenant(
   return tenant;
 }
 
-function notYet(what: string, stage: number): never {
-  throw new Error(`${what} is not available until Stage ${stage}`);
-}
-
 const ctxPlugin: FastifyPluginAsync = async (app) => {
   const { config } = app.apiConfig;
   const supportedLocales = config.APP_SUPPORTED_LOCALES.split(',')
@@ -188,11 +201,13 @@ const ctxPlugin: FastifyPluginAsync = async (app) => {
       adminSubdomain: config.TENANCY_ADMIN_SUBDOMAIN,
       apiSubdomain: config.TENANCY_API_SUBDOMAIN,
       systemSlug: (await manager.systemTenant()).slug,
+      apiKeyPrefix: config.SECURITY_API_KEY_PREFIX,
     });
     const tenant = await resolveTenant(manager, hint, route.startsWith(PLATFORM_PREFIX));
     const db = (await manager.routerFor(tenant)).forRequest();
+    // The auth plugin replaces the principal and permissions once it has resolved the session or
+    // API key; every helper below reads them through `ctx` so that it sees the replacement.
     const principal: Principal = { kind: 'anonymous' };
-    const permissions: ReadonlySet<string> = new Set();
     // `request.log` is the pino child of the request-id plugin; Fastify only types it as the base logger.
     const log = (request.log as Logger).child({ tenantId: tenant.id, tenantSlug: tenant.slug });
 
@@ -201,22 +216,28 @@ const ctxPlugin: FastifyPluginAsync = async (app) => {
       tenant,
       db,
       principal,
-      permissions,
+      permissions: new Set(),
       locale: negotiateLocale(
         header(request.headers, 'accept-language'),
         supportedLocales,
         tenant.defaultLocale,
       ),
-      can: (permission) => permissions.has(permission),
+      can: (permission) => ctx.permissions.has(permission),
       require(permission) {
-        if (!permissions.has(permission)) {
+        if (ctx.principal.kind === 'anonymous') {
+          throw new AppError({ status: 401, code: 'unauthorized' });
+        }
+        if (!ctx.permissions.has(permission)) {
           throw new AppError({ status: 403, code: 'forbidden', detail: permission });
         }
       },
-      requireStepUp: () => notYet('step-up', 3),
+      requireStepUp() {
+        // Anonymous requests cannot step up; the auth plugin installs the real check.
+        throw new AppError({ status: 401, code: 'unauthorized' });
+      },
       async audit(entry: AuditInput) {
         await insertAuditEntry(db.write, {
-          ...auditActor(principal),
+          ...auditActor(ctx.principal),
           action: entry.action,
           entityType: entry.entityType,
           entityId: entry.entityId ?? null,
@@ -228,7 +249,7 @@ const ctxPlugin: FastifyPluginAsync = async (app) => {
         });
       },
       jobs: null,
-      cache: null,
+      cache: app.cache,
       storage: null,
       log,
     };

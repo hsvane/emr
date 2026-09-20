@@ -6,6 +6,7 @@
  * only proves that no route is missing here.
  */
 import type { TestApp } from '../support/app.js';
+import { asOwner, call, inviteAndAccept, stepUp } from '../support/auth.js';
 
 export interface IsolationEntry {
   method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
@@ -28,8 +29,66 @@ export interface IsolationFixture {
   body?: unknown;
 }
 
+// --- factories (resources created in tenant A through its own API, as the seeded owner) -------
+
+async function aRole(t: TestApp, tenant: string): Promise<IsolationFixture> {
+  const owner = await asOwner(t, tenant);
+  const res = await call(t, owner, {
+    method: 'POST',
+    url: '/v1/roles',
+    payload: { key: `iso-${Date.now().toString(36)}`, name: 'Isolation', permissions: ['users.read'] },
+  });
+  return { params: { id: (res.json() as { id: string }).id }, body: { name: 'renamed' } };
+}
+
+async function aUser(t: TestApp, tenant: string): Promise<IsolationFixture> {
+  const owner = await asOwner(t, tenant);
+  const user = await inviteAndAccept(t, owner, {
+    email: `iso-${Date.now().toString(36)}@example.test`,
+    roleKey: 'viewer',
+  });
+  return { params: { id: user.id }, body: { name: 'renamed' } };
+}
+
+async function anInvitation(t: TestApp, tenant: string): Promise<IsolationFixture> {
+  const owner = await asOwner(t, tenant);
+  const roles = await call(t, owner, { url: '/v1/roles' });
+  const viewer = (roles.json() as { id: string; key: string }[]).find((r) => r.key === 'viewer');
+  const res = await call(t, owner, {
+    method: 'POST',
+    url: '/v1/invitations',
+    payload: { email: `iso-${Date.now().toString(36)}@example.test`, roleId: viewer?.id ?? '' },
+  });
+  return { params: { id: (res.json() as { id: string }).id } };
+}
+
+async function anApiKey(t: TestApp, tenant: string): Promise<IsolationFixture> {
+  const owner = await stepUp(t, await asOwner(t, tenant), t.owner.password);
+  const res = await call(t, owner, {
+    method: 'POST',
+    url: '/v1/api-keys',
+    payload: { name: 'isolation', scopes: ['users.read'] },
+  });
+  return { params: { id: (res.json() as { id: string }).id } };
+}
+
 export const manifest: IsolationEntry[] = [
   { method: 'GET', url: '/v1/audit', factory: null },
   { method: 'POST', url: '/v1/client-errors', factory: null, tenantless: true },
   { method: 'POST', url: '/v1/client-perf', factory: null, tenantless: true },
+  { method: 'GET', url: '/v1/roles', factory: null },
+  { method: 'POST', url: '/v1/roles', factory: null },
+  { method: 'GET', url: '/v1/roles/:id', factory: aRole },
+  { method: 'PATCH', url: '/v1/roles/:id', factory: aRole },
+  { method: 'DELETE', url: '/v1/roles/:id', factory: aRole },
+  { method: 'GET', url: '/v1/users', factory: null },
+  { method: 'GET', url: '/v1/users/:id', factory: aUser },
+  { method: 'PATCH', url: '/v1/users/:id', factory: aUser },
+  { method: 'POST', url: '/v1/users/:id/logout', factory: aUser },
+  { method: 'GET', url: '/v1/invitations', factory: null },
+  { method: 'POST', url: '/v1/invitations', factory: null },
+  { method: 'DELETE', url: '/v1/invitations/:id', factory: anInvitation },
+  { method: 'GET', url: '/v1/api-keys', factory: null },
+  { method: 'POST', url: '/v1/api-keys', factory: null },
+  { method: 'DELETE', url: '/v1/api-keys/:id', factory: anApiKey },
 ];

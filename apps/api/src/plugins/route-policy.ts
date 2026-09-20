@@ -1,6 +1,6 @@
 /**
  * Startup guard for CLAUDE.md rule 6: every route registered by the API declares a static
- * `permission` or is explicitly `public`, and declares response schemas. Routes served by third
+ * `permission`, needs only a `session`, or is explicitly `public`, and declares response schemas. Routes served by third
  * party plugins (Swagger UI, CORS preflight) are exempt. The routes that pass the guard are kept in
  * `app.routeTable` so that the isolation suite (spec §18.3) can prove its manifest complete.
  */
@@ -13,6 +13,8 @@ export interface RouteTableEntry {
   url: string;
   permission: string | null;
   public: boolean;
+  /** Any authenticated principal, no specific permission (`/auth/me`, client reports). */
+  session: boolean;
   tenant: boolean;
 }
 
@@ -25,6 +27,8 @@ declare module 'fastify' {
     permission?: string;
     /** The route is reachable without a session or API key. */
     public?: boolean;
+    /** The route needs an authenticated principal but no specific permission. */
+    session?: true;
     /**
      * `false` skips tenant resolution on a `/v1/*` route: only for ingestion endpoints the panel
      * calls before it knows its tenant (client reports). Such a route has no `request.ctx`.
@@ -48,9 +52,12 @@ const routePolicyPlugin: FastifyPluginAsync = async (app) => {
     }
     const config = route.config ?? {};
     const hasPermission = typeof config.permission === 'string' && config.permission.length > 0;
-    if (hasPermission === Boolean(config.public)) {
+    const declared = [hasPermission, Boolean(config.public), Boolean(config.session)].filter(
+      Boolean,
+    ).length;
+    if (declared !== 1) {
       throw new Error(
-        `route ${String(route.method)} ${route.url} must declare exactly one of config.permission or config.public`,
+        `route ${String(route.method)} ${route.url} must declare exactly one of config.permission, config.public or config.session`,
       );
     }
     if (!route.schema?.response) {
@@ -64,6 +71,7 @@ const routePolicyPlugin: FastifyPluginAsync = async (app) => {
         url: route.url,
         permission: hasPermission ? (config.permission as string) : null,
         public: Boolean(config.public),
+        session: Boolean(config.session),
         tenant: config.tenant !== false,
       });
     }

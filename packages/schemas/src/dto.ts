@@ -81,6 +81,7 @@ export type ApiKey = Static<typeof ApiKey>;
 
 export const MFA_METHOD_TYPES = ['totp', 'email', 'whatsapp'] as const;
 export const MfaMethodType = Enum(MFA_METHOD_TYPES);
+export type MfaMethodType = Static<typeof MfaMethodType>;
 
 export const MfaMethod = Type.Object(
   {

@@ -96,9 +96,10 @@ defineSetting({
 
 export const MfaPolicy = Type.Union([
   Type.Literal('optional'),
-  Type.Literal('required'),
-  Type.Literal('required_for_admins'),
+  Type.Literal('required_admins'),
+  Type.Literal('required_all'),
 ]);
+export type MfaPolicy = Static<typeof MfaPolicy>;
 
 defineSetting({
   key: 'security.mfa_policy',

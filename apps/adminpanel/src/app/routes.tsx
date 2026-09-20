@@ -5,17 +5,155 @@
 import { createBrowserRouter, type RouteObject } from 'react-router';
 
 import { AppShell } from '@/components/layout/app-shell';
+import { ApiKeysPage } from '@/features/api-keys/api-keys-page';
+import { AcceptInvitationPage } from '@/features/auth/accept-invitation-page';
+import { AuthLayout } from '@/features/auth/auth-layout';
+import { ForgotPasswordPage } from '@/features/auth/forgot-password-page';
+import { LoginPage } from '@/features/auth/login-page';
+import { MfaChallengePage } from '@/features/auth/mfa-challenge-page';
+import { MfaEnrolPage } from '@/features/auth/mfa-enrol-page';
+import { ProfilePage } from '@/features/auth/profile-page';
+import { ResetPasswordPage } from '@/features/auth/reset-password-page';
+import {
+  RedirectIfAuthenticated,
+  RequireAuth,
+  RequirePermission,
+  RequireSession,
+} from '@/features/auth/session';
 import { NotFoundPage } from '@/features/errors/not-found-page';
 import { RouteErrorPage } from '@/features/errors/route-error-page';
 import { HomePage } from '@/features/home/home-page';
+import { RoleEditPage } from '@/features/roles/role-edit-page';
+import { RolesPage } from '@/features/roles/roles-page';
+import { UserDetailPage } from '@/features/users/user-detail-page';
+import { UsersPage } from '@/features/users/users-page';
 
 export const routes: RouteObject[] = [
   {
+    element: <AuthLayout />,
+    errorElement: <RouteErrorPage />,
+    children: [
+      {
+        path: '/login',
+        handle: { page: '/login' },
+        element: (
+          <RedirectIfAuthenticated>
+            <LoginPage />
+          </RedirectIfAuthenticated>
+        ),
+      },
+      {
+        path: '/forgot-password',
+        handle: { page: '/forgot-password' },
+        element: (
+          <RedirectIfAuthenticated>
+            <ForgotPasswordPage />
+          </RedirectIfAuthenticated>
+        ),
+      },
+      {
+        path: '/reset-password',
+        handle: { page: '/reset-password' },
+        element: (
+          <RedirectIfAuthenticated>
+            <ResetPasswordPage />
+          </RedirectIfAuthenticated>
+        ),
+      },
+      {
+        path: '/accept-invitation',
+        handle: { page: '/accept-invitation' },
+        element: (
+          <RedirectIfAuthenticated>
+            <AcceptInvitationPage />
+          </RedirectIfAuthenticated>
+        ),
+      },
+      {
+        path: '/mfa',
+        handle: { page: '/mfa' },
+        element: (
+          <RequireSession>
+            <MfaChallengePage />
+          </RequireSession>
+        ),
+      },
+      {
+        path: '/mfa/enrol',
+        handle: { page: '/mfa/enrol' },
+        element: (
+          <RequireSession>
+            <MfaEnrolPage />
+          </RequireSession>
+        ),
+      },
+    ],
+  },
+  {
     path: '/',
-    element: <AppShell />,
+    element: (
+      <RequireAuth>
+        <AppShell />
+      </RequireAuth>
+    ),
     errorElement: <RouteErrorPage />,
     children: [
       { index: true, handle: { page: '/' }, element: <HomePage /> },
+      { path: 'profile', handle: { page: '/profile' }, element: <ProfilePage /> },
+      {
+        path: 'users',
+        handle: { page: '/users' },
+        element: (
+          <RequirePermission permission="users.read">
+            <UsersPage />
+          </RequirePermission>
+        ),
+      },
+      {
+        path: 'users/:id',
+        handle: { page: '/users/:id' },
+        element: (
+          <RequirePermission permission="users.read">
+            <UserDetailPage />
+          </RequirePermission>
+        ),
+      },
+      {
+        path: 'roles',
+        handle: { page: '/roles' },
+        element: (
+          <RequirePermission permission="roles.manage">
+            <RolesPage />
+          </RequirePermission>
+        ),
+      },
+      {
+        path: 'roles/new',
+        handle: { page: '/roles/new' },
+        element: (
+          <RequirePermission permission="roles.manage">
+            <RoleEditPage />
+          </RequirePermission>
+        ),
+      },
+      {
+        path: 'roles/:id',
+        handle: { page: '/roles/:id' },
+        element: (
+          <RequirePermission permission="roles.manage">
+            <RoleEditPage />
+          </RequirePermission>
+        ),
+      },
+      {
+        path: 'api-keys',
+        handle: { page: '/api-keys' },
+        element: (
+          <RequirePermission permission="apikeys.manage">
+            <ApiKeysPage />
+          </RequirePermission>
+        ),
+      },
       { path: '*', handle: { page: '/404' }, element: <NotFoundPage /> },
     ],
   },

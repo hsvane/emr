@@ -26,6 +26,7 @@ const HINT_DEFAULTS = {
   adminSubdomain: 'admin',
   apiSubdomain: 'api',
   systemSlug: 'admin',
+  apiKeyPrefix: 'mj',
 };
 
 async function extend(app: TestApp['app']): Promise<void> {

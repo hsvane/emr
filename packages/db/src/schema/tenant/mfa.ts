@@ -16,6 +16,8 @@ export const mfaMethods = t.table(
     destination: t.text('destination', { length: 320 }),
     verifiedAt: t.timestamp('verified_at'),
     isPrimary: t.boolean('is_primary').notNull().default(false),
+    /** Last accepted TOTP time step; a code from the same or an older step is a replay (spec §9.4). */
+    lastUsedStep: t.integer('last_used_step'),
     createdAt: t.timestamp('created_at').notNull().defaultNow(),
   },
   (cols) => [t.index('mfa_methods_user_idx').on(cols.userId)],

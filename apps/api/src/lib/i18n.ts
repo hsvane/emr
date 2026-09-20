@@ -1,0 +1,37 @@
+/**
+ * Server-side message lookup (spec §15.2). The API only needs a few namespaces (problem titles
+ * and the plain-text emails of Stage 3), so it bundles the catalogs statically instead of
+ * loading them lazily like the panel. Falls back to `en`, then to the key itself.
+ */
+import { DEFAULT_LOCALE, flattenCatalog, type Catalog } from '@mjolnir/i18n';
+import enAuth from '@mjolnir/i18n/messages/en/auth.json' with { type: 'json' };
+import enErrors from '@mjolnir/i18n/messages/en/errors.json' with { type: 'json' };
+import esAuth from '@mjolnir/i18n/messages/es/auth.json' with { type: 'json' };
+import esErrors from '@mjolnir/i18n/messages/es/errors.json' with { type: 'json' };
+
+export type ServerNamespace = 'errors' | 'auth';
+
+const catalogs: Record<string, Partial<Record<ServerNamespace, Record<string, string>>>> = {
+  en: { errors: flattenCatalog(enErrors as Catalog), auth: flattenCatalog(enAuth as Catalog) },
+  es: { errors: flattenCatalog(esErrors as Catalog), auth: flattenCatalog(esAuth as Catalog) },
+};
+
+function lookup(locale: string, namespace: ServerNamespace, key: string): string | undefined {
+  const exact = catalogs[locale]?.[namespace]?.[key];
+  if (exact !== undefined) return exact;
+  const language = locale.split('-')[0] ?? locale;
+  return catalogs[language]?.[namespace]?.[key];
+}
+
+/** Message `key` of `namespace` in `locale`, with `{name}` placeholders replaced from `params`. */
+export function t(
+  locale: string,
+  namespace: ServerNamespace,
+  key: string,
+  params: Record<string, string | number> = {},
+): string {
+  const message = lookup(locale, namespace, key) ?? lookup(DEFAULT_LOCALE, namespace, key) ?? key;
+  return message.replace(/\{(\w+)\}/g, (match, name: string) =>
+    name in params ? String(params[name]) : match,
+  );
+}

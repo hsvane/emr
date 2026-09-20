@@ -7,6 +7,7 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/co
 
 import { LocaleSwitcher } from './locale-switcher.js';
 import { SidebarNav } from './sidebar.js';
+import { UserMenu } from './user-menu.js';
 
 export function Header({ appName }: { appName: string }) {
   const { t } = useTranslation();
@@ -28,6 +29,7 @@ export function Header({ appName }: { appName: string }) {
       </Sheet>
       <span className="font-semibold md:hidden">{appName}</span>
       <div className="flex-1" />
+      <UserMenu />
       <LocaleSwitcher />
     </header>
   );

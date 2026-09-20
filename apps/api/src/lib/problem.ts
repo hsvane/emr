@@ -53,6 +53,18 @@ export const PROBLEM_TITLES: Record<string, string> = {
   rate_limited: 'Too many requests',
   internal_error: 'Internal error',
   service_unavailable: 'Service unavailable',
+  invalid_credentials: 'Invalid email or password',
+  invalid_code: 'Invalid or expired code',
+  invalid_token: 'Invalid or expired link',
+  mfa_required: 'Multi-factor authentication required',
+  mfa_enrollment_required: 'Multi-factor enrolment required',
+  mfa_sender_unavailable: 'This verification method is not available',
+  password_policy: 'Password not allowed',
+  conflict: 'Conflict',
+  last_owner: 'The last owner cannot be removed',
+  role_protected: 'This role cannot be changed',
+  role_in_use: 'This role is still assigned to users',
+  invalid_permission: 'Unknown or not grantable permission',
 };
 
 export interface AppErrorOptions {

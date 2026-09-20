@@ -6,6 +6,9 @@
 import type { FastifyError, FastifyPluginAsync, FastifyReply, FastifyRequest } from 'fastify';
 import fp from 'fastify-plugin';
 
+import { DEFAULT_LOCALE } from '@mjolnir/i18n';
+
+import { t } from '../lib/i18n.js';
 import {
   AppError,
   PROBLEM_CONTENT_TYPE,
@@ -72,6 +75,10 @@ export function toAppError(error: unknown): AppError {
 
 function sendProblem(error: AppError, request: FastifyRequest, reply: FastifyReply): FastifyReply {
   const problem = error.toProblem(request.id, request.url);
+  // The catalog title in the request locale wins over the English default (spec §10.3, §15.2);
+  // `request.ctx` is missing only for errors raised before the ctx plugin ran.
+  const localized = t(request.ctx?.locale ?? DEFAULT_LOCALE, 'errors', error.code);
+  if (localized !== error.code) problem.title = localized;
   if (error.headers) reply.headers(error.headers);
   return reply.status(error.status).type(PROBLEM_CONTENT_TYPE).send(problem);
 }

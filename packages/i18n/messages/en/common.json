@@ -3,8 +3,13 @@
     "home": "Home",
     "menu": "Menu",
     "open_menu": "Open menu",
-    "close_menu": "Close menu",
-    "skip_to_content": "Skip to content"
+    "skip_to_content": "Skip to content",
+    "users": "Users",
+    "roles": "Roles",
+    "api_keys": "API keys",
+    "profile": "Profile",
+    "logout": "Sign out",
+    "user_menu": "Account menu"
   },
   "locale": {
     "label": "Language",
@@ -17,12 +22,15 @@
     "go_home": "Go to the home page",
     "cancel": "Cancel",
     "save": "Save",
-    "close": "Close"
+    "close": "Close",
+    "back": "Back",
+    "search": "Search"
   },
   "state": {
     "loading": "Loading…",
     "empty": "Nothing to show yet.",
-    "unknown": "Unknown"
+    "unknown": "Unknown",
+    "saved": "Saved."
   },
   "home": {
     "title": "System status",
@@ -69,6 +77,22 @@
     "description": "The address does not name a tenant. Check the URL you were given."
   },
   "roles": {
+    "title": "Roles",
+    "description": "Roles group permissions; users hold one or more roles.",
+    "create": "New role",
+    "create_description": "Choose a key and the permissions the role grants.",
+    "name": "Name",
+    "key": "Key",
+    "key_hint": "Lowercase letters, digits and underscores; cannot be changed later.",
+    "key_format": "Use lowercase letters, digits and underscores, starting with a letter",
+    "permissions": "Permissions",
+    "permissions_description": "What users with this role may do.",
+    "system": "System",
+    "details": "Details",
+    "description_label": "Description",
+    "locked": "This role is managed by the system and cannot be edited.",
+    "delete": "Delete the role",
+    "delete_confirm": "Delete the role {{name}}? Its pending invitations will be removed.",
     "seeded": {
       "owner": {
         "name": "Owner",
@@ -89,6 +113,188 @@
       "platform_admin": {
         "name": "Platform administrator",
         "description": "Manages tenants and platform-wide settings."
+      }
+    }
+  },
+  "pagination": {
+    "first": "First page",
+    "next": "Next page"
+  },
+  "forbidden": {
+    "title": "No access",
+    "description": "Your roles do not allow you to open this page."
+  },
+  "profile": {
+    "title": "Profile",
+    "details": "Details",
+    "details_description": "Your name and preferences.",
+    "locale": "Language",
+    "locale_hint": "Used for the panel and the emails you receive.",
+    "locale_auto": "Browser default",
+    "timezone": "Time zone",
+    "timezone_hint": "An IANA name such as America/Mexico_City. Leave empty to use the browser's.",
+    "password": "Password",
+    "password_description": "Changing the password signs out your other sessions.",
+    "password_changed": "Your password has been changed.",
+    "change_password": "Change the password"
+  },
+  "security": {
+    "mfa": "Two-factor authentication",
+    "policy": {
+      "optional": "Optional for your account.",
+      "required_admins": "Required for administrators.",
+      "required_all": "Required for every user."
+    },
+    "no_methods": "No second factor yet.",
+    "primary": "Primary",
+    "added_on": "Added on {{date}}",
+    "remove_method": "Remove",
+    "add_method": "Add a method",
+    "regenerate_codes": "Regenerate recovery codes",
+    "generate_codes": "Generate recovery codes",
+    "sessions": "Sessions",
+    "sessions_description": "Devices where you are signed in.",
+    "session_device": "Device",
+    "session_last_seen": "Last seen",
+    "session_current": "This device",
+    "session_revoke": "Sign out"
+  },
+  "users": {
+    "title": "Users",
+    "description": "Members of this tenant and their roles.",
+    "invite": "Invite",
+    "search": "Search",
+    "status": "Status",
+    "all_statuses": "All statuses",
+    "statuses": {
+      "active": "Active",
+      "invited": "Invited",
+      "disabled": "Disabled"
+    },
+    "name": "Name",
+    "roles": "Roles",
+    "role": "Role",
+    "last_login": "Last sign-in",
+    "never": "Never",
+    "edit": "Details",
+    "created_on": "Created on {{date}}",
+    "sessions": "Sessions",
+    "sessions_description": "Sign the user out of every device.",
+    "logged_out": "The user's sessions have been ended.",
+    "force_logout": "Sign out everywhere",
+    "invitations": "Pending invitations",
+    "invitations_description": "People who have not accepted their invitation yet.",
+    "no_invitations": "No pending invitations.",
+    "expires": "Expires",
+    "revoke_invitation": "Revoke",
+    "invite_description": "An email with a link to create the account will be sent.",
+    "send_invitation": "Send the invitation"
+  },
+  "api_keys": {
+    "title": "API keys",
+    "description": "Keys for programmatic access with the permissions you choose.",
+    "create": "New key",
+    "create_description": "The key is shown only once, right after it is created.",
+    "name": "Name",
+    "prefix": "Prefix",
+    "scopes": "Permissions",
+    "scopes_required": "Choose at least one permission",
+    "last_used": "Last used",
+    "expires": "Expires",
+    "expires_hint": "Optional. The key stops working after this date.",
+    "never": "Never",
+    "no_expiry": "Never",
+    "revoke": "Revoke",
+    "revoked": "Revoked",
+    "revoke_confirm": "Revoke the key {{name}}? Requests using it will be rejected.",
+    "created_title": "Key {{name}} created",
+    "created_description": "Copy it now; it will not be shown again.",
+    "copy": "Copy",
+    "copied": "Copied"
+  },
+  "permission_groups": {
+    "users": "Users",
+    "roles": "Roles",
+    "apikeys": "API keys",
+    "audit": "Audit",
+    "settings": "Settings",
+    "files": "Files",
+    "email": "Email",
+    "jobs": "Jobs",
+    "translations": "Translations",
+    "ai": "AI",
+    "channels": "Channels",
+    "inbox": "Inbox",
+    "posts": "Posts",
+    "platform.tenants": "Platform: tenants",
+    "platform.settings": "Platform: settings",
+    "platform.jobs": "Platform: jobs",
+    "platform.migrations": "Platform: migrations"
+  },
+  "permissions": {
+    "users": {
+      "read": "View users",
+      "write": "Manage users and invitations"
+    },
+    "roles": {
+      "manage": "Manage roles"
+    },
+    "apikeys": {
+      "manage": "Manage API keys"
+    },
+    "audit": {
+      "read": "View the audit log"
+    },
+    "settings": {
+      "read": "View settings",
+      "write": "Change settings"
+    },
+    "files": {
+      "read": "View files",
+      "write": "Upload and delete files"
+    },
+    "email": {
+      "manage": "Manage email settings and templates"
+    },
+    "jobs": {
+      "read": "View jobs",
+      "manage": "Retry and cancel jobs"
+    },
+    "translations": {
+      "review": "Review translations"
+    },
+    "ai": {
+      "use": "Use the AI tools",
+      "manage": "Manage AI settings"
+    },
+    "channels": {
+      "manage": "Manage connected channels"
+    },
+    "inbox": {
+      "read": "View the inbox",
+      "write": "Reply in the inbox"
+    },
+    "posts": {
+      "read": "View posts",
+      "write": "Write posts",
+      "publish": "Publish posts"
+    },
+    "platform": {
+      "tenants": {
+        "read": "View tenants",
+        "write": "Edit tenants",
+        "provision": "Provision tenants",
+        "delete": "Delete tenants",
+        "impersonate": "Impersonate tenant users"
+      },
+      "settings": {
+        "write": "Change platform settings"
+      },
+      "jobs": {
+        "manage": "Manage platform jobs"
+      },
+      "migrations": {
+        "run": "Run migrations"
       }
     }
   }

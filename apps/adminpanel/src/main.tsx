@@ -7,6 +7,7 @@ import { RouterProvider } from 'react-router';
 
 import { createRouter } from './app/routes.js';
 import { ErrorBoundary } from './components/error-boundary.js';
+import { StepUpProvider } from './features/auth/step-up.js';
 import { TenantNotFoundPage } from './features/errors/tenant-not-found-page.js';
 import { initI18n } from './i18n/index.js';
 import { tenantLocation } from './lib/api.js';
@@ -44,7 +45,9 @@ async function bootstrap(): Promise<void> {
       <ErrorBoundary>
         <QueryClientProvider client={queryClient}>
           <Suspense>
-            <RouterProvider router={router} />
+            <StepUpProvider>
+              <RouterProvider router={router} />
+            </StepUpProvider>
           </Suspense>
         </QueryClientProvider>
       </ErrorBoundary>

@@ -6,6 +6,7 @@ import { Type } from '@sinclair/typebox';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { startTestApp, TEST_STATE_SECRET, type TestApp } from './support/app.js';
+import { asOwner, type Agent } from './support/auth.js';
 import { cursorCodec } from '../src/lib/cursor.js';
 import { AppError } from '../src/lib/problem.js';
 import { NoContent, errorResponses } from '../src/lib/schemas.js';
@@ -55,12 +56,30 @@ async function record(t: TestApp, body: Record<string, unknown>, tenant?: string
   });
 }
 
-async function list(t: TestApp, query: Record<string, string> = {}, tenant?: string) {
+/** Owner sessions per tenant; reading the audit log needs `audit.read`. */
+const agents = new Map<string, Agent>();
+async function ownerOf(t: TestApp, tenant: string): Promise<Agent> {
+  let agent = agents.get(tenant);
+  if (!agent) {
+    const owner = t.owners[tenant];
+    if (!owner) throw new Error(`no owner for ${tenant}`);
+    agent = await asOwner(t, tenant, owner);
+    agents.set(tenant, agent);
+  }
+  return agent;
+}
+
+/**
+ * Lists the tenant's audit log as its owner. The owner's own login is audited too, so the
+ * default filter keeps only the entries the public test route wrote (`actorType: system`).
+ */
+async function list(t: TestApp, query: Record<string, string> = {}, tenant = 'acme') {
+  const agent = await ownerOf(t, tenant);
   const res = await t.app.inject({
     method: 'GET',
     url: '/v1/audit',
-    query,
-    headers: tenant ? { 'x-tenant': tenant } : {},
+    query: { actorType: 'system', ...query },
+    headers: { 'x-tenant': tenant, cookie: agent.cookie },
   });
   return { status: res.statusCode, body: res.json() };
 }
@@ -133,7 +152,9 @@ describe('audit log', () => {
     expect((await list(t, { entityType: 'user', entityId: 'u2' }, 'acme')).body.items).toHaveLength(
       1,
     );
-    expect((await list(t, { actorType: 'user' }, 'acme')).body.items).toHaveLength(0);
+    // The owner's login is the only entry a user wrote.
+    const byUser = (await list(t, { actorType: 'user' }, 'acme')).body.items;
+    expect(byUser.every((item: { action: string }) => item.action === 'auth.login')).toBe(true);
     expect(
       (await list(t, { from: new Date(Date.now() + 60_000).toISOString() }, 'acme')).body.items,
     ).toHaveLength(0);

@@ -9,6 +9,7 @@ import { splitList } from '@mjolnir/config';
 
 import { perf } from '../../lib/perf.js';
 import { errorResponses, ref } from '../../lib/schemas.js';
+import { availableMfaMethods } from '../auth/service.js';
 
 export const PublicConfig = Type.Object(
   {
@@ -67,7 +68,7 @@ const publicRoutes: FastifyPluginAsyncTypebox = async (app) => {
         default: config.APP_DEFAULT_LOCALE,
         supported: splitList(config.APP_SUPPORTED_LOCALES),
       },
-      mfaMethods: [],
+      mfaMethods: availableMfaMethods(app),
       meta: { enabled: config.META_ENABLED },
       translation: { enabled: config.TRANSLATION_DEFAULT_PROVIDER !== 'none' },
       ai: { enabled: config.AI_ENABLED },

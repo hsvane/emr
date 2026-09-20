@@ -4,6 +4,7 @@
  * optional so that the OpenAPI emit and the unit tests run without a database; tenant-scoped
  * routes answer 503 until one is attached.
  */
+import cookie from '@fastify/cookie';
 import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
 import Fastify, {
   LogController,
@@ -14,22 +15,37 @@ import Fastify, {
 } from 'fastify';
 import type { Logger } from 'pino';
 
+import { ApiKey, Invitation, MfaMethod, Role, User } from '@mjolnir/schemas';
+
 import { trustProxyOption, type ApiConfig } from './config.js';
 import type { DataLayer } from './db.js';
+import { cookiePolicy } from './lib/cookies.js';
+import { createSmtpMailer, type Mailer } from './lib/mailer.js';
+import { notConfiguredMfaSender, type MfaSender } from './lib/mfa-sender.js';
 import { Problem, ProblemFieldError } from './lib/problem.js';
 import type { Loggers } from './logging/logger.js';
+import apiKeysModule from './modules/api-keys/index.js';
 import auditModule from './modules/audit/index.js';
+import authModule from './modules/auth/index.js';
 import clientReportsModule from './modules/client-reports/index.js';
 import devModule from './modules/dev/index.js';
 import healthModule from './modules/health/index.js';
+import invitationsModule from './modules/invitations/index.js';
 import publicModule from './modules/public/index.js';
+import rolesModule from './modules/roles/index.js';
+import usersModule from './modules/users/index.js';
+import authPlugin from './plugins/auth.js';
 import ctxPlugin from './plugins/ctx.js';
 import errorHandlerPlugin from './plugins/error-handler.js';
+import rateLimitPlugin from './plugins/rate-limit.js';
 import requestIdPlugin, { genReqId } from './plugins/request-id.js';
 import requestLogPlugin from './plugins/request-log.js';
 import routePolicyPlugin from './plugins/route-policy.js';
 import securityPlugin from './plugins/security.js';
 import swaggerPlugin from './plugins/swagger.js';
+import { createMemoryCacheStore } from './stores/cache-store.js';
+import { createMemoryRateLimitStore } from './stores/rate-limit-store.js';
+import { createSqlSessionStore } from './stores/session-store.js';
 
 /** Request bodies larger than this are refused with 413 (file uploads use their own route scope). */
 const BODY_LIMIT_BYTES = 1024 * 1024;
@@ -39,6 +55,10 @@ export interface BuildServerOptions {
   loggers: Loggers;
   /** System router and tenant manager (spec §7); omitted by `openapi.ts` and DB-less tests. */
   data?: DataLayer;
+  /** Defaults to SMTP from `SMTP_*`; tests pass a capturing mailer. */
+  mailer?: Mailer;
+  /** Defaults to the not-configured sender until the Meta integrations exist (spec §9.4). */
+  mfaSender?: MfaSender;
 }
 
 export type App = FastifyInstance<
@@ -49,7 +69,13 @@ export type App = FastifyInstance<
   TypeBoxTypeProvider
 >;
 
-export async function buildServer({ apiConfig, loggers, data }: BuildServerOptions): Promise<App> {
+export async function buildServer({
+  apiConfig,
+  loggers,
+  data,
+  mailer,
+  mfaSender,
+}: BuildServerOptions): Promise<App> {
   const { config } = apiConfig;
 
   const app = Fastify({
@@ -78,20 +104,39 @@ export async function buildServer({ apiConfig, loggers, data }: BuildServerOptio
   app.decorate('apiConfig', apiConfig);
   app.decorate('loggers', loggers);
   app.decorate('data', data ?? null);
+  // Stage 5 selects the Redis implementations when `REDIS_URL` is set (spec §12.1).
+  const cache = createMemoryCacheStore();
+  app.decorate('cache', cache);
+  app.decorate('rateLimitStore', createMemoryRateLimitStore());
+  app.decorate('sessions', data ? createSqlSessionStore(data.system) : null);
+  app.decorate('cookies', cookiePolicy(config));
+  app.decorate('mailer', mailer ?? createSmtpMailer(config));
+  app.decorate('mfaSender', mfaSender ?? notConfiguredMfaSender());
+  app.addHook('onClose', async () => cache.close());
   app.addSchema(ProblemFieldError);
   app.addSchema(Problem);
+  // Shared DTOs referenced by several modules (spec §10.2); each registered exactly once.
+  for (const dto of [User, Role, Invitation, ApiKey, MfaMethod]) app.addSchema(dto);
 
   await app.register(routePolicyPlugin);
   await app.register(requestIdPlugin);
   await app.register(errorHandlerPlugin);
   await app.register(securityPlugin);
+  await app.register(cookie);
   await app.register(ctxPlugin);
+  await app.register(authPlugin);
+  await app.register(rateLimitPlugin);
   await app.register(requestLogPlugin);
   await app.register(swaggerPlugin);
 
   await app.register(healthModule);
   await app.register(publicModule);
   await app.register(clientReportsModule);
+  await app.register(authModule);
+  await app.register(invitationsModule);
+  await app.register(usersModule);
+  await app.register(rolesModule);
+  await app.register(apiKeysModule);
   await app.register(auditModule);
   if (config.APP_ENV === 'development') {
     await app.register(devModule);

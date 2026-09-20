@@ -1,19 +1,18 @@
 /**
  * Client error and performance reports (spec §16.4, §17.5). The panel posts uncaught errors to
  * `/v1/client-errors` (written to `panel.jsonl`) and slow page loads to `/v1/client-perf`
- * (recorded as `panel.slow_page`). Both are rate limited per IP; both are public until sessions
- * exist (Stage 3), after which they require one.
+ * (recorded as `panel.slow_page`). Both need a live session of any tenant and are rate limited
+ * per principal on top of the global budget (spec §12.4).
  */
 import type { FastifyPluginAsyncTypebox } from '@fastify/type-provider-typebox';
 import { Type } from '@sinclair/typebox';
 
 import { perf } from '../../lib/perf.js';
-import { AppError } from '../../lib/problem.js';
-import { createMemoryRateLimiter } from '../../lib/rate-limit.js';
 import { errorResponses, NoContent, ref } from '../../lib/schemas.js';
 
-/** Reports accepted per client IP per minute. */
+/** Reports accepted per client per minute. */
 const REPORTS_PER_MINUTE = 30;
+const REPORT_WINDOW_MS = 60_000;
 
 const ClientErrorReport = Type.Object(
   {
@@ -43,24 +42,12 @@ const clientReportsRoutes: FastifyPluginAsyncTypebox = async (app) => {
   const { config } = app.apiConfig;
   app.addSchema(ClientErrorReport);
   app.addSchema(ClientPerfReport);
-  const limiter = createMemoryRateLimiter({ max: REPORTS_PER_MINUTE, windowMs: 60_000 });
-  app.addHook('onClose', async () => limiter.close());
-
-  const throttle = (ip: string): void => {
-    const result = limiter.check(ip);
-    if (!result.allowed) {
-      throw new AppError({
-        status: 429,
-        code: 'rate_limited',
-        headers: { 'retry-after': String(result.retryAfterSeconds) },
-      });
-    }
-  };
+  const rateLimit = { max: REPORTS_PER_MINUTE, timeWindow: REPORT_WINDOW_MS };
 
   app.post(
     '/v1/client-errors',
     {
-      config: { public: true, tenant: false },
+      config: { session: true, tenant: false, rateLimit },
       schema: {
         tags: ['client-reports'],
         summary: 'Report an uncaught panel error',
@@ -69,7 +56,6 @@ const clientReportsRoutes: FastifyPluginAsyncTypebox = async (app) => {
       },
     },
     async (request, reply) => {
-      throttle(request.ip);
       if (config.LOG_CLIENT_ERRORS_ENABLED) {
         // `release` is already bound to the API build; the panel build goes under its own key.
         const { message, release: clientRelease, ...rest } = request.body;
@@ -85,7 +71,7 @@ const clientReportsRoutes: FastifyPluginAsyncTypebox = async (app) => {
   app.post(
     '/v1/client-perf',
     {
-      config: { public: true, tenant: false },
+      config: { session: true, tenant: false, rateLimit },
       schema: {
         tags: ['client-reports'],
         summary: 'Report a slow panel page',
@@ -94,7 +80,6 @@ const clientReportsRoutes: FastifyPluginAsyncTypebox = async (app) => {
       },
     },
     async (request, reply) => {
-      throttle(request.ip);
       if (config.LOG_PERF_ENABLED) {
         // The API threshold decides, so the client's `thresholdMs` is dropped.
         const {

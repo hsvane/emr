@@ -9,6 +9,8 @@ import type { Logger } from 'pino';
 import type { RequestDb, TenantRecord } from '@mjolnir/db';
 import type { AuditActorType } from '@mjolnir/schemas';
 
+import type { CacheStore } from '../stores/cache-store.js';
+
 export type Principal =
   | { kind: 'user'; id: string; sessionId: string; roles: string[]; mfaVerifiedAt: Date | null }
   | { kind: 'api_key'; id: string; scopes: string[] }
@@ -56,8 +58,8 @@ export interface RequestContext {
   audit(entry: AuditInput): Promise<void>;
   /** Pre-bound job queue (Stage 5). */
   jobs: unknown;
-  /** Tenant-prefixed cache (Stage 5). */
-  cache: unknown;
+  /** Cache store; Stage 5 wraps it so keys are prefixed with the tenant id (spec §12.3). */
+  cache: CacheStore;
   /** Tenant-prefixed storage (Stage 4). */
   storage: unknown;
   /** Child logger carrying `requestId`, `tenantId` and `tenantSlug`. */

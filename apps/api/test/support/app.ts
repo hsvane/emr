@@ -12,6 +12,7 @@ import {
   migrateTenants,
   newId,
   seedSystem,
+  seedTenantDatabase,
   type TenantRecord,
 } from '@mjolnir/db';
 import { tenants } from '@mjolnir/db/schema/platform';
@@ -19,6 +20,7 @@ import { silentLog, startTestPostgres, type TestPostgres } from '@mjolnir/db/tes
 
 import { buildApiConfig } from '../../src/config.js';
 import { createDataLayer, type DataLayer } from '../../src/db.js';
+import { createCapturingMailer, type CapturingMailer } from '../../src/lib/mailer.js';
 import { perf } from '../../src/lib/perf.js';
 import { createLoggers, type Loggers } from '../../src/logging/logger.js';
 import { buildServer, type App } from '../../src/server.js';
@@ -41,6 +43,12 @@ export interface TestApp {
   logs: LogCapture;
   config: MjolnirConfig;
   postgres: TestPostgres;
+  /** Every email the server tried to send, in order. */
+  mailer: CapturingMailer;
+  /** Credentials of the owner the seed created in the system tenant. */
+  owner: { email: string; password: string };
+  /** Owner credentials by tenant slug (`admin` plus every extra tenant). */
+  owners: Record<string, { email: string; password: string }>;
   /** Tenant ids by slug, including the seeded system tenant under `admin`. */
   tenantIds: Record<string, string>;
   close(): Promise<void>;
@@ -73,6 +81,8 @@ export async function startTestApp(options: TestAppOptions = {}): Promise<TestAp
   await migrateSystem({ config, log: silentLog, service: 'test' });
   const seeded = await seedSystem({ config, keys, log: silentLog, service: 'test' });
   const tenantIds: Record<string, string> = { admin: seeded.tenantId };
+  if (!seeded.ownerCreated) throw new Error('seed did not create the first owner');
+  const owner = seeded.ownerCreated;
 
   const logs = captureStream();
   const loggers = await createLoggers({
@@ -107,12 +117,28 @@ export async function startTestApp(options: TestAppOptions = {}): Promise<TestAp
     });
     tenantIds[spec.slug] = id;
   }
+  const owners: Record<string, { email: string; password: string }> = { admin: owner };
   if ((options.tenants ?? []).length > 0) {
     await migrateTenants({ config, keys, log: silentLog, service: 'test' });
+    for (const spec of options.tenants ?? []) {
+      const tenant = await data.tenants.resolve({ slug: spec.slug });
+      if (!tenant) throw new Error(`tenant ${spec.slug} not registered`);
+      const router = await data.tenants.routerFor(tenant);
+      const seededTenant = await router.transaction((tx) =>
+        seedTenantDatabase(tx, {
+          log: silentLog,
+          ownerEmail: `owner@${spec.slug}.example.com`,
+          locale: spec.defaultLocale ?? 'en',
+        }),
+      );
+      if (!seededTenant.ownerCreated) throw new Error(`no owner seeded for ${spec.slug}`);
+      owners[spec.slug] = seededTenant.ownerCreated;
+    }
   }
 
   const apiConfig = buildApiConfig(config, { configHash: 'test-hash' });
-  const app = await buildServer({ apiConfig, loggers, data });
+  const mailer = createCapturingMailer();
+  const app = await buildServer({ apiConfig, loggers, data, mailer });
   if (options.extend) await options.extend(app);
   await app.ready();
   return {
@@ -122,6 +148,9 @@ export async function startTestApp(options: TestAppOptions = {}): Promise<TestAp
     logs,
     config,
     postgres,
+    mailer,
+    owner,
+    owners,
     tenantIds,
     async close() {
       await app.close();

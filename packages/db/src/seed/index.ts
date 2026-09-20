@@ -180,14 +180,14 @@ export async function seedSettings(
 
 async function seedFirstOwner(
   db: Db,
-  options: SeedOptions,
+  options: { email: string; locale: string; log: Logger },
 ): Promise<{ email: string; password: string } | null> {
   const [row] = await db.select({ total: count() }).from(users);
   if ((row?.total ?? 0) > 0) return null;
   const [owner] = await db.select({ id: roles.id }).from(roles).where(eq(roles.key, 'owner'));
   if (!owner) throw new Error('owner role missing; seed roles first');
 
-  const email = options.config.APP_OWNER_EMAIL.toLowerCase();
+  const email = options.email.toLowerCase();
   const password = randomToken(18);
   const userId = newId();
   await db.insert(users).values({
@@ -196,7 +196,7 @@ async function seedFirstOwner(
     emailVerifiedAt: new Date(),
     passwordHash: await hashPassword(password),
     name: 'Owner',
-    locale: options.config.APP_DEFAULT_LOCALE,
+    locale: options.locale,
     timezone: null,
     status: 'active',
     lastLoginAt: null,
@@ -204,6 +204,32 @@ async function seedFirstOwner(
   await db.insert(userRoles).values({ userId, roleId: owner.id });
   options.log.info({ userId, email }, 'first owner created');
   return { email, password };
+}
+
+export interface SeedTenantOptions {
+  log: Logger;
+  /** Email of the tenant's first owner; created only while the database has no users. */
+  ownerEmail: string;
+  locale: string;
+}
+
+/**
+ * Seeds a freshly migrated tenant database (spec §6.5): roles, settings defaults and the first
+ * owner. Provisioning and the test support call it; `ownerCreated` carries the one-time
+ * password.
+ */
+export async function seedTenantDatabase(
+  db: Db,
+  options: SeedTenantOptions,
+): Promise<Omit<SeedResult, 'tenantId'>> {
+  const rolesCreated = await seedRoles(db, options.log, { includePlatform: false });
+  const settingsCreated = await seedSettings(db, options.log, { includePlatform: false });
+  const ownerCreated = await seedFirstOwner(db, {
+    email: options.ownerEmail,
+    locale: options.locale,
+    log: options.log,
+  });
+  return { rolesCreated, settingsCreated, ownerCreated };
 }
 
 /** Seeds the system database. Safe to run repeatedly; only missing rows are created. */
@@ -215,7 +241,11 @@ export async function seedSystem(options: SeedOptions): Promise<SeedResult> {
       const tenantId = await seedSystemTenant(tx, options);
       const rolesCreated = await seedRoles(tx, log, { includePlatform: true });
       const settingsCreated = await seedSettings(tx, log, { includePlatform: true });
-      const ownerCreated = await seedFirstOwner(tx, options);
+      const ownerCreated = await seedFirstOwner(tx, {
+        email: config.APP_OWNER_EMAIL,
+        locale: config.APP_DEFAULT_LOCALE,
+        log,
+      });
       return { tenantId, rolesCreated, settingsCreated, ownerCreated };
     });
   } finally {

@@ -28,7 +28,7 @@ APP_SUPPORTED_LOCALES=en,es
 # IANA time zone used by the scheduler and by date rendering on the server.
 APP_TIMEZONE=UTC
 # Email of the first owner user created by `pnpm seed` when no user exists yet.
-APP_OWNER_EMAIL=owner@localhost
+APP_OWNER_EMAIL=owner@example.com
 
 # ---------------------------------------------------------------------------------------------
 # TENANCY_* — tenancy mode and resolution

@@ -176,3 +176,13 @@ export function randomToken(bytes = 32): string {
 }
 
 export { PASSWORD_HASH_PARAMS, hashPassword, needsRehash, verifyPassword } from './password.js';
+export { BloomFilter } from './bloom.js';
+export type { SerializedBloom } from './bloom.js';
+export {
+  PASSWORD_MAX_LENGTH,
+  PASSWORD_MIN_LENGTH,
+  checkPasswordPolicy,
+  dummyPasswordHash,
+  isBreachedPassword,
+} from './password-policy.js';
+export type { PasswordPolicyViolation } from './password-policy.js';
