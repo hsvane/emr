@@ -6,6 +6,7 @@ import { createBrowserRouter, type RouteObject } from 'react-router';
 
 import { AppShell } from '@/components/layout/app-shell';
 import { ApiKeysPage } from '@/features/api-keys/api-keys-page';
+import { AuditPage } from '@/features/audit/audit-page';
 import { AcceptInvitationPage } from '@/features/auth/accept-invitation-page';
 import { AuthLayout } from '@/features/auth/auth-layout';
 import { ForgotPasswordPage } from '@/features/auth/forgot-password-page';
@@ -20,11 +21,14 @@ import {
   RequirePermission,
   RequireSession,
 } from '@/features/auth/session';
+import { EmailLogPage } from '@/features/email/email-log-page';
 import { NotFoundPage } from '@/features/errors/not-found-page';
 import { RouteErrorPage } from '@/features/errors/route-error-page';
+import { FilesPage } from '@/features/files/files-page';
 import { HomePage } from '@/features/home/home-page';
 import { RoleEditPage } from '@/features/roles/role-edit-page';
 import { RolesPage } from '@/features/roles/roles-page';
+import { SettingsPage } from '@/features/settings/settings-page';
 import { UserDetailPage } from '@/features/users/user-detail-page';
 import { UsersPage } from '@/features/users/users-page';
 
@@ -151,6 +155,42 @@ export const routes: RouteObject[] = [
         element: (
           <RequirePermission permission="apikeys.manage">
             <ApiKeysPage />
+          </RequirePermission>
+        ),
+      },
+      {
+        path: 'files',
+        handle: { page: '/files' },
+        element: (
+          <RequirePermission permission="files.read">
+            <FilesPage />
+          </RequirePermission>
+        ),
+      },
+      {
+        path: 'audit',
+        handle: { page: '/audit' },
+        element: (
+          <RequirePermission permission="audit.read">
+            <AuditPage />
+          </RequirePermission>
+        ),
+      },
+      {
+        path: 'email',
+        handle: { page: '/email' },
+        element: (
+          <RequirePermission permission="email.manage">
+            <EmailLogPage />
+          </RequirePermission>
+        ),
+      },
+      {
+        path: 'settings',
+        handle: { page: '/settings' },
+        element: (
+          <RequirePermission permission="settings.read">
+            <SettingsPage />
           </RequirePermission>
         ),
       },

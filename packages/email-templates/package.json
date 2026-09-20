@@ -1,0 +1,27 @@
+{
+  "name": "@mjolnir/email-templates",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Localized transactional email templates (spec §11.6, §15.3): HTML and text output from the emails catalog, branded per tenant.",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@mjolnir/i18n": "workspace:*"
+  },
+  "devDependencies": {
+    "@mjolnir/eslint-config": "workspace:*",
+    "@mjolnir/tsconfig": "workspace:*",
+    "@types/node": "^24.10.1",
+    "eslint": "^9.39.0",
+    "typescript": "^5.9.3",
+    "vitest": "^4.1.11"
+  }
+}

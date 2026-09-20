@@ -9,7 +9,21 @@
     "api_keys": "Claves de API",
     "profile": "Perfil",
     "logout": "Cerrar sesión",
-    "user_menu": "Menú de la cuenta"
+    "user_menu": "Menú de la cuenta",
+    "settings": "Configuración",
+    "files": "Archivos",
+    "email": "Correo",
+    "audit": "Auditoría"
+  },
+  "palette": {
+    "open": "Buscar…",
+    "title": "Paleta de comandos",
+    "description": "Ir a una página o ejecutar una acción.",
+    "placeholder": "Escribe para buscar páginas y acciones",
+    "pages": "Páginas",
+    "account": "Cuenta",
+    "switch_locale": "Cambiar el idioma a {{locale}}",
+    "no_results": "Ningún comando coincide."
   },
   "locale": {
     "label": "Idioma",
@@ -24,7 +38,9 @@
     "save": "Guardar",
     "close": "Cerrar",
     "back": "Volver",
-    "search": "Buscar"
+    "search": "Buscar",
+    "confirm": "Confirmar",
+    "load_more": "Cargar más"
   },
   "state": {
     "loading": "Cargando…",
@@ -33,8 +49,13 @@
     "saved": "Guardado."
   },
   "home": {
-    "title": "Estado del sistema",
-    "description": "Lo que la API informa sobre sí misma y sobre esta instalación.",
+    "title": "Resumen",
+    "description": "Qué ocurre en este tenant y qué informa la API sobre sí misma.",
+    "users": "Usuarios",
+    "users_active_one": "{{count}} activo",
+    "users_active_other": "{{count}} activos",
+    "files": "Archivos",
+    "recent_audit": "Actividad reciente",
     "public_config": "Configuración pública",
     "readiness": "Disponibilidad",
     "status_label": "Estado",
@@ -92,7 +113,7 @@
     "description_label": "Descripción",
     "locked": "Este rol lo gestiona el sistema y no se puede editar.",
     "delete": "Eliminar el rol",
-    "delete_confirm": "¿Eliminar el rol {{name}}? Sus invitaciones pendientes se eliminarán.",
+    "delete_confirm": "Se eliminarán sus invitaciones pendientes.",
     "seeded": {
       "owner": {
         "name": "Propietario",
@@ -114,7 +135,8 @@
         "name": "Administrador de la plataforma",
         "description": "Gestiona los tenants y los ajustes globales de la plataforma."
       }
-    }
+    },
+    "delete_title": "¿Eliminar el rol {{name}}?"
   },
   "pagination": {
     "first": "Primera página",
@@ -149,6 +171,8 @@
     "primary": "Principal",
     "added_on": "Añadido el {{date}}",
     "remove_method": "Quitar",
+    "remove_method_title": "¿Quitar este método?",
+    "remove_method_confirm": "Ya no podrás iniciar sesión con él.",
     "add_method": "Añadir un método",
     "regenerate_codes": "Regenerar códigos de recuperación",
     "generate_codes": "Generar códigos de recuperación",
@@ -187,6 +211,8 @@
     "no_invitations": "No hay invitaciones pendientes.",
     "expires": "Caduca",
     "revoke_invitation": "Revocar",
+    "revoke_invitation_title": "¿Revocar la invitación de {{email}}?",
+    "revoke_invitation_confirm": "El enlace ya enviado deja de funcionar.",
     "invite_description": "Se enviará un correo con un enlace para crear la cuenta.",
     "send_invitation": "Enviar la invitación"
   },
@@ -206,11 +232,12 @@
     "no_expiry": "Nunca",
     "revoke": "Revocar",
     "revoked": "Revocada",
-    "revoke_confirm": "¿Revocar la clave {{name}}? Las peticiones que la usen serán rechazadas.",
+    "revoke_confirm": "Las solicitudes que la usen serán rechazadas.",
     "created_title": "Clave {{name}} creada",
     "created_description": "Cópiala ahora; no se volverá a mostrar.",
     "copy": "Copiar",
-    "copied": "Copiada"
+    "copied": "Copiada",
+    "revoke_title": "¿Revocar la clave {{name}}?"
   },
   "permission_groups": {
     "users": "Usuarios",
@@ -297,5 +324,71 @@
         "run": "Ejecutar migraciones"
       }
     }
+  },
+  "files": {
+    "title": "Archivos",
+    "description": "Archivos y medios de esta instalación. Subidas de hasta {{max}} MB.",
+    "upload": "Subir",
+    "uploads": "Subidas en curso",
+    "uploading": "Subiendo {{name}}",
+    "name": "Nombre",
+    "type": "Tipo",
+    "size": "Tamaño",
+    "visibility": "Visibilidad",
+    "any_visibility": "Cualquier visibilidad",
+    "uploaded": "Subido",
+    "preview": "Vista previa",
+    "copy_url": "Copiar URL",
+    "make_public": "Hacer público",
+    "make_private": "Hacer privado",
+    "delete": "Eliminar",
+    "delete_title": "¿Eliminar {{name}}?",
+    "delete_confirm": "El archivo deja de servirse de inmediato y se purga a los 30 días.",
+    "no_preview": "Este tipo de archivo no tiene vista previa.",
+    "open": "Abrir en una pestaña nueva"
+  },
+  "email": {
+    "title": "Correo",
+    "description": "Mensajes enviados por este espacio y su estado de entrega.",
+    "send_test": "Enviar correo de prueba",
+    "send_test_help": "Envía un mensaje de prueba con la configuración SMTP propia de este espacio y la marca como verificada si tiene éxito.",
+    "send": "Enviar",
+    "to": "Para",
+    "subject": "Asunto",
+    "template": "Plantilla",
+    "status": "Estado",
+    "any_status": "Cualquier estado",
+    "sent_at": "Enviado",
+    "search_placeholder": "Buscar por destinatario o asunto",
+    "test_sent": "Correo de prueba enviado",
+    "test_failed": "El correo de prueba falló",
+    "test_verified": "Entregado con el SMTP del espacio; configuración verificada el {{at}}.",
+    "test_platform": "Entregado con el SMTP de la plataforma."
+  },
+  "audit": {
+    "title": "Registro de auditoría",
+    "description": "Cada cambio hecho en este espacio, quién lo hizo y cómo era antes y después.",
+    "actor_type": "Tipo de actor",
+    "any_actor": "Cualquier actor",
+    "actor": "Actor",
+    "action": "Acción",
+    "entity": "Entidad",
+    "entity_type": "Tipo de entidad",
+    "entity_id": "Id de entidad",
+    "from": "Desde",
+    "to": "Hasta",
+    "when": "Cuándo",
+    "view": "Ver",
+    "impersonator": "Suplantador",
+    "ip": "Dirección IP",
+    "user_agent": "Agente de usuario",
+    "request_id": "Id de petición",
+    "changes": "Cambios",
+    "field": "Campo",
+    "before": "Antes",
+    "after": "Después",
+    "no_changes": "Esta entrada no lleva instantánea de antes/después.",
+    "show_unchanged": "Mostrar {{count}} sin cambios",
+    "hide_unchanged": "Ocultar sin cambios"
   }
 }

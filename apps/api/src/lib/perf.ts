@@ -5,15 +5,9 @@
  */
 import type { Logger } from 'pino';
 
-export const PERF_DEFAULTS = {
-  slow_query_ms: 500,
-  slow_request_ms: 2000,
-  slow_job_ms: 60_000,
-  slow_page_ms: 3000,
-  slow_outbound_ms: 5000,
-  ai_slow_ms: 20_000,
-  ai_max_tokens: 8000,
-} as const;
+import { PERF_DEFAULTS } from '@mjolnir/schemas';
+
+export { PERF_DEFAULTS };
 
 export type PerfThresholds = { -readonly [K in keyof typeof PERF_DEFAULTS]: number };
 
@@ -61,7 +55,7 @@ export const perf = {
     thresholds = { ...PERF_DEFAULTS, ...options.thresholds };
   },
 
-  /** Current thresholds (defaults until the settings registry of Stage 5 overrides them). */
+  /** Current thresholds; the settings service refreshes them from `perf.*` (§17.5). */
   thresholds(): Readonly<PerfThresholds> {
     return thresholds;
   },

@@ -79,9 +79,13 @@ const securityPlugin: FastifyPluginAsync = async (app) => {
     maxAge: 600,
   });
 
+  // Load shedding (spec §14.5). Tests keep the plugin (`/health/ready` reports `isUnderPressure()`)
+  // but disable the thresholds: a machine running the whole suite in parallel stalls the event loop
+  // for seconds while it starts a Postgres per test file and hashes passwords.
+  const shedding = app.loadShedding;
   await app.register(underPressure, {
-    maxEventLoopDelay: 1000,
-    maxEventLoopUtilization: 0.98,
+    maxEventLoopDelay: shedding ? 1000 : 0,
+    maxEventLoopUtilization: shedding ? 0.98 : 0,
     retryAfter: 5,
     customError: UnderPressureError,
   });

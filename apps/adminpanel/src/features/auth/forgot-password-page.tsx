@@ -3,16 +3,22 @@ import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 
+import { ForgotPasswordBody } from '@mjolnir/schemas';
+
 import { ErrorAlert, Field, SubmitButton } from '@/components/form';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Input } from '@/components/ui/input';
+import { typeboxResolver } from '@/lib/forms';
 
 import { authApi } from './api.js';
 import { AuthCard } from './auth-layout.js';
 
 export function ForgotPasswordPage() {
   const { t } = useTranslation('auth');
-  const form = useForm<{ email: string }>({ defaultValues: { email: '' } });
+  const form = useForm<ForgotPasswordBody>({
+    defaultValues: { email: '' },
+    resolver: typeboxResolver(ForgotPasswordBody),
+  });
   const forgot = useMutation({ mutationFn: (email: string) => authApi.forgotPassword(email) });
 
   return (
@@ -39,7 +45,7 @@ export function ForgotPasswordPage() {
                 type="email"
                 autoComplete="username"
                 autoFocus
-                {...form.register('email', { required: t('validation.required') })}
+                {...form.register('email')}
               />
             )}
           </Field>

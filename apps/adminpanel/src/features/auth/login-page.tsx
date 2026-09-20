@@ -3,17 +3,17 @@ import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 
+import { LoginBody } from '@mjolnir/schemas';
+
 import { ErrorAlert, Field, SubmitButton } from '@/components/form';
 import { Input } from '@/components/ui/input';
+import { typeboxResolver } from '@/lib/forms';
 
 import { authApi, authKeys } from './api.js';
 import { AuthCard } from './auth-layout.js';
 import { MFA_ENROL_PATH, MFA_PATH } from './session.js';
 
-interface Values {
-  email: string;
-  password: string;
-}
+type Values = LoginBody;
 
 /** Only same-origin panel paths are honoured as a post-login target. */
 export function safeFrom(value: string | null): string {
@@ -26,7 +26,10 @@ export function LoginPage() {
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const queryClient = useQueryClient();
-  const form = useForm<Values>({ defaultValues: { email: '', password: '' } });
+  const form = useForm<Values>({
+    defaultValues: { email: '', password: '' },
+    resolver: typeboxResolver(LoginBody),
+  });
 
   const login = useMutation({
     mutationFn: (values: Values) => authApi.login(values),
@@ -61,7 +64,7 @@ export function LoginPage() {
               type="email"
               autoComplete="username"
               autoFocus
-              {...form.register('email', { required: t('validation.required') })}
+              {...form.register('email')}
             />
           )}
         </Field>
@@ -71,7 +74,7 @@ export function LoginPage() {
               {...props}
               type="password"
               autoComplete="current-password"
-              {...form.register('password', { required: t('validation.required') })}
+              {...form.register('password')}
             />
           )}
         </Field>

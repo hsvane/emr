@@ -15,24 +15,30 @@ import Fastify, {
 } from 'fastify';
 import type { Logger } from 'pino';
 
-import { ApiKey, Invitation, MfaMethod, Role, User } from '@mjolnir/schemas';
+import { ApiKey, EmailLogEntry, FileRecord, Invitation, MfaMethod, Role, User } from '@mjolnir/schemas';
+import { createStorageDriver, type StorageDriver } from '@mjolnir/storage';
 
 import { trustProxyOption, type ApiConfig } from './config.js';
 import type { DataLayer } from './db.js';
 import { cookiePolicy } from './lib/cookies.js';
-import { createSmtpMailer, type Mailer } from './lib/mailer.js';
+import { createSmtpMailerFactory, type MailerFactory } from './lib/mailer.js';
 import { notConfiguredMfaSender, type MfaSender } from './lib/mfa-sender.js';
+import { startPerfRefresh } from './lib/perf-settings.js';
 import { Problem, ProblemFieldError } from './lib/problem.js';
 import type { Loggers } from './logging/logger.js';
 import apiKeysModule from './modules/api-keys/index.js';
 import auditModule from './modules/audit/index.js';
 import authModule from './modules/auth/index.js';
 import clientReportsModule from './modules/client-reports/index.js';
+import dashboardModule from './modules/dashboard/index.js';
 import devModule from './modules/dev/index.js';
+import emailModule from './modules/email/index.js';
+import filesModule from './modules/files/index.js';
 import healthModule from './modules/health/index.js';
 import invitationsModule from './modules/invitations/index.js';
 import publicModule from './modules/public/index.js';
 import rolesModule from './modules/roles/index.js';
+import settingsModule from './modules/settings/index.js';
 import usersModule from './modules/users/index.js';
 import authPlugin from './plugins/auth.js';
 import ctxPlugin from './plugins/ctx.js';
@@ -55,10 +61,14 @@ export interface BuildServerOptions {
   loggers: Loggers;
   /** System router and tenant manager (spec §7); omitted by `openapi.ts` and DB-less tests. */
   data?: DataLayer;
-  /** Defaults to SMTP from `SMTP_*`; tests pass a capturing mailer. */
-  mailer?: Mailer;
+  /** Defaults to SMTP transports from `SMTP_*` and tenant settings; tests pass capturing ones. */
+  mailers?: MailerFactory;
   /** Defaults to the not-configured sender until the Meta integrations exist (spec §9.4). */
   mfaSender?: MfaSender;
+  /** Defaults to the driver selected by `STORAGE_*`; tests pass a local driver on a temp root. */
+  storage?: StorageDriver;
+  /** `false` disables the under-pressure thresholds (integration tests); defaults to `true`. */
+  loadShedding?: boolean;
 }
 
 export type App = FastifyInstance<
@@ -73,8 +83,10 @@ export async function buildServer({
   apiConfig,
   loggers,
   data,
-  mailer,
+  mailers,
   mfaSender,
+  storage,
+  loadShedding,
 }: BuildServerOptions): Promise<App> {
   const { config } = apiConfig;
 
@@ -89,6 +101,8 @@ export async function buildServer({
     }),
     trustProxy: trustProxyOption(config.SECURITY_TRUST_PROXY),
     bodyLimit: BODY_LIMIT_BYTES,
+    // Signed tokens travel in path params (`/files/<token>`); the default of 100 is too short.
+    maxParamLength: 1024,
     // TypeBox schemas are plain JSON Schema, so Fastify's Ajv validates them: it resolves the
     // shared `$id` schemas, coerces query/params and reports the failing keyword as the field
     // error `code` (spec §10.3).
@@ -103,6 +117,7 @@ export async function buildServer({
 
   app.decorate('apiConfig', apiConfig);
   app.decorate('loggers', loggers);
+  app.decorate('loadShedding', loadShedding ?? true);
   app.decorate('data', data ?? null);
   // Stage 5 selects the Redis implementations when `REDIS_URL` is set (spec §12.1).
   const cache = createMemoryCacheStore();
@@ -110,13 +125,24 @@ export async function buildServer({
   app.decorate('rateLimitStore', createMemoryRateLimitStore());
   app.decorate('sessions', data ? createSqlSessionStore(data.system) : null);
   app.decorate('cookies', cookiePolicy(config));
-  app.decorate('mailer', mailer ?? createSmtpMailer(config));
+  app.decorate('mailers', mailers ?? createSmtpMailerFactory(config));
   app.decorate('mfaSender', mfaSender ?? notConfiguredMfaSender());
-  app.addHook('onClose', async () => cache.close());
+  app.decorate('storage', storage ?? createStorageDriver(config));
+  app.addHook('onClose', async () => {
+    await cache.close();
+    await app.mailers.close();
+  });
+  if (data) {
+    // `perf.*` thresholds live in the platform settings of the system database (spec §17.5).
+    const stopPerfRefresh = startPerfRefresh({ db: data.system.read, log: loggers.logger });
+    app.addHook('onClose', async () => stopPerfRefresh());
+  }
   app.addSchema(ProblemFieldError);
   app.addSchema(Problem);
   // Shared DTOs referenced by several modules (spec §10.2); each registered exactly once.
-  for (const dto of [User, Role, Invitation, ApiKey, MfaMethod]) app.addSchema(dto);
+  for (const dto of [User, Role, Invitation, ApiKey, MfaMethod, FileRecord, EmailLogEntry]) {
+    app.addSchema(dto);
+  }
 
   await app.register(routePolicyPlugin);
   await app.register(requestIdPlugin);
@@ -138,6 +164,10 @@ export async function buildServer({
   await app.register(rolesModule);
   await app.register(apiKeysModule);
   await app.register(auditModule);
+  await app.register(settingsModule);
+  await app.register(filesModule);
+  await app.register(emailModule);
+  await app.register(dashboardModule);
   if (config.APP_ENV === 'development') {
     await app.register(devModule);
   }

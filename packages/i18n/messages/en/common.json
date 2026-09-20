@@ -9,7 +9,21 @@
     "api_keys": "API keys",
     "profile": "Profile",
     "logout": "Sign out",
-    "user_menu": "Account menu"
+    "user_menu": "Account menu",
+    "settings": "Settings",
+    "files": "Files",
+    "email": "Email",
+    "audit": "Audit log"
+  },
+  "palette": {
+    "open": "Search…",
+    "title": "Command palette",
+    "description": "Jump to a page or run an action.",
+    "placeholder": "Type to search pages and actions",
+    "pages": "Pages",
+    "account": "Account",
+    "switch_locale": "Switch language to {{locale}}",
+    "no_results": "No matching command."
   },
   "locale": {
     "label": "Language",
@@ -24,7 +38,9 @@
     "save": "Save",
     "close": "Close",
     "back": "Back",
-    "search": "Search"
+    "search": "Search",
+    "confirm": "Confirm",
+    "load_more": "Load more"
   },
   "state": {
     "loading": "Loading…",
@@ -33,8 +49,13 @@
     "saved": "Saved."
   },
   "home": {
-    "title": "System status",
-    "description": "What the API reports about itself and this installation.",
+    "title": "Overview",
+    "description": "What is going on in this tenant and what the API reports about itself.",
+    "users": "Users",
+    "users_active_one": "{{count}} active",
+    "users_active_other": "{{count}} active",
+    "files": "Files",
+    "recent_audit": "Recent activity",
     "public_config": "Public configuration",
     "readiness": "Readiness",
     "status_label": "Status",
@@ -92,7 +113,7 @@
     "description_label": "Description",
     "locked": "This role is managed by the system and cannot be edited.",
     "delete": "Delete the role",
-    "delete_confirm": "Delete the role {{name}}? Its pending invitations will be removed.",
+    "delete_confirm": "Its pending invitations will be removed.",
     "seeded": {
       "owner": {
         "name": "Owner",
@@ -114,7 +135,8 @@
         "name": "Platform administrator",
         "description": "Manages tenants and platform-wide settings."
       }
-    }
+    },
+    "delete_title": "Delete the role {{name}}?"
   },
   "pagination": {
     "first": "First page",
@@ -149,6 +171,8 @@
     "primary": "Primary",
     "added_on": "Added on {{date}}",
     "remove_method": "Remove",
+    "remove_method_title": "Remove this method?",
+    "remove_method_confirm": "You will no longer be able to sign in with it.",
     "add_method": "Add a method",
     "regenerate_codes": "Regenerate recovery codes",
     "generate_codes": "Generate recovery codes",
@@ -187,6 +211,8 @@
     "no_invitations": "No pending invitations.",
     "expires": "Expires",
     "revoke_invitation": "Revoke",
+    "revoke_invitation_title": "Revoke the invitation for {{email}}?",
+    "revoke_invitation_confirm": "The link already sent stops working.",
     "invite_description": "An email with a link to create the account will be sent.",
     "send_invitation": "Send the invitation"
   },
@@ -206,11 +232,12 @@
     "no_expiry": "Never",
     "revoke": "Revoke",
     "revoked": "Revoked",
-    "revoke_confirm": "Revoke the key {{name}}? Requests using it will be rejected.",
+    "revoke_confirm": "Requests using it will be rejected.",
     "created_title": "Key {{name}} created",
     "created_description": "Copy it now; it will not be shown again.",
     "copy": "Copy",
-    "copied": "Copied"
+    "copied": "Copied",
+    "revoke_title": "Revoke the key {{name}}?"
   },
   "permission_groups": {
     "users": "Users",
@@ -297,5 +324,71 @@
         "run": "Run migrations"
       }
     }
+  },
+  "files": {
+    "title": "Files",
+    "description": "Files and media of this installation. Uploads up to {{max}} MB.",
+    "upload": "Upload",
+    "uploads": "Uploads in progress",
+    "uploading": "Uploading {{name}}",
+    "name": "Name",
+    "type": "Type",
+    "size": "Size",
+    "visibility": "Visibility",
+    "any_visibility": "Any visibility",
+    "uploaded": "Uploaded",
+    "preview": "Preview",
+    "copy_url": "Copy URL",
+    "make_public": "Make public",
+    "make_private": "Make private",
+    "delete": "Delete",
+    "delete_title": "Delete {{name}}?",
+    "delete_confirm": "The file stops being served immediately and is purged after 30 days.",
+    "no_preview": "This file type has no preview.",
+    "open": "Open in a new tab"
+  },
+  "email": {
+    "title": "Email",
+    "description": "Messages sent by this workspace and their delivery status.",
+    "send_test": "Send test email",
+    "send_test_help": "Sends a test message through this workspace's own SMTP settings and marks them as verified when it succeeds.",
+    "send": "Send",
+    "to": "To",
+    "subject": "Subject",
+    "template": "Template",
+    "status": "Status",
+    "any_status": "Any status",
+    "sent_at": "Sent",
+    "search_placeholder": "Search by recipient or subject",
+    "test_sent": "Test email sent",
+    "test_failed": "Test email failed",
+    "test_verified": "Delivered through the workspace SMTP; settings verified on {{at}}.",
+    "test_platform": "Delivered through the platform SMTP."
+  },
+  "audit": {
+    "title": "Audit log",
+    "description": "Every change made in this workspace, who made it and what it looked like before and after.",
+    "actor_type": "Actor type",
+    "any_actor": "Any actor",
+    "actor": "Actor",
+    "action": "Action",
+    "entity": "Entity",
+    "entity_type": "Entity type",
+    "entity_id": "Entity id",
+    "from": "From",
+    "to": "To",
+    "when": "When",
+    "view": "View",
+    "impersonator": "Impersonator",
+    "ip": "IP address",
+    "user_agent": "User agent",
+    "request_id": "Request id",
+    "changes": "Changes",
+    "field": "Field",
+    "before": "Before",
+    "after": "After",
+    "no_changes": "This entry carries no before/after snapshot.",
+    "show_unchanged": "Show {{count}} unchanged",
+    "hide_unchanged": "Hide unchanged"
   }
 }

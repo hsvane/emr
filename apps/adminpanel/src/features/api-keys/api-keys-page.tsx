@@ -7,6 +7,7 @@ import { useTranslation } from 'react-i18next';
 
 import { TENANT_PERMISSIONS } from '@mjolnir/schemas';
 
+import { useConfirm } from '@/components/confirm-dialog';
 import { ErrorAlert, Field, PageHeader, SubmitButton } from '@/components/form';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
@@ -39,6 +40,7 @@ import { useStepUp } from '../auth/step-up.js';
 export function ApiKeysPage() {
   const { t } = useTranslation();
   const { run } = useStepUp();
+  const { confirm, dialog } = useConfirm();
   const queryClient = useQueryClient();
   const formatters = useFormatters();
   const keys = useQuery(apiKeysQuery());
@@ -117,11 +119,13 @@ export function ApiKeysPage() {
                       variant="ghost"
                       size="sm"
                       disabled={revoke.isPending}
-                      onClick={() => {
-                        if (window.confirm(t('api_keys.revoke_confirm', { name: key.name }))) {
-                          revoke.mutate(key.id);
-                        }
-                      }}
+                      onClick={() =>
+                        void confirm({
+                          title: t('api_keys.revoke_title', { name: key.name }),
+                          description: t('api_keys.revoke_confirm'),
+                          confirmLabel: t('api_keys.revoke'),
+                        }).then((ok) => ok && revoke.mutate(key.id))
+                      }
                     >
                       {t('api_keys.revoke')}
                     </Button>
@@ -132,6 +136,7 @@ export function ApiKeysPage() {
           </TableBody>
         </Table>
       )}
+      {dialog}
       <CreateKeyDialog
         open={creating}
         onOpenChange={setCreating}

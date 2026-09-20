@@ -1,8 +1,9 @@
 /**
  * `audit_log` access (spec §11.3). Inserts happen on the caller's `ctx.db.write`, which inside
- * `ctx.db.transaction()` is the open transaction; nothing here updates or deletes.
+ * `ctx.db.transaction()` is the open transaction. Nothing here updates; the only delete is the
+ * retention export (`exportExpiredAudit`), which removes rows it has already written to storage.
  */
-import { and, desc, eq, gte, lt, lte, or } from 'drizzle-orm';
+import { and, desc, eq, gte, inArray, lt, lte, or } from 'drizzle-orm';
 
 import { newId, type Db } from '@mjolnir/db';
 import { auditLog } from '@mjolnir/db/schema/tenant';
@@ -44,7 +45,7 @@ export interface AuditPage {
   limit: number;
 }
 
-function toEntry(row: typeof auditLog.$inferSelect): AuditEntry {
+export function toAuditEntry(row: typeof auditLog.$inferSelect): AuditEntry {
   return {
     id: row.id,
     actorType: row.actorType,
@@ -89,5 +90,26 @@ export async function listAuditEntries(
     .where(and(...conditions))
     .orderBy(desc(auditLog.createdAt), desc(auditLog.id))
     .limit(page.limit + 1);
-  return rows.map(toEntry);
+  return rows.map(toAuditEntry);
+}
+
+/** Rows created before `before`, oldest first, bounded so the export runs in batches. */
+export async function listExpiredAuditEntries(
+  db: Db,
+  before: Date,
+  limit: number,
+): Promise<AuditEntry[]> {
+  const rows = await db
+    .select()
+    .from(auditLog)
+    .where(lt(auditLog.createdAt, before))
+    .orderBy(auditLog.createdAt, auditLog.id)
+    .limit(limit);
+  return rows.map(toAuditEntry);
+}
+
+/** The one sanctioned delete on `audit_log`: retention, after the rows were exported (spec §11.3). */
+export async function deleteAuditEntries(db: Db, ids: string[]): Promise<void> {
+  if (ids.length === 0) return;
+  await db.delete(auditLog).where(inArray(auditLog.id, ids));
 }

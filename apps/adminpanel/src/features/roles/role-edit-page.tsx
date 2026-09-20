@@ -7,6 +7,7 @@ import { Link, useNavigate, useParams } from 'react-router';
 
 import { PLATFORM_PERMISSIONS, TENANT_PERMISSIONS, type Permission } from '@mjolnir/schemas';
 
+import { useConfirm } from '@/components/confirm-dialog';
 import { ErrorAlert, Field, PageHeader, SubmitButton } from '@/components/form';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -60,6 +61,7 @@ function ExistingRole({ id }: { id: string }) {
 function RoleForm({ role }: { role?: Role }) {
   const { t } = useTranslation();
   const { me } = useAuth();
+  const { confirm, dialog } = useConfirm();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const locked = role?.isSystem === true && !EDITABLE_SYSTEM_ROLES.includes(role.key);
@@ -248,15 +250,20 @@ function RoleForm({ role }: { role?: Role }) {
               type="button"
               variant="destructive"
               disabled={remove.isPending}
-              onClick={() => {
-                if (window.confirm(t('roles.delete_confirm', { name: role.name }))) remove.mutate();
-              }}
+              onClick={() =>
+                void confirm({
+                  title: t('roles.delete_title', { name: role.name }),
+                  description: t('roles.delete_confirm'),
+                  confirmLabel: t('roles.delete'),
+                }).then((ok) => ok && remove.mutate())
+              }
             >
               {t('roles.delete')}
             </Button>
           ) : null}
         </div>
       </form>
+      {dialog}
     </div>
   );
 }

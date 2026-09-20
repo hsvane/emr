@@ -1,0 +1,197 @@
+{
+  "title": "Settings",
+  "description": "Configuration of this workspace. Changes apply immediately unless marked otherwise.",
+  "scope": {
+    "platform": "Platform"
+  },
+  "groups": {
+    "general": "General",
+    "security": "Security",
+    "email": "Email",
+    "files": "Files",
+    "audit": "Audit",
+    "translation": "Translation",
+    "inbox": "Inbox",
+    "publishing": "Publishing",
+    "performance": "Performance"
+  },
+  "badges": {
+    "default": "Default",
+    "secret": "Secret",
+    "readonly": "Read-only",
+    "restart_required": "Restart required",
+    "step_up": "Re-authentication required"
+  },
+  "actions": {
+    "replace_secret": "Replace",
+    "clear_secret": "Clear",
+    "reset": "Reset to default",
+    "keep_secret": "Keep current value"
+  },
+  "state": {
+    "saved": "Setting saved.",
+    "secret_set": "A value is stored.",
+    "secret_unset": "No value stored.",
+    "updated_at": "Updated {{date}}",
+    "never_set": "Never changed",
+    "default_value": "Default: {{value}}",
+    "no_write": "You can view these settings but not change them.",
+    "list_hint": "One value per line.",
+    "map_hint": "One `source = target` pair per line.",
+    "map_invalid": "Each line must be `source = target`."
+  },
+  "keys": {
+    "general": {
+      "name": {
+        "label": "Workspace name",
+        "help": "Shown in the panel header, emails and page titles."
+      },
+      "default_locale": {
+        "label": "Default language",
+        "help": "Used when a user has no language of their own."
+      },
+      "timezone": {
+        "label": "Time zone",
+        "help": "IANA name, e.g. Europe/Madrid. Used for scheduled tasks and reports."
+      }
+    },
+    "security": {
+      "mfa_policy": {
+        "label": "Two-factor policy",
+        "help": "Who must enrol a second factor before using the panel."
+      },
+      "impersonation_enabled": {
+        "label": "Allow support access",
+        "help": "Lets platform operators open a time-limited support session in this workspace."
+      },
+      "support_access_role": {
+        "label": "Support access role",
+        "help": "Role granted to platform operators during a support session."
+      },
+      "impersonation_max_minutes": {
+        "label": "Support session length (minutes)",
+        "help": "Support sessions end automatically after this many minutes."
+      },
+      "mfa_whatsapp_fallback_to_platform": {
+        "label": "Use platform WhatsApp for codes",
+        "help": "Send two-factor codes through the platform number when this workspace has none."
+      }
+    },
+    "email": {
+      "smtp": {
+        "host": {
+          "label": "SMTP host",
+          "help": "Leave empty to send through the platform mail server."
+        },
+        "port": {
+          "label": "SMTP port",
+          "help": "Usually 587 (STARTTLS) or 465 (TLS)."
+        },
+        "secure": {
+          "label": "Use TLS",
+          "help": "Enable for port 465; STARTTLS is negotiated automatically otherwise."
+        },
+        "user": {
+          "label": "SMTP user",
+          "help": "Username of the SMTP account."
+        },
+        "password": {
+          "label": "SMTP password",
+          "help": "Stored encrypted; it is never shown again."
+        },
+        "from_email": {
+          "label": "Sender address",
+          "help": "Address emails are sent from."
+        },
+        "from_name": {
+          "label": "Sender name",
+          "help": "Defaults to the workspace name."
+        },
+        "verified_at": {
+          "label": "Last verified",
+          "help": "Set when a test email is delivered successfully."
+        }
+      },
+      "fallback_to_platform": {
+        "label": "Fall back to platform mail",
+        "help": "Use the platform mail server when this workspace has no SMTP configuration."
+      }
+    },
+    "files": {
+      "max_upload_mb": {
+        "label": "Maximum upload size (MB)",
+        "help": "Bounded by the platform limit."
+      }
+    },
+    "audit": {
+      "retention_days": {
+        "label": "Audit retention (days)",
+        "help": "Older entries are exported to storage and deleted."
+      }
+    },
+    "translation": {
+      "provider": {
+        "label": "Translation provider",
+        "help": "Service used to translate user content."
+      },
+      "mode": {
+        "label": "Translation mode",
+        "help": "Automatic translates every saved text; manual translates on request."
+      },
+      "target_locales": {
+        "label": "Target languages",
+        "help": "Languages content is translated into."
+      },
+      "glossary": {
+        "label": "Glossary",
+        "help": "Terms that must be translated consistently."
+      },
+      "provider_credentials": {
+        "label": "Provider credentials",
+        "help": "API key of the translation provider. Stored encrypted."
+      }
+    },
+    "inbox": {
+      "auto_assign": {
+        "label": "Auto-assign conversations",
+        "help": "Assign new conversations to the least loaded agent."
+      }
+    },
+    "publishing": {
+      "default_timezone": {
+        "label": "Publishing time zone",
+        "help": "Time zone used when scheduling posts."
+      }
+    },
+    "perf": {
+      "slow_query_ms": {
+        "label": "Slow query threshold (ms)",
+        "help": "Database queries slower than this are logged."
+      },
+      "slow_request_ms": {
+        "label": "Slow request threshold (ms)",
+        "help": "API requests slower than this are logged."
+      },
+      "slow_job_ms": {
+        "label": "Slow job threshold (ms)",
+        "help": "Jobs and tasks slower than this are logged."
+      },
+      "slow_page_ms": {
+        "label": "Slow page threshold (ms)",
+        "help": "Panel pages slower than this are reported."
+      },
+      "slow_outbound_ms": {
+        "label": "Slow outbound call threshold (ms)",
+        "help": "External HTTP calls slower than this are logged."
+      },
+      "ai_slow_ms": {
+        "label": "Slow AI call threshold (ms)",
+        "help": "AI provider calls slower than this are logged."
+      },
+      "ai_max_tokens": {
+        "label": "AI token threshold",
+        "help": "AI calls using more tokens than this are logged."
+      }
+    }
+  }
+}

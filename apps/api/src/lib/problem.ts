@@ -35,6 +35,18 @@ export const Problem = Type.Object(
 export type Problem = Static<typeof Problem>;
 export type ProblemFieldErrorType = Static<typeof ProblemFieldError>;
 
+/** Placeholder values of a localized message, e.g. `{ limit: 3 }` for `minLength`. */
+export type MessageParams = Record<string, string | number>;
+
+/**
+ * A field error as modules raise it: `code` is the validation keyword and `params` its
+ * placeholders, so the error handler can render `message` from the `validation` catalog in the
+ * request locale (spec §10.3, §15.2). `message` is the English fallback.
+ */
+export interface FieldError extends ProblemFieldErrorType {
+  params?: MessageParams;
+}
+
 export const PROBLEM_TITLES: Record<string, string> = {
   bad_request: 'Bad request',
   validation_failed: 'Validation failed',
@@ -65,6 +77,7 @@ export const PROBLEM_TITLES: Record<string, string> = {
   role_protected: 'This role cannot be changed',
   role_in_use: 'This role is still assigned to users',
   invalid_permission: 'Unknown or not grantable permission',
+  email_not_configured: 'Outgoing email is not configured',
 };
 
 export interface AppErrorOptions {
@@ -72,7 +85,10 @@ export interface AppErrorOptions {
   code: string;
   title?: string;
   detail?: string;
-  errors?: ProblemFieldErrorType[];
+  /** Key under `errors:details.*`; rendered as `detail` in the request locale. */
+  detailKey?: string;
+  detailParams?: MessageParams;
+  errors?: FieldError[];
   /** Extra response headers, e.g. `Retry-After`. */
   headers?: Record<string, string>;
   cause?: unknown;
@@ -84,7 +100,9 @@ export class AppError extends Error {
   readonly code: string;
   readonly title: string;
   readonly detail: string | undefined;
-  readonly errors: ProblemFieldErrorType[] | undefined;
+  readonly detailKey: string | undefined;
+  readonly detailParams: MessageParams | undefined;
+  readonly errors: FieldError[] | undefined;
   readonly headers: Record<string, string> | undefined;
 
   constructor(options: AppErrorOptions) {
@@ -94,6 +112,8 @@ export class AppError extends Error {
     this.code = options.code;
     this.title = title;
     this.detail = options.detail;
+    this.detailKey = options.detailKey;
+    this.detailParams = options.detailParams;
     this.errors = options.errors;
     this.headers = options.headers;
   }
@@ -108,7 +128,9 @@ export class AppError extends Error {
       instance,
     };
     if (this.detail !== undefined) problem.detail = this.detail;
-    if (this.errors !== undefined) problem.errors = this.errors;
+    if (this.errors !== undefined) {
+      problem.errors = this.errors.map(({ path, code, message }) => ({ path, code, message }));
+    }
     return problem;
   }
 }

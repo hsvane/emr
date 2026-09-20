@@ -3,6 +3,10 @@
  * database, optional extra tenants (multi mode) and a server built with a real data layer.
  * Every log line is captured in memory.
  */
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+
 import { type MjolnirConfig } from '@mjolnir/config';
 import { envKeyProvider } from '@mjolnir/crypto';
 import {
@@ -17,10 +21,15 @@ import {
 } from '@mjolnir/db';
 import { tenants } from '@mjolnir/db/schema/platform';
 import { silentLog, startTestPostgres, type TestPostgres } from '@mjolnir/db/testing';
+import { createLocalDriver, type StorageDriver } from '@mjolnir/storage';
 
 import { buildApiConfig } from '../../src/config.js';
 import { createDataLayer, type DataLayer } from '../../src/db.js';
-import { createCapturingMailer, type CapturingMailer } from '../../src/lib/mailer.js';
+import {
+  createCapturingMailerFactory,
+  type CapturingMailer,
+  type CapturingMailerFactory,
+} from '../../src/lib/mailer.js';
 import { perf } from '../../src/lib/perf.js';
 import { createLoggers, type Loggers } from '../../src/logging/logger.js';
 import { buildServer, type App } from '../../src/server.js';
@@ -43,8 +52,13 @@ export interface TestApp {
   logs: LogCapture;
   config: MjolnirConfig;
   postgres: TestPostgres;
+  /** Local storage driver rooted in a temp directory removed by `close()`. */
+  storage: StorageDriver;
+  storageRoot: string;
   /** Every email the server tried to send, in order. */
+  /** The platform mailer (what auth flows use in tests). */
   mailer: CapturingMailer;
+  mailers: CapturingMailerFactory;
   /** Credentials of the owner the seed created in the system tenant. */
   owner: { email: string; password: string };
   /** Owner credentials by tenant slug (`admin` plus every extra tenant). */
@@ -137,8 +151,10 @@ export async function startTestApp(options: TestAppOptions = {}): Promise<TestAp
   }
 
   const apiConfig = buildApiConfig(config, { configHash: 'test-hash' });
-  const mailer = createCapturingMailer();
-  const app = await buildServer({ apiConfig, loggers, data, mailer });
+  const mailers = createCapturingMailerFactory();
+  const storageRoot = await mkdtemp(path.join(tmpdir(), 'mjolnir-files-'));
+  const storage = createLocalDriver({ root: storageRoot });
+  const app = await buildServer({ apiConfig, loggers, data, mailers, storage, loadShedding: false });
   if (options.extend) await options.extend(app);
   await app.ready();
   return {
@@ -148,7 +164,10 @@ export async function startTestApp(options: TestAppOptions = {}): Promise<TestAp
     logs,
     config,
     postgres,
-    mailer,
+    storage,
+    storageRoot,
+    mailer: mailers.platformMailer,
+    mailers,
     owner,
     owners,
     tenantIds,
@@ -157,6 +176,7 @@ export async function startTestApp(options: TestAppOptions = {}): Promise<TestAp
       await data.close();
       await loggers.close();
       await postgres.stop();
+      await rm(storageRoot, { recursive: true, force: true });
     },
   };
 }

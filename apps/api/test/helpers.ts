@@ -76,7 +76,7 @@ export async function testServer(overrides: Partial<MjolnirConfig> = {}): Promis
   });
   perf.configure({ logger: loggers.perf });
   const apiConfig = buildApiConfig(config, { configHash: 'test-hash' });
-  const app = await buildServer({ apiConfig, loggers });
+  const app = await buildServer({ apiConfig, loggers, loadShedding: false });
   await app.ready();
   return {
     app,

@@ -1,6 +1,6 @@
 /**
- * `pnpm i18n:check [--strict]`. Exit 1 on missing, extra or empty keys; unused keys are a
- * warning unless `--strict` is given (Stage 4 wires the API error titles to the catalogs).
+ * `pnpm i18n:check [--strict]`. Exit 1 on missing, extra or empty keys and on keys the code
+ * asks for that `en` lacks; unused keys are a warning unless `--strict` is given.
  */
 import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
@@ -17,7 +17,12 @@ const sources = ['apps/api/src', 'apps/adminpanel/src', 'packages']
   .filter((file) => !file.startsWith(resolve(repoRoot, 'packages/i18n')))
   .map((file) => readFileSync(file, 'utf8'));
 
-const report = checkCatalogs(readCatalogs(resolve(here, '../messages')), { sources });
+// `emails` is read by template name (packages/email-templates), `validation` by Ajv keyword
+// (apps/api error handler): neither appears as a literal key in the code.
+const report = checkCatalogs(readCatalogs(resolve(here, '../messages')), {
+  sources,
+  dynamicNamespaces: ['emails', 'validation'],
+});
 
 for (const [locale, namespaces] of Object.entries(report.missing)) {
   for (const [namespace, keys] of Object.entries(namespaces)) {
@@ -31,6 +36,9 @@ for (const [locale, namespaces] of Object.entries(report.extra)) {
 }
 for (const [locale, keys] of Object.entries(report.empty)) {
   console.error(`empty values in ${locale}: ${keys.join(', ')}`);
+}
+if (report.undefined.length) {
+  console.error(`used in code but not in en: ${report.undefined.join(', ')}`);
 }
 if (report.unused.length) {
   console.warn(`unused keys (${report.unused.length}): ${report.unused.join(', ')}`);

@@ -1,21 +1,38 @@
 /**
- * Minimal outbound email (spec §11.6, Stage 3 scope): plain-text messages over the platform
- * `SMTP_*` settings, logged to the tenant's `email_log`. Tenant SMTP, HTML templates and the
- * `email.send` job arrive in Stage 4 behind the same `Mailer` interface.
+ * Outbound email (spec §11.6). `sendEmail()` renders a template from `@mjolnir/email-templates`,
+ * picks the transport for the tenant and records the outcome in the tenant's `email_log`.
+ *
+ * Transport selection: the tenant's own SMTP when it is configured and verified (a test email
+ * succeeded and stored `email.smtp.verified_at`); otherwise the platform SMTP when both the
+ * tenant (`email.fallback_to_platform`) and the operator (`SMTP_TENANT_FALLBACK_TO_PLATFORM`)
+ * allow it; otherwise `email_not_configured`. Platform (system tenant) emails always use the
+ * platform SMTP.
  */
 import nodemailer, { type Transporter } from 'nodemailer';
-import type { Logger } from 'pino';
 
 import type { MjolnirConfig } from '@mjolnir/config';
-import { newId, type Db } from '@mjolnir/db';
+import { newId } from '@mjolnir/db';
 import { emailLog } from '@mjolnir/db/schema/tenant';
+import { renderEmail, type EmailParams, type EmailTemplate } from '@mjolnir/email-templates';
 
-import { t } from './i18n.js';
+import type { RequestContext } from './context.js';
+import { AppError } from './problem.js';
+
+export interface SmtpOptions {
+  host: string;
+  port: number;
+  secure: boolean;
+  user?: string | undefined;
+  password?: string | undefined;
+  fromEmail: string;
+  fromName?: string | undefined;
+}
 
 export interface OutgoingEmail {
   to: string;
   subject: string;
   text: string;
+  html?: string | undefined;
   /** Template name recorded in `email_log`, e.g. `invitation`. */
   template: string;
   locale: string;
@@ -27,16 +44,28 @@ export interface Mailer {
   close(): Promise<void>;
 }
 
-export function createSmtpMailer(config: MjolnirConfig): Mailer {
+/** The transports the process can use; `create()` builds one over a tenant's SMTP settings. */
+export interface MailerFactory {
+  /** Platform SMTP from `SMTP_*`, or `null` when `SMTP_HOST` is empty. */
+  readonly platform: Mailer | null;
+  create(options: SmtpOptions): Mailer;
+  close(): Promise<void>;
+}
+
+export function formatFrom(options: Pick<SmtpOptions, 'fromEmail' | 'fromName'>): string {
+  return options.fromName
+    ? `"${options.fromName.replace(/"/g, '')}" <${options.fromEmail}>`
+    : options.fromEmail;
+}
+
+export function createSmtpMailer(options: SmtpOptions): Mailer {
   const transporter: Transporter = nodemailer.createTransport({
-    host: config.SMTP_HOST,
-    port: config.SMTP_PORT,
-    secure: config.SMTP_SECURE,
-    auth: config.SMTP_USER ? { user: config.SMTP_USER, pass: config.SMTP_PASSWORD } : undefined,
+    host: options.host,
+    port: options.port,
+    secure: options.secure,
+    auth: options.user ? { user: options.user, pass: options.password ?? '' } : undefined,
   });
-  const from = config.SMTP_FROM_NAME
-    ? `"${config.SMTP_FROM_NAME.replace(/"/g, '')}" <${config.SMTP_FROM_EMAIL}>`
-    : config.SMTP_FROM_EMAIL;
+  const from = formatFrom(options);
   return {
     async send(message) {
       const info = (await transporter.sendMail({
@@ -44,11 +73,37 @@ export function createSmtpMailer(config: MjolnirConfig): Mailer {
         to: message.to,
         subject: message.subject,
         text: message.text,
+        html: message.html,
       })) as { messageId?: string };
       return { messageId: info.messageId ?? null };
     },
     async close() {
       transporter.close();
+    },
+  };
+}
+
+export function platformSmtpOptions(config: MjolnirConfig): SmtpOptions | null {
+  if (!config.SMTP_HOST) return null;
+  return {
+    host: config.SMTP_HOST,
+    port: config.SMTP_PORT,
+    secure: config.SMTP_SECURE,
+    user: config.SMTP_USER || undefined,
+    password: config.SMTP_PASSWORD || undefined,
+    fromEmail: config.SMTP_FROM_EMAIL,
+    fromName: config.SMTP_FROM_NAME || undefined,
+  };
+}
+
+export function createSmtpMailerFactory(config: MjolnirConfig): MailerFactory {
+  const options = platformSmtpOptions(config);
+  const platform = options ? createSmtpMailer(options) : null;
+  return {
+    platform,
+    create: createSmtpMailer,
+    async close() {
+      await platform?.close();
     },
   };
 }
@@ -59,7 +114,7 @@ export interface CapturedEmail extends OutgoingEmail {
 
 export interface CapturingMailer extends Mailer {
   readonly sent: CapturedEmail[];
-  /** Makes the next sends fail, to exercise the `failed` path of `email_log`. */
+  /** Makes the next send fail, to exercise the `failed` path of `email_log`. */
   failNext(error: Error | null): void;
 }
 
@@ -86,39 +141,155 @@ export function createCapturingMailer(): CapturingMailer {
   };
 }
 
+export interface CapturingMailerFactory extends MailerFactory {
+  /** Mutable so a test can set it to `null` and simulate an empty `SMTP_HOST`. */
+  platform: CapturingMailer | null;
+  /** The platform mailer whatever `platform` currently is. */
+  readonly platformMailer: CapturingMailer;
+  /** Receives every message sent over a tenant's own SMTP settings. */
+  readonly tenant: CapturingMailer;
+  /** The SMTP options each tenant mailer was created with, in order. */
+  readonly created: SmtpOptions[];
+}
+
+export function createCapturingMailerFactory(): CapturingMailerFactory {
+  const platformMailer = createCapturingMailer();
+  const tenant = createCapturingMailer();
+  const created: SmtpOptions[] = [];
+  return {
+    platform: platformMailer,
+    platformMailer,
+    tenant,
+    created,
+    create(options) {
+      created.push(options);
+      return { send: tenant.send, close: async () => {} };
+    },
+    async close() {},
+  };
+}
+
+export type MailerSource = 'tenant' | 'platform';
+
+export interface SelectedMailer {
+  mailer: Mailer;
+  source: MailerSource;
+  /** Closes a per-send tenant transport; a no-op for the shared platform mailer. */
+  release(): Promise<void>;
+}
+
+/** The tenant's SMTP settings as stored, or `null` when host or sender are missing. */
+export async function tenantSmtpOptions(ctx: RequestContext): Promise<SmtpOptions | null> {
+  const s = ctx.settings;
+  const [host, port, secure, user, password, fromEmail, fromName] = await Promise.all([
+    s.get<string>('email.smtp.host'),
+    s.get<number>('email.smtp.port'),
+    s.get<boolean>('email.smtp.secure'),
+    s.get<string>('email.smtp.user'),
+    s.get<string | null>('email.smtp.password'),
+    s.get<string>('email.smtp.from_email'),
+    s.get<string>('email.smtp.from_name'),
+  ]);
+  if (!host || !fromEmail) return null;
+  return {
+    host,
+    port,
+    secure,
+    user: user || undefined,
+    password: password ?? undefined,
+    fromEmail,
+    fromName: fromName || undefined,
+  };
+}
+
+export interface SelectOptions {
+  /** `tenant` uses the tenant SMTP even when unverified (the test email); no fallback. */
+  force?: 'tenant';
+}
+
+/** Picks the transport per spec §11.6; throws 409 `email_not_configured` when there is none. */
+export async function selectMailer(
+  deps: { mailers: MailerFactory; config: MjolnirConfig },
+  ctx: RequestContext,
+  options: SelectOptions = {},
+): Promise<SelectedMailer> {
+  const notConfigured = () => new AppError({ status: 409, code: 'email_not_configured' });
+  const platform = (): SelectedMailer => {
+    const mailer = deps.mailers.platform;
+    if (!mailer) throw notConfigured();
+    return { mailer, source: 'platform', release: async () => {} };
+  };
+  if (ctx.tenant.isSystem && options.force !== 'tenant') return platform();
+
+  const smtp = await tenantSmtpOptions(ctx);
+  const verifiedAt = await ctx.settings.get<string | null>('email.smtp.verified_at');
+  if (smtp && (options.force === 'tenant' || verifiedAt !== null)) {
+    const mailer = deps.mailers.create(smtp);
+    return { mailer, source: 'tenant', release: () => mailer.close() };
+  }
+  if (options.force === 'tenant') throw notConfigured();
+  const fallback = await ctx.settings.get<boolean>('email.fallback_to_platform');
+  if (fallback && deps.config.SMTP_TENANT_FALLBACK_TO_PLATFORM) return platform();
+  throw notConfigured();
+}
+
 export interface TemplatedEmail {
   to: string;
-  /** Key under `auth.email.<template>` in the `auth` namespace. */
-  template: 'invitation' | 'password_reset' | 'otp';
+  template: EmailTemplate;
   locale: string;
-  params: Record<string, string | number>;
+  params?: EmailParams;
+  force?: 'tenant';
+}
+
+export interface EmailOutcome {
+  /** The `email_log` row id. */
+  id: string;
+  status: 'sent' | 'failed';
+  source: MailerSource | null;
+  providerMessageId: string | null;
+  /** Provider error message (never a message body), also stored in `email_log.error`. */
+  error: string | null;
 }
 
 /**
- * Renders a plain-text template from the `auth` catalog, sends it and records the outcome in
- * `email_log` (spec §11.6). Delivery errors are logged and recorded, never thrown: the auth
- * flows that send email must not reveal whether an address exists.
+ * Renders, sends and records `email` in the tenant's `email_log` (spec §11.6). Delivery errors
+ * are logged and recorded, never thrown: the auth flows that send email must not reveal whether
+ * an address exists, and a broken SMTP must not break a request.
  */
-export async function sendTemplatedEmail(
-  deps: { mailer: Mailer; db: Db; log: Logger },
+export async function sendEmail(
+  deps: { mailers: MailerFactory; config: MjolnirConfig },
+  ctx: RequestContext,
   email: TemplatedEmail,
-): Promise<'sent' | 'failed'> {
-  const subject = t(email.locale, 'auth', `email.${email.template}.subject`, email.params);
-  const text = t(email.locale, 'auth', `email.${email.template}.text`, email.params);
+): Promise<EmailOutcome> {
+  const appName = (await ctx.settings.get<string>('general.name')) || deps.config.APP_NAME;
+  const rendered = renderEmail(email.template, {
+    locale: email.locale,
+    params: email.params ?? {},
+    branding: { appName },
+  });
   const id = newId();
   const message: OutgoingEmail = {
     to: email.to,
-    subject,
-    text,
+    subject: rendered.subject,
+    text: rendered.text,
+    html: rendered.html,
     template: email.template,
     locale: email.locale,
   };
+  let source: MailerSource | null = null;
   try {
-    const { messageId } = await deps.mailer.send(message);
-    await deps.db.insert(emailLog).values({
+    const selected = await selectMailer(deps, ctx, email.force ? { force: email.force } : {});
+    source = selected.source;
+    let messageId: string | null;
+    try {
+      ({ messageId } = await selected.mailer.send(message));
+    } finally {
+      await selected.release();
+    }
+    await ctx.db.write.insert(emailLog).values({
       id,
       to: email.to,
-      subject,
+      subject: rendered.subject,
       template: email.template,
       locale: email.locale,
       status: 'sent',
@@ -126,14 +297,14 @@ export async function sendTemplatedEmail(
       error: null,
       sentAt: new Date(),
     });
-    return 'sent';
+    return { id, status: 'sent', source, providerMessageId: messageId, error: null };
   } catch (err) {
-    const reason = err instanceof Error ? err.message : String(err);
-    deps.log.error({ err, template: email.template }, 'email delivery failed');
-    await deps.db.insert(emailLog).values({
+    const reason = (err instanceof AppError ? err.code : null) ?? errorMessage(err);
+    ctx.log.error({ err, template: email.template, source }, 'email delivery failed');
+    await ctx.db.write.insert(emailLog).values({
       id,
       to: email.to,
-      subject,
+      subject: rendered.subject,
       template: email.template,
       locale: email.locale,
       status: 'failed',
@@ -141,6 +312,10 @@ export async function sendTemplatedEmail(
       error: reason.slice(0, 2000),
       sentAt: null,
     });
-    return 'failed';
+    return { id, status: 'failed', source, providerMessageId: null, error: reason.slice(0, 2000) };
   }
+}
+
+function errorMessage(err: unknown): string {
+  return err instanceof Error ? err.message : String(err);
 }

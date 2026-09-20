@@ -883,4 +883,20 @@ describe('auth (spec §9)', () => {
     expect(res.statusCode).toBe(401);
     expect(res.json().title).toBe('Autenticación necesaria');
   });
+
+  it('localizes the detail and the field messages too (spec §10.3)', async () => {
+    const res = await call(t, anonymous(), {
+      method: 'POST',
+      url: '/auth/login',
+      payload: { password: 'x' },
+      headers: { 'accept-language': 'es' },
+    });
+    expect(res.statusCode).toBe(422);
+    const body = res.json();
+    expect(body.title).toBe('La validación ha fallado');
+    expect(body.detail).toBe('1 campo(s) no superaron la validación');
+    expect(body.errors).toEqual([
+      expect.objectContaining({ path: '/body/email', message: 'Este campo es obligatorio' }),
+    ]);
+  });
 });

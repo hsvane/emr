@@ -140,12 +140,13 @@ export async function seedRoles(
 
 /**
  * Stores the registry default of every non-secret setting that has no row yet. A `null`
- * default means "unset": no row is written and readers fall back to the registry.
+ * default means "unset": no row is written and readers fall back to the registry. `overrides`
+ * replace the registry default of a key on first seed (the tenant locale, spec §15.1).
  */
 export async function seedSettings(
   db: Db,
   log: Logger,
-  { includePlatform }: { includePlatform: boolean },
+  { includePlatform, overrides = {} }: { includePlatform: boolean; overrides?: Record<string, unknown> },
 ): Promise<string[]> {
   const wanted = allSettings().filter(
     (setting) =>
@@ -172,7 +173,12 @@ export async function seedSettings(
   if (missing.length > 0) {
     await db
       .insert(settings)
-      .values(missing.map((setting) => ({ key: setting.key, value: setting.default })));
+      .values(
+        missing.map((setting) => ({
+          key: setting.key,
+          value: setting.key in overrides ? overrides[setting.key] : setting.default,
+        })),
+      );
     log.info({ count: missing.length }, 'settings defaults stored');
   }
   return missing.map((setting) => setting.key);
@@ -223,7 +229,10 @@ export async function seedTenantDatabase(
   options: SeedTenantOptions,
 ): Promise<Omit<SeedResult, 'tenantId'>> {
   const rolesCreated = await seedRoles(db, options.log, { includePlatform: false });
-  const settingsCreated = await seedSettings(db, options.log, { includePlatform: false });
+  const settingsCreated = await seedSettings(db, options.log, {
+    includePlatform: false,
+    overrides: { 'general.default_locale': options.locale },
+  });
   const ownerCreated = await seedFirstOwner(db, {
     email: options.ownerEmail,
     locale: options.locale,
@@ -240,7 +249,10 @@ export async function seedSystem(options: SeedOptions): Promise<SeedResult> {
     return await pools.primary.db.transaction(async (tx) => {
       const tenantId = await seedSystemTenant(tx, options);
       const rolesCreated = await seedRoles(tx, log, { includePlatform: true });
-      const settingsCreated = await seedSettings(tx, log, { includePlatform: true });
+      const settingsCreated = await seedSettings(tx, log, {
+        includePlatform: true,
+        overrides: { 'general.default_locale': config.APP_DEFAULT_LOCALE },
+      });
       const ownerCreated = await seedFirstOwner(tx, {
         email: config.APP_OWNER_EMAIL,
         locale: config.APP_DEFAULT_LOCALE,

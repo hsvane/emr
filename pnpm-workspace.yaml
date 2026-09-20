@@ -5,6 +5,7 @@ packages:
 # pnpm >= 10 runs no lifecycle scripts of dependencies unless listed here.
 allowBuilds:
   esbuild: true
+  sharp: true
   unrs-resolver: true
   embedded-postgres: true
   '@embedded-postgres/windows-x64': true

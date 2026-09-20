@@ -1,19 +1,29 @@
 /**
- * Server-side message lookup (spec §15.2). The API only needs a few namespaces (problem titles
- * and the plain-text emails of Stage 3), so it bundles the catalogs statically instead of
+ * Server-side message lookup (spec §15.2). The API only needs a few namespaces (problem titles,
+ * validation messages and the auth flows), so it bundles the catalogs statically instead of
  * loading them lazily like the panel. Falls back to `en`, then to the key itself.
  */
 import { DEFAULT_LOCALE, flattenCatalog, type Catalog } from '@mjolnir/i18n';
 import enAuth from '@mjolnir/i18n/messages/en/auth.json' with { type: 'json' };
 import enErrors from '@mjolnir/i18n/messages/en/errors.json' with { type: 'json' };
+import enValidation from '@mjolnir/i18n/messages/en/validation.json' with { type: 'json' };
 import esAuth from '@mjolnir/i18n/messages/es/auth.json' with { type: 'json' };
 import esErrors from '@mjolnir/i18n/messages/es/errors.json' with { type: 'json' };
+import esValidation from '@mjolnir/i18n/messages/es/validation.json' with { type: 'json' };
 
-export type ServerNamespace = 'errors' | 'auth';
+export type ServerNamespace = 'errors' | 'auth' | 'validation';
 
 const catalogs: Record<string, Partial<Record<ServerNamespace, Record<string, string>>>> = {
-  en: { errors: flattenCatalog(enErrors as Catalog), auth: flattenCatalog(enAuth as Catalog) },
-  es: { errors: flattenCatalog(esErrors as Catalog), auth: flattenCatalog(esAuth as Catalog) },
+  en: {
+    errors: flattenCatalog(enErrors as Catalog),
+    auth: flattenCatalog(enAuth as Catalog),
+    validation: flattenCatalog(enValidation as Catalog),
+  },
+  es: {
+    errors: flattenCatalog(esErrors as Catalog),
+    auth: flattenCatalog(esAuth as Catalog),
+    validation: flattenCatalog(esValidation as Catalog),
+  },
 };
 
 function lookup(locale: string, namespace: ServerNamespace, key: string): string | undefined {

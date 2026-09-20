@@ -7,6 +7,7 @@
  */
 import type { TestApp } from '../support/app.js';
 import { asOwner, call, inviteAndAccept, stepUp } from '../support/auth.js';
+import { multipartBody, PNG_1X1 } from '../support/multipart.js';
 
 export interface IsolationEntry {
   method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
@@ -72,6 +73,20 @@ async function anApiKey(t: TestApp, tenant: string): Promise<IsolationFixture> {
   return { params: { id: (res.json() as { id: string }).id } };
 }
 
+/** Settings are keyed by name, not by id: the fixture only names a tenant key with a valid value. */
+async function aSetting(): Promise<IsolationFixture> {
+  return { params: { key: 'general.name' }, body: { value: 'Tenant A' } };
+}
+
+async function aFile(t: TestApp, tenant: string): Promise<IsolationFixture> {
+  const owner = await asOwner(t, tenant);
+  const form = multipartBody([
+    { name: 'file', value: PNG_1X1, filename: 'iso.png', contentType: 'image/png' },
+  ]);
+  const res = await call(t, owner, { method: 'POST', url: '/v1/files', ...form });
+  return { params: { id: (res.json() as { id: string }).id }, body: { visibility: 'public' } };
+}
+
 export const manifest: IsolationEntry[] = [
   { method: 'GET', url: '/v1/audit', factory: null },
   { method: 'POST', url: '/v1/client-errors', factory: null, tenantless: true },
@@ -91,4 +106,15 @@ export const manifest: IsolationEntry[] = [
   { method: 'GET', url: '/v1/api-keys', factory: null },
   { method: 'POST', url: '/v1/api-keys', factory: null },
   { method: 'DELETE', url: '/v1/api-keys/:id', factory: anApiKey },
+  { method: 'GET', url: '/v1/settings', factory: null },
+  { method: 'GET', url: '/v1/dashboard', factory: null },
+  { method: 'PUT', url: '/v1/settings/:key', factory: aSetting },
+  { method: 'GET', url: '/v1/files', factory: null },
+  { method: 'POST', url: '/v1/files', factory: null },
+  { method: 'GET', url: '/v1/files/:id', factory: aFile },
+  { method: 'PATCH', url: '/v1/files/:id', factory: aFile },
+  { method: 'GET', url: '/v1/files/:id/url', factory: aFile },
+  { method: 'DELETE', url: '/v1/files/:id', factory: aFile },
+  { method: 'GET', url: '/v1/email/log', factory: null },
+  { method: 'POST', url: '/v1/email/test', factory: null },
 ];

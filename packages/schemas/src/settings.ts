@@ -3,8 +3,8 @@
  * table of each database as JSON, validated by the declared schema on write. The panel renders
  * its settings pages from this registry (labels and help from `settings.<key>.label|help`).
  *
- * Stage 2 declares the day-one keys and seeds their defaults. Stage 4 adds the read/write API
- * and the `perf.*` group, Stage 5 `jobs.*`, Stage 12 `ai.*`.
+ * Stage 2 declared the day-one keys and seeds their defaults, Stage 4 the read/write API and
+ * the `perf.*` group; Stage 5 adds `jobs.*`, Stage 12 `ai.*`.
  */
 import { type Static, type TSchema, Type } from '@sinclair/typebox';
 
@@ -25,6 +25,8 @@ export interface SettingDefinition<T extends TSchema = TSchema> {
   group: string;
   /** The API or worker must restart for a change to take effect. */
   restartRequired: boolean;
+  /** Written by the system only (e.g. `email.smtp.verified_at`); the API refuses `PUT`. */
+  readonly?: boolean;
 }
 
 const registry = new Map<string, SettingDefinition>();
@@ -213,6 +215,16 @@ defineSetting({
   restartRequired: false,
 });
 defineSetting({
+  key: 'email.smtp.verified_at',
+  ...tenant('email.manage'),
+  schema: OptionalString,
+  default: null,
+  secret: false,
+  group: 'email',
+  restartRequired: false,
+  readonly: true,
+});
+defineSetting({
   key: 'email.fallback_to_platform',
   ...tenant('email.manage'),
   schema: Type.Boolean(),
@@ -320,6 +332,33 @@ defineSetting({
   restartRequired: false,
 });
 
-// `platform` is referenced by later stages (`jobs.*`, `perf.*`); keep the helper exported so the
+// --- performance (§17.5) ------------------------------------------------------------------
+
+/** Default thresholds of the performance stream; `perf.*` settings override them at runtime. */
+export const PERF_DEFAULTS = {
+  slow_query_ms: 500,
+  slow_request_ms: 2000,
+  slow_job_ms: 60_000,
+  slow_page_ms: 3000,
+  slow_outbound_ms: 5000,
+  ai_slow_ms: 20_000,
+  ai_max_tokens: 8000,
+} as const;
+
+export type PerfThresholdKey = keyof typeof PERF_DEFAULTS;
+
+for (const [name, value] of Object.entries(PERF_DEFAULTS)) {
+  defineSetting({
+    key: `perf.${name}`,
+    ...platform,
+    schema: Type.Integer({ minimum: 1, maximum: 86_400_000 }),
+    default: value,
+    secret: false,
+    group: 'performance',
+    restartRequired: false,
+  });
+}
+
+// `platform` is referenced by later stages (`jobs.*`); keep the helper exported so the
 // declarations stay uniform.
 export const platformScope = platform;

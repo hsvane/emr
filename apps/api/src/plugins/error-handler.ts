@@ -13,7 +13,8 @@ import {
   AppError,
   PROBLEM_CONTENT_TYPE,
   isAppError,
-  type ProblemFieldErrorType,
+  type FieldError,
+  type MessageParams,
 } from '../lib/problem.js';
 
 /** Fastify/HTTP status → problem `code` for errors raised by the framework itself. */
@@ -34,17 +35,32 @@ interface ValidationItem {
   instancePath?: string;
   keyword?: string;
   message?: string;
-  params?: { missingProperty?: string; additionalProperty?: string };
+  params?: Record<string, unknown> & { missingProperty?: string; additionalProperty?: string };
 }
 
-function validationErrors(error: FastifyError): ProblemFieldErrorType[] {
+/** Ajv keyword params → catalog placeholders (`validation.<keyword>`, spec §15.2). */
+function messageParams(params: Record<string, unknown> | undefined): MessageParams {
+  const out: MessageParams = {};
+  for (const [name, value] of Object.entries(params ?? {})) {
+    if (typeof value === 'string' || typeof value === 'number') out[name] = value;
+    else if (Array.isArray(value)) out[name] = value.map(String).join(', ');
+  }
+  return out;
+}
+
+function validationErrors(error: FastifyError): FieldError[] {
   const context = error.validationContext ?? 'body';
   const items = (error.validation ?? []) as ValidationItem[];
   return items.map((item) => {
     let path = `/${context}${item.instancePath ?? ''}`;
     if (item.params?.missingProperty) path += `/${item.params.missingProperty}`;
     if (item.params?.additionalProperty) path += `/${item.params.additionalProperty}`;
-    return { path, code: item.keyword ?? 'invalid', message: item.message ?? 'invalid value' };
+    return {
+      path,
+      code: item.keyword ?? 'invalid',
+      message: item.message ?? 'invalid value',
+      params: messageParams(item.params),
+    };
   });
 }
 
@@ -53,10 +69,13 @@ export function toAppError(error: unknown): AppError {
   if (isAppError(error)) return error;
   const fastifyError = error as Partial<FastifyError> & { statusCode?: number };
   if (Array.isArray(fastifyError.validation)) {
+    const errors = validationErrors(fastifyError as FastifyError);
     return new AppError({
       status: 422,
       code: 'validation_failed',
-      errors: validationErrors(fastifyError as FastifyError),
+      detailKey: 'validation_failed',
+      detailParams: { count: errors.length },
+      errors,
       cause: error,
     });
   }
@@ -77,8 +96,21 @@ function sendProblem(error: AppError, request: FastifyRequest, reply: FastifyRep
   const problem = error.toProblem(request.id, request.url);
   // The catalog title in the request locale wins over the English default (spec §10.3, §15.2);
   // `request.ctx` is missing only for errors raised before the ctx plugin ran.
-  const localized = t(request.ctx?.locale ?? DEFAULT_LOCALE, 'errors', error.code);
+  const locale = request.ctx?.locale ?? DEFAULT_LOCALE;
+  const localized = t(locale, 'errors', error.code);
   if (localized !== error.code) problem.title = localized;
+  if (error.detailKey) {
+    const detail = t(locale, 'errors', `details.${error.detailKey}`, error.detailParams);
+    if (detail !== `details.${error.detailKey}`) problem.detail = detail;
+  }
+  if (error.errors && problem.errors) {
+    // Field messages come from the `validation` catalog keyed by the Ajv keyword; unknown codes
+    // keep the message the module supplied.
+    problem.errors = error.errors.map((field) => {
+      const message = t(locale, 'validation', field.code, field.params);
+      return { path: field.path, code: field.code, message: message === field.code ? field.message : message };
+    });
+  }
   if (error.headers) reply.headers(error.headers);
   return reply.status(error.status).type(PROBLEM_CONTENT_TYPE).send(problem);
 }

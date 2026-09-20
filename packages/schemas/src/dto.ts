@@ -176,6 +176,12 @@ export const EmailLogEntry = Type.Object(
 );
 export type EmailLogEntry = Static<typeof EmailLogEntry>;
 
+/** `POST /v1/email/test` (spec §11.6). */
+export const TestEmailBody = Type.Object({
+  to: Type.String({ format: 'email', maxLength: 254 }),
+});
+export type TestEmailBody = Static<typeof TestEmailBody>;
+
 // --- platform schema ----------------------------------------------------------------------
 
 export const TENANT_STATUSES = [

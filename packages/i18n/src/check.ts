@@ -1,6 +1,7 @@
 /**
  * Catalog consistency checks behind `pnpm i18n:check` (spec §15.2): every locale must carry
- * exactly the keys of `en`, no value may be empty, and keys nobody references are reported.
+ * exactly the keys of `en`, no value may be empty, keys nobody references are reported and a
+ * key the code asks for that `en` does not define fails the check.
  */
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { basename, extname, join } from 'node:path';
@@ -21,6 +22,8 @@ export interface CatalogReport {
   empty: Record<string, string[]>;
   /** `namespace.key` entries of the source locale referenced by no source file. */
   unused: string[];
+  /** `namespace.key` entries the code references literally that the source locale lacks. */
+  undefined: string[];
   ok: boolean;
 }
 
@@ -62,21 +65,32 @@ export function listSourceFiles(dir: string): string[] {
 /**
  * A key counts as used when a source file contains it literally (`'home.title'`,
  * `'common:home.title'`) or builds it from a template that starts with one of its ancestors
- * (`` `home.status.${status}` ``, `` `errors:${code}` ``).
+ * (`` `home.status.${status}` ``, `` `errors:${code}` ``). In a dynamic namespace the code picks the
+ * key from a runtime value (`emails` by template name, `validation` by Ajv keyword): a flat key
+ * always counts as used, a nested one when its top-level segment is quoted somewhere.
  */
 export function findUnusedKeys(
   catalogs: Record<string, Record<string, string>>,
   sources: string[],
+  dynamicNamespaces: readonly string[] = [],
 ): string[] {
   const text = sources.join('\n');
   const unused: string[] = [];
   for (const [namespace, keys] of Object.entries(catalogs)) {
+    const dynamic = dynamicNamespaces.includes(namespace);
     for (const key of Object.keys(keys)) {
-      if (isKeyUsed(text, namespace, key)) continue;
+      if (isKeyUsed(text, namespace, key) || isKeyUsed(text, namespace, pluralBase(key))) continue;
+      if (dynamic && (!key.includes('.') || isKeyUsed(text, namespace, key.split('.')[0] as string)))
+        continue;
       unused.push(`${namespace}.${key}`);
     }
   }
   return unused;
+}
+
+/** i18next plural forms: `item_one`, `item_other`, … are all asked for as `item`. */
+function pluralBase(key: string): string {
+  return key.replace(/_(?:zero|one|two|few|many|other)$/, '');
 }
 
 function isKeyUsed(text: string, namespace: string, key: string): boolean {
@@ -93,10 +107,50 @@ function isKeyUsed(text: string, namespace: string, key: string): boolean {
   return false;
 }
 
+const PANEL_CALL = /\bt\(\s*['"]([^'"$]+)['"]/g;
+const PANEL_NAMESPACE = /\buseTranslation\(\s*'(\w+)'/;
+const API_CALL = /\bt\(\s*[\w.]+,\s*'(\w+)',\s*'([^'$]+)'/g;
+
+/**
+ * Literal keys the code asks for that the source catalogs do not define: panel calls
+ * (`t('ns:key')`, `t('key')` in the file's `useTranslation('ns')` namespace, `common` by default)
+ * and API calls (`t(locale, 'ns', 'key')`). Templated
+ * keys cannot be checked and are skipped; i18next plural forms (`key_one`, `key_other`) count.
+ */
+export function findUndefinedKeys(
+  catalogs: Record<string, Record<string, string>>,
+  sources: string[],
+): string[] {
+  const seen = new Set<string>();
+  const defined = (namespace: string, key: string): boolean => {
+    const keys = catalogs[namespace];
+    if (!keys) return false;
+    return key in keys || `${key}_one` in keys || `${key}_other` in keys;
+  };
+  for (const text of sources) {
+    const fileNamespace = PANEL_NAMESPACE.exec(text)?.[1] ?? 'common';
+    for (const match of text.matchAll(PANEL_CALL)) {
+      const raw = match[1] as string;
+      const [namespace, key] = raw.includes(':') ? raw.split(':', 2) : [fileNamespace, raw];
+      if (!namespace || !key || !(namespace in catalogs)) continue;
+      if (!defined(namespace, key)) seen.add(`${namespace}.${key}`);
+    }
+    for (const match of text.matchAll(API_CALL)) {
+      const namespace = match[1] as string;
+      const key = match[2] as string;
+      if (!(namespace in catalogs)) continue;
+      if (!defined(namespace, key)) seen.add(`${namespace}.${key}`);
+    }
+  }
+  return [...seen].sort();
+}
+
 export interface CheckOptions {
   source?: string;
   /** Source texts to scan for key usage; `undefined` skips the unused report. */
   sources?: string[];
+  /** Namespaces whose keys the code selects at runtime; see `findUnusedKeys`. */
+  dynamicNamespaces?: readonly string[];
 }
 
 export function checkCatalogs(loaded: LoadedCatalogs, options: CheckOptions = {}): CatalogReport {
@@ -104,7 +158,14 @@ export function checkCatalogs(loaded: LoadedCatalogs, options: CheckOptions = {}
   const source = loaded.locales[sourceLocale];
   if (!source) throw new Error(`source locale ${sourceLocale} has no catalogs`);
 
-  const report: CatalogReport = { missing: {}, extra: {}, empty: {}, unused: [], ok: true };
+  const report: CatalogReport = {
+    missing: {},
+    extra: {},
+    empty: {},
+    unused: [],
+    undefined: [],
+    ok: true,
+  };
   for (const [locale, namespaces] of Object.entries(loaded.locales)) {
     for (const [namespace, keys] of Object.entries(namespaces)) {
       const empty = Object.entries(keys)
@@ -124,10 +185,14 @@ export function checkCatalogs(loaded: LoadedCatalogs, options: CheckOptions = {}
       if (extra.length) (report.extra[locale] ??= {})[namespace] = extra;
     }
   }
-  if (options.sources) report.unused = findUnusedKeys(source, options.sources);
+  if (options.sources) {
+    report.unused = findUnusedKeys(source, options.sources, options.dynamicNamespaces);
+    report.undefined = findUndefinedKeys(source, options.sources);
+  }
   report.ok =
     Object.keys(report.missing).length === 0 &&
     Object.keys(report.extra).length === 0 &&
-    Object.keys(report.empty).length === 0;
+    Object.keys(report.empty).length === 0 &&
+    report.undefined.length === 0;
   return report;
 }

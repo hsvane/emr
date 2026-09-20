@@ -18,7 +18,7 @@ import {
   listInvitations as listRows,
   toInvitation,
 } from './repository.js';
-import { sendTemplatedEmail } from '../../lib/mailer.js';
+import { sendEmail } from '../../lib/mailer.js';
 import { AppError } from '../../lib/problem.js';
 import { linkCodec, type LinkCodec } from '../../lib/signed-link.js';
 import { panelLink } from '../../lib/urls.js';
@@ -76,14 +76,16 @@ export async function createInvitation(
     });
     return inserted;
   });
-  await sendTemplatedEmail(
-    { mailer: deps.app.mailer, db: ctx.db.write, log: ctx.log },
+  // The invitee has no locale yet: the tenant's default (spec §15.1), not the inviter's.
+  const locale = (await ctx.settings.get<string | null>('general.default_locale')) ?? ctx.locale;
+  await sendEmail(
+    { mailers: deps.app.mailers, config: deps.config },
+    ctx,
     {
       to: email,
       template: 'invitation',
-      locale: ctx.tenant.defaultLocale ?? ctx.locale,
+      locale,
       params: {
-        app: deps.config.APP_NAME,
         days: INVITATION_DAYS,
         link: panelLink(deps.config, ctx.tenant, '/accept-invitation', { token }),
       },

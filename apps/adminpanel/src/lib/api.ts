@@ -19,6 +19,11 @@ export function setAcceptLanguage(locale: string): void {
   acceptLanguage = locale;
 }
 
+/** The `Accept-Language` value the client sends right now (for requests made outside it). */
+export function currentAcceptLanguage(): string {
+  return acceptLanguage;
+}
+
 export const api: ApiClient = createApiClient({
   baseUrl: env.apiUrl,
   tenant: tenantLocation.slug || undefined,

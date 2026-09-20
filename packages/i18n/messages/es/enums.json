@@ -1,0 +1,36 @@
+{
+  "mfa_policy": {
+    "optional": "Opcional",
+    "required_admins": "Obligatorio para administradores",
+    "required_all": "Obligatorio para todos"
+  },
+  "translation_provider": {
+    "none": "Ninguno",
+    "deepl": "DeepL",
+    "google": "Google Translate",
+    "ai": "Modelo de IA"
+  },
+  "translation_mode": {
+    "manual": "Manual",
+    "automatic": "Automático"
+  },
+  "boolean": {
+    "true": "Sí",
+    "false": "No"
+  },
+  "file_visibility": {
+    "private": "Privado",
+    "public": "Público"
+  },
+  "email_status": {
+    "queued": "En cola",
+    "sent": "Enviado",
+    "failed": "Fallido"
+  },
+  "audit_actor_type": {
+    "user": "Usuario",
+    "api_key": "Clave de API",
+    "impersonation": "Suplantación",
+    "system": "Sistema"
+  }
+}

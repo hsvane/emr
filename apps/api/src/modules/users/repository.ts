@@ -2,7 +2,7 @@
  * `users` access of the users module (spec §11.1): listing with cursor pagination and search,
  * creation from an accepted invitation and the owner count of the last-owner rule.
  */
-import { and, asc, desc, eq, lt, or, type SQL } from 'drizzle-orm';
+import { and, asc, desc, eq, lt, or, sql, type SQL } from 'drizzle-orm';
 
 import { newId, type Db } from '@mjolnir/db';
 import { roles, userRoles, users } from '@mjolnir/db/schema/tenant';
@@ -15,6 +15,16 @@ export interface UserPage {
   rows: UserRow[];
   /** Cursor material of the next page, or null on the last one. */
   next: { createdAt: Date; id: string } | null;
+}
+
+export async function countUsers(db: Db): Promise<{ total: number; active: number }> {
+  const [row] = await db
+    .select({
+      total: sql<number>`count(*)`,
+      active: sql<number>`sum(case when ${users.status} = 'active' then 1 else 0 end)`,
+    })
+    .from(users);
+  return { total: Number(row?.total ?? 0), active: Number(row?.active ?? 0) };
 }
 
 /** Newest first, keyset on `(created_at, id)`; `q` matches email or name. */

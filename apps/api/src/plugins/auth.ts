@@ -19,14 +19,12 @@ import type { Principal, RequestContext } from '../lib/context.js';
 import { sessionCookieName } from '../lib/cookies.js';
 import { cachedUserGrants, isAdminGrant } from '../lib/permissions.js';
 import { AppError } from '../lib/problem.js';
-import { readSetting } from '../lib/settings.js';
 import type { Session, SessionStore } from '../stores/session-store.js';
 
 /** Routes a `pending_mfa` session, or one that must enrol, may call (spec §9.1). */
 const MFA_ALLOWED = ['/auth/mfa/', '/auth/logout', '/auth/me'];
 /** `last_seen_at` and `last_used_at` are written at most this often (spec §9.1, §9.6). */
 const TOUCH_INTERVAL_MS = 60_000;
-const SETTING_CACHE_SECONDS = 30;
 export const STEP_UP_DEFAULT_MINUTES = 5;
 
 const now = () => new Date();
@@ -66,13 +64,14 @@ export interface ResolvedPrincipal {
 const authPlugin: FastifyPluginAsync = async (app) => {
   const { config } = app.apiConfig;
   const idleMs = config.SECURITY_SESSION_IDLE_MINUTES * 60_000;
+  const supportedLocales = new Set(
+    config.APP_SUPPORTED_LOCALES.split(',')
+      .map((locale) => locale.trim())
+      .filter(Boolean),
+  );
 
-  async function mfaPolicy(ctx: RequestContext): Promise<MfaPolicy> {
-    return app.cache.getOrSet(
-      `setting:${ctx.tenant.id}:security.mfa_policy`,
-      SETTING_CACHE_SECONDS,
-      () => readSetting<MfaPolicy>(ctx.db.read, 'security.mfa_policy'),
-    );
+  function mfaPolicy(ctx: RequestContext): Promise<MfaPolicy> {
+    return ctx.settings.get<MfaPolicy>('security.mfa_policy');
   }
 
   async function resolveApiKey(
@@ -124,7 +123,7 @@ const authPlugin: FastifyPluginAsync = async (app) => {
       return null;
     }
     const [user] = await ctx.db.read
-      .select({ id: users.id, status: users.status })
+      .select({ id: users.id, status: users.status, locale: users.locale })
       .from(users)
       .where(eq(users.id, session.userId))
       .limit(1);
@@ -132,6 +131,8 @@ const authPlugin: FastifyPluginAsync = async (app) => {
       await sessions.delete(session.id);
       return null;
     }
+    // The user's own locale wins over the negotiated one (spec §15.1 chain).
+    if (user.locale && supportedLocales.has(user.locale)) ctx.locale = user.locale;
     if (at.getTime() - session.lastSeenAt.getTime() > TOUCH_INTERVAL_MS) {
       await sessions.touch(session.id, at, new Date(at.getTime() + idleMs));
     }

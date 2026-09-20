@@ -29,5 +29,9 @@
   "role_in_use": "This role is still assigned to users",
   "invalid_permission": "Unknown or not grantable permission",
   "network_error": "The API could not be reached",
-  "unknown": "Unexpected error"
+  "unknown": "Unexpected error",
+  "details": {
+    "validation_failed": "{count} field(s) did not pass validation"
+  },
+  "email_not_configured": "Outgoing email is not configured"
 }

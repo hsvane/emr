@@ -4,14 +4,20 @@
  * enrolment screens; permission guards hide pages the user cannot use (the API still enforces).
  */
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { useCallback, type ReactNode } from 'react';
+import { useCallback, useEffect, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Navigate, useLocation, useNavigate } from 'react-router';
 
+import { isLocale } from '@mjolnir/i18n';
+
 import { Skeleton } from '@/components/ui/skeleton';
+import { changeLocale, i18n } from '@/i18n';
 import { api } from '@/lib/api';
+import { env } from '@/lib/env';
+import { setTimezone } from '@/lib/format';
 import { queryClient } from '@/lib/query-client';
 import { errorKey, isApiError } from '@/lib/request';
+
 
 import { authApi, authKeys, meQuery, type Me } from './api.js';
 
@@ -40,6 +46,22 @@ export function useMe() {
   return useQuery(meQuery());
 }
 
+/**
+ * Applies the profile preferences to the panel (spec §15.1): a saved user locale outranks the
+ * switcher's choice, and dates render in the user's timezone. Logging out restores the browser.
+ */
+export function useProfilePreferences(me: Me | undefined): void {
+  const locale = me?.user.locale;
+  const timezone = me?.user.timezone;
+  useEffect(() => {
+    setTimezone(timezone);
+  }, [timezone]);
+  useEffect(() => {
+    if (!locale || !isLocale(locale) || !env.locales.supported.includes(locale)) return;
+    if (i18n.language !== locale) void changeLocale(locale);
+  }, [locale]);
+}
+
 /** Ends the session and drops every cached query, which may hold data of the tenant. */
 export function useLogout() {
   const navigate = useNavigate();
@@ -47,6 +69,7 @@ export function useLogout() {
     mutationFn: () => authApi.logout(),
     onSettled: () => {
       queryClient.clear();
+      setTimezone(undefined);
       navigate(LOGIN_PATH, { replace: true });
     },
   });
@@ -85,6 +108,7 @@ export function RequireAuth({ children }: { children: ReactNode }) {
   const me = useMe();
   const location = useLocation();
   const { t } = useTranslation();
+  useProfilePreferences(me.data);
 
   if (me.isPending) return <CenteredSkeleton />;
   if (me.isError) {

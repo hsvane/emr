@@ -1,0 +1,40 @@
+{
+  "layout": {
+    "footer": "Este mensaje ha sido enviado por {app}.",
+    "link_fallback": "Si el botón no funciona, copia este enlace en tu navegador:"
+  },
+  "invitation": {
+    "subject": "Te han invitado a {app}",
+    "heading": "Te han invitado a {app}",
+    "body": "Hola:\n\nTe han invitado a unirte a {app}. Abre el enlace siguiente para crear tu cuenta. La invitación caduca en {days} días.\n\nSi no esperabas esta invitación, puedes ignorar este mensaje.",
+    "cta": "Crear mi cuenta"
+  },
+  "password_reset": {
+    "subject": "Restablece tu contraseña de {app}",
+    "heading": "Restablece tu contraseña",
+    "body": "Hola:\n\nAlguien ha pedido restablecer la contraseña de tu cuenta de {app}. Abre el enlace siguiente en los próximos {minutes} minutos para elegir una contraseña nueva.\n\nSi no has pedido restablecerla, puedes ignorar este mensaje; tu contraseña no cambia.",
+    "cta": "Elegir una contraseña nueva"
+  },
+  "otp": {
+    "subject": "Tu código de verificación de {app}",
+    "heading": "Tu código de verificación",
+    "body": "Tu código de verificación de {app} es {code}. Caduca en {minutes} minutos.\n\nSi no has pedido ningún código, puede que alguien conozca tu contraseña: cámbiala cuanto antes."
+  },
+  "test": {
+    "subject": "Correo de prueba de {app}",
+    "heading": "El envío de correo funciona",
+    "body": "Este es un mensaje de prueba enviado desde {app} por {sender} para comprobar la configuración del correo saliente.\n\nSi puedes leerlo, la configuración SMTP es correcta. No hace falta hacer nada."
+  },
+  "tenant_owner_invitation": {
+    "subject": "Tu espacio {tenant} en {app} está listo",
+    "heading": "Tu espacio está listo",
+    "body": "Hola:\n\nSe ha creado para ti un espacio llamado {tenant} en {app}. Abre el enlace siguiente para crear la cuenta de propietario y empezar a configurarlo. La invitación caduca en {days} días.\n\nSi no esperabas esta invitación, puedes ignorar este mensaje.",
+    "cta": "Configurar mi espacio"
+  },
+  "channel_reauth": {
+    "subject": "Hay que volver a conectar {channel} en {app}",
+    "heading": "Hay que volver a conectar un canal",
+    "body": "Hola:\n\nLa conexión con {channel} en {app} ha dejado de funcionar ({reason}). Los mensajes y publicaciones de este canal quedan en pausa hasta que alguien con acceso lo vuelva a conectar.\n\nAbre el enlace siguiente para volver a conectar el canal.",
+    "cta": "Volver a conectar el canal"
+  }
+}

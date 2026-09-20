@@ -76,7 +76,7 @@ import {
 import type { DataLayer } from '../../db.js';
 import type { RequestContext } from '../../lib/context.js';
 import { t } from '../../lib/i18n.js';
-import { sendTemplatedEmail } from '../../lib/mailer.js';
+import { sendEmail } from '../../lib/mailer.js';
 import { MfaSenderNotConfiguredError } from '../../lib/mfa-sender.js';
 import { cachedUserGrants, isAdminGrant } from '../../lib/permissions.js';
 import { AppError } from '../../lib/problem.js';
@@ -368,14 +368,14 @@ export async function forgotPassword(
     tokenHash: sha256(secret),
     expiresAt: new Date(now.getTime() + PASSWORD_RESET_MINUTES * 60_000),
   });
-  await sendTemplatedEmail(
-    { mailer: deps.app.mailer, db: ctx.db.write, log: ctx.log },
+  await sendEmail(
+    { mailers: deps.app.mailers, config: deps.config },
+    ctx,
     {
       to: user.email,
       template: 'password_reset',
       locale: user.locale ?? ctx.locale,
       params: {
-        app: deps.config.APP_NAME,
         minutes: PASSWORD_RESET_MINUTES,
         link: panelLink(deps.config, ctx.tenant, '/reset-password', { token }),
       },
@@ -424,13 +424,14 @@ async function deliverCode(
 ): Promise<void> {
   if (!method.destination) throw new AppError({ status: 400, code: 'bad_request' });
   if (method.type === 'email') {
-    await sendTemplatedEmail(
-      { mailer: deps.app.mailer, db: ctx.db.write, log: ctx.log },
+    await sendEmail(
+      { mailers: deps.app.mailers, config: deps.config },
+      ctx,
       {
         to: method.destination,
         template: 'otp',
         locale: ctx.locale,
-        params: { app: deps.config.APP_NAME, code, minutes: OTP_TTL_MINUTES },
+        params: { code, minutes: OTP_TTL_MINUTES },
       },
     );
     return;

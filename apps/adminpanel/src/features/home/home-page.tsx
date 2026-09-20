@@ -1,20 +1,30 @@
-/** Home: the two bootstrap endpoints, `GET /public/config` and `GET /health/ready` (plan Stage 1). */
+/**
+ * Home (spec §16.1): the tenant dashboard (counts and recent activity from `GET /v1/dashboard`,
+ * each card only when the session may read it) plus the two bootstrap endpoints,
+ * `GET /public/config` and `GET /health/ready`.
+ */
 import { useQuery } from '@tanstack/react-query';
-import type { ReactNode } from 'react';
+import { FolderOpen, ScrollText, Users } from 'lucide-react';
+import type { ComponentType, ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router';
 
+import { ErrorAlert } from '@/components/form';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ApiError, tenantLocation } from '@/lib/api';
+import { useFormatters } from '@/lib/format';
 import {
   publicConfigQuery,
   readinessQuery,
   type HealthReady,
   type PublicConfig,
 } from '@/lib/queries';
+
+import { dashboardQuery, type Dashboard } from './api.js';
 
 function errorKey(error: unknown): string {
   if (error instanceof ApiError) return `errors:${error.problem.code}`;
@@ -179,6 +189,119 @@ function PublicConfigRows({ data }: { data: PublicConfig }) {
   );
 }
 
+function CountCard({
+  title,
+  icon: Icon,
+  to,
+  value,
+  hint,
+}: {
+  title: string;
+  icon: ComponentType<{ className?: string }>;
+  to: string;
+  value: string;
+  hint?: string;
+}) {
+  return (
+    <Card>
+      <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+        <CardTitle className="text-sm font-medium">
+          <Link to={to} className="hover:underline">
+            {title}
+          </Link>
+        </CardTitle>
+        <Icon className="text-muted-foreground size-4" />
+      </CardHeader>
+      <CardContent>
+        <p className="text-2xl font-semibold tabular-nums">{value}</p>
+        {hint ? <p className="text-muted-foreground text-xs">{hint}</p> : null}
+      </CardContent>
+    </Card>
+  );
+}
+
+function RecentAudit({ entries }: { entries: NonNullable<Dashboard['audit']> }) {
+  const { t } = useTranslation();
+  const formatters = useFormatters();
+  return (
+    <Card className="md:col-span-2 lg:col-span-3">
+      <CardHeader className="flex flex-row items-center justify-between space-y-0">
+        <CardTitle className="text-sm font-medium">
+          <Link to="/audit" className="hover:underline">
+            {t('home.recent_audit')}
+          </Link>
+        </CardTitle>
+        <ScrollText className="text-muted-foreground size-4" />
+      </CardHeader>
+      <CardContent>
+        {entries.length === 0 ? (
+          <p className="text-muted-foreground text-sm">{t('state.empty')}</p>
+        ) : (
+          <ul className="divide-y text-sm">
+            {entries.map((entry) => (
+              <li key={entry.id} className="flex items-center justify-between gap-4 py-1.5">
+                <span className="min-w-0">
+                  <code className="text-xs">{entry.action}</code>
+                  <span className="text-muted-foreground block truncate text-xs">
+                    {entry.entityType}
+                    {entry.entityId ? ` · ${entry.entityId}` : ''}
+                  </span>
+                </span>
+                <span
+                  className="text-muted-foreground text-xs whitespace-nowrap"
+                  title={formatters.dateTime(entry.createdAt)}
+                >
+                  {formatters.ago(entry.createdAt)}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
+function DashboardCards() {
+  const { t } = useTranslation();
+  const formatters = useFormatters();
+  const dashboard = useQuery(dashboardQuery());
+  if (dashboard.isPending) {
+    return (
+      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3" aria-busy="true">
+        <Skeleton className="h-28" />
+        <Skeleton className="h-28" />
+        <Skeleton className="h-28" />
+      </div>
+    );
+  }
+  if (dashboard.isError) return <ErrorAlert error={dashboard.error} />;
+  const { users, files, audit } = dashboard.data;
+  if (!users && !files && !audit) return null;
+  return (
+    <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+      {users ? (
+        <CountCard
+          title={t('home.users')}
+          icon={Users}
+          to="/users"
+          value={formatters.number(users.total)}
+          hint={t('home.users_active', { count: users.active })}
+        />
+      ) : null}
+      {files ? (
+        <CountCard
+          title={t('home.files')}
+          icon={FolderOpen}
+          to="/files"
+          value={formatters.number(files.total)}
+        />
+      ) : null}
+      {audit ? <RecentAudit entries={audit} /> : null}
+    </div>
+  );
+}
+
 export function HomePage() {
   const { t } = useTranslation();
   return (
@@ -187,6 +310,7 @@ export function HomePage() {
         <h1 className="text-2xl font-semibold tracking-tight">{t('home.title')}</h1>
         <p className="text-muted-foreground">{t('home.description')}</p>
       </div>
+      <DashboardCards />
       <div className="grid gap-6 lg:grid-cols-2">
         <PublicConfigCard />
         <ReadinessCard />

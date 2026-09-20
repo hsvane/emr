@@ -1,0 +1,151 @@
+/**
+ * Settings reads and writes (spec §11.4). Tenant settings are visible with `settings.read`; the
+ * `platform` scope only exists in the system tenant. Writes check the key's own permission,
+ * validate against the declared schema, encrypt secrets, audit (secrets as `[redacted]`), drop
+ * the cache entry and, for `perf.*`, refresh the process snapshot (§17.5).
+ */
+import { Value } from '@sinclair/typebox/value';
+import type { FastifyRequest } from 'fastify';
+
+import { allSettings, getSetting, type SettingDefinition } from '@mjolnir/schemas';
+
+import type { SettingView, UpdateSettingBody } from './schemas.js';
+import type { RequestContext } from '../../lib/context.js';
+import { appEvents } from '../../lib/events.js';
+import { AppError } from '../../lib/problem.js';
+import { isoOrNull } from '../../lib/schemas.js';
+import {
+  definitionOf,
+  encodeStoredValue,
+  maskValue,
+  readAllSettings,
+  readSetting,
+  REDACTED,
+  deleteSetting,
+  upsertSetting,
+  validateSettingValue,
+  type StoredSetting,
+} from '../../lib/settings.js';
+
+/** Set by the test email (spec §11.6); read-only for the API, written by `writeSystemSetting`. */
+export const SMTP_VERIFIED_AT = 'email.smtp.verified_at';
+
+/** Keys whose change needs a fresh MFA check (spec §9.5): SMTP and storage settings. */
+export function needsStepUp(key: string): boolean {
+  return key.startsWith('email.smtp.') || key.startsWith('files.');
+}
+
+function visible(ctx: RequestContext, definition: SettingDefinition): boolean {
+  return definition.scope === 'tenant' || ctx.tenant.isSystem;
+}
+
+function toView(
+  ctx: RequestContext,
+  definition: SettingDefinition,
+  stored: StoredSetting | undefined,
+): SettingView {
+  const value = stored ? stored.value : definition.default;
+  return {
+    key: definition.key,
+    scope: definition.scope,
+    group: definition.group,
+    permission: definition.permission,
+    secret: definition.secret,
+    readonly: definition.readonly === true,
+    restartRequired: definition.restartRequired,
+    // The seed stores every default as a row (spec §6.5), so "default" compares values.
+    isDefault: stored === undefined || Value.Equal(stored.value, definition.default),
+    canWrite: definition.readonly !== true && ctx.can(definition.permission),
+    value: maskValue(definition, value),
+    defaultValue: maskValue(definition, definition.default),
+    schema: definition.schema,
+    updatedAt: isoOrNull(stored?.updatedAt ?? null),
+    updatedBy: stored?.updatedBy ?? null,
+  };
+}
+
+export async function list(request: FastifyRequest): Promise<SettingView[]> {
+  const ctx = request.ctx;
+  const stored = await readAllSettings(ctx.db.read, request.server.data?.keys ?? null);
+  return allSettings()
+    .filter((definition) => visible(ctx, definition))
+    .map((definition) => toView(ctx, definition, stored.get(definition.key)));
+}
+
+function definitionOr404(ctx: RequestContext, key: string): SettingDefinition {
+  const definition = getSetting(key);
+  if (!definition || !visible(ctx, definition)) {
+    throw new AppError({ status: 404, code: 'not_found', detail: `setting ${key}` });
+  }
+  return definition;
+}
+
+export async function update(
+  request: FastifyRequest,
+  key: string,
+  body: UpdateSettingBody,
+): Promise<SettingView> {
+  const ctx = request.ctx;
+  const definition = definitionOr404(ctx, key);
+  ctx.require(definition.permission);
+  if (definition.readonly) {
+    throw new AppError({ status: 400, code: 'bad_request', detail: `setting ${key} is read-only` });
+  }
+  if (needsStepUp(key)) ctx.requireStepUp();
+  const errors = validateSettingValue(definition, body.value);
+  if (errors.length > 0) throw new AppError({ status: 422, code: 'validation_failed', errors });
+  const keys = request.server.data?.keys ?? null;
+  const actorId = ctx.principal.kind === 'user' ? ctx.principal.id : null;
+  const at = new Date();
+
+  const stored = await ctx.db.transaction(async (tx) => {
+    const before = await readSetting(tx, key, keys);
+    await upsertSetting(tx, definition, encodeStoredValue(definition, body.value, keys), actorId, at);
+    // A changed SMTP setting is unverified until the next test email succeeds (spec §11.6).
+    if (key.startsWith('email.smtp.') && before !== body.value) {
+      await deleteSetting(tx, SMTP_VERIFIED_AT);
+    }
+    await ctx.audit({
+      action: 'settings.update',
+      entityType: 'setting',
+      entityId: key,
+      before: { value: definition.secret ? REDACTED : before },
+      after: { value: definition.secret ? REDACTED : body.value },
+    });
+    return { value: body.value, updatedBy: actorId, updatedAt: at } satisfies StoredSetting;
+  });
+
+  await ctx.settings.invalidate(key);
+  if (key.startsWith('email.smtp.')) await ctx.settings.invalidate(SMTP_VERIFIED_AT);
+  if (definition.scope === 'platform') appEvents.emit('platform:settings', { key });
+  return toView(ctx, definition, stored);
+}
+
+/**
+ * Writes a system-managed key such as `email.smtp.verified_at` (spec §11.6): the value comes from
+ * the server, not from the client, so the `readonly` flag and the key permission do not apply.
+ * Audited and cached like any other write.
+ */
+export async function writeSystemSetting(
+  request: FastifyRequest,
+  key: string,
+  value: unknown,
+): Promise<void> {
+  const ctx = request.ctx;
+  const definition = definitionOf(key);
+  const keys = request.server.data?.keys ?? null;
+  const actorId = ctx.principal.kind === 'user' ? ctx.principal.id : null;
+  const at = new Date();
+  await ctx.db.transaction(async (tx) => {
+    const before = await readSetting(tx, key, keys);
+    await upsertSetting(tx, definition, encodeStoredValue(definition, value, keys), actorId, at);
+    await ctx.audit({
+      action: 'settings.update',
+      entityType: 'setting',
+      entityId: key,
+      before: { value: definition.secret ? REDACTED : before },
+      after: { value: definition.secret ? REDACTED : value },
+    });
+  });
+  await ctx.settings.invalidate(key);
+}

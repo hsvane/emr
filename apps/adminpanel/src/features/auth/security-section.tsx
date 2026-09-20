@@ -4,6 +4,7 @@ import { KeyRound, Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { useConfirm } from '@/components/confirm-dialog';
 import { ErrorAlert } from '@/components/form';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -45,6 +46,7 @@ function MfaMethodsCard() {
   const { t } = useTranslation();
   const { me } = useAuth();
   const { run } = useStepUp();
+  const { confirm, dialog } = useConfirm();
   const queryClient = useQueryClient();
   const formatters = useFormatters();
   const methods = useQuery(mfaMethodsQuery());
@@ -104,7 +106,13 @@ function MfaMethodsCard() {
                   size="icon"
                   aria-label={t('security.remove_method')}
                   disabled={remove.isPending}
-                  onClick={() => remove.mutate(method.id)}
+                  onClick={() =>
+                    void confirm({
+                      title: t('security.remove_method_title'),
+                      description: t('security.remove_method_confirm'),
+                      confirmLabel: t('security.remove_method'),
+                    }).then((ok) => ok && remove.mutate(method.id))
+                  }
                 >
                   <Trash2 />
                 </Button>
@@ -145,6 +153,7 @@ function MfaMethodsCard() {
           ) : null}
         </DialogContent>
       </Dialog>
+      {dialog}
     </Card>
   );
 }

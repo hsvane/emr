@@ -1,7 +1,7 @@
 /**
  * The request context (spec §6.4): the only path to tenant data. The ctx plugin builds one per
  * request on the tenant-scoped route scopes; the worker builds one per job (Stage 5). Fields
- * that belong to later stages (`principal` beyond `anonymous`, `jobs`, `cache`, `storage`) are
+ * that belong to later stages (`principal` beyond `anonymous`, `jobs`) are
  * declared now so that module code written against `ctx` does not change shape later.
  */
 import type { Logger } from 'pino';
@@ -9,6 +9,8 @@ import type { Logger } from 'pino';
 import type { RequestDb, TenantRecord } from '@mjolnir/db';
 import type { AuditActorType } from '@mjolnir/schemas';
 
+import type { SettingsReader } from './settings.js';
+import type { TenantStorage } from './storage.js';
 import type { CacheStore } from '../stores/cache-store.js';
 
 export type Principal =
@@ -60,8 +62,10 @@ export interface RequestContext {
   jobs: unknown;
   /** Cache store; Stage 5 wraps it so keys are prefixed with the tenant id (spec §12.3). */
   cache: CacheStore;
-  /** Tenant-prefixed storage (Stage 4). */
-  storage: unknown;
+  /** Cached, decrypted settings of the tenant (spec §11.4). */
+  settings: SettingsReader;
+  /** Storage with every key under `t/<tenantId>/` (spec §11.5). */
+  storage: TenantStorage;
   /** Child logger carrying `requestId`, `tenantId` and `tenantSlug`. */
   log: Logger;
 }
@@ -85,14 +89,13 @@ export function auditActor(principal: Principal): AuditActor {
 }
 
 /**
- * Picks the locale of the request (spec §15.1): the first `Accept-Language` entry that the
- * deployment supports, else the tenant default, else the first supported locale.
+ * The first `Accept-Language` entry that the deployment supports, or `undefined` when none
+ * matches (spec §15.1). Exact tags win over language-only matches (`es-MX` → `es`).
  */
-export function negotiateLocale(
+export function matchLocale(
   acceptLanguage: string | undefined,
   supported: readonly string[],
-  fallback: string,
-): string {
+): string | undefined {
   const lower = supported.map((locale) => locale.toLowerCase());
   const ranked = (acceptLanguage ?? '')
     .split(',')
@@ -114,6 +117,22 @@ export function negotiateLocale(
     const partial = lower.findIndex((locale) => locale === base || locale.startsWith(`${base}-`));
     if (partial >= 0) return supported[partial] as string;
   }
-  if (lower.includes(fallback.toLowerCase())) return fallback;
-  return supported[0] ?? fallback;
+  return undefined;
+}
+
+/** `matchLocale`, else `fallback` when supported, else the first supported locale. */
+export function negotiateLocale(
+  acceptLanguage: string | undefined,
+  supported: readonly string[],
+  fallback: string,
+): string {
+  return matchLocale(acceptLanguage, supported) ?? pickSupported(fallback, supported);
+}
+
+/** `candidate` when the deployment supports it (case-insensitive), else the first supported. */
+export function pickSupported(candidate: string | undefined, supported: readonly string[]): string {
+  const found = candidate
+    ? supported.find((locale) => locale.toLowerCase() === candidate.toLowerCase())
+    : undefined;
+  return found ?? supported[0] ?? candidate ?? 'en';
 }

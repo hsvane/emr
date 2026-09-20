@@ -1,0 +1,4 @@
+{
+  "extends": "@mjolnir/tsconfig/node.json",
+  "include": ["src", "test", "scripts", "vitest.config.ts", "eslint.config.js"]
+}

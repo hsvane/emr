@@ -1,0 +1,40 @@
+{
+  "layout": {
+    "footer": "This message was sent by {app}.",
+    "link_fallback": "If the button does not work, copy this link into your browser:"
+  },
+  "invitation": {
+    "subject": "You have been invited to {app}",
+    "heading": "You have been invited to {app}",
+    "body": "Hello,\n\nYou have been invited to join {app}. Open the link below to create your account. The invitation expires in {days} days.\n\nIf you were not expecting this invitation you can ignore this message.",
+    "cta": "Create your account"
+  },
+  "password_reset": {
+    "subject": "Reset your {app} password",
+    "heading": "Reset your password",
+    "body": "Hello,\n\nSomeone asked to reset the password of your {app} account. Open the link below within {minutes} minutes to choose a new password.\n\nIf you did not ask for a reset you can ignore this message; your password stays unchanged.",
+    "cta": "Choose a new password"
+  },
+  "otp": {
+    "subject": "Your {app} verification code",
+    "heading": "Your verification code",
+    "body": "Your {app} verification code is {code}. It expires in {minutes} minutes.\n\nIf you did not request a code, someone may know your password: change it as soon as you can."
+  },
+  "test": {
+    "subject": "Test email from {app}",
+    "heading": "Email delivery works",
+    "body": "This is a test message sent from {app} by {sender} to verify the outgoing email configuration.\n\nIf you can read this, the SMTP settings are correct. No action is needed."
+  },
+  "tenant_owner_invitation": {
+    "subject": "Your {tenant} workspace on {app} is ready",
+    "heading": "Your workspace is ready",
+    "body": "Hello,\n\nA workspace named {tenant} has been created for you on {app}. Open the link below to create the owner account and start configuring it. The invitation expires in {days} days.\n\nIf you were not expecting this invitation you can ignore this message.",
+    "cta": "Set up your workspace"
+  },
+  "channel_reauth": {
+    "subject": "{channel} needs to be reconnected in {app}",
+    "heading": "A channel needs to be reconnected",
+    "body": "Hello,\n\nThe connection to {channel} in {app} has stopped working ({reason}). Messages and publications for this channel are paused until someone with access reconnects it.\n\nOpen the link below to reconnect the channel.",
+    "cta": "Reconnect channel"
+  }
+}

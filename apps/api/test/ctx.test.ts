@@ -8,6 +8,7 @@ import { sql } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { startTestApp, type TestApp } from './support/app.js';
+import { anonymous, asOwner, call, type Agent } from './support/auth.js';
 import { errorResponses } from '../src/lib/schemas.js';
 import { tenantHint } from '../src/plugins/ctx.js';
 
@@ -134,6 +135,46 @@ describe('request context in single mode', () => {
       headers: { 'accept-language': 'fr-FR, es;q=0.8, en;q=0.5' },
     });
     expect(res.json().locale).toBe('es');
+  });
+
+  it('falls back to the tenant default locale, then lets the user locale win (spec §15.1)', async () => {
+    const owner = await asOwner(t, 'admin');
+    const put = await call(t, owner, {
+      method: 'PUT',
+      url: '/v1/settings/general.default_locale',
+      payload: { value: 'es' },
+    });
+    expect(put.statusCode).toBe(200);
+    const whoami = async (agent: Agent, acceptLanguage?: string) =>
+      (
+        await call(t, agent, {
+          url: '/v1/whoami',
+          ...(acceptLanguage ? { headers: { 'accept-language': acceptLanguage } } : {}),
+        })
+      ).json().locale as string;
+    // No header, or nothing supported in it: the tenant default.
+    expect(await whoami(anonymous())).toBe('es');
+    expect(await whoami(anonymous(), 'fr-FR, de;q=0.8')).toBe('es');
+    // The panel sends its active locale; it outranks the tenant default.
+    expect(await whoami(anonymous(), 'en')).toBe('en');
+    // A saved user locale outranks both.
+    const profile = await call(t, owner, {
+      method: 'PATCH',
+      url: '/auth/me',
+      payload: { locale: 'en' },
+    });
+    expect(profile.statusCode).toBe(200);
+    expect(await whoami(owner, 'es')).toBe('en');
+    // The anonymous error title follows the same chain.
+    const problem = await call(t, anonymous(), { url: '/v1/users' });
+    expect(problem.statusCode).toBe(401);
+    expect(problem.json().title).toBe('Autenticación necesaria');
+    await call(t, owner, { method: 'PATCH', url: '/auth/me', payload: { locale: null } });
+    await call(t, owner, {
+      method: 'PUT',
+      url: '/v1/settings/general.default_locale',
+      payload: { value: 'en' },
+    });
   });
 
   it('rejects a foreign hint with 404 tenant_not_found', async () => {

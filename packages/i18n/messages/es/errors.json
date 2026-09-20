@@ -29,5 +29,9 @@
   "role_in_use": "Este rol sigue asignado a usuarios",
   "invalid_permission": "Permiso desconocido o no asignable",
   "network_error": "No se ha podido contactar con la API",
-  "unknown": "Error inesperado"
+  "unknown": "Error inesperado",
+  "details": {
+    "validation_failed": "{count} campo(s) no superaron la validación"
+  },
+  "email_not_configured": "El correo saliente no está configurado"
 }

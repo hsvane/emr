@@ -17,6 +17,7 @@
     "@mjolnir/api-client": "workspace:*",
     "@mjolnir/i18n": "workspace:*",
     "@mjolnir/schemas": "workspace:*",
+    "@sinclair/typebox": "^0.34.52",
     "@tanstack/react-query": "^5.103.1",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",

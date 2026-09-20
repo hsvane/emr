@@ -1,0 +1,197 @@
+{
+  "title": "Configuración",
+  "description": "Configuración de este espacio de trabajo. Los cambios se aplican de inmediato salvo que se indique lo contrario.",
+  "scope": {
+    "platform": "Plataforma"
+  },
+  "groups": {
+    "general": "General",
+    "security": "Seguridad",
+    "email": "Correo",
+    "files": "Archivos",
+    "audit": "Auditoría",
+    "translation": "Traducción",
+    "inbox": "Bandeja de entrada",
+    "publishing": "Publicación",
+    "performance": "Rendimiento"
+  },
+  "badges": {
+    "default": "Por defecto",
+    "secret": "Secreto",
+    "readonly": "Solo lectura",
+    "restart_required": "Requiere reinicio",
+    "step_up": "Requiere reautenticación"
+  },
+  "actions": {
+    "replace_secret": "Reemplazar",
+    "clear_secret": "Borrar",
+    "reset": "Restablecer valor por defecto",
+    "keep_secret": "Mantener el valor actual"
+  },
+  "state": {
+    "saved": "Ajuste guardado.",
+    "secret_set": "Hay un valor guardado.",
+    "secret_unset": "No hay ningún valor guardado.",
+    "updated_at": "Actualizado {{date}}",
+    "never_set": "Nunca modificado",
+    "default_value": "Por defecto: {{value}}",
+    "no_write": "Puedes ver estos ajustes pero no modificarlos.",
+    "list_hint": "Un valor por línea.",
+    "map_hint": "Un par `origen = destino` por línea.",
+    "map_invalid": "Cada línea debe tener la forma `origen = destino`."
+  },
+  "keys": {
+    "general": {
+      "name": {
+        "label": "Nombre del espacio",
+        "help": "Se muestra en la cabecera del panel, los correos y los títulos de página."
+      },
+      "default_locale": {
+        "label": "Idioma por defecto",
+        "help": "Se usa cuando un usuario no tiene idioma propio."
+      },
+      "timezone": {
+        "label": "Zona horaria",
+        "help": "Nombre IANA, p. ej. Europe/Madrid. Se usa en tareas programadas e informes."
+      }
+    },
+    "security": {
+      "mfa_policy": {
+        "label": "Política de doble factor",
+        "help": "Quién debe registrar un segundo factor antes de usar el panel."
+      },
+      "impersonation_enabled": {
+        "label": "Permitir acceso de soporte",
+        "help": "Permite a los operadores de la plataforma abrir una sesión de soporte limitada en el tiempo."
+      },
+      "support_access_role": {
+        "label": "Rol de acceso de soporte",
+        "help": "Rol concedido a los operadores de la plataforma durante una sesión de soporte."
+      },
+      "impersonation_max_minutes": {
+        "label": "Duración de la sesión de soporte (minutos)",
+        "help": "Las sesiones de soporte terminan automáticamente pasados estos minutos."
+      },
+      "mfa_whatsapp_fallback_to_platform": {
+        "label": "Usar el WhatsApp de la plataforma para códigos",
+        "help": "Enviar los códigos de doble factor por el número de la plataforma cuando este espacio no tiene uno."
+      }
+    },
+    "email": {
+      "smtp": {
+        "host": {
+          "label": "Servidor SMTP",
+          "help": "Déjalo vacío para enviar por el servidor de correo de la plataforma."
+        },
+        "port": {
+          "label": "Puerto SMTP",
+          "help": "Normalmente 587 (STARTTLS) o 465 (TLS)."
+        },
+        "secure": {
+          "label": "Usar TLS",
+          "help": "Actívalo para el puerto 465; en otro caso se negocia STARTTLS automáticamente."
+        },
+        "user": {
+          "label": "Usuario SMTP",
+          "help": "Nombre de usuario de la cuenta SMTP."
+        },
+        "password": {
+          "label": "Contraseña SMTP",
+          "help": "Se guarda cifrada; no vuelve a mostrarse."
+        },
+        "from_email": {
+          "label": "Dirección remitente",
+          "help": "Dirección desde la que se envían los correos."
+        },
+        "from_name": {
+          "label": "Nombre del remitente",
+          "help": "Por defecto, el nombre del espacio."
+        },
+        "verified_at": {
+          "label": "Última verificación",
+          "help": "Se fija cuando un correo de prueba se entrega correctamente."
+        }
+      },
+      "fallback_to_platform": {
+        "label": "Usar el correo de la plataforma como respaldo",
+        "help": "Usar el servidor de correo de la plataforma cuando este espacio no tiene configuración SMTP."
+      }
+    },
+    "files": {
+      "max_upload_mb": {
+        "label": "Tamaño máximo de subida (MB)",
+        "help": "Limitado por el máximo de la plataforma."
+      }
+    },
+    "audit": {
+      "retention_days": {
+        "label": "Retención de auditoría (días)",
+        "help": "Las entradas más antiguas se exportan al almacenamiento y se eliminan."
+      }
+    },
+    "translation": {
+      "provider": {
+        "label": "Proveedor de traducción",
+        "help": "Servicio usado para traducir el contenido de los usuarios."
+      },
+      "mode": {
+        "label": "Modo de traducción",
+        "help": "Automático traduce cada texto guardado; manual traduce bajo demanda."
+      },
+      "target_locales": {
+        "label": "Idiomas de destino",
+        "help": "Idiomas a los que se traduce el contenido."
+      },
+      "glossary": {
+        "label": "Glosario",
+        "help": "Términos que deben traducirse de forma consistente."
+      },
+      "provider_credentials": {
+        "label": "Credenciales del proveedor",
+        "help": "Clave de API del proveedor de traducción. Se guarda cifrada."
+      }
+    },
+    "inbox": {
+      "auto_assign": {
+        "label": "Asignar conversaciones automáticamente",
+        "help": "Asignar las conversaciones nuevas al agente con menos carga."
+      }
+    },
+    "publishing": {
+      "default_timezone": {
+        "label": "Zona horaria de publicación",
+        "help": "Zona horaria usada al programar publicaciones."
+      }
+    },
+    "perf": {
+      "slow_query_ms": {
+        "label": "Umbral de consulta lenta (ms)",
+        "help": "Se registran las consultas a la base de datos más lentas que este valor."
+      },
+      "slow_request_ms": {
+        "label": "Umbral de petición lenta (ms)",
+        "help": "Se registran las peticiones a la API más lentas que este valor."
+      },
+      "slow_job_ms": {
+        "label": "Umbral de trabajo lento (ms)",
+        "help": "Se registran los trabajos y tareas más lentos que este valor."
+      },
+      "slow_page_ms": {
+        "label": "Umbral de página lenta (ms)",
+        "help": "Se reportan las páginas del panel más lentas que este valor."
+      },
+      "slow_outbound_ms": {
+        "label": "Umbral de llamada externa lenta (ms)",
+        "help": "Se registran las llamadas HTTP externas más lentas que este valor."
+      },
+      "ai_slow_ms": {
+        "label": "Umbral de llamada de IA lenta (ms)",
+        "help": "Se registran las llamadas al proveedor de IA más lentas que este valor."
+      },
+      "ai_max_tokens": {
+        "label": "Umbral de tokens de IA",
+        "help": "Se registran las llamadas de IA que usan más tokens que este valor."
+      }
+    }
+  }
+}

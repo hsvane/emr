@@ -6,6 +6,9 @@ import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { Link, useSearchParams } from 'react-router';
 
+import { CreateInvitationBody } from '@mjolnir/schemas';
+
+import { useConfirm } from '@/components/confirm-dialog';
 import { ErrorAlert, Field, PageHeader, SubmitButton } from '@/components/form';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -29,6 +32,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { useFormatters } from '@/lib/format';
+import { applyServerErrors, typeboxResolver } from '@/lib/forms';
 
 import {
   invitationsQuery,
@@ -214,6 +218,7 @@ function InvitationsCard() {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const formatters = useFormatters();
+  const { confirm, dialog } = useConfirm();
   const invitations = useQuery(invitationsQuery());
   const roles = useQuery(rolesQuery());
   const revoke = useMutation({
@@ -256,7 +261,13 @@ function InvitationsCard() {
                       variant="ghost"
                       size="sm"
                       disabled={revoke.isPending}
-                      onClick={() => revoke.mutate(invitation.id)}
+                      onClick={() =>
+                        void confirm({
+                          title: t('users.revoke_invitation_title', { email: invitation.email }),
+                          description: t('users.revoke_invitation_confirm'),
+                          confirmLabel: t('users.revoke_invitation'),
+                        }).then((ok) => ok && revoke.mutate(invitation.id))
+                      }
                     >
                       {t('users.revoke_invitation')}
                     </Button>
@@ -267,6 +278,7 @@ function InvitationsCard() {
           </Table>
         )}
       </CardContent>
+      {dialog}
     </Card>
   );
 }
@@ -281,15 +293,19 @@ function InviteDialog({
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const roles = useQuery(rolesQuery());
-  const form = useForm<{ email: string; roleId: string }>({
+  const form = useForm<CreateInvitationBody>({
     defaultValues: { email: '', roleId: '' },
+    resolver: typeboxResolver(CreateInvitationBody),
   });
   const invite = useMutation({
-    mutationFn: (values: { email: string; roleId: string }) => usersApi.invite(values),
+    mutationFn: (values: CreateInvitationBody) => usersApi.invite(values),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: userKeys.invitations });
       form.reset();
       onOpenChange(false);
+    },
+    onError: (error) => {
+      applyServerErrors(form.setError, error);
     },
   });
   const assignable = (roles.data ?? []).filter((role) => role.key !== 'owner');
@@ -309,7 +325,7 @@ function InviteDialog({
                 {...props}
                 type="email"
                 autoFocus
-                {...form.register('email', { required: t('auth:validation.required') })}
+                {...form.register('email')}
               />
             )}
           </Field>
@@ -317,7 +333,7 @@ function InviteDialog({
             {(props) => (
               <Select
                 {...props}
-                {...form.register('roleId', { required: t('auth:validation.required') })}
+                {...form.register('roleId')}
               >
                 <option value="">—</option>
                 {assignable.map((role) => (

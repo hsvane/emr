@@ -985,7 +985,7 @@ CRUD under `/v1/roles` (reads need `users.read` so the users screen can show rol
 
 - `ctx.audit({ action, entityType, entityId, before, after })` writes one `audit_log` row in the same transaction as the mutation when one is open, otherwise immediately.
 - Append-only: no update/delete routes; the database role used by the API MAY be denied `UPDATE`/`DELETE` on the table in production (documented in the deployment runbook).
-- Retention: the tenant cron `audit.retention` (daily, §12.6) exports rows older than the tenant setting `audit.retention_days` (default 365) to storage as JSON lines and deletes them. On-demand exports of a date range are the task type `audit.export` (§12.6).
+- Retention: the tenant cron `audit.retention` (daily, §12.6) exports rows older than the tenant setting `audit.retention_days` (default 365) to storage as JSON lines and deletes them. The export (`exportExpiredAudit`, module `audit`) is the **single sanctioned delete** on `audit_log`: it writes one object per month, `audit/<yyyy>-<mm>.jsonl`, rewriting the month file when a later run adds rows to the same month (`overwrite: true`, the only place that flag is used), and deletes the exported rows in the same transaction. On-demand exports of a date range are the task type `audit.export` (§12.6).
 - `GET /v1/audit` supports filtering by actor, action, entity and date range (`audit.read`). Platform actions are written to the system DB's `audit_log`; impersonated actions are written to the tenant's log with `impersonator_id` set.
 
 ### 11.4 Settings registry
@@ -1000,14 +1000,15 @@ defineSetting({ key: 'security.mfa_policy', scope: 'tenant', schema: Type.Union(
 - Scopes: `platform` (system DB only, editable with `platform.settings.write`) and `tenant` (every tenant, `settings.write`). In the system tenant, `platform`-scoped settings (and platform crons, §12.6) are administered through `/v1/*` by users holding the corresponding `platform.*` permission, so they are manageable in `single` mode without mounting `/platform/*`.
 - Values are stored in `settings` as JSON, validated by the declared schema on write; `secret: true` values are encrypted with `packages/crypto` and returned masked by the API.
 - The panel renders the settings pages from the registry (groups, labels and help texts come from i18n keys `settings.<key>.label|help`).
-- Reads go through `ctx.settings.get(key)` with the per-tenant cache; changes invalidate the cache and are audited (secrets audited as `[redacted]`). Performance thresholds (`perf.*`) are additionally exposed through a process-level snapshot refreshed within 60 s (§17.5).
+- Reads go through `ctx.settings.get(key)` with the per-tenant cache; changes invalidate the cache and are audited (secrets audited as `[redacted]`). Performance thresholds (`perf.*`) are additionally exposed through a process-level snapshot refreshed within 60 s and immediately in the process that wrote the setting (§17.5).
+- API shape: `GET /v1/settings` returns every registered key of the scope of the caller with `value`, `isDefault` (no stored row) and `readonly` (a value the server maintains, e.g. `email.smtp.verified_at`); `PUT /v1/settings/:key` validates against the declared schema and audits `before`/`after`; `DELETE /v1/settings/:key` removes the stored row so the code default applies again. Server-maintained values are written through `writeSystemSetting()` (bypasses `readonly`, still audited); clients get `settings_readonly` (409) on them.
 - Day-one keys: `general.name`, `general.default_locale`, `general.timezone`, `security.mfa_policy`, `security.impersonation_enabled`, `security.support_access_role`, `security.impersonation_max_minutes`, `security.mfa_whatsapp_fallback_to_platform`, `email.smtp.*` (host, port, secure, user, password, from_email, from_name), `email.fallback_to_platform`, `files.max_upload_mb` (bounded by `STORAGE_MAX_UPLOAD_MB`), `audit.retention_days`, `translation.provider`, `translation.mode`, `translation.target_locales`, `translation.glossary`, `translation.provider_credentials` (secret), `inbox.auto_assign`, `publishing.default_timezone`; `jobs.history_retention_days` (30), `jobs.tenant_max_scheduled_tasks` (20), `jobs.tenant_min_interval_minutes` (5) (platform, Stage 5, §12.6); `perf.slow_query_ms` (500), `perf.slow_request_ms` (2000), `perf.slow_job_ms` (60000), `perf.slow_page_ms` (3000), `perf.slow_outbound_ms` (5000), `perf.ai_slow_ms` (20000), `perf.ai_max_tokens` (8000) (platform, group `performance`, Stage 4, §17.5); `ai.*` (tenant, group `ai`, Stage 12, §11.7).
 
 ### 11.5 Files & media
 
 ```ts
 interface StorageDriver {
-  put(key: string, body: Readable | Buffer, opts: { contentType: string; size?: number }): Promise<void>;
+  put(key: string, body: Readable | Buffer, opts: { contentType: string; size?: number; overwrite?: boolean }): Promise<void>; // overwrite defaults to false: ObjectExistsError when the key is taken
   get(key: string): Promise<Readable>;
   delete(key: string): Promise<void>;
   exists(key: string): Promise<boolean>;
@@ -1016,16 +1017,16 @@ interface StorageDriver {
 ```
 
 - Drivers: `s3` (AWS SDK v3; works with AWS, MinIO, Cloudflare R2 through `STORAGE_S3_ENDPOINT`/`STORAGE_S3_FORCE_PATH_STYLE`; signed URLs are pre-signed GETs) and `local` (root `STORAGE_LOCAL_ROOT`; keys resolved under `<root>/t/<tenantId>/`; path traversal rejected by realpath check; signed URLs are `/files/<token>` served by the API with `Content-Disposition` and streaming).
-- Keys: `t/<tenantId>/<yyyy>/<mm>/<fileId>/<sanitized-name>`. The tenant prefix is applied by the `ctx.storage` wrapper, never by callers.
-- Upload: multipart through `@fastify/multipart` with limits from settings; validation by magic bytes (`file-type`) against a MIME allowlist; images re-encoded with `sharp` (strips metadata); SVG/HTML/PDF always served as `attachment`; `sha256` stored for dedupe.
+- Keys: `t/<tenantId>/<yyyy>/<mm>/<fileId>/<sanitized-name>`. The tenant prefix is applied by the `ctx.storage` wrapper, never by callers. Signed local URLs are `/files/<token>` (opaque HMAC token carrying key, expiry and disposition; the route accepts params up to 1024 characters, `maxParamLength`).
+- Upload: multipart through `@fastify/multipart` with limits from settings; validation by magic bytes (`file-type`) against a MIME allowlist; images re-encoded with `sharp` (strips metadata); SVG/HTML/PDF always served as `attachment`; `sha256` stored for dedupe. Dedupe keeps one `files` row per upload but points a repeated upload at the existing object (`storage_key` shared); the object is purged only when its last row is purged.
 - Access: `files.read`/`files.write`; `visibility = public` files get long-lived URLs; private files get short signed URLs. Deleting is soft (30 days) then a cron purges storage.
 
 ### 11.6 Email
 
 - Transport: Nodemailer SMTP. Tenant SMTP from settings `email.smtp.*` (password encrypted); platform SMTP from `SMTP_*`.
 - Selection: a tenant email uses the tenant SMTP when configured and verified; otherwise, if `email.fallback_to_platform` (tenant setting, default `true`) **and** `SMTP_TENANT_FALLBACK_TO_PLATFORM` are both `true`, it uses the platform SMTP; otherwise the send fails with `email_not_configured`. Platform emails (tenant owner invitations, platform alerts) always use the platform SMTP.
-- "Send test email" action in the panel (`email.manage`, step-up) verifies the configuration and stores `email.smtp.verified_at`.
-- All sends are jobs (`email.send`) with retries; each attempt is recorded in `email_log`. Templates come from `packages/email-templates`, localized (§15.3), with a text alternative. Provider errors are logged; message bodies are not.
+- "Send test email" action in the panel (`email.manage`, step-up; body `TestEmailBody` from `packages/schemas`) always goes through the tenant SMTP, never the fallback (it is what is being verified), fails with `email_not_configured` when `email.smtp.host` is unset and on success stores `email.smtp.verified_at` through `writeSystemSetting()` (§11.4). `verified_at` is `readonly` for clients and is reset to `null` by any write to `email.smtp.*`.
+- All sends are jobs (`email.send`) with retries from Stage 5 (Stage 4 sends synchronously through the same `sendEmail()` service); each attempt is recorded in `email_log`. Templates come from `packages/email-templates` (subjects and bodies from the `emails` catalog namespace), localized (§15.3), with a text alternative. Provider errors are logged; message bodies are not.
 
 ### 11.7 AI capabilities
 
@@ -1319,7 +1320,7 @@ Uploads follow §11.5. All outbound HTTP from the API goes through `safeFetch` (
 
 - `pnpm` with a committed lockfile; `pnpm audit` and dependency review in CI; new dependencies require a justification in the PR description.
 - Docker images run as non-root, read-only root filesystem, no shell in production images; Node started with `--disable-proto=delete --frozen-intrinsics` where compatible.
-- Body size limits (1 MiB JSON, uploads per settings), JSON depth limits, `@fastify/under-pressure` sheds load at 503 when the event loop lags.
+- Body size limits (1 MiB JSON, uploads per settings), JSON depth limits, `@fastify/under-pressure` sheds load at 503 when the event loop lags (`buildServer({ loadShedding: false })` keeps the plugin, so `/health/ready` still reports pressure, but disables the thresholds; only the test harnesses use it).
 
 ### 14.8 Threat model (summary)
 
@@ -1344,11 +1345,11 @@ Uploads follow §11.5. All outbound HTTP from the API goes through `safeFetch` (
 
 ### 15.1 Locale resolution
 
-For each request: `user.locale` → tenant setting `general.default_locale` → `Accept-Language` (matched against `APP_SUPPORTED_LOCALES`) → `APP_DEFAULT_LOCALE`. The result is `ctx.locale`. The panel uses the same order with `localStorage` as a pre-login cache and sends `Accept-Language` accordingly.
+For each request: `user.locale` → `Accept-Language` (matched against `APP_SUPPORTED_LOCALES`, exact tag first, then language prefix) → tenant setting `general.default_locale` → `APP_DEFAULT_LOCALE`. The result is `ctx.locale`. The tenant default sits *below* the header because a client that states a preference is more specific than the tenant; it decides for API clients without one and for emails to people who have no profile yet (invitations), and it is seeded from the tenant's locale at provisioning (`tenants.default_locale` is only that seed). The panel sends its active locale as `Accept-Language`: before login that is the switcher choice saved in `localStorage` → the browser languages → `VITE_DEFAULT_LOCALE`; after login the profile locale is applied on session load and the switcher writes back to the profile (`PATCH /auth/me`).
 
 ### 15.2 Catalogs
 
-`packages/i18n/messages/<locale>/{common,errors,validation,enums,settings,emails,inbox,publishing}.json` (Stage 1 ships `common` and `errors`; the other namespaces are added by the stage that needs them). `en` is the source of truth; `es` ships complete; missing keys fall back to `en` at runtime and fail `pnpm i18n:check` in CI. Keys are namespaced (`errors.tenant_mismatch`, `settings.security.mfa_policy.label`). The API localizes Problem Details (`title`, `detail`, per-field validation messages mapped from Ajv error keywords) and emails; the panel uses react-i18next with the same files (bundled per locale, lazy-loaded). Dates, numbers and relative times use `Intl` with `ctx.locale` and the user's timezone.
+`packages/i18n/messages/<locale>/{common,errors,validation,enums,settings,emails,inbox,publishing}.json` (Stage 1 ships `common` and `errors`; the other namespaces are added by the stage that needs them). `en` is the source of truth; `es` ships complete; missing keys fall back to `en` at runtime and fail `pnpm i18n:check` in CI. Keys are namespaced (`errors.tenant_mismatch`, `settings.security.mfa_policy.label`). The API localizes Problem Details (`title`, `detail`, per-field validation messages mapped from Ajv error keywords) and emails; the panel uses react-i18next with the same files (bundled per locale, lazy-loaded). Dates, numbers and relative times use `Intl` with `ctx.locale` and the user's timezone; the panel takes the timezone from the profile (`user.timezone`, the browser's when unset) and every formatter in `lib/format.ts` honours it. `pnpm i18n:check` fails on keys missing or extra in a locale, on empty values and on literal keys the code asks for (`t('ns:key')`, `useTranslation('ns')`, `t(locale, 'ns', 'key')`) that `en` lacks; unused keys are a warning (`--strict` makes them an error), except in the namespaces the code reads by runtime value (`emails` by template, `validation` by Ajv keyword).
 
 ### 15.3 Emails
 
@@ -1405,6 +1406,7 @@ Drivers: `none` (translation features hidden), `libretranslate` (self-hosted, co
 - At start the panel computes its **tenant slug** and **router basename**: `single` → basename `/`, slug `admin`; `multi` + `subdomain` → slug from `location.hostname`, basename `/`; `multi` + `path` → basename `/admin` or `<prefix>/<slug>`, slug parsed from the path; `both` → subdomain first, then path. In `multi` mode a URL that yields no slug (or one that fails the §6.3 pattern) renders a static *tenant not found* page instead of the router; nothing is requested from the API.
 - `GET /public/config` returns non-secret runtime facts (supported locales, MFA methods enabled, Meta enabled, tenant name/branding, `translation` enabled, `ai: { enabled }` from `AI_ENABLED`, `perf: { slowPageMs }` from `perf.slow_page_ms` with `0` meaning off, §17.5) before login. `GET /auth/me` after login returns user, tenant, permissions, locale, `impersonation` and feature flags, including the tenant's effective AI capabilities (§11.7).
 - Every request carries `X-Tenant`, `X-Requested-With: mjolnir`, `Accept-Language`; `credentials: 'include'`.
+- The home page reads `GET /v1/dashboard` (`session: true`, module `dashboard`): counts and recent audit entries, each section present only when `ctx.can()` allows the underlying read (`users.read`, `files.read`, `audit.read`), so the panel renders a card per section returned.
 
 ### 16.2 Structure
 
@@ -1416,7 +1418,7 @@ Drivers: `none` (translation features hidden), `libretranslate` (self-hosted, co
 ### 16.3 Data and forms
 
 - TanStack Query for server state with the generated client (`packages/api-client`); mutations invalidate by resource key; optimistic updates only in the inbox.
-- Forms with react-hook-form and `@hookform/resolvers/typebox` using the same schemas as the API; server validation errors (`errors[]` in Problem Details) are mapped to fields.
+- Forms with react-hook-form and the in-house `typeboxResolver` (`apps/adminpanel/src/lib/forms.ts`, over `@sinclair/typebox/value`) using the same schemas as the API; it maps TypeBox errors to the Ajv keyword the API would report so messages come from the `validation` catalog, and `applyServerErrors` maps the `errors[]` of a 422 Problem Details onto the fields. (`@hookform/resolvers/typebox` was dropped: its messages are the English strings of TypeBox.) Confirmation dialogs are the `useConfirm()` hook (`components/confirm-dialog.tsx`), which also hosts step-up when the action requires it.
 - Tables: server-side cursor pagination, column visibility, saved filters in `localStorage`.
 - SSE subscription hook (`useTenantEvents`) with reconnect and polling fallback.
 
@@ -1461,7 +1463,7 @@ The compose profile `observability` (`SERVICES_OBSERVABILITY_ENABLED`) runs Loki
 
 **Stream.** `LOG_DIR/performance.jsonl`, shared by `api` and `worker` like `error.jsonl` (in development also pretty-printed to stdout). Level `warn`, the fixed fields of §17.1 plus `event`, `durationMs` and `thresholdMs`. `LOG_PERF_ENABLED=false` (§5.3) disables the stream, the `/v1/client-perf` route and the panel hook; thresholds are not configuration keys.
 
-**Thresholds** are platform settings of the registry (§11.4, group `performance`, `platform.settings.write`), changed at runtime from the panel without a restart and audited; in `single` mode they are managed through `/v1/settings` in the system tenant. Code defaults live in `PERF_DEFAULTS` (`apps/api/src/lib/perf.ts`) and apply from Stage 1 until the settings registry exists (Stage 4).
+**Thresholds** are platform settings of the registry (§11.4, group `performance`, `platform.settings.write`), changed at runtime from the panel without a restart and audited; in `single` mode they are managed through `/v1/settings` in the system tenant. Code defaults live in `PERF_DEFAULTS` (`apps/api/src/lib/perf.ts`) and apply from Stage 1 until the settings registry exists (Stage 4). Each process keeps a snapshot (`apps/api/src/lib/perf-settings.ts`): read at boot, refreshed every 60 s, and immediately when the in-process `appEvents` emits `platform:settings` for a `perf.*` key; from Stage 5 the `EventBus` (§12.1) forwards that event to the other processes so a change lands everywhere within one bus hop instead of one interval.
 
 | Setting | Default | Event |
 |---|---|---|

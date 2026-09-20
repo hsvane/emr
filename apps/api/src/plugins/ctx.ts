@@ -12,12 +12,15 @@ import { TenantUnavailableError, type TenantDbManager, type TenantRecord } from 
 
 import {
   auditActor,
-  negotiateLocale,
+  matchLocale,
+  pickSupported,
   type AuditInput,
   type Principal,
   type RequestContext,
 } from '../lib/context.js';
 import { AppError } from '../lib/problem.js';
+import { createSettingsReader } from '../lib/settings.js';
+import { createTenantStorage } from '../lib/storage.js';
 import { insertAuditEntry } from '../modules/audit/repository.js';
 
 /** Route scopes that run with a tenant context (spec §10.1). */
@@ -210,6 +213,21 @@ const ctxPlugin: FastifyPluginAsync = async (app) => {
     const principal: Principal = { kind: 'anonymous' };
     // `request.log` is the pino child of the request-id plugin; Fastify only types it as the base logger.
     const log = (request.log as Logger).child({ tenantId: tenant.id, tenantSlug: tenant.slug });
+    const settings = createSettingsReader({
+      db: db.read,
+      keys: data.keys,
+      cache: app.cache,
+      tenantId: tenant.id,
+    });
+    // Locale chain (spec §15.1): the client's `Accept-Language` (the panel sends its active
+    // locale), else the tenant setting, else the app default. The auth plugin puts the user's
+    // saved locale on top once the session is known.
+    const locale =
+      matchLocale(header(request.headers, 'accept-language'), supportedLocales) ??
+      pickSupported(
+        (await settings.get<string | null>('general.default_locale')) ?? config.APP_DEFAULT_LOCALE,
+        supportedLocales,
+      );
 
     const ctx: RequestContext = {
       requestId: request.id,
@@ -217,11 +235,7 @@ const ctxPlugin: FastifyPluginAsync = async (app) => {
       db,
       principal,
       permissions: new Set(),
-      locale: negotiateLocale(
-        header(request.headers, 'accept-language'),
-        supportedLocales,
-        tenant.defaultLocale,
-      ),
+      locale,
       can: (permission) => ctx.permissions.has(permission),
       require(permission) {
         if (ctx.principal.kind === 'anonymous') {
@@ -250,7 +264,8 @@ const ctxPlugin: FastifyPluginAsync = async (app) => {
       },
       jobs: null,
       cache: app.cache,
-      storage: null,
+      settings,
+      storage: createTenantStorage(app.storage, tenant.id),
       log,
     };
     request.ctx = ctx;

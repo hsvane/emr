@@ -30,8 +30,9 @@ declare module 'fastify' {
     /** The route needs an authenticated principal but no specific permission. */
     session?: true;
     /**
-     * `false` skips tenant resolution on a `/v1/*` route: only for ingestion endpoints the panel
-     * calls before it knows its tenant (client reports). Such a route has no `request.ctx`.
+     * `false` skips tenant resolution on a scoped route: only for ingestion endpoints the panel
+     * calls before it knows its tenant (client reports) and for `/files/<token>`, whose signed
+     * token names the tenant. Such a route has no `request.ctx`.
      */
     tenant?: false;
   }
