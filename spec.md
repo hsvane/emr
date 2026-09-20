@@ -578,8 +578,8 @@ Inputs, in order of precedence:
 The result is the **tenant hint**. Rules:
 
 - Slugs are `^[a-z0-9](?:[a-z0-9-]{1,61}[a-z0-9])?$`, unique, immutable after creation, and never one of `TENANCY_RESERVED_SLUGS`.
-- The hint is resolved against a cached tenant registry (`CacheStore`, TTL 60 s, invalidated on any tenant mutation). Unknown slug → `404 tenant_not_found`. Suspended → `423 tenant_suspended`. Provisioning/deleting → `503 tenant_unavailable`.
-- **The session is the authority.** Once the principal is loaded, its `tenant_id` MUST equal the hinted tenant, otherwise `403 tenant_mismatch`. A client can never widen its access by changing the hint.
+- The hint is resolved against a cached tenant registry (`CacheStore` key `mj:platform:tenants:active`, TTL 60 s, invalidated on any tenant mutation, which also drops the in-process pool cache and notifies the other processes on the bus topic `platform:tenants`). `TENANCY_RESERVED_SLUGS` (§5.3) can never be provisioned. Unknown slug → `404 tenant_not_found`. Suspended → `423 tenant_suspended`. Provisioning/deleting → `503 tenant_unavailable`.
+- **The session is the authority.** Once the principal is loaded, its `tenant_id` MUST equal the hinted tenant, otherwise `403 tenant_mismatch`. A client can never widen its access by changing the hint. An API key resolves the tenant from the key's own slug; an explicit `X-Tenant` that names another slug answers `403 tenant_mismatch` too.
 - Routes without a hint: `/health/*`, `/webhooks/*` (tenant resolved from `channel_routes`, §13.4), `/auth/*` (the hint is required: login is always to a specific tenant), `/platform/*` (hint MUST be the system tenant, otherwise `403 tenant_mismatch`; without a hint it resolves to the system tenant).
 - In `single` mode the system tenant is resolved without a hint; a hint that names any other slug answers `404 tenant_not_found` (there is nothing else to serve).
 - A tenant-scoped route can opt out of resolution with `config.tenant = false`; it is reserved for ingestion endpoints the panel calls before it knows its tenant (`/v1/client-errors`, `/v1/client-perf`, §16.4) and such requests have no `request.ctx`.
@@ -614,7 +614,7 @@ interface RequestContext {
 
 ### 6.5 Tenant lifecycle
 
-**Registry** (`tenants` table, §7.6) stores for each tenant: slug, name, status, `db_mode` (`managed` | `external`), encrypted primary DSN, encrypted optional read-only DSN, `schema_version`, default locale, timestamps.
+**Registry** (`tenants` table, §7.6) stores for each tenant: slug, name, status, `db_mode` (`managed` | `external`), encrypted primary DSN, encrypted optional read-only DSN, `schema_version`, default locale, `owner_email` (kept so a retried provisioning can invite the owner again), timestamps. Tenants in status `deleted` are hidden from the platform list, detail and health endpoints.
 
 **Provisioning** is a job (`tenant.provision`) with idempotent steps recorded in `tenant_migration_runs` and the tenant's `status`:
 
@@ -623,14 +623,14 @@ interface RequestContext {
 3. `store_dsn` — encrypt the DSN (`packages/crypto`, AAD `tenants|db_url_enc|<tenantId>`) and save it.
 4. `migrate` — run the tenant migration group to the current version.
 5. `seed` — `seedTenantDatabase` (`packages/db/src/seed`): default roles, permission catalog, default settings, `content_translations` glossary placeholder. The same function seeds the system tenant in `pnpm seed`.
-6. `create_owner` — create the first owner user (email supplied at creation) in the **tenant** DB and send the invitation through the **platform** SMTP (the tenant has no SMTP yet).
+6. `create_owner` — invite the first owner (email supplied at creation): an `invitations` row with the `owner` role in the **tenant** DB, sent through the **platform** SMTP (the tenant has no SMTP yet). The user row is created when the invitation is accepted (§9.3). Idempotent: skipped when the user or a pending invitation already exists.
 7. `activate` — status `active`; invalidate the registry cache; emit `tenant.provisioned` on the `EventBus`.
 
 Failures leave the tenant in `provisioning` with the failing step and error recorded; the platform panel offers *retry* (resumes from the failing step) and *abort* (runs deprovision).
 
 **Suspension** (`suspended`): sessions of the tenant are revoked, webhooks for its channels are acknowledged but dropped, the scheduler stops fanning out crons to the tenant and skips its own routines (on restore `next_run_at` is recomputed forward, never replayed, §12.6), the panel shows a localized "suspended" page. Reversible.
 
-**Deprovisioning** (`deleting` → `deleted`): requires platform permission `platform.tenants.delete` and a step-up; optional dump to storage under `platform/dumps/<slug>/`; soft-delete for 30 days (database kept, tenant hidden) then a job (`tenant.deprovision`) drops the managed database and role. External databases are never dropped; the DSN is deleted from the registry. Derived rows in the system DB (`tenant_cron_state`, §12.6) are deleted.
+**Deprovisioning** (`deleting` → `deleted`): requires platform permission `platform.tenants.delete` and a step-up; the starter takes no automatic dump (the operator dumps beforehand, `docs/runbooks/restore-from-backup.md`); soft-delete for 30 days (database kept, tenant hidden) then the cron `tenants.maintenance` (daily) enqueues `tenant.deprovision`, which drops the managed database and role. External databases are never dropped; the DSN is deleted from the registry. Derived rows in the system DB (`tenant_cron_state`, §12.6) are deleted.
 
 ### 6.6 Impersonation
 
@@ -639,10 +639,10 @@ Preconditions: `TENANCY_MODE=multi`, `TENANCY_IMPERSONATION_ENABLED=true`, the t
 Flow:
 
 1. `POST /platform/tenants/:id/impersonate { reason }`.
-2. The API creates a **tenant session** for `<slug>` with `principal.kind = 'impersonation'`, `roleKey` = tenant setting `security.support_access_role` (default `admin`; the tenant can pick any of its roles or `none` to disable), `expiresAt = now + min(TENANCY_IMPERSONATION_MAX_MINUTES, tenant setting security.impersonation_max_minutes)`.
+2. The API creates a **tenant session** for `<slug>` with `principal.kind = 'impersonation'`, `roleKey` = tenant setting `security.support_access_role` (default `'admin'`; the tenant can pick any of its roles or `'none'`, which refuses impersonation like `security.impersonation_enabled = false`), `expiresAt = now + min(TENANCY_IMPERSONATION_MAX_MINUTES, tenant setting security.impersonation_max_minutes)`.
 3. An `impersonation_sessions` row is written in the system DB and an `audit_log` entry in **both** databases (`action = impersonation.start`).
 4. The response sets the tenant cookie (`sid_<slug>`) and returns the tenant panel URL (`https://<slug>.SITE.com/` or `/site/<slug>/`). The platform session stays alive in its own cookie (`sid_admin`); both can be used at the same time.
-5. Inside the tenant, **tenant rules apply**: permissions come from the tenant role, tenant settings and limits apply, `mfa_policy` of the tenant is considered satisfied by the platform step-up, and platform permissions are **not** present in `ctx.permissions`. `GET /auth/me` returns `impersonation: { by, reason, expiresAt }` and the panel shows a persistent banner.
+5. Inside the tenant, **tenant rules apply**: permissions come from the tenant role, tenant settings and limits apply, `mfa_policy` of the tenant is considered satisfied by the platform step-up, and platform permissions are **not** present in `ctx.permissions`. `GET /auth/me` returns `user: null` and `impersonation: { platformUserId, roleKey, reason, expiresAt }` and the panel shows a persistent banner with an *End session* action.
 6. Every mutation during the session is audited with `actor_type = impersonation`, `actor_id = <platform user id>`.
 7. Ends on expiry, on `DELETE /auth/session`, on tenant suspension, or when the tenant disables impersonation (active sessions are revoked immediately). An `impersonation.end` audit entry closes the record.
 
@@ -769,7 +769,7 @@ The tables from `tenants` to `events` exist since Stage 2; `cron_schedules`, `te
 
 | Table | Purpose / key columns |
 |---|---|
-| `tenants` | `id`, `slug` (unique), `name`, `status` (`provisioning`,`active`,`suspended`,`deleting`,`deleted`), `db_mode` (`managed`,`external`), `db_url_enc`, `db_readonly_url_enc`, `schema_version`, `default_locale`, `is_system`, `created_at`, `suspended_at`, `deleted_at` |
+| `tenants` | `id`, `slug` (unique), `name`, `status` (`provisioning`,`active`,`suspended`,`deleting`,`deleted`), `db_mode` (`managed`,`external`), `db_url_enc`, `db_readonly_url_enc`, `schema_version`, `default_locale`, `owner_email`, `is_system`, `created_at`, `suspended_at`, `deleted_at` |
 | `tenant_migration_runs` | `id`, `tenant_id`, `kind` (`provision`,`migrate`,`deprovision`), `step`, `from_version`, `to_version`, `status`, `error`, `started_at`, `finished_at` |
 | `sessions` | `id`, `token_hash`, `tenant_id`, `user_id` (nullable for impersonation), `impersonator_user_id`, `role_key` (impersonation), `state` (`active`,`pending_mfa`), `mfa_verified_at`, `created_at`, `last_seen_at`, `idle_expires_at`, `absolute_expires_at`, `ip`, `user_agent`, `reason` — used by the `sql` `SessionStore` |
 | `auth_attempts` | `id`, `tenant_id`, `subject` (`email:<hash>` or `ip:<addr>`), `attempts`, `locked_until`, `updated_at` |
@@ -937,7 +937,7 @@ platform.jobs.manage  platform.migrations.run
 
 ### 10.2 Schemas
 
-Every route declares `body`, `querystring`, `params` and `response` schemas with TypeBox from `packages/schemas`. Fastify validates inputs (Ajv, `removeAdditional: false`, `allErrors: true`, `coerceTypes: 'array'` so query and path strings become the declared numbers, booleans and arrays; bodies are JSON and arrive typed) and serializes outputs from the response schema (unknown properties are dropped, which prevents accidental leaks). Schemas shared by several routes carry an `$id`, are registered once with `app.addSchema()` and referenced through `ref()` (`apps/api/src/lib/schemas.ts`), so they appear as named components in the OpenAPI document instead of being inlined. The OpenAPI document is produced by `@fastify/swagger` and written by `pnpm openapi:emit` to `packages/api-client/openapi.json`, from which `openapi-typescript` generates the client types.
+Every route declares `body`, `querystring`, `params` and `response` schemas with TypeBox from `packages/schemas`. Fastify validates inputs (Ajv, `removeAdditional: false`, `allErrors: true`, `coerceTypes: 'array'` so query and path strings become the declared numbers, booleans and arrays; bodies are JSON and arrive typed) and serializes outputs from the response schema (unknown properties are dropped, which prevents accidental leaks). Schemas shared by several routes carry an `$id`, are registered once with `app.addSchema()` and referenced through `ref()` (`apps/api/src/lib/schemas.ts`), so they appear as named components in the OpenAPI document instead of being inlined. The OpenAPI document is produced by `@fastify/swagger` and written by `pnpm openapi:emit` to `packages/api-client/openapi.json`, from which `openapi-typescript` generates the client types. `pnpm openapi:emit` always builds the app in `multi` mode so `/platform/*` is part of the document whatever the local configuration. Request bodies of the platform routes live in `packages/schemas/src/platform.ts` and are shared with the panel forms.
 
 ### 10.3 Errors
 
@@ -1107,7 +1107,7 @@ interface JobQueue { enqueue(name, payload: { tenantId: string } & object, opts?
   deadLetters(filter): Promise<DeadLetter[]>; retry(id): Promise<boolean>; discard(id): Promise<boolean>; }
 ```
 
-Keys passed to `CacheStore`, `RateLimitStore` and `LockProvider` are automatically prefixed by the `ctx` wrappers (`mj:<tenantId>:` or `mj:platform:`, `prefixedCacheStore`/`tenantCachePrefix` in `stores/cache-store.ts`); the raw stores are reachable only from the platform layer (`app.stores`). The per-user permission grants of §9.7 are cached through the tenant-prefixed `ctx.cache` (30 s).
+Keys passed to `CacheStore`, `RateLimitStore` and `LockProvider` are automatically prefixed by the `ctx` wrappers (`mj:<tenantId>:` or `mj:platform:`, `prefixedCacheStore`/`tenantCachePrefix` in `stores/cache-store.ts`); the raw stores are reachable only from the platform layer (`app.stores`). The per-user permission grants of §9.7 are cached through the tenant-prefixed `ctx.cache` (30 s); resolved settings under `mj:<tenantId>:setting:<key>` (§11.4).
 
 ### 12.3 Cache
 
@@ -1408,7 +1408,7 @@ Drivers: `none` (translation features hidden), `libretranslate` (self-hosted, co
 ### 16.1 Bootstrapping
 
 - Build-time env (`VITE_*`, §5.5) defines API URL, tenancy mode/resolution, path prefix and base domain.
-- At start the panel computes its **tenant slug** and **router basename**: `single` → basename `/`, slug `admin`; `multi` + `subdomain` → slug from `location.hostname`, basename `/`; `multi` + `path` → basename `/admin` or `<prefix>/<slug>`, slug parsed from the path; `both` → subdomain first, then path. In `multi` mode a URL that yields no slug (or one that fails the §6.3 pattern) renders a static *tenant not found* page instead of the router; nothing is requested from the API.
+- At start the panel computes its **tenant slug** and **router basename**: `single` → basename `/`, slug `admin`; `multi` + `subdomain` → slug from `location.hostname`, basename `/`; `multi` + `path` → basename `/admin` or `<prefix>/<slug>`, slug parsed from the path; `both` → subdomain first, then path. In `multi` mode a URL that yields no slug (or one that fails the §6.3 pattern) renders a static *tenant not found* page instead of the router; nothing is requested from the API. The bare root `/` in `path`/`both` resolution redirects to `/admin` (the system tenant).
 - `GET /public/config` returns non-secret runtime facts (supported locales, MFA methods enabled, Meta enabled, tenant name/branding, `translation` enabled, `ai: { enabled }` from `AI_ENABLED`, `perf: { slowPageMs }` from `perf.slow_page_ms` with `0` meaning off, §17.5) before login. `GET /auth/me` after login returns user, tenant, permissions, locale, `impersonation` and feature flags, including the tenant's effective AI capabilities (§11.7).
 - Every request carries `X-Tenant`, `X-Requested-With: mjolnir`, `Accept-Language`; `credentials: 'include'`.
 - The home page reads `GET /v1/dashboard` (`session: true`, module `dashboard`): counts and recent audit entries, each section present only when `ctx.can()` allows the underlying read (`users.read`, `files.read`, `audit.read`), so the panel renders a card per section returned.
@@ -1456,7 +1456,7 @@ Three streams: **service**, **error** and **performance**; `panel.jsonl` collect
 
 - `GET /health/live` → `200` when the process is up.
 - `GET /health/ready` → `200` when the system DB (and replica if configured), the store backend (Redis when required), storage and SMTP configuration checks pass; body lists each dependency with status and latency plus `stores.backend`, `config.hash`, `release`.
-- Platform: `GET /platform/health/tenants` aggregates per-tenant DB reachability and schema version.
+- Platform: `GET /platform/health/tenants` aggregates per-tenant DB reachability (`ok`/`error`/`skipped`, `latencyMs` integer), schema version against the required version and the last migration run; deleted tenants are omitted.
 
 ### 17.4 Path to Grafana
 
@@ -1519,7 +1519,7 @@ The compose profile `observability` (`SERVICES_OBSERVABILITY_ENABLED`) runs Loki
 
 Every `/v1/*` route MUST be registered in the isolation manifest (`apps/api/test/isolation/manifest.ts`) with a factory that creates a resource in tenant A. The suite then, for each route, calls it as tenant B (user and API key) with tenant A's ids and expects `404`/`403` and no rows touched; calls it with `X-Tenant: A` from tenant B's session and expects `403 tenant_mismatch`; and checks that cache keys, storage keys and job payloads created during the test are prefixed with the right tenant. A route missing from the manifest fails the suite: `app.routeTable` (filled by the route-policy plugin) is compared with the manifest by a test that exists from Stage 2 on, before the suite runner itself.
 
-The manifest includes `/v1/crons/*`, `/v1/scheduled-tasks/*`, `/v1/tasks/*`, `/v1/task-types`, `/v1/ai/*`, `/v1/client-errors` and `/v1/client-perf` (§12.6, §11.7, §16.4). The suite also covers the scheduler: a routine of tenant A never runs with a `ctx` of tenant B; tenant B cannot see or cancel tenant A's tasks; a foreign `X-Tenant` on `/v1/crons/*` answers `403`; `POST /platform/crons/:key/run { tenantId }` enqueues the job with exactly that `tenantId`.
+The manifest includes `/v1/crons/*`, `/v1/scheduled-tasks/*`, `/v1/tasks/*`, `/v1/task-types`, `/v1/ai/*`, `/v1/client-errors` and `/v1/client-perf` (§12.6, §11.7, §16.4). The suite also covers the scheduler: a routine of tenant A never runs with a `ctx` of tenant B; tenant B cannot see or cancel tenant A's tasks; a foreign `X-Tenant` on `/v1/crons/*` answers `403`; `POST /platform/crons/:key/run { tenantId }` enqueues the job with exactly that `tenantId` (without `tenantId` it fans out to every active tenant and answers `202` with one run per tenant).
 
 ### 18.4 Coverage and gates
 

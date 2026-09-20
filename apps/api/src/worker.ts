@@ -18,8 +18,10 @@ import { appEvents } from './lib/events.js';
 import { createSmtpMailerFactory } from './lib/mailer.js';
 import { startPerfRefresh } from './lib/perf-settings.js';
 import { perf } from './lib/perf.js';
+import { subscribeTenantRegistry } from './lib/tenant-registry.js';
 import { installFatalHandlers } from './logging/fatal.js';
 import { createLoggers } from './logging/logger.js';
+import { assertModeSwitchAllowed } from './modules/tenants/service.js';
 import { bootLogger, installShutdown } from './process.js';
 import { RELEASE } from './release.js';
 import { createStores } from './stores/index.js';
@@ -55,6 +57,7 @@ async function main(): Promise<void> {
   installFatalHandlers(log, () => loggers.flushSync());
 
   const data = createDataLayer({ config, log, service: 'worker' });
+  await assertModeSwitchAllowed(config, data.system.read);
   const stores = await createStores({ config, log, service: 'worker', data });
   const mailers = createSmtpMailerFactory(config);
   const storage = createStorageDriver(config);
@@ -75,12 +78,14 @@ async function main(): Promise<void> {
     appEvents.emit('platform:settings', payload as { key: string });
   });
   const stopPerfRefresh = startPerfRefresh({ db: data.system.read, log });
+  const stopRegistry = subscribeTenantRegistry({ data, stores });
 
   installShutdown(loggers, async () => {
     await scheduler.stop();
     await runtime.stop(DRAIN_GRACE_MS);
     unsubscribe();
     stopPerfRefresh();
+    stopRegistry();
     await stores.close();
     await mailers.close();
     await data.close();

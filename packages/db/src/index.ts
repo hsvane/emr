@@ -55,3 +55,12 @@ export { loadDbEnv, StaleDbEnvError } from './env.js';
 export type { DbEnv } from './env.js';
 export { createPgNotifier } from './dialects/postgres/notify.js';
 export type { PgNotifier, PgNotifierOptions } from './dialects/postgres/notify.js';
+export {
+  createManagedDatabase,
+  dropManagedDatabase,
+  managedDatabaseName,
+  resetManagedPassword,
+  tenantUrlFrom,
+  validateExternalDsn,
+} from './dialects/postgres/admin.js';
+export type { AdminOptions, DsnCheck, ManagedDatabase, ManagedDatabaseSpec } from './dialects/postgres/admin.js';

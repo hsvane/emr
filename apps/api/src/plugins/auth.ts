@@ -17,8 +17,10 @@ import type { MfaPolicy } from '@mjolnir/schemas';
 import { SCOPED_PREFIXES, parseApiKey } from './ctx.js';
 import type { Principal, RequestContext } from '../lib/context.js';
 import { sessionCookieName } from '../lib/cookies.js';
+import { endImpersonation } from '../lib/impersonation.js';
 import { cachedUserGrants, isAdminGrant } from '../lib/permissions.js';
 import { AppError } from '../lib/problem.js';
+import { findRoleByKey, listRolePermissions } from '../modules/roles/repository.js';
 import type { Session, SessionStore } from '../stores/session-store.js';
 
 /** Routes a `pending_mfa` session, or one that must enrol, may call (spec §9.1). */
@@ -75,12 +77,18 @@ const authPlugin: FastifyPluginAsync = async (app) => {
   }
 
   async function resolveApiKey(
+    request: FastifyRequest,
     ctx: RequestContext,
     fullKey: string,
     slug: string,
   ): Promise<ResolvedPrincipal> {
-    // The tenant was resolved from the key's own slug; a hint pointing elsewhere is a mismatch.
-    if (slug !== ctx.tenant.slug) throw new AppError({ status: 403, code: 'tenant_mismatch' });
+    // The tenant was resolved from the key's own slug; a hint pointing elsewhere, including an
+    // explicit `X-Tenant` that disagrees with the key, is a mismatch (spec §6.3).
+    const header = request.headers['x-tenant'];
+    const explicit = (Array.isArray(header) ? header[0] : header)?.trim().toLowerCase();
+    if (slug !== ctx.tenant.slug || (explicit && explicit !== slug)) {
+      throw new AppError({ status: 403, code: 'tenant_mismatch' });
+    }
     const keyHash = sha256(fullKey);
     const [row] = await ctx.db.read
       .select()
@@ -114,14 +122,13 @@ const authPlugin: FastifyPluginAsync = async (app) => {
     }
     const at = now();
     if (!sessionAlive(session, at)) {
+      if (session.userId === null && app.data) {
+        await endImpersonation({ data: app.data, sessions, log: ctx.log }, { sessionId: session.id }, 'expired');
+      }
       await sessions.delete(session.id);
       return null;
     }
-    if (session.userId === null) {
-      // Impersonation sessions arrive in Stage 6; nothing else creates user-less sessions.
-      await sessions.delete(session.id);
-      return null;
-    }
+    if (session.userId === null) return resolveImpersonation(ctx, sessions, session, at);
     const [user] = await ctx.db.read
       .select({ id: users.id, status: users.status, locale: users.locale })
       .from(users)
@@ -146,6 +153,47 @@ const authPlugin: FastifyPluginAsync = async (app) => {
         mfaVerifiedAt: session.mfaVerifiedAt,
       },
       permissions: grants.permissions,
+      session,
+    };
+  }
+
+  /**
+   * A user-less session is an impersonation (spec §6.6): the principal is the platform admin
+   * acting as the tenant's support role, whose permissions are loaded on every request so the
+   * tenant's changes to that role apply immediately. `platform.*` grants never travel with it.
+   */
+  async function resolveImpersonation(
+    ctx: RequestContext,
+    sessions: SessionStore,
+    session: Session,
+    at: Date,
+  ): Promise<ResolvedPrincipal | null> {
+    if (!app.data || session.impersonatorUserId === null || session.roleKey === null) {
+      await sessions.delete(session.id);
+      return null;
+    }
+    const deps = { data: app.data, sessions, log: ctx.log };
+    const role = await findRoleByKey(ctx.db.read, session.roleKey);
+    if (!role) {
+      await endImpersonation(deps, { sessionId: session.id }, 'role_missing');
+      return null;
+    }
+    const permissions = (await listRolePermissions(ctx.db.read, role.id)).filter(
+      (permission) => !permission.startsWith('platform.'),
+    );
+    if (at.getTime() - session.lastSeenAt.getTime() > TOUCH_INTERVAL_MS) {
+      await sessions.touch(session.id, at, new Date(at.getTime() + idleMs));
+    }
+    return {
+      principal: {
+        kind: 'impersonation',
+        platformUserId: session.impersonatorUserId,
+        sessionId: session.id,
+        roleKey: session.roleKey,
+        expiresAt: session.absoluteExpiresAt,
+        reason: session.reason ?? '',
+      },
+      permissions,
       session,
     };
   }
@@ -206,7 +254,7 @@ const authPlugin: FastifyPluginAsync = async (app) => {
       if (!parsed) {
         throw new AppError({ status: 401, code: 'unauthorized', detail: 'invalid API key' });
       }
-      resolved = await resolveApiKey(ctx, fullKey, parsed.slug);
+      resolved = await resolveApiKey(request, ctx, fullKey, parsed.slug);
     } else if (sessions) {
       const token = request.cookies[sessionCookieName(app.cookies, ctx.tenant.slug)];
       if (token) resolved = await resolveSession(ctx, sessions, token);

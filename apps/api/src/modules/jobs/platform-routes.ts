@@ -1,18 +1,35 @@
 /**
  * Platform layer of the jobs module (spec §12.6, §6.7): `/platform/crons` edits the platform
  * schedule of any cron, `/platform/jobs` shows the queues and the dead letters of every tenant.
- * Registered by the platform scope in multi-tenant mode (Stage 6); the system tenant reaches the
- * same behaviour through `/v1/crons` in the meantime.
+ * Registered only in multi-tenant mode (`server.ts`); in single mode the system tenant reaches
+ * the same behaviour through `/v1/crons`.
  */
 import type { FastifyPluginAsyncTypebox } from '@fastify/type-provider-typebox';
 import { Type } from '@sinclair/typebox';
 
-import { CronOverrideBody, CronRun, CronSummary, JobsOverview } from '@mjolnir/schemas';
+import { TenantUnavailableError } from '@mjolnir/db';
+import {
+  CronOverrideBody,
+  CronRun,
+  type CronRun as CronRunDto,
+  CronSummary,
+  Id,
+  JobsOverview,
+} from '@mjolnir/schemas';
 
 import { CronKeyParams, DeadLetterParams } from './schemas.js';
-import { createJobsDeps, listCrons, overview, runCron, setPlatformCron, type JobsDeps } from './service.js';
-import { AppError } from '../../lib/problem.js';
+import {
+  createJobsDeps,
+  listCrons,
+  overview,
+  runCron,
+  runCronForTenant,
+  setPlatformCron,
+  type JobsDeps,
+} from './service.js';
+import { AppError, tenantUnavailable } from '../../lib/problem.js';
 import { errorResponses, NoContent, ref } from '../../lib/schemas.js';
+import { listActiveTenants } from '../../lib/tenant-registry.js';
 
 const platformJobsRoutes: FastifyPluginAsyncTypebox = async (app) => {
   const { config } = app.apiConfig;
@@ -58,14 +75,42 @@ const platformJobsRoutes: FastifyPluginAsyncTypebox = async (app) => {
       config: { permission: 'platform.jobs.manage' },
       schema: {
         tags: ['platform'],
-        summary: 'Run a cron now on the system tenant',
+        summary:
+          'Run a cron now: a platform cron on the system tenant; a tenant cron on the given tenant or, without tenantId, on every active tenant',
         params: CronKeyParams,
-        response: { 202: ref(CronRun), ...errorResponses },
+        body: Type.Optional(Type.Object({ tenantId: Type.Optional(Id) })),
+        response: { 202: Type.Array(ref(CronRun)), ...errorResponses },
       },
     },
     async (request, reply) => {
-      const run = await runCron(request.ctx, deps(), request.params.key);
-      return reply.code(202).send(run);
+      const tenantId = request.body?.tenantId;
+      const key = request.params.key;
+      if (!tenantId) {
+        const definition = deps().registry.crons.get(key);
+        if (definition?.scope === 'tenant') {
+          // Fan-out (spec §16.2): one job per active tenant, each with its own `tenantId`.
+          const runs: CronRunDto[] = [];
+          for (const tenant of await listActiveTenants(deps())) {
+            if (tenant.isSystem) continue;
+            runs.push(await runCronForTenant(request.ctx, deps(), key, tenant));
+          }
+          return reply.code(202).send(runs);
+        }
+        return reply.code(202).send([await runCron(request.ctx, deps(), key)]);
+      }
+      if (tenantId === request.ctx.tenant.id) {
+        return reply.code(202).send([await runCron(request.ctx, deps(), key)]);
+      }
+      const target = await deps().data.tenants.resolve({ id: tenantId });
+      if (!target) throw new AppError({ status: 404, code: 'tenant_not_found' });
+      try {
+        deps().data.tenants.gate(target);
+      } catch (err) {
+        if (err instanceof TenantUnavailableError) throw tenantUnavailable(err);
+        throw err;
+      }
+      const run = await runCronForTenant(request.ctx, deps(), key, target);
+      return reply.code(202).send([run]);
     },
   );
 

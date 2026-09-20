@@ -214,8 +214,11 @@ async function seedFirstOwner(
 
 export interface SeedTenantOptions {
   log: Logger;
-  /** Email of the tenant's first owner; created only while the database has no users. */
-  ownerEmail: string;
+  /**
+   * Email of the tenant's first owner; created only while the database has no users. Absent
+   * when the owner arrives through an invitation instead (provisioning, spec §6.5 step 6).
+   */
+  ownerEmail?: string;
   locale: string;
 }
 
@@ -233,11 +236,9 @@ export async function seedTenantDatabase(
     includePlatform: false,
     overrides: { 'general.default_locale': options.locale },
   });
-  const ownerCreated = await seedFirstOwner(db, {
-    email: options.ownerEmail,
-    locale: options.locale,
-    log: options.log,
-  });
+  const ownerCreated = options.ownerEmail
+    ? await seedFirstOwner(db, { email: options.ownerEmail, locale: options.locale, log: options.log })
+    : null;
   return { rolesCreated, settingsCreated, ownerCreated };
 }
 

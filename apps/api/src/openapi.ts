@@ -18,8 +18,9 @@ const OUTPUT = resolve(REPO_ROOT, 'packages/api-client/openapi.json');
 
 async function emit(): Promise<void> {
   const { config } = loadConfig();
-  // Development-only routes are not part of the public contract.
-  const apiConfig = buildApiConfig({ ...config, APP_ENV: 'production' });
+  // Development-only routes are not part of the public contract; the platform scope is, so the
+  // document is always emitted in multi-tenant mode whatever the local configuration says.
+  const apiConfig = buildApiConfig({ ...config, APP_ENV: 'production', TENANCY_MODE: 'multi' });
   const loggers = await createLoggers({
     service: 'script',
     env: 'production',

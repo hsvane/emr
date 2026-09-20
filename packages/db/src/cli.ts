@@ -1,5 +1,6 @@
 /**
- * `pnpm db:migrate:system | db:migrate:tenants | db:status | seed` (spec §8.2). Reads the
+ * `pnpm db:migrate:system | db:migrate:tenants [--tenant <slug>] [--concurrency N] |
+ * db:status [--tenant <slug>] | seed` (spec §8.2). Reads the
  * generated `packages/db/.env`; exit code 1 on any failure. This is the only place the package
  * prints to the console: the owner credentials are shown once here and nowhere else.
  */
@@ -19,12 +20,29 @@ function isCommand(value: string | undefined): value is Command {
   return COMMANDS.includes(value as Command);
 }
 
+/** `--flag value` pairs after the command; unknown flags are an error. */
+function flags(argv: string[]): { tenant?: string; concurrency?: number } {
+  const out: { tenant?: string; concurrency?: number } = {};
+  for (let i = 0; i < argv.length; i += 2) {
+    const flag = argv[i];
+    const value = argv[i + 1];
+    if (flag === '--tenant' && value) out.tenant = value;
+    else if (flag === '--concurrency' && value && /^[0-9]+$/.test(value)) {
+      out.concurrency = Number(value);
+    } else throw new Error(`unknown or incomplete option: ${flag ?? ''} ${value ?? ''}`.trim());
+  }
+  return out;
+}
+
 async function main(argv: string[]): Promise<number> {
   const command = argv[0];
   if (!isCommand(command)) {
-    console.error(`usage: db <${COMMANDS.join('|')}>`);
+    console.error(
+      `usage: db <${COMMANDS.join('|')}> [--tenant <slug>] [--concurrency <n>]`,
+    );
     return 2;
   }
+  const options = flags(argv.slice(1));
   const { config } = loadDbEnv();
   const log = pino({ level: config.DB_LOG_QUERIES ? 'debug' : 'info' });
   const keys = () => {
@@ -43,7 +61,7 @@ async function main(argv: string[]): Promise<number> {
       return 0;
     }
     case 'migrate:tenants': {
-      const summaries = await migrateTenants({ config, log, keys: keys() });
+      const summaries = await migrateTenants({ config, log, keys: keys(), ...options });
       if (config.TENANCY_MODE === 'single') {
         console.log('single mode: no tenant databases to migrate');
         return 0;
@@ -62,6 +80,7 @@ async function main(argv: string[]): Promise<number> {
           `system schema v${status.system.system}/${status.required.system}`,
       );
       for (const tenant of status.tenants) {
+        if (options.tenant && tenant.slug !== options.tenant) continue;
         console.log(
           `  ${tenant.slug} (${tenant.status}): v${tenant.schemaVersion}${tenant.behind ? ' BEHIND' : ''}`,
         );

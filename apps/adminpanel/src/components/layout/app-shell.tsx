@@ -11,6 +11,7 @@ import { publicConfigQuery } from '@/lib/queries';
 import { pagePerf } from '@/lib/reporting';
 
 import { Header } from './header.js';
+import { ImpersonationBanner } from './impersonation-banner.js';
 import { Sidebar } from './sidebar.js';
 
 export function AppShell() {
@@ -34,6 +35,7 @@ export function AppShell() {
       <Sidebar appName={appName} className="hidden md:flex" />
       <div className="flex min-w-0 flex-1 flex-col">
         <Header appName={appName} />
+        <ImpersonationBanner />
         <main id="main" className="flex-1 p-4 md:p-6">
           <ErrorBoundary>
             <Outlet />

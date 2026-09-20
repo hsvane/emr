@@ -474,6 +474,53 @@ export async function runCron(ctx: RequestContext, deps: JobsDeps, key: string):
   return repo.toCronRun((await repo.findCronRun(ctx.db.write, runId)) ?? { ...row, jobId, startedAt: null, finishedAt: null, error: null, workerId: null });
 }
 
+/**
+ * Enqueues one manual run of a tenant cron on another tenant (platform *Run now*, spec §6.7).
+ * The caller runs on the system tenant, so the `cron_runs` row is created by the runtime when
+ * the job starts on the target tenant; the audit entry lands in the system database.
+ */
+export async function runCronForTenant(
+  ctx: RequestContext,
+  deps: JobsDeps,
+  key: string,
+  target: { id: string; slug: string },
+): Promise<CronRun> {
+  const definition = cronOr404(deps, ctx, key);
+  if (definition.scope !== 'tenant') {
+    throw new AppError({ status: 422, code: 'validation_failed', detail: 'platform crons run on the system tenant' });
+  }
+  const now = new Date();
+  const runId = newId();
+  await ctx.db.transaction(async () => {
+    await ctx.audit({
+      action: 'platform.cron.run_requested',
+      entityType: 'cron_run',
+      entityId: runId,
+      after: { key, tenantId: target.id, tenantSlug: target.slug },
+    });
+  });
+  const payload: CronJobPayload = { key, scheduledFor: iso(now), origin: 'manual', runId };
+  await deps.stores.queue.enqueue(definition.queue, {
+    name: CRON_JOB,
+    tenantId: target.id,
+    payload,
+    requestId: ctx.requestId,
+    actor: jobActorOf(ctx.principal),
+  });
+  return {
+    id: runId,
+    key,
+    origin: 'manual',
+    scheduledFor: iso(now),
+    attempt: 1,
+    startedAt: null,
+    finishedAt: null,
+    status: 'queued',
+    error: null,
+    workerId: null,
+  };
+}
+
 interface CronRunCursor extends Record<string, string> {
   scheduledFor: string;
   id: string;

@@ -27,6 +27,10 @@ import { RouteErrorPage } from '@/features/errors/route-error-page';
 import { FilesPage } from '@/features/files/files-page';
 import { HomePage } from '@/features/home/home-page';
 import { JobsPage } from '@/features/jobs/jobs-page';
+import { NewTenantPage } from '@/features/platform/new-tenant-page';
+import { PlatformJobsPage } from '@/features/platform/platform-jobs-page';
+import { TenantDetailPage } from '@/features/platform/tenant-detail-page';
+import { TenantsPage } from '@/features/platform/tenants-page';
 import { RoleEditPage } from '@/features/roles/role-edit-page';
 import { RolesPage } from '@/features/roles/roles-page';
 import { SettingsPage } from '@/features/settings/settings-page';
@@ -201,6 +205,44 @@ export const routes: RouteObject[] = [
         element: (
           <RequirePermission permission="settings.read">
             <SettingsPage />
+          </RequirePermission>
+        ),
+      },
+      // Platform scope (spec §6.5–§6.7): the API only serves it to the system tenant in multi
+      // mode; elsewhere the permission gate turns these into 403 pages.
+      {
+        path: 'platform/tenants',
+        handle: { page: '/platform/tenants' },
+        element: (
+          <RequirePermission permission="platform.tenants.read">
+            <TenantsPage />
+          </RequirePermission>
+        ),
+      },
+      {
+        path: 'platform/tenants/new',
+        handle: { page: '/platform/tenants/new' },
+        element: (
+          <RequirePermission permission="platform.tenants.provision">
+            <NewTenantPage />
+          </RequirePermission>
+        ),
+      },
+      {
+        path: 'platform/tenants/:id',
+        handle: { page: '/platform/tenants/:id' },
+        element: (
+          <RequirePermission permission="platform.tenants.read">
+            <TenantDetailPage />
+          </RequirePermission>
+        ),
+      },
+      {
+        path: 'platform/jobs',
+        handle: { page: '/platform/jobs' },
+        element: (
+          <RequirePermission permission="platform.jobs.manage">
+            <PlatformJobsPage />
           </RequirePermission>
         ),
       },

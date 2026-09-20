@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
-import { isTenantSlug, resolveTenantLocation, type TenantLocationInput } from '@/lib/tenancy';
+import {
+  isTenantSlug,
+  resolveTenantLocation,
+  rootRedirect,
+  type TenantLocationInput,
+} from '@/lib/tenancy';
 
 const base: Omit<TenantLocationInput, 'mode' | 'resolution'> = {
   pathPrefix: '/site',
@@ -117,5 +122,23 @@ describe('resolveTenantLocation', () => {
         source: 'path',
       });
     });
+  });
+});
+
+describe('rootRedirect', () => {
+  it('sends the bare root of a path-resolved deployment to /admin', () => {
+    expect(rootRedirect({ ...base, mode: 'multi', resolution: 'path' })).toBe('/admin');
+    expect(rootRedirect({ ...base, mode: 'multi', resolution: 'both' })).toBe('/admin');
+  });
+
+  it('leaves every other location alone', () => {
+    expect(rootRedirect({ ...base, mode: 'single', resolution: 'path' })).toBeUndefined();
+    expect(rootRedirect({ ...base, mode: 'multi', resolution: 'subdomain' })).toBeUndefined();
+    expect(
+      rootRedirect({ ...base, mode: 'multi', resolution: 'path', pathname: '/nope' }),
+    ).toBeUndefined();
+    expect(
+      rootRedirect({ ...base, mode: 'multi', resolution: 'path', pathname: '/site/acme' }),
+    ).toBeUndefined();
   });
 });

@@ -7,10 +7,11 @@
 import type { TSchema } from '@sinclair/typebox';
 import type { Logger } from 'pino';
 
+import type { TenantRecord } from '@mjolnir/db';
 import type { Permission, QueueName } from '@mjolnir/schemas';
 
 import type { Principal, RequestContext } from './context.js';
-import type { JobServices } from '../jobs/runtime.js';
+import type { ContextOptions, JobServices } from '../jobs/runtime.js';
 import type {
   EnqueueOptions,
   JobActor,
@@ -24,6 +25,8 @@ export type JobPayload = Record<string, unknown>;
 /** The queued job plus the process services a handler may need beyond `ctx` (mailers, stores, data layer). */
 export interface JobRunInfo extends QueuedJob {
   services: JobServices;
+  /** A context for another tenant (platform jobs that act on a tenant, e.g. provisioning). */
+  contextFor(tenant: TenantRecord, options?: ContextOptions): Promise<RequestContext>;
 }
 
 export type JobHandlerFn<P extends JobPayload = JobPayload> = (

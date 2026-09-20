@@ -76,6 +76,7 @@ import {
 import type { DataLayer } from '../../db.js';
 import type { RequestContext } from '../../lib/context.js';
 import { t } from '../../lib/i18n.js';
+import { endImpersonation } from '../../lib/impersonation.js';
 import { sendEmail } from '../../lib/mailer.js';
 import { MfaSenderNotConfiguredError } from '../../lib/mfa-sender.js';
 import { cachedUserGrants, isAdminGrant } from '../../lib/permissions.js';
@@ -244,6 +245,17 @@ export async function login(
 
 export async function logout(deps: AuthDeps, request: FastifyRequest, reply: FastifyReply): Promise<void> {
   const ctx = request.ctx;
+  if (ctx.principal.kind === 'impersonation') {
+    // Closes the record in both audit logs and deletes the session (spec §6.6).
+    await endImpersonation(
+      { data: deps.data, sessions: deps.sessions, log: ctx.log },
+      { sessionId: ctx.principal.sessionId },
+      'logout',
+      { requestId: request.id, ip: request.ip, userAgent: request.headers['user-agent'] ?? null },
+    );
+    await endSession(deps, reply, ctx.tenant.slug, null);
+    return;
+  }
   const sessionId = ctx.principal.kind === 'user' ? ctx.principal.sessionId : null;
   await endSession(deps, reply, ctx.tenant.slug, sessionId);
   if (ctx.principal.kind === 'user') {
@@ -275,6 +287,7 @@ export async function reauth(
 
 export async function me(deps: AuthDeps, request: FastifyRequest): Promise<Me> {
   const ctx = request.ctx;
+  if (ctx.principal.kind === 'impersonation') return impersonatedMe(deps, ctx, ctx.principal);
   const principal = userPrincipal(ctx);
   const user = await currentUser(ctx, principal.id);
   const session = await deps.sessions.get(principal.sessionId);
@@ -295,6 +308,39 @@ export async function me(deps: AuthDeps, request: FastifyRequest): Promise<Me> {
     mfa,
     impersonation: null,
     features: { mfaMethods: availableMfaMethods(deps.app) },
+  };
+}
+
+/** `/auth/me` of a platform admin acting inside the tenant (spec §6.6 step 5). */
+async function impersonatedMe(
+  deps: AuthDeps,
+  ctx: RequestContext,
+  principal: Extract<RequestContext['principal'], { kind: 'impersonation' }>,
+): Promise<Me> {
+  const session = await deps.sessions.get(principal.sessionId);
+  if (!session) throw new AppError({ status: 401, code: 'unauthorized' });
+  const policy = await mfaPolicyOf(ctx);
+  return {
+    user: null,
+    tenant: {
+      id: ctx.tenant.id,
+      slug: ctx.tenant.slug,
+      name: ctx.tenant.name,
+      isSystem: ctx.tenant.isSystem,
+    },
+    permissions: [...ctx.permissions].sort(),
+    roles: [principal.roleKey],
+    locale: ctx.locale,
+    session: { id: session.id, state: session.state, mfaVerifiedAt: isoOrNull(session.mfaVerifiedAt) },
+    // The platform step-up satisfies the tenant's MFA policy (spec §6.6 step 5).
+    mfa: { methods: [], enrollmentRequired: false, policy, hasRecoveryCodes: false },
+    impersonation: {
+      platformUserId: principal.platformUserId,
+      roleKey: principal.roleKey,
+      expiresAt: principal.expiresAt.toISOString(),
+      reason: principal.reason,
+    },
+    features: { mfaMethods: [] },
   };
 }
 

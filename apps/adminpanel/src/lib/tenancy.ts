@@ -65,6 +65,19 @@ function fromPath(input: TenantLocationInput): TenantLocation | undefined {
   };
 }
 
+/**
+ * Where the bare root of a multi-tenant deployment should go (spec §16.1): in path mode (or
+ * `both` when the host names no tenant) the system tenant lives under `/admin`, so `/` is
+ * redirected there instead of showing "tenant not found". Returns `undefined` when the location
+ * should be left alone.
+ */
+export function rootRedirect(input: TenantLocationInput): string | undefined {
+  if (input.mode !== 'multi' || input.resolution === 'subdomain') return undefined;
+  const segments = input.pathname.split('/').filter((segment) => segment !== '');
+  if (segments.length !== 0) return undefined;
+  return `/${SYSTEM_TENANT_SLUG}`;
+}
+
 export function resolveTenantLocation(input: TenantLocationInput): TenantLocation {
   if (input.mode === 'single') {
     return { slug: SYSTEM_TENANT_SLUG, basename: '/', source: 'single' };

@@ -14,7 +14,9 @@
     "files": "Archivos",
     "email": "Correo",
     "audit": "Auditoría",
-    "jobs": "Trabajos"
+    "jobs": "Trabajos",
+    "platform_tenants": "Tenants",
+    "platform_jobs": "Trabajos de plataforma"
   },
   "palette": {
     "open": "Buscar…",
@@ -97,6 +99,14 @@
   },
   "tenant_not_found": {
     "description": "La dirección no identifica ningún tenant. Revisa la URL que te proporcionaron."
+  },
+  "impersonation": {
+    "support_session": "Sesión de soporte",
+    "no_profile": "Una sesión de soporte no tiene perfil; termina al cerrar sesión o cuando caduca.",
+    "banner": "Sesión de soporte en {{tenant}} como {{role}}",
+    "reason": "Motivo: {{reason}}",
+    "expires": "Caduca {{when}}",
+    "end": "Terminar sesión"
   },
   "roles": {
     "title": "Roles",

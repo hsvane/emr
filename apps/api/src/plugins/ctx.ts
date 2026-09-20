@@ -19,7 +19,7 @@ import {
   type RequestContext,
 } from '../lib/context.js';
 import { bindJobs, jobActorOf } from '../lib/jobs-registry.js';
-import { AppError } from '../lib/problem.js';
+import { AppError, tenantUnavailable } from '../lib/problem.js';
 import { createSettingsReader } from '../lib/settings.js';
 import { createTenantStorage } from '../lib/storage.js';
 import { insertAuditEntry } from '../modules/audit/repository.js';
@@ -123,26 +123,6 @@ export function tenantHint(inputs: HintInputs): TenantHint | null {
   return null;
 }
 
-function unavailable(err: TenantUnavailableError): AppError {
-  switch (err.reason) {
-    case 'not_found':
-      return new AppError({ status: 404, code: 'tenant_not_found', cause: err });
-    case 'suspended':
-      return new AppError({ status: 423, code: 'tenant_suspended', cause: err });
-    case 'provisioning':
-    case 'deleting':
-    case 'schema_behind':
-    case 'no_database':
-      return new AppError({
-        status: 503,
-        code: 'tenant_unavailable',
-        detail: err.reason.replace('_', ' '),
-        headers: { 'retry-after': '30' },
-        cause: err,
-      });
-  }
-}
-
 async function resolveTenant(
   manager: TenantDbManager,
   hint: TenantHint | null,
@@ -158,11 +138,17 @@ async function resolveTenant(
     tenant = system;
   } else {
     if (!hint) {
-      throw new AppError({ status: 404, code: 'tenant_not_found', detail: 'tenant hint missing' });
+      // Platform calls without a hint belong to the system tenant (spec §6.3); every other
+      // scoped route needs one.
+      if (!isPlatform) {
+        throw new AppError({ status: 404, code: 'tenant_not_found', detail: 'tenant hint missing' });
+      }
+      tenant = system;
+    } else {
+      if (!SLUG.test(hint.slug)) throw new AppError({ status: 404, code: 'tenant_not_found' });
+      tenant = await manager.resolve({ slug: hint.slug });
+      if (!tenant) throw new AppError({ status: 404, code: 'tenant_not_found' });
     }
-    if (!SLUG.test(hint.slug)) throw new AppError({ status: 404, code: 'tenant_not_found' });
-    tenant = await manager.resolve({ slug: hint.slug });
-    if (!tenant) throw new AppError({ status: 404, code: 'tenant_not_found' });
   }
   if (isPlatform && !tenant.isSystem) {
     throw new AppError({ status: 403, code: 'tenant_mismatch' });
@@ -170,7 +156,7 @@ async function resolveTenant(
   try {
     manager.gate(tenant);
   } catch (err) {
-    if (err instanceof TenantUnavailableError) throw unavailable(err);
+    if (err instanceof TenantUnavailableError) throw tenantUnavailable(err);
     throw err;
   }
   return tenant;

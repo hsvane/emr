@@ -5,13 +5,18 @@
 import { createApiClient, type ApiClient, type Problem } from '@mjolnir/api-client';
 
 import { env } from './env.js';
-import { resolveTenantLocation, type TenantLocation } from './tenancy.js';
+import {
+  resolveTenantLocation,
+  type TenantLocation,
+  type TenantLocationInput,
+} from './tenancy.js';
 
-export const tenantLocation: TenantLocation = resolveTenantLocation({
+export const tenantLocationInput: TenantLocationInput = {
   ...env.tenancy,
   hostname: window.location.hostname,
   pathname: window.location.pathname,
-});
+};
+export const tenantLocation: TenantLocation = resolveTenantLocation(tenantLocationInput);
 
 let acceptLanguage = env.locales.default as string;
 

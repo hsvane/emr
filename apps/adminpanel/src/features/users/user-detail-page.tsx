@@ -50,7 +50,7 @@ function UserDetail({ user }: { user: User }) {
   const formatters = useFormatters();
   const roles = useQuery(rolesQuery());
   const canWrite = can('users.write');
-  const isSelf = user.id === me.user.id;
+  const isSelf = user.id === me.user?.id;
 
   const form = useForm<Values>({ defaultValues: valuesOf(user) });
   useEffect(() => {

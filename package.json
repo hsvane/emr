@@ -14,7 +14,7 @@
     "dev": "turbo run dev dev:worker",
     "build": "turbo run build",
     "test": "turbo run test",
-    "test:isolation": "node script/stage-gate.mjs 6 test:isolation",
+    "test:isolation": "pnpm --filter @mjolnir/api exec vitest run test/isolation",
     "test:e2e": "node script/stage-gate.mjs 6 test:e2e",
     "lint": "turbo run lint",
     "typecheck": "turbo run typecheck",

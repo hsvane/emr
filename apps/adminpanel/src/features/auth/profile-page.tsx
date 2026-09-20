@@ -13,6 +13,7 @@ import { changeLocale } from '@/i18n';
 import { env } from '@/lib/env';
 
 import { authApi, authKeys } from './api.js';
+import type { Me } from './api.js';
 import { NewPasswordFields, type NewPasswordValues } from './password-fields.js';
 import { SecuritySection } from './security-section.js';
 import { useAuth } from './session.js';
@@ -31,11 +32,19 @@ interface PasswordValues extends NewPasswordValues {
 export function ProfilePage() {
   const { t } = useTranslation();
   const { me } = useAuth();
+  // Support sessions (spec §6.7) have no tenant user behind them: nothing to edit here.
+  if (!me.user) {
+    return (
+      <div className="space-y-6">
+        <PageHeader title={t('profile.title')} description={t('impersonation.no_profile')} />
+      </div>
+    );
+  }
   return (
     <div className="space-y-6">
       <PageHeader title={t('profile.title')} description={me.user.email} />
       <div className="grid gap-6 lg:grid-cols-2">
-        <ProfileForm />
+        <ProfileForm user={me.user} />
         <PasswordForm />
       </div>
       <SecuritySection />
@@ -43,15 +52,14 @@ export function ProfilePage() {
   );
 }
 
-function ProfileForm() {
+function ProfileForm({ user }: { user: NonNullable<Me['user']> }) {
   const { t } = useTranslation();
-  const { me } = useAuth();
   const queryClient = useQueryClient();
   const form = useForm<ProfileValues>({
     defaultValues: {
-      name: me.user.name,
-      locale: me.user.locale ?? '',
-      timezone: me.user.timezone ?? '',
+      name: user.name,
+      locale: user.locale ?? '',
+      timezone: user.timezone ?? '',
     },
   });
   const save = useMutation({
@@ -63,6 +71,7 @@ function ProfileForm() {
       }),
     onSuccess: async (updated) => {
       await queryClient.invalidateQueries({ queryKey: authKeys.me });
+      if (!updated.user) return;
       if (updated.user.locale && isLocale(updated.user.locale)) {
         await changeLocale(updated.user.locale);
       }

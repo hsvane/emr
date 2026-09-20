@@ -125,7 +125,7 @@ defineSetting({
   key: 'security.support_access_role',
   ...tenant(),
   schema: Type.String({ minLength: 1, maxLength: 64 }),
-  default: 'viewer',
+  default: 'admin',
   secret: false,
   group: 'security',
   restartRequired: false,

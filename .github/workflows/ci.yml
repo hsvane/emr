@@ -76,6 +76,11 @@ jobs:
       - name: Unit tests
         run: pnpm test
 
+      # Cross-tenant isolation suite (spec §18.3): every /v1 route in the manifest is exercised
+      # from a foreign tenant. Kept as its own step so a leak is visible at a glance.
+      - name: Isolation suite
+        run: pnpm test:isolation
+
       - name: Build
         run: pnpm build
 

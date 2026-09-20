@@ -95,7 +95,12 @@ describe('scheduler', () => {
       .map((job) => job.payload.key as string)
       .filter((key) => t.runtime.services.registry.cron(key)?.scope === 'platform')
       .sort();
-    expect(platformKeys).toEqual(['cache.cleanup', 'sessions.cleanup', 'tenant.schema_check']);
+    expect(platformKeys).toEqual([
+      'cache.cleanup',
+      'sessions.cleanup',
+      'tenant.schema_check',
+      'tenants.maintenance',
+    ]);
     expect(new Set(platformKeys).size).toBe(platformKeys.length);
 
     // Daily tenant crons are due at 05:00; the weekly one (Sunday) is not.

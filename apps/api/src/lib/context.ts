@@ -79,8 +79,9 @@ export function auditActor(principal: Principal): AuditActor {
       return { actorType: 'api_key', actorId: principal.id, impersonatorId: null };
     case 'impersonation':
       return {
+        // Spec §6.6: the platform user is both the actor and the impersonator.
         actorType: 'impersonation',
-        actorId: null,
+        actorId: principal.platformUserId,
         impersonatorId: principal.platformUserId,
       };
     case 'anonymous':

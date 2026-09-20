@@ -2,9 +2,10 @@
  * Isolation manifest (spec §18.3, CLAUDE.md rule 12): every `/v1/*` route of the API, with the
  * factory that creates the resource the suite will try to reach from another tenant. The suite
  * itself (cross-tenant calls as user and API key, `X-Tenant` mismatch, cache/storage/job prefix
- * checks) arrives in Stage 6 together with sessions and API keys; until then `manifest.test.ts`
- * only proves that no route is missing here.
+ * checks) lives in `suite.test.ts`; `manifest.test.ts` proves that no route is missing here.
  */
+import type { LightMyRequestResponse } from 'fastify';
+
 import type { TestApp } from '../support/app.js';
 import { asOwner, call, inviteAndAccept, stepUp } from '../support/auth.js';
 import { multipartBody, PNG_1X1 } from '../support/multipart.js';
@@ -32,14 +33,26 @@ export interface IsolationFixture {
 
 // --- factories (resources created in tenant A through its own API, as the seeded owner) -------
 
+/** Every factory creates through the API; a refused creation is a bug in the suite, not isolation. */
+function createdId(res: LightMyRequestResponse, what: string): string {
+  if (res.statusCode < 200 || res.statusCode >= 300) {
+    throw new Error(`${what} factory failed with ${res.statusCode}: ${res.body}`);
+  }
+  return (res.json() as { id: string }).id;
+}
+
+function ownerPassword(t: TestApp, tenant: string): string {
+  return (t.owners[tenant] ?? t.owner).password;
+}
+
 async function aRole(t: TestApp, tenant: string): Promise<IsolationFixture> {
   const owner = await asOwner(t, tenant);
   const res = await call(t, owner, {
     method: 'POST',
     url: '/v1/roles',
-    payload: { key: `iso-${Date.now().toString(36)}`, name: 'Isolation', permissions: ['users.read'] },
+    payload: { key: `iso_${Date.now().toString(36)}`, name: 'Isolation', permissions: ['users.read'] },
   });
-  return { params: { id: (res.json() as { id: string }).id }, body: { name: 'renamed' } };
+  return { params: { id: createdId(res, 'role') }, body: { name: 'renamed' } };
 }
 
 async function aUser(t: TestApp, tenant: string): Promise<IsolationFixture> {
@@ -60,17 +73,17 @@ async function anInvitation(t: TestApp, tenant: string): Promise<IsolationFixtur
     url: '/v1/invitations',
     payload: { email: `iso-${Date.now().toString(36)}@example.test`, roleId: viewer?.id ?? '' },
   });
-  return { params: { id: (res.json() as { id: string }).id } };
+  return { params: { id: createdId(res, 'resource') } };
 }
 
 async function anApiKey(t: TestApp, tenant: string): Promise<IsolationFixture> {
-  const owner = await stepUp(t, await asOwner(t, tenant), t.owner.password);
+  const owner = await stepUp(t, await asOwner(t, tenant), ownerPassword(t, tenant));
   const res = await call(t, owner, {
     method: 'POST',
     url: '/v1/api-keys',
     payload: { name: 'isolation', scopes: ['users.read'] },
   });
-  return { params: { id: (res.json() as { id: string }).id } };
+  return { params: { id: createdId(res, 'resource') } };
 }
 
 /** Settings are keyed by name, not by id: the fixture only names a tenant key with a valid value. */
@@ -84,7 +97,7 @@ async function aFile(t: TestApp, tenant: string): Promise<IsolationFixture> {
     { name: 'file', value: PNG_1X1, filename: 'iso.png', contentType: 'image/png' },
   ]);
   const res = await call(t, owner, { method: 'POST', url: '/v1/files', ...form });
-  return { params: { id: (res.json() as { id: string }).id }, body: { visibility: 'public' } };
+  return { params: { id: createdId(res, 'resource') }, body: { visibility: 'public' } };
 }
 
 async function aRoutine(t: TestApp, tenant: string): Promise<IsolationFixture> {
@@ -99,7 +112,7 @@ async function aRoutine(t: TestApp, tenant: string): Promise<IsolationFixture> {
       schedule: '0 6 * * 1',
     },
   });
-  return { params: { id: (res.json() as { id: string }).id }, body: { name: 'renamed' } };
+  return { params: { id: createdId(res, 'resource') }, body: { name: 'renamed' } };
 }
 
 async function aTask(t: TestApp, tenant: string): Promise<IsolationFixture> {
@@ -112,7 +125,7 @@ async function aTask(t: TestApp, tenant: string): Promise<IsolationFixture> {
       params: { from: '2026-01-01T00:00:00.000Z', to: '2026-01-02T00:00:00.000Z' },
     },
   });
-  return { params: { id: (res.json() as { id: string }).id } };
+  return { params: { id: createdId(res, 'resource') } };
 }
 
 /** Crons are keyed by their registry key; the fixture names a tenant-adjustable one. */

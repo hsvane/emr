@@ -11,6 +11,7 @@ import { allSettings, getSetting, type SettingDefinition } from '@mjolnir/schema
 
 import type { SettingView, UpdateSettingBody } from './schemas.js';
 import type { RequestContext } from '../../lib/context.js';
+import { endImpersonation } from '../../lib/impersonation.js';
 import { AppError } from '../../lib/problem.js';
 import { isoOrNull } from '../../lib/schemas.js';
 import {
@@ -120,7 +121,33 @@ export async function update(
   const bus = request.server.stores.bus;
   if (definition.scope === 'platform') await bus.publish('platform:settings', { key });
   await bus.publish(`tenant:${ctx.tenant.id}:settings`, { tenantId: ctx.tenant.id, key });
+  await revokeImpersonationsIfDisabled(request, key, body.value);
   return toView(ctx, definition, stored);
+}
+
+/**
+ * A tenant that turns impersonation off, or points the support role at a role that does not
+ * exist, ends every open impersonation immediately (spec §6.6). The change is applied by the
+ * platform admin's own session too, which is the point.
+ */
+async function revokeImpersonationsIfDisabled(
+  request: FastifyRequest,
+  key: string,
+  value: unknown,
+): Promise<void> {
+  const ctx = request.ctx;
+  const { data, sessions } = request.server;
+  if (!data || !sessions) return;
+  const disabled =
+    (key === 'security.impersonation_enabled' && value === false) ||
+    (key === 'security.support_access_role' && value === 'none');
+  if (!disabled) return;
+  await endImpersonation(
+    { data, sessions, log: ctx.log },
+    { tenantId: ctx.tenant.id },
+    'disabled_by_tenant',
+    { requestId: request.id, ip: request.ip, userAgent: request.headers['user-agent'] ?? null },
+  );
 }
 
 /**

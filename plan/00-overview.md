@@ -40,7 +40,7 @@ A reusable starter: React admin panel + Fastify API + worker, with authenticatio
 | 3 | `03-auth-rbac-mfa.md` | Sessions, login, invitations, reset, API keys, RBAC, MFA, step-up, auth screens | done 2026-09-20 |
 | 4 | `04-core-modules.md` | Settings registry, files, email, users/roles/audit UI, complete `en`/`es` catalogs | done 2026-09-20 |
 | 5 | `05-jobs-realtime.md` | `JobQueue`, `EventBus`, `CacheStore`, `RateLimitStore`, `LockProvider`, worker, scheduler, crons, scheduled tasks, SSE | done 2026-09-20 |
-| 6 | `06-multitenant.md` | Multi mode: registry, provisioning, resolution, per-tenant cookies, impersonation, platform panel, isolation suite | pending |
+| 6 | `06-multitenant.md` | Multi mode: registry, provisioning, resolution, per-tenant cookies, impersonation, platform panel, isolation suite | done 2026-09-20 |
 | 7 | `07-integrations-messaging.md` | Meta OAuth, webhooks, inbox, outbound, WhatsApp templates, token lifecycle, WhatsApp OTP | pending |
 | 8 | `08-integrations-publishing.md` | Facebook and Instagram publishing, scheduling, insights, calendar | pending |
 | 9 | `09-observability-hardening.md` | Loki/Alloy/Grafana, metrics, security review, load tests, deployment docs | pending |

@@ -14,7 +14,9 @@
     "files": "Files",
     "email": "Email",
     "audit": "Audit log",
-    "jobs": "Jobs"
+    "jobs": "Jobs",
+    "platform_tenants": "Tenants",
+    "platform_jobs": "Platform jobs"
   },
   "palette": {
     "open": "Search…",
@@ -97,6 +99,14 @@
   },
   "tenant_not_found": {
     "description": "The address does not name a tenant. Check the URL you were given."
+  },
+  "impersonation": {
+    "support_session": "Support session",
+    "no_profile": "A support session has no profile; it ends when you sign out or when it expires.",
+    "banner": "Support session in {{tenant}} as {{role}}",
+    "reason": "Reason: {{reason}}",
+    "expires": "Expires {{when}}",
+    "end": "End session"
   },
   "roles": {
     "title": "Roles",

@@ -466,7 +466,7 @@ export function createJobRuntime(services: JobServices): JobRuntime {
       }
       const startedAt = Date.now();
       try {
-        await definition.handler(ctx, job.payload, { ...job, services });
+        await definition.handler(ctx, job.payload, { ...job, services, contextFor });
       } finally {
         perf.record('job.slow', {
           durationMs: Date.now() - startedAt,

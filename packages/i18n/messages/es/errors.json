@@ -43,6 +43,11 @@
   "cron_not_found": "Cron desconocido",
   "invalid_timezone": "Zona horaria no válida",
   "events_limit_reached": "Demasiados flujos de eventos abiertos en esta sesión",
+  "tenant_status_conflict": "El estado del tenant no permite esta operación",
+  "dsn_rejected": "Conexión a la base de datos rechazada",
+  "db_admin_unconfigured": "Las bases de datos gestionadas no están configuradas",
+  "impersonation_disabled": "La suplantación no está permitida para este tenant",
+  "impersonation_role_missing": "El rol de acceso de soporte no existe",
   "details": {
     "validation_failed": "{count} campo(s) no superaron la validación"
   }

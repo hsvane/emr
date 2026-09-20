@@ -88,7 +88,8 @@ export type ReauthBody = Static<typeof ReauthBody>;
 
 export const Me = Type.Object(
   {
-    user: User,
+    /** `null` during impersonation: the principal is a platform admin, not a tenant user. */
+    user: Type.Union([User, Type.Null()]),
     tenant: Type.Object({
       id: Id,
       slug: Type.String(),

@@ -12,13 +12,14 @@
  * that are not `active` get no fan-out and their summaries are ignored (`recomputeForward`
  * restores them without a burst).
  */
-import { listTenants, newId, toTenantRecord, type Db, type TenantRecord } from '@mjolnir/db';
+import { newId, type Db, type TenantRecord } from '@mjolnir/db';
 
 import type { JobRuntime, JobServices } from './runtime.js';
 import type { RequestContext } from '../lib/context.js';
 import { CRON_JOB, type CronDefinition, type CronJobPayload } from '../lib/jobs-registry.js';
 import { nextRun } from '../lib/schedule.js';
 import { iso } from '../lib/schemas.js';
+import { listActiveTenants } from '../lib/tenant-registry.js';
 import * as repo from '../modules/jobs/repository.js';
 import {
   DEFAULT_TIMEZONE,
@@ -316,9 +317,7 @@ export function createScheduler(options: SchedulerOptions): Scheduler {
     // (2) Tenant-layer crons fan out to every active tenant.
     const tenantDue = await duePlatformRows(rows, 'tenant', at);
     counters.due += tenantDue.length;
-    const tenants = (await listTenants(data.system.read))
-      .map(toTenantRecord)
-      .filter((tenant) => tenant.status === 'active');
+    const tenants = await listActiveTenants({ data, stores });
     counters.tenants = tenants.length;
     for (const tenant of tenants) {
       // (3) Tenant-owned entries come from the cache; the database only when something is due.

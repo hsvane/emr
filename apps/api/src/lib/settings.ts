@@ -15,7 +15,7 @@ import { getSetting, type SettingDefinition } from '@mjolnir/schemas';
 
 import './formats.js';
 import type { FieldError } from './problem.js';
-import type { CacheStore } from '../stores/cache-store.js';
+import { type CacheStore, tenantCachePrefix } from '../stores/cache-store.js';
 
 export const SETTINGS_CACHE_SECONDS = 30;
 export const SETTINGS_TABLE = 'settings';
@@ -25,7 +25,9 @@ export const SECRET_MASK = '********';
 /** What the audit log records for a secret value. */
 export const REDACTED = '[redacted]';
 
-export const settingCacheKey = (tenantId: string, key: string) => `setting:${tenantId}:${key}`;
+/** Settings are read through the raw store, so the key carries the tenant prefix itself (spec §12.2). */
+export const settingCacheKey = (tenantId: string, key: string) =>
+  `${tenantCachePrefix(tenantId)}setting:${key}`;
 
 export function definitionOf(key: string): SettingDefinition {
   const definition = getSetting(key);

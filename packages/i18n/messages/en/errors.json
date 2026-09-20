@@ -43,6 +43,11 @@
   "cron_not_found": "Unknown cron",
   "invalid_timezone": "Invalid time zone",
   "events_limit_reached": "Too many event streams open for this session",
+  "tenant_status_conflict": "The tenant is not in a state that allows this",
+  "dsn_rejected": "Database connection rejected",
+  "db_admin_unconfigured": "Managed databases are not configured",
+  "impersonation_disabled": "Impersonation is not allowed for this tenant",
+  "impersonation_role_missing": "The support access role does not exist",
   "details": {
     "validation_failed": "{count} field(s) did not pass validation"
   }

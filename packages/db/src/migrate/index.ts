@@ -162,31 +162,53 @@ export async function migrateTenantDatabase(
   }
 }
 
+export interface MigrateTenantsOptions extends MigrateOptions {
+  keys: KeyProvider;
+  /** Only this tenant (slug); an unknown slug is an error. */
+  tenant?: string;
+  /** Tenants migrated in parallel (default 1, each under its own migration lock). */
+  concurrency?: number;
+}
+
 /**
- * Migrates every non-system tenant database. In single mode there is none: the system
- * database already carries the tenant tables.
+ * Migrates every non-system tenant database (or one with `tenant`). In single mode there is
+ * none: the system database already carries the tenant tables.
  */
 export async function migrateTenants(
-  options: MigrateOptions & { keys: KeyProvider },
+  options: MigrateTenantsOptions,
 ): Promise<TenantMigrationSummary[]> {
   const { config, log } = options;
   if (config.TENANCY_MODE === 'single') return [];
   const service = options.service ?? 'cli';
+  const concurrency = Math.max(1, Math.floor(options.concurrency ?? 1));
   const pools = createSystemPools({ config, service, log });
   try {
-    const rows = await listTenants(pools.primary.db);
-    const summaries: TenantMigrationSummary[] = [];
-    for (const row of rows) {
-      if (row.isSystem || row.status === 'deleted' || row.status === 'deleting') continue;
-      const urls = decryptDbUrls(options.keys, row);
-      if (!urls) {
-        log.warn({ tenantId: row.id, slug: row.slug }, 'tenant has no database url; skipped');
-        continue;
-      }
-      summaries.push(
-        await migrateTenantDatabase(pools.primary.db, row, urls.url, { ...options, service }),
-      );
+    let rows = await listTenants(pools.primary.db);
+    if (options.tenant) {
+      rows = rows.filter((row) => row.slug === options.tenant);
+      if (rows.length === 0) throw new Error(`unknown tenant: ${options.tenant}`);
     }
+    const targets = rows.filter(
+      (row) => !row.isSystem && row.status !== 'deleted' && row.status !== 'deleting',
+    );
+    const summaries: TenantMigrationSummary[] = [];
+    let next = 0;
+    const worker = async () => {
+      while (next < targets.length) {
+        const row = targets[next++];
+        if (!row) break;
+        const urls = decryptDbUrls(options.keys, row);
+        if (!urls) {
+          log.warn({ tenantId: row.id, slug: row.slug }, 'tenant has no database url; skipped');
+          continue;
+        }
+        summaries.push(
+          await migrateTenantDatabase(pools.primary.db, row, urls.url, { ...options, service }),
+        );
+      }
+    };
+    await Promise.all(Array.from({ length: Math.min(concurrency, targets.length) }, worker));
+    summaries.sort((a, b) => a.slug.localeCompare(b.slug));
     return summaries;
   } finally {
     await pools.primary.close();

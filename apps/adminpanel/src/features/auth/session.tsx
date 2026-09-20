@@ -51,8 +51,8 @@ export function useMe() {
  * switcher's choice, and dates render in the user's timezone. Logging out restores the browser.
  */
 export function useProfilePreferences(me: Me | undefined): void {
-  const locale = me?.user.locale;
-  const timezone = me?.user.timezone;
+  const locale = me?.user?.locale;
+  const timezone = me?.user?.timezone;
   useEffect(() => {
     setTimezone(timezone);
   }, [timezone]);

@@ -145,7 +145,7 @@ export function EmailLogPage() {
         </Button>
       ) : null}
       {testing ? (
-        <TestEmailDialog defaultTo={me.user.email} onClose={() => setTesting(false)} />
+        <TestEmailDialog defaultTo={me.user?.email ?? ''} onClose={() => setTesting(false)} />
       ) : null}
     </div>
   );

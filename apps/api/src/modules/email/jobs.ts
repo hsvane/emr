@@ -18,7 +18,7 @@ export interface EmailSendPayload extends Record<string, unknown> {
   template: EmailTemplate;
   locale: string;
   params?: EmailParams;
-  force?: 'tenant';
+  force?: 'tenant' | 'platform';
 }
 
 export const emailSend = defineJob<EmailSendPayload>({

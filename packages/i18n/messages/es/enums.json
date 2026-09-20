@@ -33,6 +33,10 @@
     "impersonation": "Suplantación",
     "system": "Sistema"
   },
+  "cron_scope": {
+    "platform": "Plataforma",
+    "tenant": "Tenant"
+  },
   "cron_source": {
     "code": "Por defecto",
     "platform": "Plataforma",

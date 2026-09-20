@@ -1,0 +1,180 @@
+{
+  "tenants": {
+    "title": "Tenants",
+    "description": "Todos los tenants de la plataforma, su base de datos y la versión de su esquema.",
+    "create": "Nuevo tenant",
+    "search": "Buscar",
+    "status": "Estado",
+    "all_statuses": "Todos los estados",
+    "name": "Nombre",
+    "slug": "Slug",
+    "db_mode": "Base de datos",
+    "schema_version": "Esquema",
+    "created": "Creado",
+    "system": "tenant del sistema",
+    "statuses": {
+      "provisioning": "Aprovisionando",
+      "active": "Activo",
+      "suspended": "Suspendido",
+      "deleting": "Eliminando",
+      "deleted": "Eliminado"
+    },
+    "db_modes": {
+      "managed": "Gestionada",
+      "external": "Externa"
+    }
+  },
+  "health": {
+    "title": "Salud de los tenants",
+    "description": "Comprueba cada base de datos de tenant y compara su esquema con la versión que requiere esta build.",
+    "check": "Comprobar ahora",
+    "required_version": "Versión de esquema requerida: {{version}}",
+    "last_migration": "última migración {{when}}",
+    "database": "Base de datos",
+    "latency": "Latencia",
+    "behind": "desactualizado",
+    "databases": {
+      "ok": "Accesible",
+      "error": "Inaccesible",
+      "skipped": "No comprobada"
+    }
+  },
+  "wizard": {
+    "title": "Nuevo tenant",
+    "description": "Crea el tenant y su base de datos e invita a su propietario. El aprovisionamiento se ejecuta en segundo plano y puedes seguirlo en la página del tenant.",
+    "identity": "Identidad",
+    "identity_description": "Cómo se accede al tenant y quién es su propietario.",
+    "slug_hint": "Minúsculas, dígitos y guiones, de 3 a 63 caracteres. Forma parte de la URL y no puede cambiarse después.",
+    "owner_email": "Correo del propietario",
+    "owner_email_hint": "Recibe una invitación con el rol de propietario cuando el aprovisionamiento termina.",
+    "default_locale": "Idioma por defecto",
+    "database": "Base de datos",
+    "database_description": "Una base de datos gestionada se crea en el servidor de la plataforma; una externa debe existir ya y ser accesible desde la API y el worker.",
+    "db_mode_help": {
+      "managed": "La plataforma crea en su propio servidor una base de datos con el nombre del slug.",
+      "external": "Tú aportas la cadena de conexión de una base de datos existente y vacía."
+    },
+    "dsn": "Cadena de conexión",
+    "dsn_hint": "La cadena de conexión primaria. Se cifra en reposo y no vuelve a mostrarse.",
+    "readonly_dsn": "Réplica de solo lectura",
+    "readonly_dsn_hint": "Opcional. Las lecturas van a la réplica cuando está configurada; las escrituras siempre van a la primaria.",
+    "submit": "Crear tenant",
+    "test_dsn": "Probar",
+    "dsn_ok": "Conexión correcta",
+    "dsn_failed": "La conexión falló",
+    "dsn_contents": {
+      "empty": "La base de datos está vacía.",
+      "mjolnir": "La base de datos ya contiene un esquema de Mjolnir.",
+      "foreign": "La base de datos contiene tablas que no son de Mjolnir."
+    },
+    "dsn_schema_version": "Versión de esquema {{version}}",
+    "dsn_can_create": "El usuario puede crear tablas.",
+    "dsn_cannot_create": "El usuario no puede crear tablas; las migraciones fallarán."
+  },
+  "detail": {
+    "failed_step_title": "El aprovisionamiento falló",
+    "failed_step": "Falló en el paso «{{step}}». Reintenta cuando la causa esté resuelta o aborta para descartar el tenant.",
+    "deleted": "Este tenant se eliminó {{when}}. Sus datos se purgan al terminar el periodo de retención.",
+    "overview": "Resumen",
+    "readonly_replica": "Réplica de solo lectura",
+    "configured": "Configurada",
+    "not_configured": "Sin configurar",
+    "suspended_at": "Suspendido",
+    "active_impersonations": "Sesiones de soporte activas",
+    "runs": "Aprovisionamiento y migraciones",
+    "runs_description": "Ejecuciones más recientes del ciclo de vida del tenant.",
+    "run_kind": "Tipo",
+    "run_step": "Paso",
+    "run_versions": "Versiones",
+    "run_started": "Inicio",
+    "run_error": "Error",
+    "run_kinds": {
+      "provision": "Aprovisionar",
+      "migrate": "Migrar",
+      "deprovision": "Desaprovisionar"
+    },
+    "run_statuses": {
+      "running": "En curso",
+      "succeeded": "Correcta",
+      "failed": "Fallida"
+    },
+    "edit": "Configuración",
+    "readonly_dsn_keep": "Déjalo vacío para conservar la réplica actual.",
+    "readonly_dsn_clear": "Quitar la réplica de solo lectura"
+  },
+  "actions": {
+    "suspend": {
+      "label": "Suspender",
+      "title": "¿Suspender {{name}}?",
+      "description": "Todas las sesiones del tenant terminan y sus claves de API dejan de funcionar hasta que se restaure.",
+      "confirm": "Suspender"
+    },
+    "restore": {
+      "label": "Restaurar",
+      "title": "¿Restaurar {{name}}?",
+      "description": "El tenant vuelve a estar activo y sus usuarios pueden iniciar sesión.",
+      "confirm": "Restaurar"
+    },
+    "migrate": {
+      "label": "Migrar",
+      "title": "¿Migrar {{name}}?",
+      "description": "Aplica en el worker las migraciones de esquema pendientes a la base de datos del tenant.",
+      "confirm": "Migrar"
+    },
+    "retry": {
+      "label": "Reintentar aprovisionamiento",
+      "title": "¿Reintentar el aprovisionamiento de {{name}}?",
+      "description": "El aprovisionamiento continúa desde el paso que falló.",
+      "confirm": "Reintentar"
+    },
+    "abort": {
+      "label": "Abortar aprovisionamiento",
+      "title": "¿Abortar el aprovisionamiento de {{name}}?",
+      "description": "El tenant se descarta junto con la base de datos creada hasta ahora.",
+      "confirm": "Abortar"
+    },
+    "remove": {
+      "label": "Eliminar",
+      "title": "¿Eliminar {{name}}?",
+      "description": "El tenant se desactiva de inmediato y su base de datos se purga al terminar el periodo de retención. No se puede deshacer.",
+      "confirm": "Eliminar"
+    }
+  },
+  "impersonate": {
+    "action": "Sesión de soporte",
+    "title": "Sesión de soporte en {{name}}",
+    "description": "Abre una sesión temporal en el tenant con el rol de soporte configurado. Los propietarios del tenant ven todas las sesiones de soporte en su registro de auditoría.",
+    "reason": "Motivo",
+    "reason_hint": "Se registra en la auditoría de la plataforma y del tenant.",
+    "start": "Iniciar sesión de soporte"
+  },
+  "jobs": {
+    "title": "Trabajos de plataforma",
+    "description": "Programación de cada cron para todos los tenants y dead letters de todas las colas.",
+    "tabs": {
+      "crons": "Crons",
+      "queues": "Colas"
+    },
+    "cron": "Cron",
+    "scope": "Ámbito",
+    "schedule": "Programación",
+    "source": "Origen",
+    "last_run": "Última ejecución",
+    "edit": "Editar",
+    "run": "Ejecutar ahora",
+    "saved": "Programación guardada.",
+    "run_queued_one": "{{count}} ejecución encolada.",
+    "run_queued_other": "{{count}} ejecuciones encoladas.",
+    "edit_title": "Programación de plataforma de {{key}}",
+    "edit_description": "Se aplica a todos los tenants salvo que el tenant tenga su propio ajuste.",
+    "run_title": "Ejecutar {{key}} ahora",
+    "run_tenant_description": "Elige un tenant o déjalo vacío para encolar una ejecución por cada tenant activo.",
+    "run_platform_description": "Se encola una única ejecución para la plataforma.",
+    "target_tenant": "Tenant",
+    "every_tenant": "Todos los tenants activos",
+    "tenant": "Tenant",
+    "discard_title": "¿Descartar este trabajo?",
+    "discard_description": "Se descarta la carga y el trabajo no volverá a ejecutarse.",
+    "discard": "Descartar"
+  }
+}

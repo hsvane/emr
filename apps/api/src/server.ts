@@ -31,6 +31,8 @@ import {
   ScheduledTask,
   Task,
   TaskType,
+  Tenant,
+  TenantMigrationRun,
   User,
 } from '@mjolnir/schemas';
 import { createStorageDriver, type StorageDriver } from '@mjolnir/storage';
@@ -44,6 +46,7 @@ import { createSmtpMailerFactory, type MailerFactory } from './lib/mailer.js';
 import { notConfiguredMfaSender, type MfaSender } from './lib/mfa-sender.js';
 import { startPerfRefresh } from './lib/perf-settings.js';
 import { Problem, ProblemFieldError } from './lib/problem.js';
+import { subscribeTenantRegistry } from './lib/tenant-registry.js';
 import type { Loggers } from './logging/logger.js';
 import apiKeysModule from './modules/api-keys/index.js';
 import auditModule from './modules/audit/index.js';
@@ -56,9 +59,11 @@ import filesModule from './modules/files/index.js';
 import healthModule from './modules/health/index.js';
 import invitationsModule from './modules/invitations/index.js';
 import jobsModule from './modules/jobs/index.js';
+import platformJobsRoutes from './modules/jobs/platform-routes.js';
 import publicModule from './modules/public/index.js';
 import rolesModule from './modules/roles/index.js';
 import settingsModule from './modules/settings/index.js';
+import tenantsModule from './modules/tenants/index.js';
 import usersModule from './modules/users/index.js';
 import authPlugin from './plugins/auth.js';
 import ctxPlugin from './plugins/ctx.js';
@@ -166,7 +171,13 @@ export async function buildServer({
   if (data) {
     // `perf.*` thresholds live in the platform settings of the system database (spec §17.5).
     const stopPerfRefresh = startPerfRefresh({ db: data.system.read, log: loggers.logger });
-    app.addHook('onClose', async () => stopPerfRefresh());
+    // Registry changes made by another process (provisioning in the worker) drop the cached
+    // tenant here too (spec §6.5).
+    const stopRegistry = subscribeTenantRegistry({ data, stores });
+    app.addHook('onClose', async () => {
+      stopPerfRefresh();
+      stopRegistry();
+    });
   }
   app.addSchema(ProblemFieldError);
   app.addSchema(Problem);
@@ -188,6 +199,8 @@ export async function buildServer({
     QueueStatsDto,
     DeadLetterDto,
     JobsOverview,
+    Tenant,
+    TenantMigrationRun,
   ]) {
     app.addSchema(dto);
   }
@@ -217,6 +230,11 @@ export async function buildServer({
   await app.register(emailModule);
   await app.register(jobsModule);
   await app.register(dashboardModule);
+  if (config.TENANCY_MODE === 'multi') {
+    // `/platform/*` exists only when there are tenants to manage (spec §10.1).
+    await app.register(tenantsModule);
+    await app.register(platformJobsRoutes);
+  }
   if (config.APP_ENV === 'development') {
     await app.register(devModule);
   }

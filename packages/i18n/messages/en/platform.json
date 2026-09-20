@@ -1,0 +1,180 @@
+{
+  "tenants": {
+    "title": "Tenants",
+    "description": "Every tenant of the platform, its database and the version of its schema.",
+    "create": "New tenant",
+    "search": "Search",
+    "status": "Status",
+    "all_statuses": "All statuses",
+    "name": "Name",
+    "slug": "Slug",
+    "db_mode": "Database",
+    "schema_version": "Schema",
+    "created": "Created",
+    "system": "system tenant",
+    "statuses": {
+      "provisioning": "Provisioning",
+      "active": "Active",
+      "suspended": "Suspended",
+      "deleting": "Deleting",
+      "deleted": "Deleted"
+    },
+    "db_modes": {
+      "managed": "Managed",
+      "external": "External"
+    }
+  },
+  "health": {
+    "title": "Tenant health",
+    "description": "Pings every tenant database and compares its schema with the version this build requires.",
+    "check": "Check now",
+    "required_version": "Required schema version: {{version}}",
+    "last_migration": "last migration {{when}}",
+    "database": "Database",
+    "latency": "Latency",
+    "behind": "behind",
+    "databases": {
+      "ok": "Reachable",
+      "error": "Unreachable",
+      "skipped": "Not checked"
+    }
+  },
+  "wizard": {
+    "title": "New tenant",
+    "description": "Creates the tenant, its database and invites its owner. Provisioning runs in the background and you can follow it on the tenant page.",
+    "identity": "Identity",
+    "identity_description": "How the tenant is addressed and who owns it.",
+    "slug_hint": "Lowercase letters, digits and hyphens, 3 to 63 characters. It becomes part of the URL and cannot be changed later.",
+    "owner_email": "Owner email",
+    "owner_email_hint": "Receives an invitation with the owner role once provisioning succeeds.",
+    "default_locale": "Default locale",
+    "database": "Database",
+    "database_description": "A managed database is created on the platform server; an external one must already exist and be reachable from the API and the worker.",
+    "db_mode_help": {
+      "managed": "The platform creates a database named after the slug on its own server.",
+      "external": "You provide the connection string of an existing, empty database."
+    },
+    "dsn": "Connection string",
+    "dsn_hint": "The primary connection string. It is encrypted at rest and never shown again.",
+    "readonly_dsn": "Read-only replica",
+    "readonly_dsn_hint": "Optional. Reads go to the replica when set; writes always go to the primary.",
+    "submit": "Create tenant",
+    "test_dsn": "Test",
+    "dsn_ok": "Connection succeeded",
+    "dsn_failed": "Connection failed",
+    "dsn_contents": {
+      "empty": "The database is empty.",
+      "mjolnir": "The database already holds a Mjolnir schema.",
+      "foreign": "The database holds tables that are not from Mjolnir."
+    },
+    "dsn_schema_version": "Schema version {{version}}",
+    "dsn_can_create": "The user can create tables.",
+    "dsn_cannot_create": "The user cannot create tables; migrations will fail."
+  },
+  "detail": {
+    "failed_step_title": "Provisioning failed",
+    "failed_step": "Failed at step \"{{step}}\". Retry once the cause is fixed or abort to discard the tenant.",
+    "deleted": "This tenant was deleted {{when}}. Its data is purged after the retention period.",
+    "overview": "Overview",
+    "readonly_replica": "Read-only replica",
+    "configured": "Configured",
+    "not_configured": "Not configured",
+    "suspended_at": "Suspended",
+    "active_impersonations": "Active support sessions",
+    "runs": "Provisioning and migrations",
+    "runs_description": "Most recent runs of the tenant lifecycle.",
+    "run_kind": "Kind",
+    "run_step": "Step",
+    "run_versions": "Versions",
+    "run_started": "Started",
+    "run_error": "Error",
+    "run_kinds": {
+      "provision": "Provision",
+      "migrate": "Migrate",
+      "deprovision": "Deprovision"
+    },
+    "run_statuses": {
+      "running": "Running",
+      "succeeded": "Succeeded",
+      "failed": "Failed"
+    },
+    "edit": "Settings",
+    "readonly_dsn_keep": "Leave empty to keep the current replica.",
+    "readonly_dsn_clear": "Remove the read-only replica"
+  },
+  "actions": {
+    "suspend": {
+      "label": "Suspend",
+      "title": "Suspend {{name}}?",
+      "description": "Every session of the tenant ends and its API keys stop working until it is restored.",
+      "confirm": "Suspend"
+    },
+    "restore": {
+      "label": "Restore",
+      "title": "Restore {{name}}?",
+      "description": "The tenant becomes active again and its users can sign in.",
+      "confirm": "Restore"
+    },
+    "migrate": {
+      "label": "Migrate",
+      "title": "Migrate {{name}}?",
+      "description": "Applies the pending schema migrations to the tenant database in the worker.",
+      "confirm": "Migrate"
+    },
+    "retry": {
+      "label": "Retry provisioning",
+      "title": "Retry provisioning of {{name}}?",
+      "description": "Provisioning resumes from the failed step.",
+      "confirm": "Retry"
+    },
+    "abort": {
+      "label": "Abort provisioning",
+      "title": "Abort provisioning of {{name}}?",
+      "description": "The tenant is discarded together with the database created so far.",
+      "confirm": "Abort"
+    },
+    "remove": {
+      "label": "Delete",
+      "title": "Delete {{name}}?",
+      "description": "The tenant is deactivated immediately and its database is purged after the retention period. This cannot be undone.",
+      "confirm": "Delete"
+    }
+  },
+  "impersonate": {
+    "action": "Support session",
+    "title": "Support session in {{name}}",
+    "description": "Opens a time-limited session in the tenant with the configured support role. The tenant owners can see every support session in their audit log.",
+    "reason": "Reason",
+    "reason_hint": "Recorded in the audit log of both the platform and the tenant.",
+    "start": "Start session"
+  },
+  "jobs": {
+    "title": "Platform jobs",
+    "description": "Schedules of every cron for all tenants and the dead letters of every queue.",
+    "tabs": {
+      "crons": "Crons",
+      "queues": "Queues"
+    },
+    "cron": "Cron",
+    "scope": "Scope",
+    "schedule": "Schedule",
+    "source": "Source",
+    "last_run": "Last run",
+    "edit": "Edit",
+    "run": "Run now",
+    "saved": "Schedule saved.",
+    "run_queued_one": "{{count}} run queued.",
+    "run_queued_other": "{{count}} runs queued.",
+    "edit_title": "Platform schedule of {{key}}",
+    "edit_description": "Applies to every tenant unless the tenant has its own override.",
+    "run_title": "Run {{key}} now",
+    "run_tenant_description": "Pick a tenant or leave it empty to queue a run for every active tenant.",
+    "run_platform_description": "A single run is queued for the platform.",
+    "target_tenant": "Tenant",
+    "every_tenant": "Every active tenant",
+    "tenant": "Tenant",
+    "discard_title": "Discard this job?",
+    "discard_description": "The payload is dropped and the job will not run again.",
+    "discard": "Discard"
+  }
+}

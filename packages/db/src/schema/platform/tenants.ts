@@ -20,6 +20,8 @@ export const tenants = t.table(
     schemaVersion: t.integer('schema_version').notNull().default(0),
     defaultLocale: t.text('default_locale', { length: 10 }).notNull(),
     isSystem: t.boolean('is_system').notNull().default(false),
+    /** Owner invited at provisioning step 6 (spec §6.5); cleared once the tenant is active. */
+    ownerEmail: t.text('owner_email', { length: 254 }),
     createdAt: t.timestamp('created_at').notNull().defaultNow(),
     suspendedAt: t.timestamp('suspended_at'),
     deletedAt: t.timestamp('deleted_at'),

@@ -10,6 +10,7 @@ import { createDataLayer } from './db.js';
 import { perf } from './lib/perf.js';
 import { installFatalHandlers } from './logging/fatal.js';
 import { createLoggers } from './logging/logger.js';
+import { assertModeSwitchAllowed } from './modules/tenants/service.js';
 import { bootLogger, installShutdown } from './process.js';
 import { RELEASE } from './release.js';
 import { buildServer } from './server.js';
@@ -41,6 +42,8 @@ async function main(): Promise<void> {
   installFatalHandlers(loggers.logger, () => loggers.flushSync());
 
   const data = createDataLayer({ config, log: loggers.logger, service: 'api' });
+  // Going back to single mode with active tenants would serve them nowhere (spec §6.1).
+  await assertModeSwitchAllowed(config, data.system.read);
   const app = await buildServer({ apiConfig, loggers, data });
   installShutdown(loggers, async () => {
     await app.close();

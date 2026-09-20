@@ -10,10 +10,11 @@ import { ErrorBoundary } from './components/error-boundary.js';
 import { StepUpProvider } from './features/auth/step-up.js';
 import { TenantNotFoundPage } from './features/errors/tenant-not-found-page.js';
 import { initI18n } from './i18n/index.js';
-import { tenantLocation } from './lib/api.js';
+import { tenantLocation, tenantLocationInput } from './lib/api.js';
 import { navigationClock } from './lib/navigation-clock.js';
 import { queryClient } from './lib/query-client.js';
 import { clientErrors } from './lib/reporting.js';
+import { rootRedirect } from './lib/tenancy.js';
 
 clientErrors.install();
 
@@ -25,6 +26,12 @@ async function bootstrap(): Promise<void> {
   const root = createRoot(container);
 
   if (tenantLocation.source === 'none') {
+    // The bare root of a path-resolved deployment belongs to the system tenant (§16.1).
+    const redirect = rootRedirect(tenantLocationInput);
+    if (redirect) {
+      window.location.replace(redirect + window.location.search + window.location.hash);
+      return;
+    }
     root.render(
       <StrictMode>
         <Suspense>

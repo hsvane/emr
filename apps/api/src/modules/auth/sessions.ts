@@ -30,7 +30,7 @@ export interface StartSessionInput {
   mfaVerifiedAt: Date | null;
 }
 
-function setSessionCookie(
+export function setSessionCookie(
   deps: SessionDeps,
   reply: FastifyReply,
   slug: string,

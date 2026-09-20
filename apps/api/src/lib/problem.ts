@@ -7,6 +7,8 @@
  */
 import { Type, type Static } from '@sinclair/typebox';
 
+import type { TenantUnavailableError } from '@mjolnir/db';
+
 export const PROBLEM_TYPE_BASE = 'https://mjolnir.dev/problems/';
 export const PROBLEM_CONTENT_TYPE = 'application/problem+json';
 
@@ -90,6 +92,11 @@ export const PROBLEM_TITLES: Record<string, string> = {
   cron_not_found: 'Unknown cron',
   invalid_timezone: 'Invalid time zone',
   events_limit_reached: 'Too many event streams open for this session',
+  tenant_status_conflict: 'The tenant is not in a state that allows this',
+  dsn_rejected: 'Database connection rejected',
+  db_admin_unconfigured: 'Managed databases are not configured',
+  impersonation_disabled: 'Impersonation is not allowed for this tenant',
+  impersonation_role_missing: 'The support access role does not exist',
 };
 
 export interface AppErrorOptions {
@@ -149,4 +156,25 @@ export class AppError extends Error {
 
 export function isAppError(err: unknown): err is AppError {
   return err instanceof AppError;
+}
+
+/** Maps a `TenantDbManager` gate failure to the Problem of spec §6.3. */
+export function tenantUnavailable(err: TenantUnavailableError): AppError {
+  switch (err.reason) {
+    case 'not_found':
+      return new AppError({ status: 404, code: 'tenant_not_found', cause: err });
+    case 'suspended':
+      return new AppError({ status: 423, code: 'tenant_suspended', cause: err });
+    case 'provisioning':
+    case 'deleting':
+    case 'schema_behind':
+    case 'no_database':
+      return new AppError({
+        status: 503,
+        code: 'tenant_unavailable',
+        detail: err.reason.replace('_', ' '),
+        headers: { 'retry-after': '30' },
+        cause: err,
+      });
+  }
 }

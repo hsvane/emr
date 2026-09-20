@@ -203,8 +203,12 @@ export async function tenantSmtpOptions(ctx: RequestContext): Promise<SmtpOption
 }
 
 export interface SelectOptions {
-  /** `tenant` uses the tenant SMTP even when unverified (the test email); no fallback. */
-  force?: 'tenant';
+  /**
+   * `tenant` uses the tenant SMTP even when unverified (the test email); no fallback.
+   * `platform` uses the platform SMTP regardless of the tenant settings (the owner invitation of
+   * a tenant being provisioned, spec §6.5 step 6).
+   */
+  force?: 'tenant' | 'platform';
 }
 
 /** Picks the transport per spec §11.6; throws 409 `email_not_configured` when there is none. */
@@ -219,6 +223,7 @@ export async function selectMailer(
     if (!mailer) throw notConfigured();
     return { mailer, source: 'platform', release: async () => {} };
   };
+  if (options.force === 'platform') return platform();
   if (ctx.tenant.isSystem && options.force !== 'tenant') return platform();
 
   const smtp = await tenantSmtpOptions(ctx);
@@ -238,7 +243,7 @@ export interface TemplatedEmail {
   template: EmailTemplate;
   locale: string;
   params?: EmailParams;
-  force?: 'tenant';
+  force?: 'tenant' | 'platform';
 }
 
 export interface EmailOutcome {
