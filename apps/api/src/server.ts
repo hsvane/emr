@@ -15,12 +15,31 @@ import Fastify, {
 } from 'fastify';
 import type { Logger } from 'pino';
 
-import { ApiKey, EmailLogEntry, FileRecord, Invitation, MfaMethod, Role, User } from '@mjolnir/schemas';
+import {
+  ApiKey,
+  CronPreview,
+  CronRun,
+  CronSummary,
+  DeadLetterDto,
+  EmailLogEntry,
+  FileRecord,
+  Invitation,
+  JobsOverview,
+  MfaMethod,
+  QueueStatsDto,
+  Role,
+  ScheduledTask,
+  Task,
+  TaskType,
+  User,
+} from '@mjolnir/schemas';
 import { createStorageDriver, type StorageDriver } from '@mjolnir/storage';
 
 import { trustProxyOption, type ApiConfig } from './config.js';
 import type { DataLayer } from './db.js';
+import { registry } from './jobs/index.js';
 import { cookiePolicy } from './lib/cookies.js';
+import { appEvents } from './lib/events.js';
 import { createSmtpMailerFactory, type MailerFactory } from './lib/mailer.js';
 import { notConfiguredMfaSender, type MfaSender } from './lib/mfa-sender.js';
 import { startPerfRefresh } from './lib/perf-settings.js';
@@ -36,6 +55,7 @@ import emailModule from './modules/email/index.js';
 import filesModule from './modules/files/index.js';
 import healthModule from './modules/health/index.js';
 import invitationsModule from './modules/invitations/index.js';
+import jobsModule from './modules/jobs/index.js';
 import publicModule from './modules/public/index.js';
 import rolesModule from './modules/roles/index.js';
 import settingsModule from './modules/settings/index.js';
@@ -49,9 +69,7 @@ import requestLogPlugin from './plugins/request-log.js';
 import routePolicyPlugin from './plugins/route-policy.js';
 import securityPlugin from './plugins/security.js';
 import swaggerPlugin from './plugins/swagger.js';
-import { createMemoryCacheStore } from './stores/cache-store.js';
-import { createMemoryRateLimitStore } from './stores/rate-limit-store.js';
-import { createSqlSessionStore } from './stores/session-store.js';
+import { createStores, type Stores } from './stores/index.js';
 
 /** Request bodies larger than this are refused with 413 (file uploads use their own route scope). */
 const BODY_LIMIT_BYTES = 1024 * 1024;
@@ -69,6 +87,11 @@ export interface BuildServerOptions {
   storage?: StorageDriver;
   /** `false` disables the under-pressure thresholds (integration tests); defaults to `true`. */
   loadShedding?: boolean;
+  /**
+   * Store bundle (spec §12.1). Defaults to `createStores` for this process (closed with the
+   * server); the worker and the test harness pass their own and keep ownership.
+   */
+  stores?: Stores;
 }
 
 export type App = FastifyInstance<
@@ -87,8 +110,11 @@ export async function buildServer({
   mfaSender,
   storage,
   loadShedding,
+  stores: givenStores,
 }: BuildServerOptions): Promise<App> {
   const { config } = apiConfig;
+  const stores =
+    givenStores ?? (await createStores({ config, log: loggers.logger, service: 'api', data: data ?? null }));
 
   const app = Fastify({
     loggerInstance: loggers.logger,
@@ -119,17 +145,22 @@ export async function buildServer({
   app.decorate('loggers', loggers);
   app.decorate('loadShedding', loadShedding ?? true);
   app.decorate('data', data ?? null);
-  // Stage 5 selects the Redis implementations when `REDIS_URL` is set (spec §12.1).
-  const cache = createMemoryCacheStore();
-  app.decorate('cache', cache);
-  app.decorate('rateLimitStore', createMemoryRateLimitStore());
-  app.decorate('sessions', data ? createSqlSessionStore(data.system) : null);
+  app.decorate('stores', stores);
+  app.decorate('registry', registry);
+  app.decorate('cache', stores.cache);
+  app.decorate('rateLimitStore', stores.rateLimit);
+  app.decorate('sessions', stores.sessions);
   app.decorate('cookies', cookiePolicy(config));
   app.decorate('mailers', mailers ?? createSmtpMailerFactory(config));
   app.decorate('mfaSender', mfaSender ?? notConfiguredMfaSender());
   app.decorate('storage', storage ?? createStorageDriver(config));
+  // Settings changes made by another process reach this one through the bus (spec §11.4).
+  const unsubscribe = stores.bus.subscribe('platform:settings', (payload) => {
+    appEvents.emit('platform:settings', payload as { key: string });
+  });
   app.addHook('onClose', async () => {
-    await cache.close();
+    unsubscribe();
+    if (!givenStores) await stores.close();
     await app.mailers.close();
   });
   if (data) {
@@ -140,7 +171,24 @@ export async function buildServer({
   app.addSchema(ProblemFieldError);
   app.addSchema(Problem);
   // Shared DTOs referenced by several modules (spec §10.2); each registered exactly once.
-  for (const dto of [User, Role, Invitation, ApiKey, MfaMethod, FileRecord, EmailLogEntry]) {
+  for (const dto of [
+    User,
+    Role,
+    Invitation,
+    ApiKey,
+    MfaMethod,
+    FileRecord,
+    EmailLogEntry,
+    CronSummary,
+    CronRun,
+    CronPreview,
+    TaskType,
+    Task,
+    ScheduledTask,
+    QueueStatsDto,
+    DeadLetterDto,
+    JobsOverview,
+  ]) {
     app.addSchema(dto);
   }
 
@@ -167,6 +215,7 @@ export async function buildServer({
   await app.register(settingsModule);
   await app.register(filesModule);
   await app.register(emailModule);
+  await app.register(jobsModule);
   await app.register(dashboardModule);
   if (config.APP_ENV === 'development') {
     await app.register(devModule);

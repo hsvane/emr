@@ -179,11 +179,15 @@ describe('email', () => {
     expect(t.mailers.tenant.sent).toHaveLength(0);
   });
 
-  it('records a failed delivery with the provider error', async () => {
+  it('records a failed delivery with the provider error and the queue retries it', async () => {
     t.mailers.platformMailer.failNext(new Error('ECONNREFUSED 127.0.0.1:25'));
     await triggerTenantEmail(t, acme);
-    const entry = await latestLog(t, acme);
-    expect(entry).toMatchObject({ status: 'failed', error: 'ECONNREFUSED 127.0.0.1:25' });
+    // Invitations go through the `email.send` job (spec §11.6): the failed attempt is logged
+    // and the retry lands right after it.
+    const res = await call(t, acme, { url: '/v1/email/log?limit=2' });
+    const [retry, failed] = (res.json() as { items: LogEntry[] }).items;
+    expect(failed).toMatchObject({ status: 'failed', error: 'ECONNREFUSED 127.0.0.1:25' });
+    expect(retry).toMatchObject({ status: 'sent', to: failed?.to });
   });
 
   it('sends system-tenant mail over the platform SMTP and fails cleanly without one', async () => {

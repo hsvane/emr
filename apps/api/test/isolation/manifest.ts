@@ -87,6 +87,39 @@ async function aFile(t: TestApp, tenant: string): Promise<IsolationFixture> {
   return { params: { id: (res.json() as { id: string }).id }, body: { visibility: 'public' } };
 }
 
+async function aRoutine(t: TestApp, tenant: string): Promise<IsolationFixture> {
+  const owner = await asOwner(t, tenant);
+  const res = await call(t, owner, {
+    method: 'POST',
+    url: '/v1/scheduled-tasks',
+    payload: {
+      name: 'Isolation routine',
+      taskKey: 'audit.export',
+      params: { from: '2026-01-01T00:00:00.000Z', to: '2026-01-02T00:00:00.000Z' },
+      schedule: '0 6 * * 1',
+    },
+  });
+  return { params: { id: (res.json() as { id: string }).id }, body: { name: 'renamed' } };
+}
+
+async function aTask(t: TestApp, tenant: string): Promise<IsolationFixture> {
+  const owner = await asOwner(t, tenant);
+  const res = await call(t, owner, {
+    method: 'POST',
+    url: '/v1/tasks',
+    payload: {
+      taskKey: 'audit.export',
+      params: { from: '2026-01-01T00:00:00.000Z', to: '2026-01-02T00:00:00.000Z' },
+    },
+  });
+  return { params: { id: (res.json() as { id: string }).id } };
+}
+
+/** Crons are keyed by their registry key; the fixture names a tenant-adjustable one. */
+async function aCron(): Promise<IsolationFixture> {
+  return { params: { key: 'audit.retention' }, body: { enabled: true, schedule: '0 5 * * *' } };
+}
+
 export const manifest: IsolationEntry[] = [
   { method: 'GET', url: '/v1/audit', factory: null },
   { method: 'POST', url: '/v1/client-errors', factory: null, tenantless: true },
@@ -117,4 +150,24 @@ export const manifest: IsolationEntry[] = [
   { method: 'DELETE', url: '/v1/files/:id', factory: aFile },
   { method: 'GET', url: '/v1/email/log', factory: null },
   { method: 'POST', url: '/v1/email/test', factory: null },
+  { method: 'GET', url: '/v1/crons', factory: null },
+  { method: 'POST', url: '/v1/crons/preview', factory: null },
+  { method: 'GET', url: '/v1/crons/:key', factory: aCron },
+  { method: 'PUT', url: '/v1/crons/:key', factory: aCron },
+  { method: 'DELETE', url: '/v1/crons/:key', factory: aCron },
+  { method: 'POST', url: '/v1/crons/:key/run', factory: aCron },
+  { method: 'GET', url: '/v1/crons/:key/runs', factory: aCron },
+  { method: 'GET', url: '/v1/scheduled-tasks', factory: null },
+  { method: 'POST', url: '/v1/scheduled-tasks', factory: null },
+  { method: 'PATCH', url: '/v1/scheduled-tasks/:id', factory: aRoutine },
+  { method: 'DELETE', url: '/v1/scheduled-tasks/:id', factory: aRoutine },
+  { method: 'POST', url: '/v1/scheduled-tasks/:id/run', factory: aRoutine },
+  { method: 'GET', url: '/v1/task-types', factory: null },
+  { method: 'GET', url: '/v1/tasks', factory: null },
+  { method: 'POST', url: '/v1/tasks', factory: null },
+  { method: 'GET', url: '/v1/tasks/:id', factory: aTask },
+  { method: 'POST', url: '/v1/tasks/:id/cancel', factory: aTask },
+  { method: 'GET', url: '/v1/tasks/:id/result', factory: aTask },
+  { method: 'GET', url: '/v1/jobs', factory: null },
+  { method: 'GET', url: '/v1/events', factory: null },
 ];

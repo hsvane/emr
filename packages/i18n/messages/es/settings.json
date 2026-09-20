@@ -13,7 +13,8 @@
     "translation": "Traducción",
     "inbox": "Bandeja de entrada",
     "publishing": "Publicación",
-    "performance": "Rendimiento"
+    "performance": "Rendimiento",
+    "jobs": "Trabajos"
   },
   "badges": {
     "default": "Por defecto",
@@ -191,6 +192,20 @@
       "ai_max_tokens": {
         "label": "Umbral de tokens de IA",
         "help": "Se registran las llamadas de IA que usan más tokens que este valor."
+      }
+    },
+    "jobs": {
+      "history_retention_days": {
+        "label": "Retención del historial de trabajos (días)",
+        "help": "Las ejecuciones de crons y las tareas terminadas más antiguas se eliminan."
+      },
+      "tenant_max_scheduled_tasks": {
+        "label": "Tareas programadas por tenant",
+        "help": "Número máximo de tareas programadas que un tenant puede crear."
+      },
+      "tenant_min_interval_minutes": {
+        "label": "Intervalo mínimo de programación (minutos)",
+        "help": "Las programaciones y los ajustes de crons de un tenant no pueden ejecutarse con más frecuencia."
       }
     }
   }

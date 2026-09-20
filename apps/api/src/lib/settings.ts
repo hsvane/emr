@@ -13,6 +13,7 @@ import type { Db } from '@mjolnir/db';
 import { settings } from '@mjolnir/db/schema/tenant';
 import { getSetting, type SettingDefinition } from '@mjolnir/schemas';
 
+import './formats.js';
 import type { FieldError } from './problem.js';
 import type { CacheStore } from '../stores/cache-store.js';
 
@@ -227,12 +228,21 @@ export function validateSettingValue(
   definition: SettingDefinition,
   value: unknown,
 ): ValidationFailure[] {
-  const errors: ValidationFailure[] = [];
-  for (const error of Value.Errors(definition.schema, value)) {
+  return validateAgainst(definition.schema, value, '/body/value');
+}
+
+/**
+ * Checks `value` against `schema` and returns the first failures in Ajv-like form, with
+ * `prefix` in front of every path (`/body/value`, `/body/params`). Shared by settings and
+ * task parameters so both localize like route validation.
+ */
+export function validateAgainst(schema: TSchema, value: unknown, prefix: string): FieldError[] {
+  const errors: FieldError[] = [];
+  for (const error of Value.Errors(schema, value)) {
     const keyword = KEYWORDS[error.type] ?? { code: 'invalid' };
     const params: Record<string, string | number> = {};
-    const schema = error.schema as Record<string, unknown>;
-    const limit = keyword.param ? schema[keyword.param] : undefined;
+    const errorSchema = error.schema as Record<string, unknown>;
+    const limit = keyword.param ? errorSchema[keyword.param] : undefined;
     if (typeof limit === 'string' || typeof limit === 'number') {
       params.limit = limit;
       params[keyword.param ?? 'limit'] = limit;
@@ -243,7 +253,7 @@ export function validateSettingValue(
     const allowed = keyword.code === 'enum' ? unionOptions(error.schema) : undefined;
     if (allowed) params.allowedValues = allowed;
     errors.push({
-      path: `/body/value${error.path}`,
+      path: `${prefix}${error.path}`,
       code: keyword.code,
       message: error.message,
       params,

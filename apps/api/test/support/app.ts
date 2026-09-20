@@ -25,6 +25,7 @@ import { createLocalDriver, type StorageDriver } from '@mjolnir/storage';
 
 import { buildApiConfig } from '../../src/config.js';
 import { createDataLayer, type DataLayer } from '../../src/db.js';
+import { attachJobRuntime, type JobRuntime } from '../../src/jobs/runtime.js';
 import {
   createCapturingMailerFactory,
   type CapturingMailer,
@@ -33,6 +34,9 @@ import {
 import { perf } from '../../src/lib/perf.js';
 import { createLoggers, type Loggers } from '../../src/logging/logger.js';
 import { buildServer, type App } from '../../src/server.js';
+import { createMemoryEventBus } from '../../src/stores/event-bus.js';
+import { createStores, type Stores } from '../../src/stores/index.js';
+import { createMemoryJobQueue, type MemoryJobQueue } from '../../src/stores/job-queue.js';
 import { captureStream, exampleConfig, type LogCapture } from '../helpers.js';
 
 export const TEST_KEY = Buffer.alloc(32, 5).toString('base64');
@@ -55,7 +59,12 @@ export interface TestApp {
   /** Local storage driver rooted in a temp directory removed by `close()`. */
   storage: StorageDriver;
   storageRoot: string;
-  /** Every email the server tried to send, in order. */
+  /** SQL stores on the system database with an inline job queue and an in-process bus. */
+  stores: Stores;
+  /** Jobs run inline inside the request that enqueued them; `pending()` lists delayed ones. */
+  queue: MemoryJobQueue;
+  /** The job runtime attached to the server (what the worker runs); builds scheduler contexts. */
+  runtime: JobRuntime;
   /** The platform mailer (what auth flows use in tests). */
   mailer: CapturingMailer;
   mailers: CapturingMailerFactory;
@@ -154,7 +163,26 @@ export async function startTestApp(options: TestAppOptions = {}): Promise<TestAp
   const mailers = createCapturingMailerFactory();
   const storageRoot = await mkdtemp(path.join(tmpdir(), 'mjolnir-files-'));
   const storage = createLocalDriver({ root: storageRoot });
-  const app = await buildServer({ apiConfig, loggers, data, mailers, storage, loadShedding: false });
+  const queue = createMemoryJobQueue({ log: loggers.logger });
+  const stores = await createStores({
+    config,
+    log: loggers.logger,
+    service: 'test',
+    data,
+    overrides: { queue, bus: createMemoryEventBus(loggers.logger) },
+  });
+  const app = await buildServer({
+    apiConfig,
+    loggers,
+    data,
+    mailers,
+    storage,
+    loadShedding: false,
+    stores,
+  });
+  // Jobs enqueued by requests run inline on the memory queue, with the same runtime the worker uses.
+  const runtime = await attachJobRuntime({ app, stores, workerId: 'test' });
+  if (!runtime) throw new Error('job runtime did not attach');
   if (options.extend) await options.extend(app);
   await app.ready();
   return {
@@ -166,6 +194,9 @@ export async function startTestApp(options: TestAppOptions = {}): Promise<TestAp
     postgres,
     storage,
     storageRoot,
+    stores,
+    queue,
+    runtime,
     mailer: mailers.platformMailer,
     mailers,
     owner,
@@ -173,6 +204,7 @@ export async function startTestApp(options: TestAppOptions = {}): Promise<TestAp
     tenantIds,
     async close() {
       await app.close();
+      await stores.close();
       await data.close();
       await loggers.close();
       await postgres.stop();

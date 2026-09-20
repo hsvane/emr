@@ -78,6 +78,18 @@ export const PROBLEM_TITLES: Record<string, string> = {
   role_in_use: 'This role is still assigned to users',
   invalid_permission: 'Unknown or not grantable permission',
   email_not_configured: 'Outgoing email is not configured',
+  cron_not_adjustable: 'This cron cannot be adjusted by the tenant',
+  invalid_cron_expression: 'Invalid cron expression',
+  cron_interval_too_short: 'The schedule runs too often',
+  scheduled_tasks_limit_reached: 'Scheduled tasks limit reached',
+  unknown_task_type: 'Unknown task type',
+  task_not_schedulable: 'This task type cannot be scheduled',
+  task_not_cancellable: 'This task can no longer be cancelled',
+  invalid_task_params: 'Invalid task parameters',
+  task_result_missing: 'This task has no result file',
+  cron_not_found: 'Unknown cron',
+  invalid_timezone: 'Invalid time zone',
+  events_limit_reached: 'Too many event streams open for this session',
 };
 
 export interface AppErrorOptions {

@@ -1,0 +1,166 @@
+{
+  "title": "Jobs",
+  "subtitle": "System crons, routine tasks, one-off tasks and the queues that run them.",
+  "tabs": {
+    "crons": "System crons",
+    "routines": "Routine tasks",
+    "tasks": "Tasks",
+    "queues": "Queues"
+  },
+  "live": {
+    "connected": "Live updates",
+    "polling": "Polling"
+  },
+  "crons": {
+    "audit": {
+      "retention": {
+        "description": "Exports audit entries past the retention period to storage and removes them."
+      }
+    },
+    "sessions": {
+      "cleanup": {
+        "description": "Removes sessions past their idle or absolute expiry."
+      }
+    },
+    "email_log": {
+      "cleanup": {
+        "description": "Removes email log entries older than ninety days."
+      }
+    },
+    "files": {
+      "purge": {
+        "description": "Removes files deleted more than thirty days ago and their stored objects."
+      }
+    },
+    "tenant": {
+      "schema_check": {
+        "description": "Logs every tenant whose database schema is behind the required version."
+      }
+    },
+    "jobs": {
+      "history_cleanup": {
+        "description": "Removes cron runs and finished tasks older than the platform retention period."
+      }
+    },
+    "cache": {
+      "cleanup": {
+        "description": "Removes expired entries of the SQL cache store."
+      }
+    }
+  },
+  "tasks": {
+    "audit": {
+      "export": {
+        "description": "Exports the audit entries of a date range as a CSV or JSON file."
+      }
+    },
+    "users": {
+      "export": {
+        "description": "Exports the user directory as a CSV file."
+      }
+    }
+  },
+  "cron": {
+    "key": "Cron",
+    "schedule": "Schedule",
+    "timezone": "Time zone",
+    "next_run": "Next run",
+    "last_run": "Last run",
+    "source": "Source",
+    "enabled": "Enabled",
+    "disabled": "Disabled",
+    "orphaned": "Not registered by this release",
+    "not_adjustable": "This cron cannot be adjusted by tenants.",
+    "min_interval": "Minimum interval: {{minutes}} minutes.",
+    "default_schedule": "Default: {{schedule}} ({{timezone}})",
+    "override": "Adjust",
+    "reset": "Reset to default",
+    "run_now": "Run now",
+    "runs": "Runs",
+    "run_queued": "The run was queued.",
+    "override_saved": "The override was saved.",
+    "override_cleared": "The override was cleared.",
+    "edit_title": "Adjust {{key}}",
+    "expression": "Cron expression",
+    "expression_help": "Five fields: minute, hour, day of month, month, day of week.",
+    "preview": "Next runs",
+    "preview_invalid": "The expression is not valid.",
+    "runs_title": "Runs of {{key}}",
+    "run": {
+      "origin": "Origin",
+      "scheduled_for": "Scheduled for",
+      "started": "Started",
+      "finished": "Finished",
+      "attempt": "Attempt",
+      "worker": "Worker",
+      "error": "Error"
+    },
+    "empty": "No crons are registered.",
+    "runs_empty": "This cron has not run yet."
+  },
+  "routine": {
+    "name": "Name",
+    "task_type": "Task type",
+    "schedule": "Schedule",
+    "timezone": "Time zone",
+    "next_run": "Next run",
+    "last_run": "Last run",
+    "enabled": "Enabled",
+    "params": "Parameters",
+    "new": "New routine",
+    "edit": "Edit routine",
+    "delete": "Delete routine",
+    "delete_confirm": "Delete the routine \"{{name}}\"? Its past tasks are kept.",
+    "run_now": "Run now",
+    "created": "The routine was created.",
+    "updated": "The routine was updated.",
+    "deleted": "The routine was deleted.",
+    "run_queued": "The task was queued.",
+    "empty": "No routines yet. A routine runs a task type on a schedule.",
+    "limit_hint": "Only task types marked as schedulable can run as routines."
+  },
+  "task": {
+    "name": "Task",
+    "type": "Type",
+    "status": "Status",
+    "origin": "Origin",
+    "progress": "Progress",
+    "queued_at": "Queued",
+    "started_at": "Started",
+    "finished_at": "Finished",
+    "requested_by": "Requested by",
+    "error": "Error",
+    "result": "Result",
+    "download": "Download result",
+    "cancel": "Cancel",
+    "cancelled": "The task was cancelled.",
+    "run": "Run a task",
+    "run_title": "Run {{key}}",
+    "run_queued": "The task was queued.",
+    "params": "Parameters",
+    "params_json": "Parameters (JSON)",
+    "params_invalid": "The parameters are not valid JSON.",
+    "side_effects": "This task makes changes.",
+    "read_only": "This task only reads data.",
+    "filter_status": "Any status",
+    "filter_type": "Any type",
+    "empty": "No tasks match.",
+    "details": "Task details",
+    "no_types": "No task type is available with your permissions."
+  },
+  "queues": {
+    "backend": "Backend",
+    "queue": "Queue",
+    "queued": "Queued",
+    "active": "Active",
+    "failed": "Failed",
+    "scheduled": "Scheduled",
+    "dead_letters": "Dead letters",
+    "dead_letters_empty": "No dead letters. Jobs that exhaust their attempts appear here.",
+    "job": "Job",
+    "attempts": "Attempts",
+    "failed_at": "Failed at",
+    "error": "Error",
+    "payload": "Payload"
+  }
+}

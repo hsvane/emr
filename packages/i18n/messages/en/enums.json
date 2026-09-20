@@ -32,5 +32,34 @@
     "api_key": "API key",
     "impersonation": "Impersonation",
     "system": "System"
+  },
+  "cron_source": {
+    "code": "Default",
+    "platform": "Platform",
+    "tenant": "Tenant"
+  },
+  "cron_run_status": {
+    "queued": "Queued",
+    "running": "Running",
+    "succeeded": "Succeeded",
+    "failed": "Failed"
+  },
+  "task_status": {
+    "queued": "Queued",
+    "running": "Running",
+    "succeeded": "Succeeded",
+    "failed": "Failed",
+    "cancelled": "Cancelled"
+  },
+  "task_origin": {
+    "manual": "Manual",
+    "schedule": "Schedule",
+    "api": "API",
+    "agent": "Agent"
+  },
+  "job_backend": {
+    "memory": "In memory",
+    "pg-boss": "pg-boss",
+    "bullmq": "BullMQ"
   }
 }

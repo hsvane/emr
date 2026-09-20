@@ -11,7 +11,6 @@ import { allSettings, getSetting, type SettingDefinition } from '@mjolnir/schema
 
 import type { SettingView, UpdateSettingBody } from './schemas.js';
 import type { RequestContext } from '../../lib/context.js';
-import { appEvents } from '../../lib/events.js';
 import { AppError } from '../../lib/problem.js';
 import { isoOrNull } from '../../lib/schemas.js';
 import {
@@ -117,7 +116,10 @@ export async function update(
 
   await ctx.settings.invalidate(key);
   if (key.startsWith('email.smtp.')) await ctx.settings.invalidate(SMTP_VERIFIED_AT);
-  if (definition.scope === 'platform') appEvents.emit('platform:settings', { key });
+  // Every process (API, worker, other API replicas) hears about the change (spec §11.4, §12.7).
+  const bus = request.server.stores.bus;
+  if (definition.scope === 'platform') await bus.publish('platform:settings', { key });
+  await bus.publish(`tenant:${ctx.tenant.id}:settings`, { tenantId: ctx.tenant.id, key });
   return toView(ctx, definition, stored);
 }
 

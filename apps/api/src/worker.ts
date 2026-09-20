@@ -1,17 +1,31 @@
 /**
- * Worker process entry point (spec §4.2, §12). Until the job runner arrives in Stage 5 the
- * worker only proves the process model: it loads the same configuration as the API, opens its
- * own log streams (`worker.jsonl`), the data layer, and waits for a signal.
+ * Worker process entry point (spec §4.2, §12). Same configuration, logging and data layer as
+ * the API; consumes the `JobQueue`, runs the scheduler (crons and routines, §12.6) and publishes
+ * on the `EventBus`. Several replicas may run: jobs are idempotent and the scheduler tick is
+ * serialized through the `LockProvider`.
  */
+import { hostname } from 'node:os';
+
 import { ConfigError } from '@mjolnir/config';
+import { createStorageDriver } from '@mjolnir/storage';
 
 import { StaleConfigError, loadApiConfig, type ApiConfig } from './config.js';
 import { createDataLayer } from './db.js';
+import { registry } from './jobs/index.js';
+import { createJobRuntime, workerIdOf } from './jobs/runtime.js';
+import { createScheduler } from './jobs/scheduler.js';
+import { appEvents } from './lib/events.js';
+import { createSmtpMailerFactory } from './lib/mailer.js';
+import { startPerfRefresh } from './lib/perf-settings.js';
 import { perf } from './lib/perf.js';
 import { installFatalHandlers } from './logging/fatal.js';
 import { createLoggers } from './logging/logger.js';
 import { bootLogger, installShutdown } from './process.js';
 import { RELEASE } from './release.js';
+import { createStores } from './stores/index.js';
+
+/** Running jobs get this long to finish or observe their abort signal on shutdown. */
+const DRAIN_GRACE_MS = 30_000;
 
 async function main(): Promise<void> {
   let apiConfig: ApiConfig;
@@ -36,18 +50,57 @@ async function main(): Promise<void> {
     rotate: { maxSizeMb: config.LOG_ROTATE_MAX_SIZE_MB, maxFiles: config.LOG_ROTATE_MAX_FILES },
     perfEnabled: config.LOG_PERF_ENABLED,
   });
+  const log = loggers.logger;
   perf.configure({ logger: loggers.perf });
-  installFatalHandlers(loggers.logger, () => loggers.flushSync());
+  installFatalHandlers(log, () => loggers.flushSync());
 
-  const data = createDataLayer({ config, log: loggers.logger, service: 'worker' });
-  // Keeps the event loop alive until the job runner (Stage 5) takes over that role.
-  const keepAlive = setInterval(() => undefined, 60_000);
+  const data = createDataLayer({ config, log, service: 'worker' });
+  const stores = await createStores({ config, log, service: 'worker', data });
+  const mailers = createSmtpMailerFactory(config);
+  const storage = createStorageDriver(config);
+  const workerId = workerIdOf(hostname(), process.pid);
+  const runtime = createJobRuntime({
+    config,
+    data,
+    stores,
+    mailers,
+    storage,
+    registry,
+    log,
+    workerId,
+  });
+  const scheduler = createScheduler({ services: runtime.services, runtime });
+  // Settings changes made by the API reach this process through the bus (spec §11.4).
+  const unsubscribe = stores.bus.subscribe('platform:settings', (payload) => {
+    appEvents.emit('platform:settings', payload as { key: string });
+  });
+  const stopPerfRefresh = startPerfRefresh({ db: data.system.read, log });
+
   installShutdown(loggers, async () => {
-    clearInterval(keepAlive);
+    await scheduler.stop();
+    await runtime.stop(DRAIN_GRACE_MS);
+    unsubscribe();
+    stopPerfRefresh();
+    await stores.close();
+    await mailers.close();
     await data.close();
   });
 
-  loggers.logger.info({ configHash: apiConfig.configHash }, 'worker started (idle until Stage 5)');
+  await scheduler.reconcile();
+  await runtime.start();
+  scheduler.start();
+
+  log.info(
+    {
+      configHash: apiConfig.configHash,
+      workerId,
+      stores: stores.backend,
+      queue: stores.queue.backend,
+      crons: registry.crons.size,
+      tasks: registry.tasks.size,
+    },
+    'worker started',
+  );
 }
 
 main().catch((err: unknown) => {

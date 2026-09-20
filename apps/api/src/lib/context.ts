@@ -1,14 +1,14 @@
 /**
  * The request context (spec §6.4): the only path to tenant data. The ctx plugin builds one per
- * request on the tenant-scoped route scopes; the worker builds one per job (Stage 5). Fields
- * that belong to later stages (`principal` beyond `anonymous`, `jobs`) are
- * declared now so that module code written against `ctx` does not change shape later.
+ * request on the tenant-scoped route scopes; the job runtime builds one per job
+ * (`jobs/runtime.ts`), with an anonymous principal and the job actor on audit entries.
  */
 import type { Logger } from 'pino';
 
 import type { RequestDb, TenantRecord } from '@mjolnir/db';
 import type { AuditActorType } from '@mjolnir/schemas';
 
+import type { JobsHandle } from './jobs-registry.js';
 import type { SettingsReader } from './settings.js';
 import type { TenantStorage } from './storage.js';
 import type { CacheStore } from '../stores/cache-store.js';
@@ -58,9 +58,9 @@ export interface RequestContext {
   requireStepUp(maxAgeMinutes?: number): void;
   /** Appends to `audit_log` on `ctx.db.write`, i.e. inside the caller's open transaction (spec §11.3). */
   audit(entry: AuditInput): Promise<void>;
-  /** Pre-bound job queue (Stage 5). */
-  jobs: unknown;
-  /** Cache store; Stage 5 wraps it so keys are prefixed with the tenant id (spec §12.3). */
+  /** Job queue with `tenantId`, `requestId` and the actor pre-bound (spec §12.5). */
+  jobs: JobsHandle;
+  /** Cache store confined to `mj:<tenantId>:` (spec §12.2). */
   cache: CacheStore;
   /** Cached, decrypted settings of the tenant (spec §11.4). */
   settings: SettingsReader;

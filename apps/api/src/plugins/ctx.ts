@@ -18,10 +18,12 @@ import {
   type Principal,
   type RequestContext,
 } from '../lib/context.js';
+import { bindJobs, jobActorOf } from '../lib/jobs-registry.js';
 import { AppError } from '../lib/problem.js';
 import { createSettingsReader } from '../lib/settings.js';
 import { createTenantStorage } from '../lib/storage.js';
 import { insertAuditEntry } from '../modules/audit/repository.js';
+import { prefixedCacheStore, tenantCachePrefix } from '../stores/cache-store.js';
 
 /** Route scopes that run with a tenant context (spec §10.1). */
 export const SCOPED_PREFIXES = ['/v1/', '/auth/', '/platform/', '/files/'];
@@ -262,8 +264,14 @@ const ctxPlugin: FastifyPluginAsync = async (app) => {
           requestId: request.id,
         });
       },
-      jobs: null,
-      cache: app.cache,
+      jobs: bindJobs({
+        queue: app.stores.queue,
+        registry: app.registry,
+        tenantId: tenant.id,
+        requestId: request.id,
+        actor: () => jobActorOf(ctx.principal),
+      }),
+      cache: prefixedCacheStore(app.cache, tenantCachePrefix(tenant.id)),
       settings,
       storage: createTenantStorage(app.storage, tenant.id),
       log,

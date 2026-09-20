@@ -3,5 +3,6 @@
  * for `pnpm db:generate:system`.
  */
 export * from './infra.js';
+export * from './jobs.js';
 export * from './sessions.js';
 export * from './tenants.js';

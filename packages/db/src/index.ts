@@ -53,3 +53,5 @@ export {
 export type { SeedConfig, SeedOptions, SeedResult, SeedTenantOptions } from './seed/index.js';
 export { loadDbEnv, StaleDbEnvError } from './env.js';
 export type { DbEnv } from './env.js';
+export { createPgNotifier } from './dialects/postgres/notify.js';
+export type { PgNotifier, PgNotifierOptions } from './dialects/postgres/notify.js';

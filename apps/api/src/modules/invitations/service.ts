@@ -18,12 +18,12 @@ import {
   listInvitations as listRows,
   toInvitation,
 } from './repository.js';
-import { sendEmail } from '../../lib/mailer.js';
 import { AppError } from '../../lib/problem.js';
 import { linkCodec, type LinkCodec } from '../../lib/signed-link.js';
 import { panelLink } from '../../lib/urls.js';
 import { findUserByEmail, normalizeEmail } from '../auth/repository.js';
 import { assertPasswordAllowed, type AuthDeps } from '../auth/service.js';
+import type { EmailSendPayload } from '../email/jobs.js';
 import { assignRole, findRoleById } from '../roles/repository.js';
 import { insertUser } from '../users/repository.js';
 
@@ -78,19 +78,17 @@ export async function createInvitation(
   });
   // The invitee has no locale yet: the tenant's default (spec §15.1), not the inviter's.
   const locale = (await ctx.settings.get<string | null>('general.default_locale')) ?? ctx.locale;
-  await sendEmail(
-    { mailers: deps.app.mailers, config: deps.config },
-    ctx,
-    {
-      to: email,
-      template: 'invitation',
-      locale,
-      params: {
-        days: INVITATION_DAYS,
-        link: panelLink(deps.config, ctx.tenant, '/accept-invitation', { token }),
-      },
+  // Delivered off the request path (spec §11.6); the row is committed, so a retry is safe.
+  const payload: EmailSendPayload = {
+    to: email,
+    template: 'invitation',
+    locale,
+    params: {
+      days: INVITATION_DAYS,
+      link: panelLink(deps.config, ctx.tenant, '/accept-invitation', { token }),
     },
-  );
+  };
+  await ctx.jobs.enqueue('email.send', payload);
   return toInvitation(row);
 }
 

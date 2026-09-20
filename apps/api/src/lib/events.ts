@@ -1,7 +1,7 @@
 /**
- * In-process typed events. Stage 5 replaces this with the `EventBus` store
- * (spec §12.1) so that every process sees `platform:settings`; until then the
- * API and the worker each refresh their own snapshot within 60 s (§11.4).
+ * In-process typed events. Cross-process delivery goes through the `EventBus` store
+ * (spec §12.1): the server and the worker bridge the bus topic `platform:settings` onto this
+ * emitter, so listeners such as the perf thresholds refresh stay process-local.
  */
 export interface AppEvents {
   'platform:settings': { key: string };

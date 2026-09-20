@@ -4,7 +4,7 @@
  * its settings pages from this registry (labels and help from `settings.<key>.label|help`).
  *
  * Stage 2 declared the day-one keys and seeds their defaults, Stage 4 the read/write API and
- * the `perf.*` group; Stage 5 adds `jobs.*`, Stage 12 `ai.*`.
+ * the `perf.*` group, Stage 5 the `jobs.*` group; Stage 12 adds `ai.*`.
  */
 import { type Static, type TSchema, Type } from '@sinclair/typebox';
 
@@ -359,6 +359,43 @@ for (const [name, value] of Object.entries(PERF_DEFAULTS)) {
   });
 }
 
-// `platform` is referenced by later stages (`jobs.*`); keep the helper exported so the
+// --- jobs (§12.6) ---------------------------------------------------------------------------
+
+/** Defaults of the `jobs.*` platform settings; the scheduler and the task routes read them. */
+export const JOBS_DEFAULTS = {
+  history_retention_days: 30,
+  tenant_max_scheduled_tasks: 20,
+  tenant_min_interval_minutes: 5,
+} as const;
+
+defineSetting({
+  key: 'jobs.history_retention_days',
+  ...platform,
+  schema: Type.Integer({ minimum: 1, maximum: 3650 }),
+  default: JOBS_DEFAULTS.history_retention_days,
+  secret: false,
+  group: 'jobs',
+  restartRequired: false,
+});
+defineSetting({
+  key: 'jobs.tenant_max_scheduled_tasks',
+  ...platform,
+  schema: Type.Integer({ minimum: 0, maximum: 1000 }),
+  default: JOBS_DEFAULTS.tenant_max_scheduled_tasks,
+  secret: false,
+  group: 'jobs',
+  restartRequired: false,
+});
+defineSetting({
+  key: 'jobs.tenant_min_interval_minutes',
+  ...platform,
+  schema: Type.Integer({ minimum: 1, maximum: 1440 }),
+  default: JOBS_DEFAULTS.tenant_min_interval_minutes,
+  secret: false,
+  group: 'jobs',
+  restartRequired: false,
+});
+
+// `platform` is referenced by later stages (`ai.*`); keep the helper exported so the
 // declarations stay uniform.
 export const platformScope = platform;

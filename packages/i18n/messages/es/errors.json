@@ -30,8 +30,20 @@
   "invalid_permission": "Permiso desconocido o no asignable",
   "network_error": "No se ha podido contactar con la API",
   "unknown": "Error inesperado",
+  "email_not_configured": "El correo saliente no está configurado",
+  "cron_not_adjustable": "Este cron no puede ajustarse desde el tenant",
+  "invalid_cron_expression": "Expresión cron no válida",
+  "cron_interval_too_short": "La programación se ejecuta con demasiada frecuencia",
+  "scheduled_tasks_limit_reached": "Se alcanzó el límite de tareas programadas",
+  "unknown_task_type": "Tipo de tarea desconocido",
+  "task_not_schedulable": "Este tipo de tarea no puede programarse",
+  "task_not_cancellable": "Esta tarea ya no puede cancelarse",
+  "invalid_task_params": "Parámetros de la tarea no válidos",
+  "task_result_missing": "Esta tarea no tiene archivo de resultado",
+  "cron_not_found": "Cron desconocido",
+  "invalid_timezone": "Zona horaria no válida",
+  "events_limit_reached": "Demasiados flujos de eventos abiertos en esta sesión",
   "details": {
     "validation_failed": "{count} campo(s) no superaron la validación"
-  },
-  "email_not_configured": "El correo saliente no está configurado"
+  }
 }

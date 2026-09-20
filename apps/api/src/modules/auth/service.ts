@@ -84,6 +84,7 @@ import { iso, isoOrNull } from '../../lib/schemas.js';
 import { readSetting } from '../../lib/settings.js';
 import { linkCodec, type LinkCodec } from '../../lib/signed-link.js';
 import { panelLink } from '../../lib/urls.js';
+import type { EmailSendPayload } from '../email/jobs.js';
 
 export const PASSWORD_RESET_MINUTES = 60;
 
@@ -216,7 +217,7 @@ export async function login(
   if (existing) await deps.sessions.delete(existing);
 
   const mfaPolicy = await mfaPolicyOf(ctx);
-  const grants = await cachedUserGrants(deps.app.cache, ctx.db.read, ctx.tenant.id, user.id);
+  const grants = await cachedUserGrants(ctx.cache, ctx.db.read, ctx.tenant.id, user.id);
   const permissions = new Set(grants.permissions);
   const mfa = await mfaState(ctx.db.read, user.id, mfaPolicy, permissions);
   const state = mfa.methods.length > 0 ? 'pending_mfa' : 'active';
@@ -368,19 +369,17 @@ export async function forgotPassword(
     tokenHash: sha256(secret),
     expiresAt: new Date(now.getTime() + PASSWORD_RESET_MINUTES * 60_000),
   });
-  await sendEmail(
-    { mailers: deps.app.mailers, config: deps.config },
-    ctx,
-    {
-      to: user.email,
-      template: 'password_reset',
-      locale: user.locale ?? ctx.locale,
-      params: {
-        minutes: PASSWORD_RESET_MINUTES,
-        link: panelLink(deps.config, ctx.tenant, '/reset-password', { token }),
-      },
+  // Delivered off the request path (spec §11.6) so that the response time reveals nothing.
+  const payload: EmailSendPayload = {
+    to: user.email,
+    template: 'password_reset',
+    locale: user.locale ?? ctx.locale,
+    params: {
+      minutes: PASSWORD_RESET_MINUTES,
+      link: panelLink(deps.config, ctx.tenant, '/reset-password', { token }),
     },
-  );
+  };
+  await ctx.jobs.enqueue('email.send', payload);
 }
 
 export async function resetPassword(

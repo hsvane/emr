@@ -136,7 +136,7 @@ const authPlugin: FastifyPluginAsync = async (app) => {
     if (at.getTime() - session.lastSeenAt.getTime() > TOUCH_INTERVAL_MS) {
       await sessions.touch(session.id, at, new Date(at.getTime() + idleMs));
     }
-    const grants = await cachedUserGrants(app.cache, ctx.db.read, ctx.tenant.id, user.id);
+    const grants = await cachedUserGrants(ctx.cache, ctx.db.read, ctx.tenant.id, user.id);
     return {
       principal: {
         kind: 'user',

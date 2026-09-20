@@ -7,6 +7,7 @@ export * from './audit-log.js';
 export * from './email-log.js';
 export * from './files.js';
 export * from './invitations.js';
+export * from './jobs.js';
 export * from './mfa.js';
 export * from './roles.js';
 export * from './settings.js';

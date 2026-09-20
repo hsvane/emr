@@ -4,10 +4,12 @@ import type { ApiConfig } from '../config.js';
 import type { DataLayer } from '../db.js';
 import type { RequestContext } from '../lib/context.js';
 import type { CookiePolicy } from '../lib/cookies.js';
+import type { JobsRegistry } from '../lib/jobs-registry.js';
 import type { MailerFactory } from '../lib/mailer.js';
 import type { MfaSender } from '../lib/mfa-sender.js';
 import type { Loggers } from '../logging/logger.js';
 import type { CacheStore } from '../stores/cache-store.js';
+import type { Stores } from '../stores/index.js';
 import type { RateLimitStore } from '../stores/rate-limit-store.js';
 import type { SessionStore } from '../stores/session-store.js';
 
@@ -20,10 +22,15 @@ declare module 'fastify' {
     loadShedding: boolean;
     /** `null` when the server was built without a database (OpenAPI emit, unit tests). */
     data: DataLayer | null;
-    /** Session store over the system database (spec §9.1); `null` without a data layer. */
+    /** The store bundle selected at boot (spec §12.1). */
+    stores: Stores;
+    /** Every job, cron and task definition of the API (spec §12.6). */
+    registry: JobsRegistry;
+    /** `stores.sessions`: `null` without a data layer. */
     sessions: SessionStore | null;
-    /** Process-wide cache (permissions, settings); tenant-prefixed views come with Stage 5. */
+    /** `stores.cache`, unprefixed; `ctx.cache` is the tenant-prefixed view. */
     cache: CacheStore;
+    /** `stores.rateLimit`. */
     rateLimitStore: RateLimitStore;
     cookies: CookiePolicy;
     mailers: MailerFactory;

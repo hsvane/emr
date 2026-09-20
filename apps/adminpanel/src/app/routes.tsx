@@ -26,6 +26,7 @@ import { NotFoundPage } from '@/features/errors/not-found-page';
 import { RouteErrorPage } from '@/features/errors/route-error-page';
 import { FilesPage } from '@/features/files/files-page';
 import { HomePage } from '@/features/home/home-page';
+import { JobsPage } from '@/features/jobs/jobs-page';
 import { RoleEditPage } from '@/features/roles/role-edit-page';
 import { RolesPage } from '@/features/roles/roles-page';
 import { SettingsPage } from '@/features/settings/settings-page';
@@ -182,6 +183,15 @@ export const routes: RouteObject[] = [
         element: (
           <RequirePermission permission="email.manage">
             <EmailLogPage />
+          </RequirePermission>
+        ),
+      },
+      {
+        path: 'jobs',
+        handle: { page: '/jobs' },
+        element: (
+          <RequirePermission permission="jobs.read">
+            <JobsPage />
           </RequirePermission>
         ),
       },

@@ -32,5 +32,34 @@
     "api_key": "Clave de API",
     "impersonation": "Suplantación",
     "system": "Sistema"
+  },
+  "cron_source": {
+    "code": "Por defecto",
+    "platform": "Plataforma",
+    "tenant": "Tenant"
+  },
+  "cron_run_status": {
+    "queued": "En cola",
+    "running": "En ejecución",
+    "succeeded": "Correcta",
+    "failed": "Fallida"
+  },
+  "task_status": {
+    "queued": "En cola",
+    "running": "En ejecución",
+    "succeeded": "Correcta",
+    "failed": "Fallida",
+    "cancelled": "Cancelada"
+  },
+  "task_origin": {
+    "manual": "Manual",
+    "schedule": "Programación",
+    "api": "API",
+    "agent": "Agente"
+  },
+  "job_backend": {
+    "memory": "En memoria",
+    "pg-boss": "pg-boss",
+    "bullmq": "BullMQ"
   }
 }

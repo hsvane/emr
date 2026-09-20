@@ -192,7 +192,7 @@ mjolnir.js/
 │   │   │   ├── server.ts         # builds the Fastify instance
 │   │   │   ├── main.ts           # API process entry
 │   │   │   ├── worker.ts         # worker process entry
-│   │   │   ├── worker/           # scheduler.ts (crons, routines), task runner, cron/task run wrapper
+│   │   │   ├── jobs/             # runtime.ts (worker runtime: handlers, run wrapper, task runner), scheduler.ts (crons, routines)
 │   │   │   ├── plugins/          # ctx, auth, tenancy, logging, rate-limit, security headers…
 │   │   │   ├── modules/<name>/   # routes.ts · service.ts · repository.ts · schemas.ts · jobs.ts (jobs, crons, task types) · index.ts
 │   │   │   └── lib/              # shared helpers (problem details, pagination, safeFetch, perf, jobs registry…)
@@ -235,7 +235,7 @@ Package names use the `@mjolnir/` scope (`@mjolnir/api`, `@mjolnir/adminpanel`, 
 | Process | Entry | Responsibility |
 |---|---|---|
 | `api` | `apps/api/src/main.ts` | HTTP server: routes, auth, webhooks, file serving, SSE. Enqueues jobs; never runs them. |
-| `worker` | `apps/api/src/worker.ts` | Consumes `JobQueue`, runs the scheduler (crons and routine tasks, §12.6), executes tasks, listens to `EventBus`. Same codebase and config as `api`; started as a separate process. Until Stage 5 it only opens the data layer and idles. |
+| `worker` | `apps/api/src/worker.ts` | Consumes `JobQueue`, runs the scheduler (crons and routine tasks, §12.6), executes tasks, listens to `EventBus`. Same codebase and config as `api`; started as a separate process. Writes a health line to the service log every minute; on `SIGTERM` it stops taking jobs and waits up to 30 s for the in-flight ones. |
 | `panel` | `apps/adminpanel` | Static SPA served by a CDN/reverse proxy (production) or Vite dev server (development). |
 
 Both `api` and `worker` load the same `apps/api/.env`. The worker MUST be able to run with several replicas; jobs are idempotent (§12.5) and the scheduler tick is serialized through `LockProvider` (§12.6).
@@ -1026,7 +1026,7 @@ interface StorageDriver {
 - Transport: Nodemailer SMTP. Tenant SMTP from settings `email.smtp.*` (password encrypted); platform SMTP from `SMTP_*`.
 - Selection: a tenant email uses the tenant SMTP when configured and verified; otherwise, if `email.fallback_to_platform` (tenant setting, default `true`) **and** `SMTP_TENANT_FALLBACK_TO_PLATFORM` are both `true`, it uses the platform SMTP; otherwise the send fails with `email_not_configured`. Platform emails (tenant owner invitations, platform alerts) always use the platform SMTP.
 - "Send test email" action in the panel (`email.manage`, step-up; body `TestEmailBody` from `packages/schemas`) always goes through the tenant SMTP, never the fallback (it is what is being verified), fails with `email_not_configured` when `email.smtp.host` is unset and on success stores `email.smtp.verified_at` through `writeSystemSetting()` (§11.4). `verified_at` is `readonly` for clients and is reset to `null` by any write to `email.smtp.*`.
-- All sends are jobs (`email.send`) with retries from Stage 5 (Stage 4 sends synchronously through the same `sendEmail()` service); each attempt is recorded in `email_log`. Templates come from `packages/email-templates` (subjects and bodies from the `emails` catalog namespace), localized (§15.3), with a text alternative. Provider errors are logged; message bodies are not.
+- Sends are jobs (`email.send`, `email` queue, retries) through the same `sendEmail()` service: invitations, password resets and every notification go through the queue; the email OTP of §9.4 and the test email of the settings page stay synchronous because the caller needs the outcome. Each attempt is recorded in `email_log`. Templates come from `packages/email-templates` (subjects and bodies from the `emails` catalog namespace), localized (§15.3), with a text alternative. Provider errors are logged; message bodies are not.
 
 ### 11.7 AI capabilities
 
@@ -1078,7 +1078,7 @@ Drivers: `none`, `openai-compatible` (chat and vision through chat completions w
 
 ### 12.1 Selection at boot
 
-`apps/api/src/plugins/stores.ts` builds every store once:
+`apps/api/src/stores/index.ts` (`createStores`, attached to the server and the worker as `app.stores`) builds every store once:
 
 | Interface | `REDIS_URL` set | `REDIS_URL` empty (Postgres) | `REDIS_URL` empty (MariaDB) |
 |---|---|---|---|
@@ -1089,7 +1089,7 @@ Drivers: `none`, `openai-compatible` (chat and vision through chat completions w
 | `EventBus` | Redis pub/sub | `LISTEN/NOTIFY` (dialect adapter) | `events` table polled every 1 s |
 | `JobQueue` | BullMQ | pg-boss | `jobs` table with `SKIP LOCKED` |
 
-If `REDIS_URL` is set but Redis is unreachable at boot: `REDIS_REQUIRED=true` aborts startup; `false` logs a warning and starts with the `sql` implementations. The choice is fixed for the process lifetime (no hot failover, which would split sessions and queues across two systems). Mixed fleets (some processes on Redis, some on SQL) are forbidden; `/health/ready` exposes `stores.backend` so operators can verify.
+If `REDIS_URL` is set but Redis is unreachable at boot: `REDIS_REQUIRED=true` aborts startup; `false` logs a warning and starts with the `sql` implementations. The choice is fixed for the process lifetime (no hot failover, which would split sessions and queues across two systems). Mixed fleets (some processes on Redis, some on SQL) are forbidden; `/health/ready` exposes `stores.backend` (`redis`, `sql` or `memory`) so operators can verify. A process started without a system DB (the DB-less development server) falls back to in-memory stores and reports `memory`; that backend is never valid for more than one process.
 
 ### 12.2 Interfaces
 
@@ -1100,13 +1100,14 @@ interface SessionStore { get(id): Promise<Session|null>; create(s): Promise<void
 interface CacheStore { get<T>(key): Promise<T|null>; set<T>(key, value, ttlSeconds): Promise<void>; delete(key): Promise<void>;
   deletePrefix(prefix): Promise<void>; getOrSet<T>(key, ttl, fn): Promise<T>; }
 interface RateLimitStore { hit(key, windowMs, max): Promise<{ allowed: boolean; remaining: number; resetAt: Date }>; }
-interface LockProvider { withLock<T>(name, ttlMs, fn: () => Promise<T>): Promise<T|undefined>; }
+interface LockProvider { withLock<T>(name, ttlMs, fn: () => Promise<T>): Promise<T|undefined>; } // undefined = not acquired
 interface EventBus { publish(topic, payload): Promise<void>; subscribe(topic, handler): () => void; }
 interface JobQueue { enqueue(name, payload: { tenantId: string } & object, opts?: JobOptions & { runAt?: Date }): Promise<string>;
-  work(name, handler, opts?): void; cancel(id): Promise<void>; stats(): Promise<QueueStats>; }
+  work(name, handler, opts?): void; cancel(id): Promise<boolean>; stats(): Promise<QueueStats>;
+  deadLetters(filter): Promise<DeadLetter[]>; retry(id): Promise<boolean>; discard(id): Promise<boolean>; }
 ```
 
-Keys passed to `CacheStore`, `RateLimitStore` and `LockProvider` are automatically prefixed by the `ctx` wrappers (`mj:<tenantId>:` or `mj:platform:`); the raw stores are reachable only from the platform layer.
+Keys passed to `CacheStore`, `RateLimitStore` and `LockProvider` are automatically prefixed by the `ctx` wrappers (`mj:<tenantId>:` or `mj:platform:`, `prefixedCacheStore`/`tenantCachePrefix` in `stores/cache-store.ts`); the raw stores are reachable only from the platform layer (`app.stores`). The per-user permission grants of §9.7 are cached through the tenant-prefixed `ctx.cache` (30 s).
 
 ### 12.3 Cache
 
@@ -1119,12 +1120,13 @@ Used for: tenant registry, permission sets, settings, Meta token metadata, idemp
 ### 12.5 Jobs
 
 - Queues: `default`, `email`, `webhooks`, `messaging`, `publishing`, `translation`, `maintenance`, `tenant` (provisioning/migrations), `tasks` (one-off and routine tasks, §12.6) and `ai` (AI task types, §11.7). Each has its own concurrency and retry policy (exponential backoff with jitter, max attempts 5 by default; `webhooks` 10; `tasks` and `ai` use the task type's `maxAttempts`).
-- Delayed jobs: `enqueue(name, payload, { runAt })` maps to pg-boss `startAfter`, BullMQ `delay` and the `run_at` column of the SQL queue. There is no cron API in the queue: recurring work is driven by the worker scheduler (§12.6).
+- Delayed jobs: `enqueue(name, payload, { runAt })` maps to pg-boss `startAfter`, BullMQ `delay` and the `run_at` column of the SQL queue. There is no cron API in the queue: recurring work is driven by the worker scheduler (§12.6). `singletonKey` means "at most one queued job per key"; the pg-boss backend keeps its queues on the `standard` policy (the `short`/`stately` policies would also collapse keyless jobs) and applies the rule itself with a `findJobs` check before `send`, which the scheduler lock makes race-free for the crons that rely on it. pg-boss creates the dead-letter queue before the others and refreshes its queue counts from a monitor cache (about every minute), so `stats()` and the panel *Queues* tab are coarse. Job ids are `<queue>:<backend id>`; a malformed id is a normal `false` from `cancel`/`retry`/`discard`, never a database error.
 - Job contract: `{ name, tenantId, payload, requestId?, actor? }`. Handlers receive `(ctx, payload, job)`; `ctx` is built by the worker (§6.4) and includes `ctx.db` for the tenant.
 - Fairness: the worker limits concurrent jobs per tenant (`maintenance`, `messaging`, `tasks` and `ai` queues) so one tenant cannot starve others.
 - Tasks: the job `tasks.run { tenantId, taskId }` loads the `tasks` row, skips it when already `cancelled`, marks it `running` and executes the task type's handler with a `TaskContext` — `progress(pct, message)`, `log` (child logger with `taskId`), `signal` (cooperative cancellation, checked by `progress()`), `storeResult(stream | buffer, { filename, mimeType })` (writes a `files` row and sets `result_file_id`). The handler ends with `succeeded` (`result` json and/or `result_file_id`) or, after `maxAttempts`, `failed` (§12.6).
 - Idempotency: handlers must tolerate duplicates (at-least-once delivery). Side effects outside the DB (sending a message, publishing a post) check a durable marker first (`messages.external_id`, `social_post_targets.external_post_id`).
-- Dead letters: after max attempts the job is kept with `failed` status; the platform panel lists them with retry/discard (`platform.jobs.manage`); tenant users see their own failed jobs read-only (`jobs.read`).
+- Dead letters: after max attempts the job is kept with `failed` status; the platform panel lists them with retry/discard (`platform.jobs.manage`); tenant users see their own failed jobs read-only (`jobs.read`, *Queues* tab of the *Jobs* page).
+- Worker runtime (`apps/api/src/jobs/runtime.ts`): registers the handlers, crons and task types of every module's `jobs.ts`, builds `ctx` per job from `TenantDbManager`, applies the per-tenant limiter and the run wrapper of §12.6, and is shared by the tests through a `MemoryJobQueue`.
 
 ### 12.6 Crons and scheduled tasks
 
@@ -1133,8 +1135,9 @@ Recurring work (crons) and one-off heavy work (tasks) share the worker and the `
 **Registries.** Each module declares its crons and task types in `jobs.ts`; the registries live in `apps/api/src/lib/jobs-registry.ts`.
 
 ```ts
-defineCron({ key: 'files.purge', scope: 'tenant', queue: 'maintenance', schedule: '0 3 * * *',
-  timezone: 'UTC', configurable: true, tenantAdjustable: true, minIntervalMinutes: 60, description: 'crons.files_purge' });
+defineCron({ key: 'files.purge', scope: 'tenant', queue: 'maintenance', schedule: '30 3 * * *',
+  timezone: 'UTC', configurable: true, tenantAdjustable: true, minIntervalMinutes: 60,
+  description: 'Removes files deleted more than thirty days ago and their stored objects.' });
 defineTask({ key: 'audit.export', queue: 'tasks', paramsSchema: Type.Object({ from: Type.String(), to: Type.String(), format: Type.Union([Type.Literal('csv'), Type.Literal('json')]) }),
   permission: 'audit.read', schedulable: true, maxAttempts: 3, sideEffects: 'read', description: 'tasks.audit_export' });
 ```
@@ -1153,12 +1156,14 @@ defineTask({ key: 'audit.export', queue: 'tasks', paramsSchema: Type.Object({ fr
 
 Effective values of a tenant cron: code → platform row → tenant override (only when `tenant_adjustable`). Default timezone is `UTC` for the platform layer and the tenant setting `general.timezone` for overrides and routines. In the system tenant, `GET /v1/crons` also lists the `platform` crons, editable there with `platform.jobs.manage` (same convention as `platform`-scoped settings, §11.4), so `single` mode has a full UI without mounting `/platform/*`.
 
-**Scheduler** (`apps/api/src/worker/scheduler.ts`).
+`description` is English documentation for operators and the OpenAPI document; the panel shows `jobs:crons.<key>.description` and `jobs:taskTypes.<key>.description` from the catalogs (`en` and `es`), so every user-facing text still comes from i18n (§15.2). Task types declare `sideEffects: boolean`; `paramsSchema` defaults are applied (`Value.Default`) before validation so routines and forms may omit optional params.
+
+**Scheduler** (`apps/api/src/jobs/scheduler.ts`).
 
 - Every worker ticks every 60 s under `LockProvider.withLock('scheduler', 55_000)`; only the lock holder runs the tick. At boot `reconcile` aligns `cron_schedules` with the code: missing keys are inserted with code defaults, `configurable: false` keys get their code values forced, keys that no longer exist are marked `orphaned` (listed, never run).
 - A tick reads **only the system DB and the cache**: (1) due `platform` crons (`enabled`, `next_run_at <= now`) → insert a `cron_runs` row in the system DB, enqueue `<key>` with `tenantId = system`, advance `next_run_at` with `cron-parser`; (2) due `tenant` crons per layer a → for every `active` tenant of the cached registry (§6.5) enqueue `<key>` with that `tenantId`, unless the tenant's cached summary excludes it or gives it an own schedule; (3) tenant-owned entries (overrides with a schedule, `scheduled_tasks`) come from the cache entry `mj:<tenantId>:scheduler` = `{ excluded[], custom[], nextDue }`; the scheduler opens a tenant DB only when `nextDue <= now` or the entry is missing. Every write through the API and every enqueue invalidates the entry, so hundreds of tenants do not mean hundreds of connections per minute under `TENANCY_MAX_TENANT_POOLS`; (4) a due routine creates a `tasks` row (`origin = schedule`) and enqueues `tasks.run { tenantId, taskId }`.
 - **Catch-up:** after missed ticks (worker down) each overdue cron runs **once** and `next_run_at` jumps to the next future occurrence; missed slots are never replayed.
-- **Suspension:** tenants that are not `active` get no fan-out and their entries are ignored; on restore `next_run_at` is recomputed forward (no burst). Deprovisioning deletes the tenant's `tenant_cron_state` rows.
+- **Suspension:** tenants that are not `active` get no fan-out and their entries are ignored; on restore `next_run_at` is recomputed forward with `recomputeForward(db.write, now)` (no burst). Deprovisioning deletes the tenant's `tenant_cron_state` rows.
 - **Run wrapper:** the worker wraps every cron handler: it inserts/updates `cron_runs` in the tenant DB (`started_at`, `finished_at`, `status`, `error`, `attempt`, `origin: schedule | manual`), upserts `tenant_cron_state` in the system DB for tenant crons (`tenant_id`, `key`, `last_run_at`, `last_status`; derived state only, never tenant data), emits `job.slow` / `task.slow` to the performance log when the run exceeds `perf.slow_job_ms` (§17.5), and publishes `tenant:<id>:crons`, `tenant:<id>:tasks` or `platform:crons` on the `EventBus`.
 
 **Tasks.** A task is one execution of a task type: `tasks` row (`origin` `manual | schedule | api | agent`, status `queued → running → succeeded | failed | cancelled`, `progress`, `progress_message`, `result` json, `result_file_id`, `error`, `attempts`, timestamps) plus the job `tasks.run` in the `tasks` queue (low concurrency, per-tenant limit, retries per `maxAttempts`). The handler receives the `TaskContext` of §12.5. Cancelling sets `status = cancelled`, calls `JobQueue.cancel` when still queued, and raises the cooperative flag that `progress()` checks when already running. `GET /v1/tasks/:id/result` returns a signed URL of the result file (§11.5).
@@ -1173,13 +1178,13 @@ Effective values of a tenant cron: code → platform row → tenant override (on
 |---|---|---|
 | `GET /v1/crons` | `jobs.read` | effective list: key, scope, description, effective schedule and timezone, `source` (`default`, `platform`, `tenant`), enabled, adjustable, last and next run |
 | `PUT /v1/crons/:key` `{ enabled, schedule?, timezone? }`, `DELETE /v1/crons/:key` (back to default) | `jobs.manage` | platform crons in the system tenant need `platform.jobs.manage` |
-| `POST /v1/crons/:key/run` | `jobs.manage` | enqueues one run with `origin = manual` |
+| `POST /v1/crons/:key/run` | `jobs.manage` | enqueues one run with `origin = manual` (`cron_runs` row created up front with `status = queued`) |
 | `GET /v1/crons/:key/runs` | `jobs.read` | cursor over `cron_runs` |
 | `GET /v1/crons/preview?schedule=&timezone=` | `jobs.read` | next five occurrences; keeps `cron-parser` out of the panel |
-| `GET`, `POST /v1/scheduled-tasks`; `GET`, `PUT`, `DELETE /v1/scheduled-tasks/:id`; `POST /v1/scheduled-tasks/:id/run` | `jobs.read` for `GET`, `jobs.manage` otherwise, plus the task type's `permission` | routines |
+| `GET`, `POST /v1/scheduled-tasks`; `GET`, `PUT`, `DELETE /v1/scheduled-tasks/:id`; `POST /v1/scheduled-tasks/:id/run` | `jobs.read` for `GET`, `jobs.manage` otherwise, plus the task type's `permission` | routines; `run` creates a `tasks` row with `origin = manual` and `scheduled_task_id` set |
 | `GET /v1/task-types` | `jobs.read` | registry with `paramsSchema`, `schedulable`, `permission` |
 | `GET`, `POST /v1/tasks`; `GET /v1/tasks/:id`; `POST /v1/tasks/:id/cancel`; `GET /v1/tasks/:id/result` | `jobs.read` for `GET`, `jobs.manage` + the type's `permission` for `POST` | one-off tasks; `result` answers with a signed URL |
-| `GET /v1/jobs` | `jobs.read` | dead letters of the queue, unchanged |
+| `GET /v1/jobs` | `jobs.read` | queue overview (`backend`, per-queue counts) and the tenant's dead letters, read-only |
 
 Platform scope (`/platform/*`, `multi` only, `platform.jobs.manage`): `GET /platform/crons` (every key with scope, state, `tenant_adjustable`, `orphaned`, count of exclusions and overrides), `PUT /platform/crons/:key { enabled, schedule, timezone, tenantAdjustable }`, `POST /platform/crons/:key/run { tenantId? }` (one tenant or fan-out), `GET /platform/crons/:key/runs` (system DB), `GET /platform/crons/:key/tenants` (from `tenant_cron_state`).
 
@@ -1193,7 +1198,7 @@ Platform scope (`/platform/*`, `multi` only, `platform.jobs.manage`): `GET /plat
 
 ### 12.7 Real-time
 
-The API exposes `GET /v1/events` (SSE) per tenant; the worker publishes to `EventBus` topics `tenant:<id>:<topic>` (`crons`, `tasks`, `jobs`, `inbox`, …) and `platform:<topic>` (`crons`, `settings`); the API fans out to connected clients. Used by the inbox, the jobs page (live cron runs and task progress) and the AI playground. Polling fallback exists in the panel when SSE is unavailable.
+The API exposes `GET /v1/events` (SSE, `session: true`) per tenant; the worker publishes to `EventBus` topics `tenant:<id>:<topic>` (`crons`, `tasks`, `jobs`, `inbox`, …) and `platform:<topic>` (`crons`, `settings`); the API fans out to connected clients (`modules/jobs/sse.ts`). Heartbeat every 25 s; each process keeps a ring buffer of the last 100 events per tenant so a client reconnecting with `Last-Event-ID` receives what it missed (best effort, per process); a session may hold at most three open streams. The panel reads the stream with `fetch` (`useTenantEvents`) rather than `EventSource`, because the session cookie and the `X-Requested-With` header travel like any other API call; on error it reconnects with backoff and, while disconnected, the *Jobs* page polls. Used by the inbox, the jobs page (live cron runs and task progress) and the AI playground.
 
 ---
 

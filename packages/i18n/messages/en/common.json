@@ -13,7 +13,8 @@
     "settings": "Settings",
     "files": "Files",
     "email": "Email",
-    "audit": "Audit log"
+    "audit": "Audit log",
+    "jobs": "Jobs"
   },
   "palette": {
     "open": "Search…",

@@ -1,0 +1,166 @@
+{
+  "title": "Trabajos",
+  "subtitle": "Crons del sistema, rutinas, tareas puntuales y las colas que los ejecutan.",
+  "tabs": {
+    "crons": "Crons del sistema",
+    "routines": "Rutinas",
+    "tasks": "Tareas",
+    "queues": "Colas"
+  },
+  "live": {
+    "connected": "En directo",
+    "polling": "Sondeo"
+  },
+  "crons": {
+    "audit": {
+      "retention": {
+        "description": "Exporta al almacenamiento las entradas de auditoría que superan el periodo de retención y las elimina."
+      }
+    },
+    "sessions": {
+      "cleanup": {
+        "description": "Elimina las sesiones que superaron su caducidad por inactividad o absoluta."
+      }
+    },
+    "email_log": {
+      "cleanup": {
+        "description": "Elimina las entradas del registro de correo con más de noventa días."
+      }
+    },
+    "files": {
+      "purge": {
+        "description": "Elimina los archivos borrados hace más de treinta días y sus objetos almacenados."
+      }
+    },
+    "tenant": {
+      "schema_check": {
+        "description": "Registra cada tenant cuyo esquema de base de datos está por detrás de la versión requerida."
+      }
+    },
+    "jobs": {
+      "history_cleanup": {
+        "description": "Elimina las ejecuciones de crons y las tareas finalizadas anteriores al periodo de retención de la plataforma."
+      }
+    },
+    "cache": {
+      "cleanup": {
+        "description": "Elimina las entradas caducadas de la caché SQL."
+      }
+    }
+  },
+  "tasks": {
+    "audit": {
+      "export": {
+        "description": "Exporta las entradas de auditoría de un rango de fechas como archivo CSV o JSON."
+      }
+    },
+    "users": {
+      "export": {
+        "description": "Exporta el directorio de usuarios como archivo CSV."
+      }
+    }
+  },
+  "cron": {
+    "key": "Cron",
+    "schedule": "Programación",
+    "timezone": "Zona horaria",
+    "next_run": "Próxima ejecución",
+    "last_run": "Última ejecución",
+    "source": "Origen",
+    "enabled": "Activado",
+    "disabled": "Desactivado",
+    "orphaned": "No registrado por esta versión",
+    "not_adjustable": "Los tenants no pueden ajustar este cron.",
+    "min_interval": "Intervalo mínimo: {{minutes}} minutos.",
+    "default_schedule": "Por defecto: {{schedule}} ({{timezone}})",
+    "override": "Ajustar",
+    "reset": "Restablecer",
+    "run_now": "Ejecutar ahora",
+    "runs": "Ejecuciones",
+    "run_queued": "La ejecución se ha encolado.",
+    "override_saved": "El ajuste se ha guardado.",
+    "override_cleared": "El ajuste se ha eliminado.",
+    "edit_title": "Ajustar {{key}}",
+    "expression": "Expresión cron",
+    "expression_help": "Cinco campos: minuto, hora, día del mes, mes, día de la semana.",
+    "preview": "Próximas ejecuciones",
+    "preview_invalid": "La expresión no es válida.",
+    "runs_title": "Ejecuciones de {{key}}",
+    "run": {
+      "origin": "Origen",
+      "scheduled_for": "Programada para",
+      "started": "Inicio",
+      "finished": "Fin",
+      "attempt": "Intento",
+      "worker": "Worker",
+      "error": "Error"
+    },
+    "empty": "No hay crons registrados.",
+    "runs_empty": "Este cron todavía no se ha ejecutado."
+  },
+  "routine": {
+    "name": "Nombre",
+    "task_type": "Tipo de tarea",
+    "schedule": "Programación",
+    "timezone": "Zona horaria",
+    "next_run": "Próxima ejecución",
+    "last_run": "Última ejecución",
+    "enabled": "Activada",
+    "params": "Parámetros",
+    "new": "Nueva rutina",
+    "edit": "Editar rutina",
+    "delete": "Eliminar rutina",
+    "delete_confirm": "¿Eliminar la rutina «{{name}}»? Sus tareas anteriores se conservan.",
+    "run_now": "Ejecutar ahora",
+    "created": "La rutina se ha creado.",
+    "updated": "La rutina se ha actualizado.",
+    "deleted": "La rutina se ha eliminado.",
+    "run_queued": "La tarea se ha encolado.",
+    "empty": "Todavía no hay rutinas. Una rutina ejecuta un tipo de tarea según una programación.",
+    "limit_hint": "Solo los tipos de tarea marcados como programables pueden ejecutarse como rutinas."
+  },
+  "task": {
+    "name": "Tarea",
+    "type": "Tipo",
+    "status": "Estado",
+    "origin": "Origen",
+    "progress": "Progreso",
+    "queued_at": "Encolada",
+    "started_at": "Inicio",
+    "finished_at": "Fin",
+    "requested_by": "Solicitada por",
+    "error": "Error",
+    "result": "Resultado",
+    "download": "Descargar resultado",
+    "cancel": "Cancelar",
+    "cancelled": "La tarea se ha cancelado.",
+    "run": "Ejecutar una tarea",
+    "run_title": "Ejecutar {{key}}",
+    "run_queued": "La tarea se ha encolado.",
+    "params": "Parámetros",
+    "params_json": "Parámetros (JSON)",
+    "params_invalid": "Los parámetros no son JSON válido.",
+    "side_effects": "Esta tarea realiza cambios.",
+    "read_only": "Esta tarea solo lee datos.",
+    "filter_status": "Cualquier estado",
+    "filter_type": "Cualquier tipo",
+    "empty": "Ninguna tarea coincide.",
+    "details": "Detalles de la tarea",
+    "no_types": "No hay ningún tipo de tarea disponible con tus permisos."
+  },
+  "queues": {
+    "backend": "Backend",
+    "queue": "Cola",
+    "queued": "En cola",
+    "active": "Activos",
+    "failed": "Fallidos",
+    "scheduled": "Programados",
+    "dead_letters": "Dead letters",
+    "dead_letters_empty": "No hay dead letters. Los trabajos que agotan sus intentos aparecen aquí.",
+    "job": "Trabajo",
+    "attempts": "Intentos",
+    "failed_at": "Falló el",
+    "error": "Error",
+    "payload": "Carga"
+  }
+}

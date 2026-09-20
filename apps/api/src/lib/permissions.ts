@@ -36,6 +36,7 @@ export async function loadUserGrants(db: Db, userId: string): Promise<UserGrants
   return { roles: [...roleKeys].sort(), permissions: [...permissions].sort() };
 }
 
+// Callers pass the tenant-prefixed `ctx.cache`; the tenant id in the key is belt and braces.
 const cacheKey = (tenantId: string, userId: string) => `perm:${tenantId}:${userId}`;
 
 export async function cachedUserGrants(

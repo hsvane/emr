@@ -3,6 +3,7 @@ import {
   FolderOpen,
   Home,
   KeyRound,
+  ListChecks,
   Mail,
   ScrollText,
   Settings,
@@ -31,6 +32,7 @@ export function useNavItems(): NavItem[] {
   }
   if (can('files.read')) items.push({ to: '/files', label: t('nav.files'), icon: FolderOpen });
   if (can('email.manage')) items.push({ to: '/email', label: t('nav.email'), icon: Mail });
+  if (can('jobs.read')) items.push({ to: '/jobs', label: t('nav.jobs'), icon: ListChecks });
   if (can('audit.read')) items.push({ to: '/audit', label: t('nav.audit'), icon: ScrollText });
   if (can('settings.read')) {
     items.push({ to: '/settings', label: t('nav.settings'), icon: Settings });

@@ -28,11 +28,13 @@ export interface UpsertClause {
 }
 
 /** `insert(...).values(...)` continuation: `ON CONFLICT (target) DO UPDATE SET ...`. */
-export function upsert<TBuilder extends { onConflictDoUpdate: (config: UpsertConfig) => unknown }>(
+export function upsert<TBuilder extends { onConflictDoUpdate(config: never): unknown }>(
   insert: TBuilder,
   clause: UpsertClause,
 ): ReturnType<TBuilder['onConflictDoUpdate']> {
-  return insert.onConflictDoUpdate({
+  // Drizzle types `set` per table; the clause is validated by the caller's column references.
+  const builder = insert as unknown as { onConflictDoUpdate(config: UpsertConfig): unknown };
+  return builder.onConflictDoUpdate({
     target: [...clause.target],
     set: clause.set,
   }) as ReturnType<TBuilder['onConflictDoUpdate']>;

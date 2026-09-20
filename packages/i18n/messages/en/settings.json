@@ -13,7 +13,8 @@
     "translation": "Translation",
     "inbox": "Inbox",
     "publishing": "Publishing",
-    "performance": "Performance"
+    "performance": "Performance",
+    "jobs": "Jobs"
   },
   "badges": {
     "default": "Default",
@@ -191,6 +192,20 @@
       "ai_max_tokens": {
         "label": "AI token threshold",
         "help": "AI calls using more tokens than this are logged."
+      }
+    },
+    "jobs": {
+      "history_retention_days": {
+        "label": "Job history retention (days)",
+        "help": "Cron runs and finished tasks older than this are deleted."
+      },
+      "tenant_max_scheduled_tasks": {
+        "label": "Scheduled tasks per tenant",
+        "help": "Maximum number of scheduled tasks a tenant may create."
+      },
+      "tenant_min_interval_minutes": {
+        "label": "Minimum schedule interval (minutes)",
+        "help": "Tenant schedules and cron overrides cannot run more often than this."
       }
     }
   }

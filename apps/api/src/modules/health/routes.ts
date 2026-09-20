@@ -36,7 +36,9 @@ const ReadyResponse = Type.Object(
     status: Type.Union([Type.Literal('ok'), Type.Literal('degraded'), Type.Literal('fail')]),
     release: Type.String(),
     config: Type.Object({ hash: Type.String() }),
-    stores: Type.Object({ backend: Type.Union([Type.Literal('redis'), Type.Literal('sql')]) }),
+    stores: Type.Object({
+      backend: Type.Union([Type.Literal('redis'), Type.Literal('sql'), Type.Literal('memory')]),
+    }),
     dependencies: Type.Array(ref(Dependency)),
   },
   { $id: 'HealthReady' },
@@ -64,7 +66,7 @@ async function databaseDependencies(data: DataLayer | null): Promise<DependencyS
 }
 
 const healthRoutes: FastifyPluginAsyncTypebox = async (app) => {
-  const { config, configHash } = app.apiConfig;
+  const { configHash } = app.apiConfig;
   app.addSchema(LiveResponse);
   app.addSchema(Dependency);
   app.addSchema(ReadyResponse);
@@ -107,7 +109,7 @@ const healthRoutes: FastifyPluginAsyncTypebox = async (app) => {
         status,
         release: RELEASE,
         config: { hash: configHash },
-        stores: { backend: config.REDIS_URL ? ('redis' as const) : ('sql' as const) },
+        stores: { backend: app.stores.backend },
         dependencies,
       };
       if (status === 'fail') {

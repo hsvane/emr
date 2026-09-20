@@ -30,7 +30,8 @@ describe('server', () => {
       status: 'ok',
       release: RELEASE,
       config: { hash: 'test-hash' },
-      stores: { backend: 'sql' },
+      // The DB-less test server gets the in-memory stores (spec §12.1).
+      stores: { backend: 'memory' },
       dependencies: [],
     });
   });
