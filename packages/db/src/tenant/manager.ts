@@ -59,7 +59,12 @@ export interface TenantDbManagerOptions {
   system: DbRouter;
   config: Pick<
     MjolnirConfig,
-    'TENANCY_MODE' | 'TENANCY_MAX_TENANT_POOLS' | 'DB_TENANT_POOL_MAX' | 'DB_SSL' | 'DB_LOG_QUERIES'
+    | 'TENANCY_MODE'
+    | 'TENANCY_MAX_TENANT_POOLS'
+    | 'DB_TENANT_POOL_MAX'
+    | 'DB_DRIVER'
+    | 'DB_SSL'
+    | 'DB_LOG_QUERIES'
   >;
   keys: KeyProvider;
   log: Logger;

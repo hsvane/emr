@@ -68,14 +68,14 @@ export interface TenantPoolOptions {
   name: string;
   url: string;
   max: number;
-  config: Pick<MjolnirConfig, 'DB_SSL' | 'DB_LOG_QUERIES'>;
+  config: Pick<MjolnirConfig, 'DB_DRIVER' | 'DB_SSL' | 'DB_LOG_QUERIES'>;
   service: string;
   log: Logger;
   onQuery?: OnQuery;
 }
 
 export function createTenantPool(options: TenantPoolOptions): DbPool {
-  const isMariadb = process.env.DB_DRIVER === 'mariadb';
+  const isMariadb = options.config.DB_DRIVER === 'mariadb';
   const createPool = isMariadb ? createMysqlPool : createPgPool;
 
   return createPool({
