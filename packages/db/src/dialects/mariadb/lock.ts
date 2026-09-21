@@ -67,13 +67,20 @@ export async function withMigrationLock<T>(
   }
 }
 
+// The migration runner (`migrate/runner.ts`) is dialect-agnostic and writes its raw SQL with
+// Postgres-style `$1, $2, ...` placeholders; mysql2 only understands `?`. Both drivers receive
+// the same statements, so translate here rather than adding dialect branches to the runner.
+function toMysqlPlaceholders(sqlText: string): string {
+  return sqlText.replace(/\$\d+/g, '?');
+}
+
 function mysqlExecutor(connection: mysql.Connection): MigrationExecutor {
   return {
     async exec(sql, params = []) {
-      await connection.query(sql, params as unknown[]);
+      await connection.query(toMysqlPlaceholders(sql), params as unknown[]);
     },
     async query<T>(sql: string, params: readonly unknown[] = []) {
-      const [rows] = await connection.query(sql, Array.from(params));
+      const [rows] = await connection.query(toMysqlPlaceholders(sql), Array.from(params));
       return rows as T[];
     },
     async transaction(work) {
