@@ -9,20 +9,13 @@ import type { Logger } from 'pino';
 import type { MjolnirConfig } from '@mjolnir/config';
 import type { KeyProvider } from '@mjolnir/crypto';
 
-import systemJournal from '../../migrations/postgres/system/meta/_journal.json' with { type: 'json' };
-import tenantJournal from '../../migrations/postgres/tenant/meta/_journal.json' with { type: 'json' };
 import { createSystemPools } from '../client.js';
-import { withMigrationLock } from '../dialects/postgres/lock.js';
 import { newId } from '../ids.js';
 import { tenantMigrationRuns, tenants } from '../schema/platform/tenants.js';
 import { decryptDbUrls, listTenants } from '../tenant/registry.js';
 import type { Db } from '../types.js';
-import { type MigrationGroup, loadMigrations, migrationsDir } from './files.js';
+import { type Dialect, type MigrationGroup, loadMigrations, migrationsDir } from './files.js';
 import { applyMigrations, currentVersion } from './runner.js';
-
-/** Tenant schema version this build expects; a tenant behind it is gated (spec §8.3). */
-export const REQUIRED_TENANT_SCHEMA_VERSION: number = tenantJournal.entries.length;
-export const REQUIRED_SYSTEM_SCHEMA_VERSION: number = systemJournal.entries.length;
 
 export type MigrateConfig = Pick<
   MjolnirConfig,
@@ -50,31 +43,68 @@ export interface SystemMigrationSummary {
   system: { applied: string[]; version: number };
 }
 
-function files(group: MigrationGroup, root: string | undefined) {
-  return loadMigrations(migrationsDir('postgres', group, root));
+function getDialect(dbDriver: string): Dialect {
+  return dbDriver === 'mariadb' ? 'mariadb' : 'postgres';
+}
+
+/** Dynamically load journal based on dialect; determine required versions. */
+function loadJournals(dialect: Dialect, root: string | undefined) {
+  const tenantDir = migrationsDir(dialect, 'tenant', root);
+  const systemDir = migrationsDir(dialect, 'system', root);
+  const tenantMigrations = loadMigrations(tenantDir);
+  const systemMigrations = loadMigrations(systemDir);
+  return {
+    REQUIRED_TENANT_SCHEMA_VERSION: tenantMigrations.length,
+    REQUIRED_SYSTEM_SCHEMA_VERSION: systemMigrations.length,
+  };
+}
+
+/** Tenant schema version this build expects; a tenant behind it is gated (spec §8.3). */
+// These are determined dynamically at runtime based on the dialect
+export let REQUIRED_TENANT_SCHEMA_VERSION = 0;
+export let REQUIRED_SYSTEM_SCHEMA_VERSION = 0;
+
+function files(group: MigrationGroup, dialect: Dialect, root: string | undefined) {
+  return loadMigrations(migrationsDir(dialect, group, root));
+}
+
+/** Get the migration lock function for the configured dialect. */
+async function getMigrationLock(dialect: Dialect) {
+  const module = dialect === 'mariadb'
+    ? await import('../dialects/mariadb/lock.js')
+    : await import('../dialects/postgres/lock.js');
+  return module.withMigrationLock;
 }
 
 export async function migrateSystem(options: MigrateOptions): Promise<SystemMigrationSummary> {
   const { config, log } = options;
   const service = options.service ?? 'cli';
+  const dialect = getDialect(config.DB_DRIVER);
+
+  // Load journal versions based on dialect
+  const journals = loadJournals(dialect, options.migrationsRoot);
+  REQUIRED_TENANT_SCHEMA_VERSION = journals.REQUIRED_TENANT_SCHEMA_VERSION;
+  REQUIRED_SYSTEM_SCHEMA_VERSION = journals.REQUIRED_SYSTEM_SCHEMA_VERSION;
+
+  const withMigrationLock = await getMigrationLock(dialect);
   const summary = await withMigrationLock(
     { url: config.DB_URL, ssl: config.DB_SSL, name: 'system', service },
     async (executor) => {
       const tenant = await applyMigrations(
         executor,
         'tenant',
-        files('tenant', options.migrationsRoot),
+        files('tenant', dialect, options.migrationsRoot),
         log,
       );
       const system = await applyMigrations(
         executor,
         'system',
-        files('system', options.migrationsRoot),
+        files('system', dialect, options.migrationsRoot),
         log,
       );
       return { tenant, system };
     },
-  );
+  ) as SystemMigrationSummary;
 
   // Keep the registry's view of the system tenant current (on a fresh database the seed
   // creates the row later and stamps the version itself).
@@ -109,6 +139,7 @@ export async function migrateTenantDatabase(
 ): Promise<TenantMigrationSummary> {
   const { config, log } = options;
   const service = options.service ?? 'cli';
+  const dialect = getDialect(config.DB_DRIVER);
   const runId = newId();
   await systemDb.insert(tenantMigrationRuns).values({
     id: runId,
@@ -122,11 +153,12 @@ export async function migrateTenantDatabase(
     finishedAt: null,
   });
   try {
-    const result = await withMigrationLock(
+    const withMigrationLock = await getMigrationLock(dialect);
+    const result = (await withMigrationLock(
       { url, ssl: config.DB_SSL, name: `tenant:${tenant.id}`, service },
       (executor) =>
-        applyMigrations(executor, 'tenant', files('tenant', options.migrationsRoot), log),
-    );
+        applyMigrations(executor, 'tenant', files('tenant', dialect, options.migrationsRoot), log),
+    )) as { version: number; applied: string[] };
     await systemDb.transaction(async (tx) => {
       await tx
         .update(tenants)
@@ -225,13 +257,21 @@ export interface MigrationStatus {
 export async function migrationStatus(options: MigrateOptions): Promise<MigrationStatus> {
   const { config, log } = options;
   const service = options.service ?? 'cli';
+  const dialect = getDialect(config.DB_DRIVER);
+
+  // Load journal versions based on dialect
+  const journals = loadJournals(dialect, options.migrationsRoot);
+  REQUIRED_TENANT_SCHEMA_VERSION = journals.REQUIRED_TENANT_SCHEMA_VERSION;
+  REQUIRED_SYSTEM_SCHEMA_VERSION = journals.REQUIRED_SYSTEM_SCHEMA_VERSION;
+
+  const withMigrationLock = await getMigrationLock(dialect);
   const versions = await withMigrationLock(
     { url: config.DB_URL, ssl: config.DB_SSL, name: 'system', service },
     async (executor) => ({
       tenant: await currentVersion(executor, 'tenant'),
       system: await currentVersion(executor, 'system'),
     }),
-  );
+  ) as { tenant: number; system: number };
   const status: MigrationStatus = {
     required: {
       tenant: REQUIRED_TENANT_SCHEMA_VERSION,

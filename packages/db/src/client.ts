@@ -6,6 +6,7 @@ import type { Logger } from 'pino';
 
 import type { MjolnirConfig } from '@mjolnir/config';
 
+import { createMysqlPool } from './dialects/mariadb/pool.js';
 import { createPgPool } from './dialects/postgres/pool.js';
 import type { DbPool, OnQuery } from './types.js';
 
@@ -34,6 +35,9 @@ export interface SystemPools {
 
 export function createSystemPools(options: ClientOptions): SystemPools {
   const { config } = options;
+  const isMariadb = config.DB_DRIVER === 'mariadb';
+  const createPool = isMariadb ? createMysqlPool : createPgPool;
+
   const base = {
     ssl: config.DB_SSL,
     service: options.service,
@@ -41,7 +45,7 @@ export function createSystemPools(options: ClientOptions): SystemPools {
     log: options.log,
     ...(options.onQuery ? { onQuery: options.onQuery } : {}),
   };
-  const primary = createPgPool({
+  const primary = createPool({
     ...base,
     name: 'system',
     url: config.DB_URL,
@@ -49,7 +53,7 @@ export function createSystemPools(options: ClientOptions): SystemPools {
     max: config.DB_POOL_MAX,
   });
   const replica = config.DB_READONLY_URL
-    ? createPgPool({
+    ? createPool({
         ...base,
         name: 'system-replica',
         url: config.DB_READONLY_URL,
@@ -71,7 +75,10 @@ export interface TenantPoolOptions {
 }
 
 export function createTenantPool(options: TenantPoolOptions): DbPool {
-  return createPgPool({
+  const isMariadb = process.env.DB_DRIVER === 'mariadb';
+  const createPool = isMariadb ? createMysqlPool : createPgPool;
+
+  return createPool({
     name: options.name,
     url: options.url,
     min: 0,

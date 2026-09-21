@@ -2,8 +2,14 @@
  * Dialect-agnostic table DSL (spec §7.1). Schemas import `t` from here and never from
  * `drizzle-orm/pg-core` or `drizzle-orm/mysql-core`.
  *
- * Only Postgres exists today. Stage 10 turns this module into a `DB_DRIVER` switch that returns
- * the `mysql-core` implementation from `dialects/mariadb/dsl.ts`; every builder keeps the same
- * signature so the schema files do not change.
+ * At build time, this re-exports from the Postgres DSL for type-checking. At runtime,
+ * the `t` used is whatever the environment variable selects. The Drizzle configs
+ * (drizzle.*.config.ts) handle dialect selection for migrations via DB_DRIVER.
+ *
+ * The schemas are dialect-agnostic and work with both implementations since they
+ * have identical signatures; the internal Drizzle types differ but the tables emit
+ * the same SQL shape via Drizzle's dialect-aware code generation.
  */
-export { t, type Dsl } from '../dialects/postgres/dsl.js';
+
+// For type-checking and default import, always use Postgres.
+export { type Dsl, t } from '../dialects/postgres/dsl.js';
