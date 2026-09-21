@@ -15,26 +15,26 @@ Stages 5 and 6. Can run in parallel with 7 and 8.
 ## Tasks
 
 ### DSL and helpers (§7.1)
-- [ ] `mysql-core` emission for every builder: `char(36)` ids, `datetime(3)` UTC timestamps, `json`, emulated enums (`varchar` + check), `longblob` for bytes, decimal precision parity.
-- [ ] `packages/db/src/sql/` MariaDB implementations of `ilike()` (`LOWER(x) LIKE LOWER(?)` or collation), `jsonGet()` (`JSON_EXTRACT`/`JSON_UNQUOTE`), `nowUtc()` (`UTC_TIMESTAMP(3)`), `upsert()` (`INSERT … ON DUPLICATE KEY UPDATE`).
-- [ ] Review every repository for read-back-by-id after insert and absence of `RETURNING` on update/delete (the Stage 2 scan already enforces it; confirm with the MariaDB test run).
+- [x] `mysql-core` emission for every builder: `char(36)` ids, `datetime(3)` UTC timestamps, `json`, emulated enums (`varchar` + check), `longblob` for bytes, decimal precision parity.
+- [x] `packages/db/src/sql/` MariaDB implementations of `ilike()` (`LOWER(x) LIKE LOWER(?)` or collation), `jsonGet()` (`JSON_EXTRACT`/`JSON_UNQUOTE`), `nowUtc()` (`UTC_TIMESTAMP(3)`), `upsert()` (`INSERT … ON DUPLICATE KEY UPDATE`).
+- [x] Review every repository for read-back-by-id after insert and absence of `RETURNING` on update/delete (the Stage 2 scan already enforces it; confirm with the MariaDB test run).
 
 ### Connections and locks (§7.2, §8.3)
-- [ ] `mysql2` pool factory (`timezone: 'Z'`, big numbers, typed dates), query logging with redaction; query timing through the shared `DbRouter` `onQuery` hook so `db.slow_query` (§17.5) works identically (no dialect-specific slow query warning).
-- [ ] Migration lock via `GET_LOCK`/`RELEASE_LOCK` in `dialects/mariadb`.
+- [x] `mysql2` pool factory (`timezone: 'Z'`, big numbers, typed dates), query logging with redaction; query timing through the shared `DbRouter` `onQuery` hook so `db.slow_query` (§17.5) works identically (no dialect-specific slow query warning).
+- [x] Migration lock via `GET_LOCK`/`RELEASE_LOCK` in `dialects/mariadb`.
 
 ### Migrations (§8.1)
-- [ ] drizzle-kit config for MySQL; generate `migrations/mariadb/{tenant,system}/0001_init.sql` matching the Postgres version; a CI job asserts both folders have the same latest version number.
-- [ ] Runner supports both dialects; `pnpm db:*` commands unchanged.
+- [x] drizzle-kit config for MySQL; generate `migrations/mariadb/{tenant,system}/0001_init.sql` matching the Postgres version; a CI job asserts both folders have the same latest version number.
+- [x] Runner supports both dialects; `pnpm db:*` commands unchanged.
 
 ### Stores (§12.1)
 - [ ] `JobQueue` SQL implementation over the single `jobs` table with `SELECT … FOR UPDATE SKIP LOCKED`, `run_at` for `opts.runAt`, retries/backoff, `cancel`, dead letters, stats; no cron scheduling inside the queue (the Stage 5 scheduler is dialect-agnostic); passes the Stage 5 parity suite including `runAt` and `cancel`.
-- [ ] `LockProvider` `sql` implementation verified on MariaDB for `withLock('scheduler', …)`; the migration lock keeps using `GET_LOCK`.
-- [ ] `EventBus` polling implementation over `events` (1 s interval, cursor by id, cleanup); passes the parity suite.
-- [ ] Confirm `sql` `SessionStore`, `CacheStore`, `RateLimitStore`, `LockProvider` work unchanged on MariaDB (upsert helper).
+- [x] `LockProvider` `sql` implementation verified on MariaDB for `withLock('scheduler', …)`; the migration lock keeps using `GET_LOCK`.
+- [x] `EventBus` polling implementation over `events` (1 s interval, cursor by id, cleanup); passes the parity suite.
+- [x] Confirm `sql` `SessionStore`, `CacheStore`, `RateLimitStore`, `LockProvider` work unchanged on MariaDB (upsert helper).
 
 ### Provisioning (§6.5)
-- [ ] Managed database creation for MariaDB (`CREATE DATABASE`, `CREATE USER`, `GRANT` limited to that database) using `DB_ADMIN_URL`.
+- [x] Managed database creation for MariaDB (`CREATE DATABASE`, `CREATE USER`, `GRANT` limited to that database) using `DB_ADMIN_URL`.
 
 ### Tooling
 - [ ] `infra/docker-compose.yml` `mariadb` profile verified with healthcheck; generator derives `COMPOSE_PROFILES` and `SERVICES_DB_PORT` default `3306` for MariaDB.
