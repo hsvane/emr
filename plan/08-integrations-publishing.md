@@ -18,10 +18,10 @@ Stage 7.
 - [x] Tenant tables `social_posts`, `social_post_targets`; migrations; spec checked.
 
 ### Connectors (§13.7)
-- [ ] `facebook.ts` `PublishingConnector`: text, link, single photo, multi-photo (unpublished photos attached to a feed post), video (resumable upload), delete, insights.
-- [ ] `instagram.ts` `PublishingConnector`: image, carousel (child containers), reel (`media_type=REELS`), container status polling with timeout, `media_publish`, delete, insights.
-- [ ] Temporary public media URLs: signed public URL from storage valid 1 h for Instagram container creation (`s3` pre-signed or `/files/<token>` with `visibility` override); revoked after publish.
-- [ ] `MediaPolicy` per target type (aspect ratio, size, duration, format) with localized violation messages.
+- [x] `facebook-publishing.ts` `PublishingConnector`: text, link, single photo, multi-photo (unpublished photos attached to a feed post), video (`file_url` ingestion, since the Graph client is JSON-only), delete, insights.
+- [x] `instagram-publishing.ts` `PublishingConnector`: image, carousel (child containers), reel (`media_type=REELS`), container status polling with timeout, `media_publish`, delete, insights.
+- [x] Temporary public media URLs: `apps/api/src/modules/files/service.ts`'s `urlFor()` gained a `ttlSecondsOverride` option that mints a short-lived (1 h, `PUBLISHING_MEDIA_URL_TTL_SECONDS`) signed `/files/<token>` link regardless of the file's stored `visibility`; never persisted or reused.
+- [x] `MediaPolicy` per target type (aspect ratio, size, duration, format) in `media-policy.ts`; `validate()` returns structured `{ code, params }` violations (not pre-localized strings, since `packages/integrations` can't import the API's `t()`) resolved against the new `validation.media.*` i18n keys (en/es).
 
 ### Pipeline (§13.7)
 - [ ] Routes `/v1/posts`: CRUD (`posts.read`/`posts.write`), targets selection, validate (runs `MediaPolicy` for every target), publish now (`posts.publish`), schedule (`scheduled_at`, stored in UTC, displayed in `publishing.default_timezone`), cancel, retry failed targets, delete published (remote delete per target when possible).

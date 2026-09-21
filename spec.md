@@ -1219,8 +1219,10 @@ packages/integrations/src/
 │   ├── webhooks.ts  # WebhookVerifier + payload normalizers
 │   ├── whatsapp.ts  # MessagingConnector for WhatsApp
 │   ├── messenger.ts # MessagingConnector for Pages
-│   ├── instagram.ts # MessagingConnector (DM) + PublishingConnector (IG)
-│   └── facebook.ts  # PublishingConnector (Pages)
+│   ├── instagram.ts # MessagingConnector (DM)
+│   ├── instagram-publishing.ts # PublishingConnector (IG); container/poll/publish lifecycle, split from instagram.ts
+│   ├── facebook-publishing.ts  # PublishingConnector (Pages)
+│   └── media-policy.ts         # MediaPolicy implementation, per publishing target type
 └── index.ts
 ```
 
@@ -1269,7 +1271,7 @@ connectorRegistry.get(provider: 'meta', capability: 'oauth' | 'messaging' | 'pub
 ### 13.7 Publishing pipeline
 
 - `social_posts` are authored in the panel (`posts.write`), with one `social_post_targets` row per selected channel. `posts.publish` enqueues `publishing.publish` per target immediately; posts with `scheduled_at` are picked up by the tenant cron `publishing.scheduler` (every minute, declared with `defineCron` and `configurable: false`, §12.6), which enqueues the due targets and marks the post `publishing`.
-- Facebook Page: text → `/{page}/feed`; photos → `/{page}/photos` (unpublished then attached for multi-photo); videos → resumable upload.
+- Facebook Page: text → `/{page}/feed`; photos → `/{page}/photos` (unpublished then attached for multi-photo); videos → `/{page}/videos` with `file_url` pointing at a temporary public media URL (§14.4's JSON-only Graph client rules out the chunked binary resumable-upload protocol; Meta fetches and transcodes from the URL instead).
 - Instagram: create media container (`image_url`/`video_url` must be publicly reachable → a temporary signed public URL from storage, 1 h), poll `status_code` until `FINISHED`, then `media_publish`; carousels create child containers first. Reels use `media_type=REELS`.
 - `MediaPolicy` validates aspect ratio, size, duration and format per target before enqueueing; failures are reported at author time.
 - A target failure marks the post `partially_failed`; retries follow §12.5. Deleting a published post deletes each target remotely when possible.

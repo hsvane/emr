@@ -23,5 +23,13 @@
   "oneOf": "Must match exactly one of the allowed shapes",
   "not": "Value is not allowed",
   "dependencies": "Missing a field required by another field",
-  "if": "Value does not satisfy the conditional rule"
+  "if": "Value does not satisfy the conditional rule",
+  "media": {
+    "unsupported_format": "{mimeType} is not supported for this target",
+    "too_large": "File exceeds the {limitMb} MB limit for this target",
+    "aspect_ratio": "Aspect ratio {ratio} is outside the {min}–{max} range allowed for this target",
+    "dimension_too_small": "Image is narrower than the {minWidth}px minimum for this target",
+    "duration_too_short": "Video is shorter than the {minSeconds}s minimum for this target",
+    "duration_too_long": "Video exceeds the {maxSeconds}s maximum for this target"
+  }
 }

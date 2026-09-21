@@ -23,5 +23,13 @@
   "oneOf": "Debe coincidir exactamente con una de las formas permitidas",
   "not": "El valor no está permitido",
   "dependencies": "Falta un campo requerido por otro campo",
-  "if": "El valor no cumple la regla condicional"
+  "if": "El valor no cumple la regla condicional",
+  "media": {
+    "unsupported_format": "{mimeType} no es compatible con este destino",
+    "too_large": "El archivo supera el límite de {limitMb} MB para este destino",
+    "aspect_ratio": "La relación de aspecto {ratio} está fuera del rango {min}–{max} permitido para este destino",
+    "dimension_too_small": "La imagen es más angosta que el mínimo de {minWidth}px para este destino",
+    "duration_too_short": "El video dura menos que el mínimo de {minSeconds}s para este destino",
+    "duration_too_long": "El video supera el máximo de {maxSeconds}s para este destino"
+  }
 }

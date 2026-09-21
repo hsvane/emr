@@ -248,12 +248,50 @@ export class ProviderError extends Error {
 }
 
 /**
- * Policies for media uploads and attachments. Validates aspect ratio, size, duration, format.
- * Full implementation in Stage 8.
+ * The publishing surface a media asset is validated against; limits differ per surface
+ * (spec §13.7 "MediaPolicy per target type").
+ */
+export type PublishingTargetType =
+  | 'facebook_feed'
+  | 'instagram_feed'
+  | 'instagram_carousel_item'
+  | 'instagram_reel';
+
+/** Media metadata as probed by the caller (apps/api, from the stored file); no network access here. */
+export interface MediaAsset {
+  mimeType: string;
+  size: number;
+  width?: number;
+  height?: number;
+  durationMs?: number;
+}
+
+/**
+ * A single policy violation, as a catalog key + interpolation params rather than pre-localized
+ * text: this package cannot import `apps/api`'s `t()` (a package boundary, same reason
+ * `GraphFetch` is injected instead of importing `safeFetch`), so the caller resolves
+ * `t(ctx.locale, 'validation', "media.${code}", params)` against `packages/i18n` (CLAUDE.md rule 9).
+ */
+export interface MediaPolicyViolation {
+  code: string;
+  params?: Record<string, string | number>;
+}
+
+/** Thrown by `MediaPolicy.validate`; carries every violation found, not just the first. */
+export class MediaPolicyError extends Error {
+  constructor(readonly violations: MediaPolicyViolation[]) {
+    super(`Media policy violation: ${violations.map((v) => v.code).join(', ')}`);
+    this.name = 'MediaPolicyError';
+  }
+}
+
+/**
+ * Policies for media uploads and attachments. Validates format, size, dimensions/aspect ratio
+ * and duration for a given publishing target type (spec §13.7).
  */
 export interface MediaPolicy {
-  validateImage?(url: string, size: number): Promise<void>;
-  validateVideo?(url: string, size: number, durationMs?: number): Promise<void>;
+  /** Returns every violation found; an empty array means the asset is acceptable for `targetType`. */
+  validate(targetType: PublishingTargetType, asset: MediaAsset): MediaPolicyViolation[];
 }
 
 /**
