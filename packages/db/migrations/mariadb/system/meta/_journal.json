@@ -8,6 +8,13 @@
       "when": 1789993025846,
       "tag": "0000_simple_rawhide_kid",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "5",
+      "when": 1789993651699,
+      "tag": "0001_first_purple_man",
+      "breakpoints": true
     }
   ]
 }

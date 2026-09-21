@@ -236,7 +236,7 @@ export type DeadLetterDto = Static<typeof DeadLetterDto>;
 
 export const JobsOverview = Type.Object(
   {
-    backend: Enum(['memory', 'pg-boss', 'bullmq'] as const),
+    backend: Enum(['memory', 'pg-boss', 'bullmq', 'sql'] as const),
     queues: Type.Array(QueueStatsDto),
     /** Dead letters of the tenant (every tenant on the platform routes). */
     deadLetters: Type.Array(DeadLetterDto),

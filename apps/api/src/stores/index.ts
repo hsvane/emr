@@ -26,6 +26,7 @@ import {
 } from './event-bus.js';
 import { createBullmqJobQueue } from './job-queue-bullmq.js';
 import { createPgBossJobQueue } from './job-queue-pgboss.js';
+import { createSqlJobQueue } from './job-queue-sql.js';
 import { createMemoryJobQueue, type JobQueue } from './job-queue.js';
 import {
   createMemoryLockProvider,
@@ -142,10 +143,11 @@ export async function createStores(options: CreateStoresOptions): Promise<Stores
     sessions = createSqlSessionStore(data.system);
     locks = createSqlLockProvider(data.system);
 
-    // Use different event bus implementation based on database driver
+    // Use different event bus and job queue implementations based on database driver
     if (config.DB_DRIVER === 'mariadb') {
       const mysqlBus = createMysqlEventBus({ url: config.DB_URL, service, log });
       bus = overrides.bus ?? createMysqlEventBusAdapter(mysqlBus, log);
+      queue = overrides.queue ?? createSqlJobQueue({ db: data.system, log });
     } else {
       bus =
         overrides.bus ??
@@ -153,11 +155,10 @@ export async function createStores(options: CreateStoresOptions): Promise<Stores
             createPgNotifier({ url: config.DB_URL, ssl: config.DB_SSL, service, log }),
           log,
         );
+      queue =
+        overrides.queue ??
+        createPgBossJobQueue({ url: config.DB_URL, ssl: config.DB_SSL, service, log });
     }
-
-    queue =
-      overrides.queue ??
-      createPgBossJobQueue({ url: config.DB_URL, ssl: config.DB_SSL, service, log });
   } else {
     cache = createMemoryCacheStore();
     rateLimit = createMemoryRateLimitStore();

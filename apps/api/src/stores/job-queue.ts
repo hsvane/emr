@@ -105,7 +105,7 @@ export interface DeadLetterQuery {
 }
 
 export interface JobQueue {
-  readonly backend: 'memory' | 'pg-boss' | 'bullmq';
+  readonly backend: 'memory' | 'pg-boss' | 'bullmq' | 'sql';
   /** Prepares queues; `work` registrations before `start` take effect when it runs. */
   start(): Promise<void>;
   enqueue(queue: QueueName, job: JobEnvelope, options?: EnqueueOptions): Promise<string>;

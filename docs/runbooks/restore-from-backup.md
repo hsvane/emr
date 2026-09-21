@@ -1,7 +1,8 @@
 # Restore from a backup
 
-The starter does not take backups; it assumes your Postgres tooling does. This runbook covers
-what a dump must contain and how to plug a restored database back into Mjolnir.
+The starter does not take backups; it assumes your database tooling does. This runbook covers
+what a dump must contain and how to plug a restored database back into Mjolnir. Commands shown
+are for Postgres; MariaDB equivalents use `mysqldump` and `mysql` respectively (see notes below).
 
 ## What to back up
 
@@ -9,10 +10,21 @@ what a dump must contain and how to plug a restored database back into Mjolnir.
   jobs and, in single-tenant mode, all tenant data.
 - **Every tenant database** (multi-tenant mode): list them from the registry and dump each one.
 
+### Postgres
+
 ```bash
 pg_dump -Fc "$DB_URL" -f system.dump
 psql "$DB_URL" -Atc "select slug from tenants where status <> 'deleted'" | while read slug; do
   pg_dump -Fc "postgres://…/mj_t_${slug}" -f "tenant-${slug}.dump"   # managed databases
+done
+```
+
+### MariaDB
+
+```bash
+mysqldump --single-transaction --quick "$(dsn_to_mysql_args "$DB_URL")" > system.dump
+mysql "$(dsn_to_mysql_args "$DB_URL")" -Ne "select slug from tenants where status <> 'deleted'" | while read slug; do
+  mysqldump --single-transaction --quick "$(dsn_to_mysql_args "$DB_URL" mj_t_"$slug")" > "tenant-${slug}.dump"
 done
 ```
 
@@ -27,7 +39,9 @@ External tenant databases live wherever their DSN points; dump them there.
 ## Restore the system database
 
 1. Stop the API and the worker (`./script/service.sh stop api worker`).
-2. `pg_restore --clean --if-exists -d "$DB_URL" system.dump`
+2. Restore the dump:
+   - **Postgres:** `pg_restore --clean --if-exists -d "$DB_URL" system.dump`
+   - **MariaDB:** `mysql $(dsn_to_mysql_args "$DB_URL") < system.dump`
 3. `pnpm db:migrate:system` (a dump from an older build is brought up to date).
 4. Start the services. Sessions are stored in the database or Redis, so users may have to
    sign in again.
@@ -36,7 +50,8 @@ External tenant databases live wherever their DSN points; dump them there.
 
 1. Suspend the tenant from *Tenants → tenant → Suspend* so nobody writes during the restore.
 2. Restore the dump into the target database:
-   `pg_restore --clean --if-exists -d "postgres://…/mj_t_<slug>" tenant-<slug>.dump`
+   - **Postgres:** `pg_restore --clean --if-exists -d "postgres://…/mj_t_<slug>" tenant-<slug>.dump`
+   - **MariaDB:** `mysql $(dsn_to_mysql_args "$DB_URL" mj_t_<slug>) < tenant-<slug>.dump`
 3. If the tenant row still exists and the DSN is unchanged, nothing else is needed. Otherwise
    register the restored database:
    - **Different server or DSN:** update the encrypted DSN with a short script that uses

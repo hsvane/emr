@@ -17,12 +17,16 @@ permissions:
 
 jobs:
   verify:
-    name: lint, typecheck, test, build
+    name: lint, typecheck, test (${{ matrix.db_driver }}), build
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    strategy:
+      matrix:
+        db_driver: [postgres, mariadb]
     env:
       CI: 'true'
       MJOLNIR_ASSUME_DEFAULTS: '1'
+      DB_DRIVER: ${{ matrix.db_driver }}
     steps:
       - uses: actions/checkout@v4
 
