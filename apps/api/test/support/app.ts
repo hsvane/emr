@@ -99,6 +99,8 @@ export async function startTestApp(options: TestAppOptions = {}): Promise<TestAp
   const config = exampleConfig({
     APP_ENV: 'test',
     LOG_LEVEL: 'debug',
+    // The embedded server above is always Postgres, regardless of the ambient DB_DRIVER.
+    DB_DRIVER: 'postgres',
     DB_URL: systemUrl,
     DB_POOL_MIN: 0,
     DB_POOL_MAX: 4,
