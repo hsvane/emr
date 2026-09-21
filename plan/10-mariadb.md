@@ -28,7 +28,7 @@ Stages 5 and 6. Can run in parallel with 7 and 8.
 - [x] Runner supports both dialects; `pnpm db:*` commands unchanged.
 
 ### Stores (§12.1)
-- [ ] `JobQueue` SQL implementation over the single `jobs` table with `SELECT … FOR UPDATE SKIP LOCKED`, `run_at` for `opts.runAt`, retries/backoff, `cancel`, dead letters, stats; no cron scheduling inside the queue (the Stage 5 scheduler is dialect-agnostic); passes the Stage 5 parity suite including `runAt` and `cancel`.
+- [x] `JobQueue` SQL implementation over the single `jobs` table with `SELECT … FOR UPDATE SKIP LOCKED`, `run_at` for `opts.runAt`, retries/backoff, `cancel`, dead letters, stats; no cron scheduling inside the queue (the Stage 5 scheduler is dialect-agnostic); passes the Stage 5 parity suite including `runAt` and `cancel`.
 - [x] `LockProvider` `sql` implementation verified on MariaDB for `withLock('scheduler', …)`; the migration lock keeps using `GET_LOCK`.
 - [x] `EventBus` polling implementation over `events` (1 s interval, cursor by id, cleanup); passes the parity suite.
 - [x] Confirm `sql` `SessionStore`, `CacheStore`, `RateLimitStore`, `LockProvider` work unchanged on MariaDB (upsert helper).
@@ -37,12 +37,12 @@ Stages 5 and 6. Can run in parallel with 7 and 8.
 - [x] Managed database creation for MariaDB (`CREATE DATABASE`, `CREATE USER`, `GRANT` limited to that database) using `DB_ADMIN_URL`.
 
 ### Tooling
-- [ ] `infra/docker-compose.yml` `mariadb` profile verified with healthcheck; generator derives `COMPOSE_PROFILES` and `SERVICES_DB_PORT` default `3306` for MariaDB.
-- [ ] `script/reconfigure.sh`: driver prompt, DSN scheme validation (`mysql://`), readiness wait for MariaDB.
-- [ ] `docs/runbooks/first-deploy.md` and `restore-from-backup.md` include MariaDB commands (`mariadb-dump`).
+- [x] `infra/docker-compose.yml` `mariadb` profile verified with healthcheck; generator derives `COMPOSE_PROFILES` and `SERVICES_DB_PORT` default `3306` for MariaDB.
+- [x] `script/reconfigure.sh`: driver prompt, DSN scheme validation (`mysql://`), readiness wait for MariaDB.
+- [x] `docs/runbooks/first-deploy.md` and `restore-from-backup.md` include MariaDB commands (`mysqldump`).
 
 ### CI (§18.5)
-- [ ] Matrix `DB_DRIVER ∈ {postgres, mariadb}` for integration and isolation suites; MinIO/Redis profiles unchanged.
+- [x] Matrix `DB_DRIVER ∈ {postgres, mariadb}` for integration and isolation suites; MinIO/Redis profiles unchanged.
 
 ## Deliverables
 
