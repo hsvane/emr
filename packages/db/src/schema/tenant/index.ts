@@ -12,4 +12,5 @@ export * from './jobs.js';
 export * from './mfa.js';
 export * from './roles.js';
 export * from './settings.js';
+export * from './social.js';
 export * from './users.js';

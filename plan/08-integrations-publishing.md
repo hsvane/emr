@@ -15,7 +15,7 @@ Stage 7.
 ## Tasks
 
 ### Schema (§7.5)
-- [ ] Tenant tables `social_posts`, `social_post_targets`; migrations; spec checked.
+- [x] Tenant tables `social_posts`, `social_post_targets`; migrations; spec checked.
 
 ### Connectors (§13.7)
 - [ ] `facebook.ts` `PublishingConnector`: text, link, single photo, multi-photo (unpublished photos attached to a feed post), video (resumable upload), delete, insights.
