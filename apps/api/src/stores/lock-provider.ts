@@ -11,6 +11,7 @@ import type { Redis } from 'ioredis';
 
 import type { Db, RequestDb } from '@mjolnir/db';
 import { locks } from '@mjolnir/db/schema/platform';
+import { affectedRows } from '@mjolnir/db/sql';
 
 export interface LockProvider {
   withLock<T>(name: string, ttlMs: number, fn: () => Promise<T>): Promise<T | undefined>;
@@ -61,7 +62,6 @@ export function createMemoryLockProvider(now: () => number = Date.now): LockProv
  */
 export function createSqlLockProvider(system: RequestDb, now: () => number = Date.now): LockProvider {
   const write = (): Db => system.write;
-  const affected = (result: unknown) => (result as { rowCount?: number | null }).rowCount ?? 0;
 
   return provider(async (name, ttlMs, owner) => {
     const at = new Date(now());
@@ -76,7 +76,7 @@ export function createSqlLockProvider(system: RequestDb, now: () => number = Dat
         .update(locks)
         .set({ owner, expiresAt })
         .where(and(eq(locks.name, name), lte(locks.expiresAt, at)));
-      acquired = affected(result) === 1;
+      acquired = affectedRows(result) === 1;
     }
     if (!acquired) return null;
     return {

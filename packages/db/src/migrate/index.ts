@@ -54,8 +54,10 @@ function loadJournals(dialect: Dialect, root: string | undefined) {
   const tenantMigrations = loadMigrations(tenantDir);
   const systemMigrations = loadMigrations(systemDir);
   return {
-    REQUIRED_TENANT_SCHEMA_VERSION: tenantMigrations.length,
-    REQUIRED_SYSTEM_SCHEMA_VERSION: systemMigrations.length,
+    // The schema generation the last migration reaches, not the file count (spec §8.3):
+    // dialects consolidate migrations differently, so counts aren't comparable across them.
+    REQUIRED_TENANT_SCHEMA_VERSION: tenantMigrations[tenantMigrations.length - 1]?.version ?? 0,
+    REQUIRED_SYSTEM_SCHEMA_VERSION: systemMigrations[systemMigrations.length - 1]?.version ?? 0,
   };
 }
 
@@ -150,6 +152,11 @@ export async function migrateTenantDatabase(
     toVersion: REQUIRED_TENANT_SCHEMA_VERSION,
     status: 'running',
     error: null,
+    // Set explicitly rather than relying on the column's `defaultNow()`: that default is
+    // computed server-side (MariaDB evaluates it in the server's session time zone, not
+    // necessarily UTC), while `insertMigrationRun` sets `startedAt` from JS `Date` — the two
+    // sources must agree or `provision`/`migrate` runs sort inconsistently across dialects.
+    startedAt: new Date(),
     finishedAt: null,
   });
   try {
@@ -268,8 +275,16 @@ export async function migrationStatus(options: MigrateOptions): Promise<Migratio
   const versions = await withMigrationLock(
     { url: config.DB_URL, ssl: config.DB_SSL, name: 'system', service },
     async (executor) => ({
-      tenant: await currentVersion(executor, 'tenant'),
-      system: await currentVersion(executor, 'system'),
+      tenant: await currentVersion(
+        executor,
+        'tenant',
+        files('tenant', dialect, options.migrationsRoot),
+      ),
+      system: await currentVersion(
+        executor,
+        'system',
+        files('system', dialect, options.migrationsRoot),
+      ),
     }),
   ) as { tenant: number; system: number };
   const status: MigrationStatus = {

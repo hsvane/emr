@@ -48,6 +48,21 @@ function checkName(table: string, column: string): string {
   return `${table}_${column}_chk`;
 }
 
+/**
+ * `mysqlTable`'s extraConfig overload only resolves correctly for concrete column object types;
+ * with `TColumns` left generic (as it is in `t.table` below) TS matches the wrong overload and
+ * rejects an array-returning callback. Retyped through `unknown` to the shape we actually call it
+ * with, since the columns and callback we pass it are already fully typed on our side.
+ */
+const typedMysqlTable = mysqlTable as unknown as <
+  TName extends string,
+  TColumns extends Record<string, MySqlColumnBuilderBase>,
+>(
+  name: TName,
+  columns: TColumns,
+  extra?: (cols: BuildExtraConfigColumns<TName, TColumns, 'mysql'>) => MySqlTableExtraConfigValue[],
+) => ReturnType<typeof mysqlTable>;
+
 export const t = {
   /**
    * Defines a table. `extra` returns indexes, unique indexes, foreign keys and composite primary
@@ -66,7 +81,7 @@ export const t = {
       // `sql.raw` keeps drizzle-kit's SQL literal and deterministic (no bound parameters).
       checks.push(check(checkName(name, meta.column), sql.raw(`\`${meta.column}\` in (${list})`)));
     }
-    return (mysqlTable as any)(name, columns, (cols: any) => [...(extra ? extra(cols) : []), ...checks]);
+    return typedMysqlTable(name, columns, (cols) => [...(extra ? extra(cols) : []), ...checks]);
   },
 
   /**
@@ -101,13 +116,9 @@ export const t = {
    */
   timestamp: (name: string) => {
     const col = datetime(name, { mode: 'date', fsp: 3 });
-    // Patch defaultNow() onto the column builder for schema compatibility with Postgres
-    const patched = col as any;
-    if (!patched.defaultNow) {
-      patched.defaultNow = function() {
-        return this.default(sql`CURRENT_TIMESTAMP(3)`);
-      };
-    }
+    // Patch defaultNow() onto the column builder for schema compatibility with Postgres.
+    const patched = col as typeof col & { defaultNow?: () => typeof col };
+    patched.defaultNow ??= () => patched.default(sql`CURRENT_TIMESTAMP(3)`);
     return col;
   },
 

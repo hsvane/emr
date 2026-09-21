@@ -8,12 +8,12 @@
  * dialect-specific SQL when generating migrations.
  */
 
-import { t as pgT, type Dsl } from '../dialects/postgres/dsl.js';
 import { t as mysqlT } from '../dialects/mariadb/dsl.js';
+import { t as pgT, type Dsl } from '../dialects/postgres/dsl.js';
 
 const driver = process.env.DB_DRIVER || 'postgres';
 
 // Export the DSL implementation matching the configured driver (both dialects implement Dsl interface)
-export const t: Dsl = driver === 'mariadb' ? (mysqlT as any as Dsl) : pgT;
+export const t: Dsl = driver === 'mariadb' ? (mysqlT as unknown as Dsl) : pgT;
 
 export type { Dsl } from '../dialects/postgres/dsl.js';

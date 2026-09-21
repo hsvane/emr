@@ -162,7 +162,10 @@ export async function listMigrationRuns(
     .select()
     .from(tenantMigrationRuns)
     .where(eq(tenantMigrationRuns.tenantId, tenantId))
-    .orderBy(desc(tenantMigrationRuns.startedAt))
+    // `id` is a UUIDv7, monotonic with `startedAt`; it breaks ties deterministically when two
+    // runs start within the same millisecond (observed: Postgres and MariaDB order such ties
+    // differently on `startedAt` alone).
+    .orderBy(desc(tenantMigrationRuns.startedAt), desc(tenantMigrationRuns.id))
     .limit(limit);
 }
 
@@ -175,7 +178,7 @@ export async function latestRunOfKind(
     .select()
     .from(tenantMigrationRuns)
     .where(and(eq(tenantMigrationRuns.tenantId, tenantId), eq(tenantMigrationRuns.kind, kind)))
-    .orderBy(desc(tenantMigrationRuns.startedAt))
+    .orderBy(desc(tenantMigrationRuns.startedAt), desc(tenantMigrationRuns.id))
     .limit(1);
   return row ?? null;
 }
@@ -214,7 +217,7 @@ export async function lastSucceededMigrationAt(db: Db): Promise<Date | null> {
         eq(tenantMigrationRuns.status, 'succeeded'),
       ),
     )
-    .orderBy(desc(tenantMigrationRuns.finishedAt))
+    .orderBy(desc(tenantMigrationRuns.finishedAt), desc(tenantMigrationRuns.id))
     .limit(1);
   return row?.finishedAt ?? null;
 }

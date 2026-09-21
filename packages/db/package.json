@@ -12,7 +12,8 @@
     "./schema/tenant": "./src/schema/tenant/index.ts",
     "./schema/platform": "./src/schema/platform/index.ts",
     "./client": "./src/client.ts",
-    "./testing": "./src/testing/postgres.ts"
+    "./testing": "./src/testing/postgres.ts",
+    "./testing/mariadb": "./src/testing/mariadb.ts"
   },
   "scripts": {
     "generate:tenant": "drizzle-kit generate --config drizzle.tenant.config.ts",

@@ -20,6 +20,16 @@ const WhoAmI = Type.Object({
   database: Type.String(),
 });
 
+/**
+ * MariaDB test databases are suffixed with a UUIDv7 (`support/app.ts`) to avoid collisions on a
+ * shared live server; Postgres test databases use the literal name.
+ */
+function expectedDb(base: string): string | ReturnType<typeof expect.stringMatching> {
+  return process.env.DB_DRIVER === 'mariadb'
+    ? expect.stringMatching(new RegExp(`^${base}_[0-9a-f-]+$`))
+    : base;
+}
+
 const HINT_DEFAULTS = {
   resolution: 'both' as const,
   pathPrefix: '/site',
@@ -39,8 +49,15 @@ async function extend(app: TestApp['app']): Promise<void> {
     },
     async (request) => {
       const { ctx } = request;
-      const result = await ctx.db.read.execute(sql`select current_database() as name`);
-      const row = result.rows[0] as { name: string } | undefined;
+      const row =
+        process.env.DB_DRIVER === 'mariadb'
+          ? ((await ctx.db.read.execute(sql`select database() as name`)) as unknown as [
+              { name: string }[],
+              unknown,
+            ])[0][0]
+          : ((await ctx.db.read.execute(sql`select current_database() as name`)) as unknown as {
+              rows: { name: string }[];
+            }).rows[0];
       return {
         tenantSlug: ctx.tenant.slug,
         tenantId: ctx.tenant.id,
@@ -124,7 +141,7 @@ describe('request context in single mode', () => {
       tenantId: t.tenantIds.admin,
       locale: 'en',
       principal: 'anonymous',
-      database: 'system',
+      database: expectedDb('system'),
     });
   });
 
@@ -250,7 +267,7 @@ describe('request context in multi mode', () => {
       tenantSlug: 'acme',
       tenantId: t.tenantIds.acme,
       locale: 'es',
-      database: 'tenant_acme',
+      database: expectedDb('tenant_acme'),
     });
 
     const byPath = await t.app.inject({
@@ -258,21 +275,21 @@ describe('request context in multi mode', () => {
       url: '/v1/whoami',
       headers: { referer: 'http://example.test/site/beta/' },
     });
-    expect(byPath.json()).toMatchObject({ tenantSlug: 'beta', database: 'tenant_beta' });
+    expect(byPath.json()).toMatchObject({ tenantSlug: 'beta', database: expectedDb('tenant_beta') });
 
     const bySubdomain = await t.app.inject({
       method: 'GET',
       url: '/v1/whoami',
       headers: { host: 'beta.example.test' },
     });
-    expect(bySubdomain.json()).toMatchObject({ tenantSlug: 'beta', database: 'tenant_beta' });
+    expect(bySubdomain.json()).toMatchObject({ tenantSlug: 'beta', database: expectedDb('tenant_beta') });
 
     const admin = await t.app.inject({
       method: 'GET',
       url: '/v1/whoami',
       headers: { host: 'admin.example.test' },
     });
-    expect(admin.json()).toMatchObject({ tenantSlug: 'admin', database: 'system' });
+    expect(admin.json()).toMatchObject({ tenantSlug: 'admin', database: expectedDb('system') });
   });
 
   it('answers 404 for unknown or malformed slugs', async () => {

@@ -7,7 +7,7 @@ import { performance } from 'node:perf_hooks';
 import { drizzle } from 'drizzle-orm/mysql2';
 import mysql from 'mysql2/promise';
 
-import type { DbPool, OnQuery, PoolOptions } from '../../types.js';
+import type { Db, DbPool, OnQuery, PoolOptions } from '../../types.js';
 
 /** Connection-level failures (as opposed to statement errors) that mark a replica degraded. */
 export function isConnectionError(error: unknown): boolean {
@@ -52,12 +52,16 @@ export function createMysqlPool(options: PoolOptions): DbPool {
     enableKeepAlive: true,
   });
 
-  // Log pool-level errors
-  (pool as any).on('error', (err: unknown) => {
+  // Log pool-level errors. mysql2's typings only declare 'connection' | 'acquire' | 'release' |
+  // 'enqueue' overloads for Pool#on, even though it emits 'error' like any EventEmitter.
+  type PoolWithErrorEvent = { on(event: 'error', listener: (err: unknown) => void): void };
+  (pool as unknown as PoolWithErrorEvent).on('error', (err) => {
     log.warn({ err }, 'database pool error');
   });
 
-  const db = drizzle(pool) as any;
+  // `Db` is Postgres-flavored (spec §7.1 comment in types.ts); repositories only use the
+  // dialect-agnostic subset of the Drizzle query builder that both drivers implement alike.
+  const db = drizzle(pool) as unknown as Db;
   if (options.logQueries && options.onQuery) {
     // Note: mysql2 doesn't provide easy query hooks like pg does;
     // query logging would need to be implemented at the Drizzle logger level

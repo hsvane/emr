@@ -1,3 +1,6 @@
+import * as mariadbAdmin from './dialects/mariadb/admin.js';
+import * as postgresAdmin from './dialects/postgres/admin.js';
+
 export * from './ids.js';
 export * from './types.js';
 export { createSystemPools, createTenantPool } from './client.js';
@@ -57,12 +60,14 @@ export { createPgNotifier } from './dialects/postgres/notify.js';
 export type { PgNotifier, PgNotifierOptions } from './dialects/postgres/notify.js';
 export { createMysqlEventBus } from './dialects/mariadb/event-bus.js';
 export type { MysqlEventBus, MysqlEventBusOptions } from './dialects/mariadb/event-bus.js';
-export {
-  createManagedDatabase,
-  dropManagedDatabase,
-  managedDatabaseName,
-  resetManagedPassword,
-  tenantUrlFrom,
-  validateExternalDsn,
-} from './dialects/postgres/admin.js';
+
+const adminDriver = process.env.DB_DRIVER || 'postgres';
+const adminImpl = adminDriver === 'mariadb' ? mariadbAdmin : postgresAdmin;
+
+export const createManagedDatabase = adminImpl.createManagedDatabase as typeof postgresAdmin.createManagedDatabase;
+export const dropManagedDatabase = adminImpl.dropManagedDatabase as typeof postgresAdmin.dropManagedDatabase;
+export const managedDatabaseName = adminImpl.managedDatabaseName as typeof postgresAdmin.managedDatabaseName;
+export const resetManagedPassword = adminImpl.resetManagedPassword as typeof postgresAdmin.resetManagedPassword;
+export const tenantUrlFrom = adminImpl.tenantUrlFrom as typeof postgresAdmin.tenantUrlFrom;
+export const validateExternalDsn = adminImpl.validateExternalDsn as typeof postgresAdmin.validateExternalDsn;
 export type { AdminOptions, DsnCheck, ManagedDatabase, ManagedDatabaseSpec } from './dialects/postgres/admin.js';

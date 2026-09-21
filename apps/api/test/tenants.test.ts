@@ -47,7 +47,7 @@ describe('tenants (multi mode)', () => {
     });
     // The embedded server is the managed-tenant host too; the config object is shared with the
     // running app and the job runtime, so the URL becomes visible to both at once.
-    adminUrl = t.postgres.url('postgres');
+    adminUrl = t.adminUrl;
     t.config.DB_ADMIN_URL = adminUrl;
     let owner = await asOwner(t, 'admin');
     const me = (await call(t, owner, { url: '/auth/me' })).json() as { user: { id: string } };
@@ -86,10 +86,17 @@ describe('tenants (multi mode)', () => {
     return id;
   };
   const databaseExists = async (name: string): Promise<boolean> => {
+    if (t.dialect === 'mariadb') {
+      const result = await t.data.system.read.execute(
+        sql`select count(*) as n from information_schema.schemata where schema_name = ${name}`,
+      );
+      const rows = result as unknown as [{ n: number | string }[], unknown];
+      return Number(rows[0][0]?.n) > 0;
+    }
     const result = await t.data.system.read.execute(
       sql`select count(*)::int as n from pg_database where datname = ${name}`,
     );
-    return (result.rows[0] as { n: number }).n > 0;
+    return Number((result.rows[0] as { n: number | string }).n) > 0;
   };
   const tenantRow = async (id: string) => {
     const [row] = await t.data.system.read.select().from(tenants).where(eq(tenants.id, id));
@@ -107,7 +114,9 @@ describe('tenants (multi mode)', () => {
   const cronStateRows = (tenantId: string) =>
     t.data.system.read.select().from(tenantCronState).where(eq(tenantCronState.tenantId, tenantId));
   const withBrokenAdminUrl = async <T>(fn: () => Promise<T>): Promise<T> => {
-    t.config.DB_ADMIN_URL = adminUrl.replace('postgres:postgres@', 'postgres:wrong-password@');
+    const broken = new URL(adminUrl);
+    broken.password = `${broken.password}-wrong`;
+    t.config.DB_ADMIN_URL = broken.toString();
     try {
       return await fn();
     } finally {
@@ -129,7 +138,7 @@ describe('tenants (multi mode)', () => {
     });
 
     it('checks an external DSN before accepting it', async () => {
-      const empty = await t.postgres.createDatabase('external_empty');
+      const empty = await t.testDb.createDatabase('external_empty');
       const ok = await platform({ method: 'POST', url: '/platform/tenants/test-dsn', payload: { dsn: empty } });
       expect(ok.statusCode).toBe(200);
       expect(ok.json()).toMatchObject({ ok: true, content: 'empty', schemaVersion: 0, canCreate: true });
@@ -137,11 +146,11 @@ describe('tenants (multi mode)', () => {
       const system = await platform({
         method: 'POST',
         url: '/platform/tenants/test-dsn',
-        payload: { dsn: t.postgres.url('system') },
+        payload: { dsn: t.config.DB_URL },
       });
       expect(system.json()).toMatchObject({ ok: true, content: 'mjolnir' });
 
-      const foreign = await t.postgres.createDatabase('external_foreign');
+      const foreign = await t.testDb.createDatabase('external_foreign');
       const foreignPool = createTenantPool({
         name: 'foreign',
         url: foreign,
@@ -165,7 +174,7 @@ describe('tenants (multi mode)', () => {
       const unreachable = await platform({
         method: 'POST',
         url: '/platform/tenants/test-dsn',
-        payload: { dsn: t.postgres.url('does_not_exist') },
+        payload: { dsn: t.testDb.url('does_not_exist') },
       });
       expect(unreachable.json()).toMatchObject({ ok: false });
       expect((unreachable.json() as { error: string }).error).toMatch(/does_not_exist/);

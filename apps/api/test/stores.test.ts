@@ -390,7 +390,7 @@ describe('stores', () => {
     let failing = true;
 
     beforeAll(async () => {
-      const url = await t.postgres.createDatabase('boss');
+      const url = await t.testDb.createDatabase('boss');
       queue = createPgBossJobQueue({ url, ssl: false, service: 'test', log: silentLog, max: 3 });
       await queue.work('default', async (job) => {
         seen.push(job);

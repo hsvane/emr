@@ -20,7 +20,8 @@ import {
   type TenantRecord,
 } from '@mjolnir/db';
 import { tenants } from '@mjolnir/db/schema/platform';
-import { silentLog, startTestPostgres, type TestPostgres } from '@mjolnir/db/testing';
+import { silentLog, startTestPostgres } from '@mjolnir/db/testing';
+import { startTestMariadb } from '@mjolnir/db/testing/mariadb';
 import { createLocalDriver, type StorageDriver } from '@mjolnir/storage';
 
 import { buildApiConfig } from '../../src/config.js';
@@ -43,6 +44,13 @@ import { captureStream, exampleConfig, type LogCapture } from '../helpers.js';
 export const TEST_KEY = Buffer.alloc(32, 5).toString('base64');
 export const TEST_STATE_SECRET = Buffer.alloc(32, 6).toString('base64');
 
+/** The subset of `TestPostgres`/`TestMariadb` every test needs, regardless of dialect. */
+export interface TestDb {
+  createDatabase(name?: string): Promise<string>;
+  url(name: string): string;
+  stop(): Promise<void>;
+}
+
 export interface TestTenantSpec {
   slug: string;
   status?: TenantRecord['status'];
@@ -56,7 +64,10 @@ export interface TestApp {
   loggers: Loggers;
   logs: LogCapture;
   config: MjolnirConfig;
-  postgres: TestPostgres;
+  dialect: 'postgres' | 'mariadb';
+  testDb: TestDb;
+  /** Admin connection string (create/drop database privileges), for tests that provision extra databases. */
+  adminUrl: string;
   /** Local storage driver rooted in a temp directory removed by `close()`. */
   storage: StorageDriver;
   storageRoot: string;
@@ -94,13 +105,28 @@ export interface TestAppOptions {
 }
 
 export async function startTestApp(options: TestAppOptions = {}): Promise<TestApp> {
-  const postgres = await startTestPostgres();
-  const systemUrl = await postgres.createDatabase('system');
+  // `dialect-setup.ts` pins DB_DRIVER before any @mjolnir/db schema module is imported, so it is
+  // always a real dialect by the time this runs; default to postgres only for safety.
+  const dialect: 'postgres' | 'mariadb' = process.env.DB_DRIVER === 'mariadb' ? 'mariadb' : 'postgres';
+  let testDb: TestDb;
+  let adminUrl: string;
+  if (dialect === 'mariadb') {
+    const mariadb = await startTestMariadb();
+    testDb = mariadb;
+    adminUrl = mariadb.adminUrl;
+  } else {
+    const postgres = await startTestPostgres();
+    testDb = postgres;
+    adminUrl = postgres.url('postgres');
+  }
+  // A literal name would collide across vitest's concurrently-running test files when they share
+  // one live MariaDB server (spec §18.2); the embedded Postgres instance is already per-file, so
+  // only MariaDB needs the suffix.
+  const systemUrl = await testDb.createDatabase(dialect === 'mariadb' ? `system_${newId()}` : 'system');
   const config = exampleConfig({
     APP_ENV: 'test',
     LOG_LEVEL: 'debug',
-    // The embedded server above is always Postgres, regardless of the ambient DB_DRIVER.
-    DB_DRIVER: 'postgres',
+    DB_DRIVER: dialect,
     DB_URL: systemUrl,
     DB_POOL_MIN: 0,
     DB_POOL_MAX: 4,
@@ -135,7 +161,9 @@ export async function startTestApp(options: TestAppOptions = {}): Promise<TestAp
 
   for (const spec of options.tenants ?? []) {
     const id = newId();
-    const url = await postgres.createDatabase(`tenant_${spec.slug}`);
+    const url = await testDb.createDatabase(
+      dialect === 'mariadb' ? `tenant_${spec.slug}_${newId()}` : `tenant_${spec.slug}`,
+    );
     await data.system.write.insert(tenants).values({
       id,
       slug: spec.slug,
@@ -205,7 +233,9 @@ export async function startTestApp(options: TestAppOptions = {}): Promise<TestAp
     loggers,
     logs,
     config,
-    postgres,
+    dialect,
+    testDb,
+    adminUrl,
     storage,
     storageRoot,
     stores,
@@ -221,7 +251,7 @@ export async function startTestApp(options: TestAppOptions = {}): Promise<TestAp
       await stores.close();
       await data.close();
       await loggers.close();
-      await postgres.stop();
+      await testDb.stop();
       await rm(storageRoot, { recursive: true, force: true });
     },
   };

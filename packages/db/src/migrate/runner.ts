@@ -43,13 +43,31 @@ export async function appliedMigrations(
   );
 }
 
+/**
+ * The schema generation reached by the highest-idx applied migration that this build's
+ * migration files still know about (spec §8.3). This is what makes the number comparable
+ * across dialects: it comes from each migration's `version` (packages/db/migrations/<dialect>/
+ * <group>/schema-version.json), not from how many files/rows got there.
+ */
+function versionFromApplied(appliedIdx: Iterable<number>, files: MigrationFile[]): number {
+  const versionByIdx = new Map(files.map((file) => [file.idx, file.version]));
+  let version = 0;
+  for (const idx of appliedIdx) {
+    const fileVersion = versionByIdx.get(idx);
+    if (fileVersion !== undefined) version = Math.max(version, fileVersion);
+  }
+  return version;
+}
+
 /** Applied migrations of `group`, `0` when the bookkeeping table does not exist yet. */
 export async function currentVersion(
   executor: MigrationExecutor,
   group: MigrationGroup,
+  files: MigrationFile[],
 ): Promise<number> {
   try {
-    return (await appliedMigrations(executor, group)).length;
+    const applied = await appliedMigrations(executor, group);
+    return versionFromApplied(applied.map((row) => row.idx), files);
   } catch {
     return 0;
   }
@@ -89,7 +107,8 @@ export async function applyMigrations(
     });
     applied.push(file.tag);
     log.info({ group, tag: file.tag, durationMs: Date.now() - started }, 'migration applied');
+    doneByIdx.set(file.idx, file.tag);
   }
 
-  return { group, applied, version: Math.max(done.length, files.length) };
+  return { group, applied, version: versionFromApplied(doneByIdx.keys(), files) };
 }

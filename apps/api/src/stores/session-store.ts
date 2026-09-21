@@ -8,6 +8,7 @@ import type { Redis } from 'ioredis';
 
 import { newId, type Db, type RequestDb } from '@mjolnir/db';
 import { sessions } from '@mjolnir/db/schema/platform';
+import { affectedRows } from '@mjolnir/db/sql';
 
 export type SessionState = 'active' | 'pending_mfa';
 
@@ -56,11 +57,6 @@ type Row = typeof sessions.$inferSelect;
 
 function toSession(row: Row): Session {
   return { ...row };
-}
-
-function affected(result: unknown): number {
-  const count = (result as { rowCount?: number | null }).rowCount;
-  return typeof count === 'number' ? count : 0;
 }
 
 /** `sql` implementation over the `sessions` table of the system database. */
@@ -113,11 +109,11 @@ export function createSqlSessionStore(system: RequestDb): SessionStore {
             exceptId ? ne(sessions.id, exceptId) : undefined,
           ),
         );
-      return affected(result);
+      return affectedRows(result);
     },
     async deleteByTenant(tenantId) {
       const result = await write().delete(sessions).where(eq(sessions.tenantId, tenantId));
-      return affected(result);
+      return affectedRows(result);
     },
     async listByUser(tenantId, userId) {
       const rows = await read()
@@ -131,7 +127,7 @@ export function createSqlSessionStore(system: RequestDb): SessionStore {
       const result = await write()
         .delete(sessions)
         .where(or(lt(sessions.idleExpiresAt, now), lt(sessions.absoluteExpiresAt, now)));
-      return affected(result);
+      return affectedRows(result);
     },
   };
 }

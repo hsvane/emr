@@ -7,8 +7,8 @@
  *
  * To be used with the EventBus abstraction in `apps/api/src/stores/event-bus.ts`.
  */
-import type { Logger } from 'pino';
 import mysql from 'mysql2/promise';
+import type { Logger } from 'pino';
 
 const POLL_INTERVAL_MS = 1_000; // Poll every 1 second
 const CLEANUP_INTERVAL_MS = 60_000; // Cleanup every 60 seconds
