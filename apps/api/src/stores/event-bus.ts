@@ -3,12 +3,13 @@
  * invalidation, SSE topics, cron/task progress). Delivery is at-most-once and best effort;
  * anything that must not be lost is a job. The in-memory bus serves a single process, the
  * `sql` backend rides on Postgres `NOTIFY` (`packages/db/src/dialects/postgres/notify.ts`)
+ * for Postgres or polling (`packages/db/src/dialects/mariadb/event-bus.ts`) for MariaDB,
  * and the `redis` one on pub/sub.
  */
 import type { Redis } from 'ioredis';
 import type { Logger } from 'pino';
 
-import type { PgNotifier } from '@mjolnir/db';
+import type { PgNotifier, MysqlEventBus } from '@mjolnir/db';
 
 export type EventHandler = (payload: unknown, topic: string) => void;
 
@@ -126,6 +127,26 @@ export function createRedisEventBus(redis: Redis, prefix: string, log: Logger): 
       await ready;
       dispatcher.clear();
       subscriber.disconnect();
+    },
+  };
+}
+
+/** `sql` backend for MariaDB: wraps the polling event bus into the EventBus interface. */
+export function createMysqlEventBusAdapter(mysqlBus: MysqlEventBus, log: Logger): EventBus {
+  const dispatcher = createDispatcher(log);
+  const unsubscribe = mysqlBus.onMessage((raw) => {
+    const envelope = parseEnvelope(raw, log);
+    if (envelope) dispatcher.dispatch(envelope.topic, envelope.payload);
+  });
+  return {
+    async publish(topic, payload) {
+      await mysqlBus.publish(JSON.stringify({ topic, payload } satisfies Envelope));
+    },
+    subscribe: dispatcher.subscribe,
+    async close() {
+      unsubscribe();
+      dispatcher.clear();
+      await mysqlBus.close();
     },
   };
 }

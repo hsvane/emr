@@ -8,7 +8,7 @@ import { Redis } from 'ioredis';
 import type { Logger } from 'pino';
 
 import { type MjolnirConfig } from '@mjolnir/config';
-import { createPgNotifier } from '@mjolnir/db';
+import { createPgNotifier, createMysqlEventBus } from '@mjolnir/db';
 
 import type { DataLayer } from '../db.js';
 import {
@@ -19,6 +19,7 @@ import {
 } from './cache-store.js';
 import {
   createMemoryEventBus,
+  createMysqlEventBusAdapter,
   createPostgresEventBus,
   createRedisEventBus,
   type EventBus,
@@ -140,12 +141,20 @@ export async function createStores(options: CreateStoresOptions): Promise<Stores
     rateLimit = createSqlRateLimitStore(data.system);
     sessions = createSqlSessionStore(data.system);
     locks = createSqlLockProvider(data.system);
-    bus =
-      overrides.bus ??
-      createPostgresEventBus(
-          createPgNotifier({ url: config.DB_URL, ssl: config.DB_SSL, service, log }),
-        log,
-      );
+
+    // Use different event bus implementation based on database driver
+    if (config.DB_DRIVER === 'mariadb') {
+      const mysqlBus = createMysqlEventBus({ url: config.DB_URL, service, log });
+      bus = overrides.bus ?? createMysqlEventBusAdapter(mysqlBus, log);
+    } else {
+      bus =
+        overrides.bus ??
+        createPostgresEventBus(
+            createPgNotifier({ url: config.DB_URL, ssl: config.DB_SSL, service, log }),
+          log,
+        );
+    }
+
     queue =
       overrides.queue ??
       createPgBossJobQueue({ url: config.DB_URL, ssl: config.DB_SSL, service, log });

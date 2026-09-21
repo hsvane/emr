@@ -55,6 +55,8 @@ export { loadDbEnv, StaleDbEnvError } from './env.js';
 export type { DbEnv } from './env.js';
 export { createPgNotifier } from './dialects/postgres/notify.js';
 export type { PgNotifier, PgNotifierOptions } from './dialects/postgres/notify.js';
+export { createMysqlEventBus } from './dialects/mariadb/event-bus.js';
+export type { MysqlEventBus, MysqlEventBusOptions } from './dialects/mariadb/event-bus.js';
 export {
   createManagedDatabase,
   dropManagedDatabase,

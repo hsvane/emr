@@ -97,8 +97,19 @@ export const t = {
   /**
    * UTC timestamp with millisecond precision (`datetime(3)`), read and written as `Date`.
    * MySQL stores timestamps as datetime; timezone handling is via connection string.
+   * Wraps the native datetime builder to add `defaultNow()` for compatibility with Postgres schemas.
    */
-  timestamp: (name: string) => datetime(name, { mode: 'date', fsp: 3 }),
+  timestamp: (name: string) => {
+    const col = datetime(name, { mode: 'date', fsp: 3 });
+    // Patch defaultNow() onto the column builder for schema compatibility with Postgres
+    const patched = col as any;
+    if (!patched.defaultNow) {
+      patched.defaultNow = function() {
+        return this.default(sql`CURRENT_TIMESTAMP(3)`);
+      };
+    }
+    return col;
+  },
 
   /**
    * JSON document; MariaDB and MySQL support native JSON type.
