@@ -35,6 +35,8 @@
     "subject": "Hay que volver a conectar {channel} en {app}",
     "heading": "Hay que volver a conectar un canal",
     "body": "Hola:\n\nLa conexión con {channel} en {app} ha dejado de funcionar ({reason}). Los mensajes y publicaciones de este canal quedan en pausa hasta que alguien con acceso lo vuelva a conectar.\n\nAbre el enlace siguiente para volver a conectar el canal.",
-    "cta": "Volver a conectar el canal"
+    "cta": "Volver a conectar el canal",
+    "reason_expired": "el token de acceso ha caducado",
+    "reason_expiring_soon": "el token de acceso está a punto de caducar"
   }
 }

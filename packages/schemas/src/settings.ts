@@ -322,6 +322,26 @@ defineSetting({
   group: 'inbox',
   restartRequired: false,
 });
+/** Per-tenant outbound cap for WhatsApp, enforced with `RateLimitStore` (spec §13.6). */
+defineSetting({
+  key: 'messaging.outbound_rate_limit_whatsapp',
+  ...tenant(),
+  schema: Type.Integer({ minimum: 1 }),
+  default: 80,
+  secret: false,
+  group: 'inbox',
+  restartRequired: false,
+});
+/** Per-tenant outbound cap for Messenger and Instagram, lower than WhatsApp's (spec §13.6). */
+defineSetting({
+  key: 'messaging.outbound_rate_limit_messenger',
+  ...tenant(),
+  schema: Type.Integer({ minimum: 1 }),
+  default: 20,
+  secret: false,
+  group: 'inbox',
+  restartRequired: false,
+});
 defineSetting({
   key: 'publishing.default_timezone',
   ...tenant(),

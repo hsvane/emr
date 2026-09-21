@@ -78,7 +78,7 @@ import type { RequestContext } from '../../lib/context.js';
 import { t } from '../../lib/i18n.js';
 import { endImpersonation } from '../../lib/impersonation.js';
 import { sendEmail } from '../../lib/mailer.js';
-import { MfaSenderNotConfiguredError } from '../../lib/mfa-sender.js';
+import { MfaSenderNotConfiguredError, MfaSenderRateLimitError } from '../../lib/mfa-sender.js';
 import { cachedUserGrants, isAdminGrant } from '../../lib/permissions.js';
 import { AppError } from '../../lib/problem.js';
 import { iso, isoOrNull } from '../../lib/schemas.js';
@@ -157,6 +157,21 @@ async function currentUser(ctx: RequestContext, userId: string): Promise<UserRow
 export function availableMfaMethods(app: FastifyInstance): MfaMethodType[] {
   const methods: MfaMethodType[] = ['totp', 'email'];
   if (app.mfaSender.configured) methods.push('whatsapp');
+  return methods;
+}
+
+/**
+ * Tenant-aware variant of {@link availableMfaMethods} for the ctx-scoped routes (`/auth/me`,
+ * enrolment): a sender can be wired up globally yet unreachable for this tenant specifically (no
+ * own channel and fallback disabled), and such a tenant must not be offered `whatsapp` at all
+ * (plan Stage 7 acceptance criterion 5), not merely fail once it tries to enrol.
+ */
+export async function availableMfaMethodsForRequest(
+  app: FastifyInstance,
+  ctx: RequestContext,
+): Promise<MfaMethodType[]> {
+  const methods: MfaMethodType[] = ['totp', 'email'];
+  if (app.mfaSender.configured && (await app.mfaSender.isAvailableFor(ctx))) methods.push('whatsapp');
   return methods;
 }
 
@@ -307,7 +322,7 @@ export async function me(deps: AuthDeps, request: FastifyRequest): Promise<Me> {
     session: { id: session.id, state: session.state, mfaVerifiedAt: isoOrNull(session.mfaVerifiedAt) },
     mfa,
     impersonation: null,
-    features: { mfaMethods: availableMfaMethods(deps.app) },
+    features: { mfaMethods: await availableMfaMethodsForRequest(deps.app, ctx) },
   };
 }
 
@@ -482,10 +497,13 @@ async function deliverCode(
     return;
   }
   try {
-    await deps.app.mfaSender.send(method.destination, code, ctx.locale);
+    await deps.app.mfaSender.send(ctx, method.destination, code);
   } catch (err) {
     if (err instanceof MfaSenderNotConfiguredError) {
       throw new AppError({ status: 409, code: 'mfa_sender_unavailable', cause: err });
+    }
+    if (err instanceof MfaSenderRateLimitError) {
+      throw new AppError({ status: 429, code: 'rate_limited', cause: err });
     }
     throw err;
   }
@@ -611,7 +629,7 @@ export async function enrol(
   const ctx = request.ctx;
   const principal = userPrincipal(ctx);
   const user = await currentUser(ctx, principal.id);
-  if (!availableMfaMethods(deps.app).includes(body.type)) {
+  if (!(await availableMfaMethodsForRequest(deps.app, ctx)).includes(body.type)) {
     throw new AppError({ status: 409, code: 'mfa_sender_unavailable' });
   }
   // Re-enrolling an existing method is a security-sensitive change: users who already have a

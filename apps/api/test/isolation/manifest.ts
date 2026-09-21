@@ -183,4 +183,23 @@ export const manifest: IsolationEntry[] = [
   { method: 'GET', url: '/v1/tasks/:id/result', factory: aTask },
   { method: 'GET', url: '/v1/jobs', factory: null },
   { method: 'GET', url: '/v1/events', factory: null },
+  // Inbox and channels routes (Stage 7)
+  { method: 'GET', url: '/v1/inbox', factory: null },
+  { method: 'GET', url: '/v1/inbox/:id', factory: null },
+  { method: 'PATCH', url: '/v1/inbox/:id', factory: null },
+  { method: 'POST', url: '/v1/inbox/:id/read', factory: null },
+  { method: 'POST', url: '/v1/inbox/:id/messages', factory: null },
+  { method: 'GET', url: '/v1/contacts/:id', factory: null },
+  { method: 'PATCH', url: '/v1/contacts/:id', factory: null },
+  { method: 'POST', url: '/v1/contacts/:id/merge', factory: null },
+  { method: 'GET', url: '/v1/channels', factory: null },
+  { method: 'GET', url: '/v1/channels/:id', factory: null },
+  { method: 'PATCH', url: '/v1/channels/:id', factory: null },
+  { method: 'DELETE', url: '/v1/channels/:id', factory: null },
+  { method: 'GET', url: '/v1/channels/:id/templates', factory: null },
+  { method: 'GET', url: '/v1/channels/:id/templates/sync', factory: null },
+  { method: 'GET', url: '/v1/integrations/meta/authorize', factory: null },
+  // The callback's tenant travels in the signed OAuth `state`, not a resolved hint (route-policy.ts).
+  { method: 'GET', url: '/v1/integrations/meta/callback', factory: null, tenantless: true },
+  { method: 'POST', url: '/v1/integrations/meta/assets/select', factory: null },
 ];

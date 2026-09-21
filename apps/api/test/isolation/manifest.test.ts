@@ -12,7 +12,11 @@ const key = (method: string, url: string) => `${method} ${url}`;
 
 describe('isolation manifest', () => {
   it('lists every /v1/* route and nothing else', async () => {
-    const t = await testServer();
+    const t = await testServer({
+      META_ENABLED: true,
+      META_APP_ID: 'test-app-id',
+      META_APP_SECRET: 'test-app-secret',
+    });
     try {
       const registered = t.app.routeTable
         .filter((route) => route.url.startsWith('/v1/'))

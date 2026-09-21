@@ -1,6 +1,6 @@
 /**
  * `GET /v1/events` (spec §12.7): one SSE connection per panel tab, fed by the event bus topics
- * `tenant:<id>:crons|tasks|settings`. Each process keeps a small ring buffer per tenant so that a
+ * `tenant:<id>:crons|tasks|settings|inbox`. Each process keeps a small ring buffer per tenant so that a
  * reconnecting client with `Last-Event-ID` receives what it missed while it was away; a session
  * may hold at most `MAX_STREAMS_PER_SESSION` streams so that a runaway client cannot pin sockets.
  */
@@ -74,6 +74,8 @@ function topicOf(tenantId: string, kind: EventKind): string {
       return topics.tenantCrons(tenantId);
     case 'tasks':
       return topics.tenantTasks(tenantId);
+    case 'inbox':
+      return topics.tenantInbox(tenantId);
     default:
       return topics.tenantSettings(tenantId);
   }

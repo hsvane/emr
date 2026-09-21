@@ -69,6 +69,7 @@ export const topics = {
   tenantCrons: (tenantId: string) => `tenant:${tenantId}:crons`,
   tenantTasks: (tenantId: string) => `tenant:${tenantId}:tasks`,
   tenantSettings: (tenantId: string) => `tenant:${tenantId}:settings`,
+  tenantInbox: (tenantId: string) => `tenant:${tenantId}:inbox`,
   platformCrons: 'platform:crons',
 };
 

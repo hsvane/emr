@@ -57,6 +57,8 @@ import devModule from './modules/dev/index.js';
 import emailModule from './modules/email/index.js';
 import filesModule from './modules/files/index.js';
 import healthModule from './modules/health/index.js';
+import inboxModule from './modules/inbox/index.js';
+import integrationsModule from './modules/integrations/index.js';
 import invitationsModule from './modules/invitations/index.js';
 import jobsModule from './modules/jobs/index.js';
 import platformJobsRoutes from './modules/jobs/platform-routes.js';
@@ -228,6 +230,8 @@ export async function buildServer({
   await app.register(settingsModule);
   await app.register(filesModule);
   await app.register(emailModule);
+  await app.register(integrationsModule);
+  await app.register(inboxModule);
   await app.register(jobsModule);
   await app.register(dashboardModule);
   if (config.TENANCY_MODE === 'multi') {

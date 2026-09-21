@@ -14,7 +14,7 @@ import { env } from '@/lib/env';
 
 import { jobsKeys } from './api.js';
 
-export type TenantEventKind = 'crons' | 'tasks' | 'settings';
+export type TenantEventKind = 'crons' | 'tasks' | 'settings' | 'inbox';
 
 const RETRY_MIN_MS = 3_000;
 const RETRY_MAX_MS = 30_000;
@@ -28,6 +28,8 @@ export function keysFor(kind: string): readonly (readonly string[])[] {
       return [['jobs', 'tasks'], ['jobs', 'task'], jobsKeys.routines, jobsKeys.overview];
     case 'settings':
       return [['settings']];
+    case 'inbox':
+      return [['inbox', 'conversations'], ['inbox', 'conversation']];
     default:
       return [];
   }

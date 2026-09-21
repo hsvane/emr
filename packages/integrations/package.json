@@ -1,0 +1,32 @@
+{
+  "name": "@mjolnir/integrations",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Connector interfaces and Meta messaging/publishing implementations (spec §13.2)",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./core": "./src/core/index.ts",
+    "./meta": "./src/meta/index.ts"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@mjolnir/crypto": "workspace:*",
+    "undici": "^7.4.0"
+  },
+  "devDependencies": {
+    "@mjolnir/eslint-config": "workspace:*",
+    "@mjolnir/schemas": "workspace:*",
+    "@mjolnir/tsconfig": "workspace:*",
+    "@sinclair/typebox": "^0.34.21",
+    "@types/node": "^24.10.1",
+    "eslint": "^9.39.0",
+    "typescript": "^5.9.3",
+    "vitest": "^4.1.11"
+  }
+}

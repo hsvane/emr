@@ -104,7 +104,7 @@ describe('scheduler', () => {
     expect(new Set(platformKeys).size).toBe(platformKeys.length);
 
     // Daily tenant crons are due at 05:00; the weekly one (Sunday) is not.
-    expect(keysFor('acme')).toEqual(['audit.retention', 'files.purge', 'jobs.history_cleanup']);
+    expect(keysFor('acme')).toEqual(['audit.retention', 'channels.token_check', 'files.purge', 'jobs.history_cleanup']);
     expect(keysFor('frozen')).toEqual([]);
     for (const job of crons()) {
       expect(job.payload.origin).toBe('schedule');
@@ -172,7 +172,7 @@ describe('scheduler', () => {
     await scheduler.tick();
     // The fan-out skips both; the custom schedule (computed by the API from the real clock,
     // which is behind ours) is already due, so it runs once on its own slot.
-    expect(keysFor('acme')).toEqual(['audit.retention', 'jobs.history_cleanup']);
+    expect(keysFor('acme')).toEqual(['audit.retention', 'channels.token_check', 'jobs.history_cleanup']);
     const db = await acmeDb();
     const [override] = await db.read
       .select()

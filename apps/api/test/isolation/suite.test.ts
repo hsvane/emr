@@ -43,7 +43,13 @@ describe('isolation suite', () => {
 
   beforeAll(async () => {
     t = await startTestApp({
-      config: { TENANCY_MODE: 'multi', TENANCY_RESOLUTION: 'path' },
+      config: {
+        TENANCY_MODE: 'multi',
+        TENANCY_RESOLUTION: 'path',
+        META_ENABLED: true,
+        META_APP_ID: 'test-app-id',
+        META_APP_SECRET: 'test-app-secret',
+      },
       tenants: [{ slug: 'alpha' }, { slug: 'beta' }],
     });
     alphaId = tenantId('alpha');

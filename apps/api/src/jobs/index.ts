@@ -8,6 +8,8 @@ import authJobs from '../modules/auth/jobs.js';
 import emailJobs from '../modules/email/jobs.js';
 import filesJobs from '../modules/files/jobs.js';
 import healthJobs from '../modules/health/jobs.js';
+import inboxJobs from '../modules/inbox/jobs.js';
+import integrationsJobs from '../modules/integrations/jobs.js';
 import jobsModuleJobs from '../modules/jobs/jobs.js';
 import tenantsJobs from '../modules/tenants/jobs.js';
 import usersJobs from '../modules/users/jobs.js';
@@ -21,4 +23,6 @@ export const registry = createRegistry([
   healthJobs,
   jobsModuleJobs,
   tenantsJobs,
+  integrationsJobs,
+  inboxJobs,
 ]);

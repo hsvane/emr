@@ -7,6 +7,7 @@ import { ConfigError } from '@mjolnir/config';
 
 import { StaleConfigError, loadApiConfig, type ApiConfig } from './config.js';
 import { createDataLayer } from './db.js';
+import { WhatsAppMfaSender } from './lib/mfa-sender.js';
 import { perf } from './lib/perf.js';
 import { installFatalHandlers } from './logging/fatal.js';
 import { createLoggers } from './logging/logger.js';
@@ -14,6 +15,7 @@ import { assertModeSwitchAllowed } from './modules/tenants/service.js';
 import { bootLogger, installShutdown } from './process.js';
 import { RELEASE } from './release.js';
 import { buildServer } from './server.js';
+import { createStores } from './stores/index.js';
 
 async function main(): Promise<void> {
   let apiConfig: ApiConfig;
@@ -44,9 +46,22 @@ async function main(): Promise<void> {
   const data = createDataLayer({ config, log: loggers.logger, service: 'api' });
   // Going back to single mode with active tenants would serve them nowhere (spec §6.1).
   await assertModeSwitchAllowed(config, data.system.read);
-  const app = await buildServer({ apiConfig, loggers, data });
+
+  // Stores are created here (not left to `buildServer`'s own default) so the rate limiter used
+  // by the MFA sender is the very same instance `buildServer` decorates onto the app below.
+  const stores = await createStores({ config, log: loggers.logger, service: 'api', data });
+
+  // WhatsApp MFA sender: tries the calling tenant's own channel (via `ctx.db` on each request)
+  // first, falls back to the platform channel. `data.system` is the platform db in both tenancy
+  // modes, so it is passed once here rather than picked by `config.TENANCY_MODE`.
+  const mfaSender = new WhatsAppMfaSender(data.system, data.keys, config, stores.rateLimit, loggers.logger);
+
+  const app = await buildServer({ apiConfig, loggers, data, mfaSender, stores });
   installShutdown(loggers, async () => {
     await app.close();
+    // `buildServer` only closes stores it created itself; since we passed our own above (so the
+    // MFA sender's rate limiter is the same instance the app uses), we close them here instead.
+    await stores.close();
     await data.close();
   });
 

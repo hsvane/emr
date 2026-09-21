@@ -4,5 +4,6 @@
  */
 export * from './infra.js';
 export * from './jobs.js';
+export * from './messaging.js';
 export * from './sessions.js';
 export * from './tenants.js';

@@ -1,0 +1,19 @@
+{
+  "title": "Channels",
+  "description": "Connected WhatsApp, Facebook and Instagram accounts",
+  "connect": "Connect channel",
+  "whatsapp": "WhatsApp",
+  "facebook": "Facebook Page",
+  "instagram": "Instagram",
+  "status": "Status",
+  "active": "Active",
+  "needs_reauth": "Needs reconnection",
+  "disabled": "Disabled",
+  "mfa_sender": "Use for MFA",
+  "disconnect": "Disconnect",
+  "sync_templates": "Sync templates",
+  "no_channels": "No channels connected yet",
+  "connect_description": "Connect your WhatsApp, Facebook and Instagram accounts to start receiving and sending messages.",
+  "disconnect_confirm": "Are you sure you want to disconnect this channel? All conversation history will be preserved, but you won't receive new messages.",
+  "meta_disabled": "Meta integrations are not enabled for this deployment. Existing channels can still be managed, but new ones cannot be connected."
+}

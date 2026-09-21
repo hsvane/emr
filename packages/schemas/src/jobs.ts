@@ -246,5 +246,5 @@ export const JobsOverview = Type.Object(
 export type JobsOverview = Static<typeof JobsOverview>;
 
 /** Real-time topics a tenant may subscribe to on `GET /v1/events` (spec §12.7). */
-export const TENANT_EVENT_KINDS = ['crons', 'tasks', 'settings'] as const;
+export const TENANT_EVENT_KINDS = ['crons', 'tasks', 'settings', 'inbox'] as const;
 export type TenantEventKind = (typeof TENANT_EVENT_KINDS)[number];

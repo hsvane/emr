@@ -4,6 +4,7 @@
  */
 export * from './api-keys.js';
 export * from './audit-log.js';
+export * from './channels.js';
 export * from './email-log.js';
 export * from './files.js';
 export * from './invitations.js';

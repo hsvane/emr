@@ -1,0 +1,19 @@
+{
+  "title": "Canales",
+  "description": "Cuentas de WhatsApp, Facebook e Instagram conectadas",
+  "connect": "Conectar canal",
+  "whatsapp": "WhatsApp",
+  "facebook": "Página de Facebook",
+  "instagram": "Instagram",
+  "status": "Estado",
+  "active": "Activo",
+  "needs_reauth": "Requiere reconexión",
+  "disabled": "Deshabilitado",
+  "mfa_sender": "Usar para MFA",
+  "disconnect": "Desconectar",
+  "sync_templates": "Sincronizar plantillas",
+  "no_channels": "Sin canales conectados aún",
+  "connect_description": "Conecta tus cuentas de WhatsApp, Facebook e Instagram para comenzar a recibir y enviar mensajes.",
+  "disconnect_confirm": "¿Está seguro de que desea desconectar este canal? El historial de conversación se conservará, pero no recibirá nuevos mensajes.",
+  "meta_disabled": "Las integraciones de Meta no están habilitadas para este despliegue. Los canales existentes se pueden seguir gestionando, pero no se pueden conectar canales nuevos."
+}

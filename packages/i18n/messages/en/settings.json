@@ -158,6 +158,16 @@
         "help": "Assign new conversations to the least loaded agent."
       }
     },
+    "messaging": {
+      "outbound_rate_limit_whatsapp": {
+        "label": "WhatsApp outbound limit (msg/s)",
+        "help": "Maximum WhatsApp messages sent per second for this workspace."
+      },
+      "outbound_rate_limit_messenger": {
+        "label": "Messenger/Instagram outbound limit (msg/s)",
+        "help": "Maximum Messenger and Instagram messages sent per second for this workspace."
+      }
+    },
     "publishing": {
       "default_timezone": {
         "label": "Publishing time zone",

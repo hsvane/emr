@@ -158,6 +158,16 @@
         "help": "Asignar las conversaciones nuevas al agente con menos carga."
       }
     },
+    "messaging": {
+      "outbound_rate_limit_whatsapp": {
+        "label": "Límite de salida de WhatsApp (msg/s)",
+        "help": "Máximo de mensajes de WhatsApp enviados por segundo para este espacio de trabajo."
+      },
+      "outbound_rate_limit_messenger": {
+        "label": "Límite de salida de Messenger/Instagram (msg/s)",
+        "help": "Máximo de mensajes de Messenger e Instagram enviados por segundo para este espacio de trabajo."
+      }
+    },
     "publishing": {
       "default_timezone": {
         "label": "Zona horaria de publicación",

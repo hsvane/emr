@@ -1,4 +1,5 @@
 /** Entries of the panel navigation; features add theirs here (spec §16.1). */
+import { useQuery } from '@tanstack/react-query';
 import {
   Building2,
   FolderOpen,
@@ -6,6 +7,7 @@ import {
   KeyRound,
   ListChecks,
   Mail,
+  MessageSquare,
   ScrollText,
   Server,
   Settings,
@@ -17,6 +19,7 @@ import { useTranslation } from 'react-i18next';
 
 import { useAuth } from '@/features/auth/session';
 import { env } from '@/lib/env';
+import { publicConfigQuery } from '@/lib/queries';
 
 export interface NavItem {
   to: string;
@@ -27,6 +30,7 @@ export interface NavItem {
 export function useNavItems(): NavItem[] {
   const { t } = useTranslation();
   const { can, me } = useAuth();
+  const { data: config } = useQuery(publicConfigQuery());
   const items: NavItem[] = [{ to: '/', label: t('nav.home'), icon: Home }];
   if (can('users.read')) items.push({ to: '/users', label: t('nav.users'), icon: Users });
   if (can('roles.manage')) items.push({ to: '/roles', label: t('nav.roles'), icon: ShieldCheck });
@@ -39,6 +43,15 @@ export function useNavItems(): NavItem[] {
   if (can('audit.read')) items.push({ to: '/audit', label: t('nav.audit'), icon: ScrollText });
   if (can('settings.read')) {
     items.push({ to: '/settings', label: t('nav.settings'), icon: Settings });
+  }
+  // Meta integrations (channels and inbox) only when meta feature is enabled.
+  if (config?.meta.enabled) {
+    if (can('channels.manage')) {
+      items.push({ to: '/channels', label: t('nav.channels', { defaultValue: 'Channels' }), icon: MessageSquare });
+    }
+    if (can('inbox.read')) {
+      items.push({ to: '/inbox', label: t('nav.inbox', { defaultValue: 'Inbox' }), icon: Mail });
+    }
   }
   // The platform scope only exists in multi mode and only the system tenant may use it (§6.5).
   if (env.tenancy.mode === 'multi' && me.tenant.isSystem) {

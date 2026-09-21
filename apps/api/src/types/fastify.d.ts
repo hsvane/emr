@@ -41,5 +41,10 @@ declare module 'fastify' {
   interface FastifyRequest {
     /** Set by the ctx plugin on tenant-scoped route scopes (spec §6.4); `null` elsewhere. */
     ctx: RequestContext;
+    /**
+     * The exact bytes received, captured by the webhook routes' content type parser so signature
+     * verification (spec §13.4) checks what the provider actually signed, not a re-stringified copy.
+     */
+    rawBody?: Buffer;
   }
 }

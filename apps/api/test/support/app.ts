@@ -31,6 +31,7 @@ import {
   type CapturingMailer,
   type CapturingMailerFactory,
 } from '../../src/lib/mailer.js';
+import { WhatsAppMfaSender, type MfaSender } from '../../src/lib/mfa-sender.js';
 import { perf } from '../../src/lib/perf.js';
 import { createLoggers, type Loggers } from '../../src/logging/logger.js';
 import { buildServer, type App } from '../../src/server.js';
@@ -83,6 +84,13 @@ export interface TestAppOptions {
   tenants?: TestTenantSpec[];
   /** Registers test-only routes before the server is ready. */
   extend?: (app: App) => Promise<void>;
+  /**
+   * Overrides the default `WhatsAppMfaSender` (wired the same way `main.ts` wires it, against the
+   * test data layer's `data.system`). Tests that never seed a `mfa_sender` channel see identical
+   * behaviour either way; pass `notConfiguredMfaSender()` explicitly only to assert the
+   * boot-time-unconfigured path itself.
+   */
+  mfaSender?: MfaSender;
 }
 
 export async function startTestApp(options: TestAppOptions = {}): Promise<TestApp> {
@@ -171,6 +179,9 @@ export async function startTestApp(options: TestAppOptions = {}): Promise<TestAp
     data,
     overrides: { queue, bus: createMemoryEventBus(loggers.logger) },
   });
+  const mfaSender =
+    options.mfaSender ??
+    new WhatsAppMfaSender(data.system, data.keys, config, stores.rateLimit, loggers.logger);
   const app = await buildServer({
     apiConfig,
     loggers,
@@ -179,6 +190,7 @@ export async function startTestApp(options: TestAppOptions = {}): Promise<TestAp
     storage,
     loadShedding: false,
     stores,
+    mfaSender,
   });
   // Jobs enqueued by requests run inline on the memory queue, with the same runtime the worker uses.
   const runtime = await attachJobRuntime({ app, stores, workerId: 'test' });

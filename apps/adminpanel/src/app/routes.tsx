@@ -21,11 +21,14 @@ import {
   RequirePermission,
   RequireSession,
 } from '@/features/auth/session';
+import { ChannelsPage } from '@/features/channels/channels-page';
+import { SelectAssetsPage } from '@/features/channels/select-assets-page';
 import { EmailLogPage } from '@/features/email/email-log-page';
 import { NotFoundPage } from '@/features/errors/not-found-page';
 import { RouteErrorPage } from '@/features/errors/route-error-page';
 import { FilesPage } from '@/features/files/files-page';
 import { HomePage } from '@/features/home/home-page';
+import { InboxPage } from '@/features/inbox/inbox-page';
 import { JobsPage } from '@/features/jobs/jobs-page';
 import { NewTenantPage } from '@/features/platform/new-tenant-page';
 import { PlatformJobsPage } from '@/features/platform/platform-jobs-page';
@@ -170,6 +173,33 @@ export const routes: RouteObject[] = [
           <RequirePermission permission="files.read">
             <FilesPage />
           </RequirePermission>
+        ),
+      },
+      {
+        path: 'channels',
+        handle: { page: '/channels' },
+        element: (
+          <RequirePermission permission="channels.manage">
+            <ChannelsPage />
+          </RequirePermission>
+        ),
+      },
+      {
+        path: 'inbox',
+        handle: { page: '/inbox' },
+        element: (
+          <RequirePermission permission="inbox.read">
+            <InboxPage />
+          </RequirePermission>
+        ),
+      },
+      {
+        path: 'integrations/meta/select-assets',
+        handle: { page: '/integrations/meta/select-assets' },
+        element: (
+          <RequireAuth>
+            <SelectAssetsPage />
+          </RequireAuth>
         ),
       },
       {

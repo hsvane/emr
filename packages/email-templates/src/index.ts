@@ -58,6 +58,15 @@ function lookup(locale: string, key: string): string | undefined {
   return catalogs[language]?.[key] ?? catalogs[DEFAULT_LOCALE]?.[key];
 }
 
+/**
+ * A single message of the `emails` catalog (e.g. `channel_reauth.reason_expired`), for callers
+ * that need to build a param (such as `{reason}`) out of localized text before calling
+ * `renderEmail`. Falls back to `en`, then to the key itself, like `renderEmail` does.
+ */
+export function emailMessage(locale: string, key: string): string {
+  return lookup(locale, key) ?? key;
+}
+
 export function isEmailTemplate(value: string): value is EmailTemplate {
   return (EMAIL_TEMPLATES as readonly string[]).includes(value);
 }

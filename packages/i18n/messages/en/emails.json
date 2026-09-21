@@ -35,6 +35,8 @@
     "subject": "{channel} needs to be reconnected in {app}",
     "heading": "A channel needs to be reconnected",
     "body": "Hello,\n\nThe connection to {channel} in {app} has stopped working ({reason}). Messages and publications for this channel are paused until someone with access reconnects it.\n\nOpen the link below to reconnect the channel.",
-    "cta": "Reconnect channel"
+    "cta": "Reconnect channel",
+    "reason_expired": "the access token has expired",
+    "reason_expiring_soon": "the access token is expiring soon"
   }
 }
