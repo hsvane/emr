@@ -43,6 +43,7 @@ import { registry } from './jobs/index.js';
 import { cookiePolicy } from './lib/cookies.js';
 import { appEvents } from './lib/events.js';
 import { createSmtpMailerFactory, type MailerFactory } from './lib/mailer.js';
+import { bindJobQueue } from './lib/metrics.js';
 import { notConfiguredMfaSender, type MfaSender } from './lib/mfa-sender.js';
 import { startPerfRefresh } from './lib/perf-settings.js';
 import { Problem, ProblemFieldError } from './lib/problem.js';
@@ -62,6 +63,7 @@ import integrationsModule from './modules/integrations/index.js';
 import invitationsModule from './modules/invitations/index.js';
 import jobsModule from './modules/jobs/index.js';
 import platformJobsRoutes from './modules/jobs/platform-routes.js';
+import metricsModule from './modules/metrics/index.js';
 import postsModule from './modules/posts/index.js';
 import publicModule from './modules/public/index.js';
 import rolesModule from './modules/roles/index.js';
@@ -162,6 +164,8 @@ export async function buildServer({
   app.decorate('mailers', mailers ?? createSmtpMailerFactory(config));
   app.decorate('mfaSender', mfaSender ?? notConfiguredMfaSender());
   app.decorate('storage', storage ?? createStorageDriver(config));
+  // `job_queue_depth` (spec §17, Stage 9): collected on scrape from the live queue, not cached.
+  bindJobQueue(stores.queue);
   // Settings changes made by another process reach this one through the bus (spec §11.4).
   const unsubscribe = stores.bus.subscribe('platform:settings', (payload) => {
     appEvents.emit('platform:settings', payload as { key: string });
@@ -236,6 +240,10 @@ export async function buildServer({
   await app.register(postsModule);
   await app.register(jobsModule);
   await app.register(dashboardModule);
+  if (config.LOG_METRICS_TOKEN) {
+    // Empty token disables the route entirely (spec §5.3), not just its auth check.
+    await app.register(metricsModule);
+  }
   if (config.TENANCY_MODE === 'multi') {
     // `/platform/*` exists only when there are tenants to manage (spec §10.1).
     await app.register(tenantsModule);

@@ -342,6 +342,7 @@ prompt_services() {
   ask SERVICES_OBSERVABILITY_ENABLED 'Run the observability stack (Grafana) with docker compose' is_bool
   if [[ "${CUR[SERVICES_OBSERVABILITY_ENABLED]}" == true ]]; then
     ask SERVICES_GRAFANA_PORT 'Grafana port' is_port
+    ask SERVICES_PROMETHEUS_PORT 'Prometheus port' is_port
   fi
 }
 
@@ -466,7 +467,7 @@ create_directories() {
 
 verify_gitignore() {
   step 6/12 'Verify .gitignore'
-  local required=(mjolnir.config .env '*.env' '!*.env.example' logs/ data/ .run/ node_modules/ dist/ coverage/ packages/api-client/openapi.json)
+  local required=(mjolnir.config .env '*.env' '!*.env.example' logs/ data/ .run/ node_modules/ dist/ coverage/ packages/api-client/openapi.json infra/observability/prometheus/prometheus.yml)
   local entry added=0
   [[ -f .gitignore ]] || : >.gitignore
   for entry in "${required[@]}"; do
@@ -580,6 +581,7 @@ summary() {
   [[ "${CUR[SERVICES_MAILPIT_ENABLED]}" == true ]] && log "  Mailpit UI:   http://127.0.0.1:${CUR[SERVICES_MAILPIT_UI_PORT]}"
   [[ "${CUR[SERVICES_MINIO_ENABLED]}" == true ]] && log "  MinIO console: http://127.0.0.1:${CUR[SERVICES_MINIO_CONSOLE_PORT]}"
   [[ "${CUR[SERVICES_OBSERVABILITY_ENABLED]}" == true ]] && log "  Grafana:      http://127.0.0.1:${CUR[SERVICES_GRAFANA_PORT]}"
+  [[ "${CUR[SERVICES_OBSERVABILITY_ENABLED]}" == true ]] && log "  Prometheus:   http://127.0.0.1:${CUR[SERVICES_PROMETHEUS_PORT]}"
   if [[ "$SEED_OUTPUT" == *"assword"* ]]; then
     log ''
     log '  First-run credentials (shown once, printed by the seed above):'

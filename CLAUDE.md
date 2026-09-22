@@ -56,7 +56,7 @@ When delegating work to the Agent tool, pass `model: "haiku"` for simple, mechan
 
 - API module = `apps/api/src/modules/<name>/{routes,service,repository,schemas,jobs,index}.ts`; `jobs.ts` declares job handlers, crons (`defineCron`) and task types (`defineTask`) (§12.6). Panel feature = `apps/adminpanel/src/features/<name>/`.
 - Every request has `request.ctx` (§6.4): tenant, `db` (`read`/`write`/`transaction`), principal, permissions, locale, `audit()`, pre-bound `jobs`, `cache`, `storage`, `log`.
-- Route scopes (§10.1): `/health/*`, `/auth/*`, `/v1/*` (tenant), `/platform/*` (multi mode only), `/webhooks/*`, `/files/*`, `/public/config`, `/docs`.
+- Route scopes (§10.1): `/health/*`, `/auth/*`, `/v1/*` (tenant), `/platform/*` (multi mode only), `/webhooks/*`, `/files/*`, `/public/config`, `/docs`, `/metrics`.
 - Schemas (TypeBox) and the permission and settings catalogs live in `packages/schemas` and are shared with the panel.
 - Tables are defined once with the dialect-agnostic builders in `packages/db/src/dsl` (§7.1); `schema/tenant/*` exists in every database, `schema/platform/*` only in the system DB.
 - Stores and drivers are interfaces selected at boot (§12.1): Redis when `REDIS_URL` is set, SQL implementations otherwise.

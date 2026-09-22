@@ -603,6 +603,12 @@ export const ConfigSchema = Type.Object(
       minimum: 1,
       maximum: 65535,
     }),
+    SERVICES_PROMETHEUS_PORT: int(9090, {
+      description: 'Host port of Prometheus.',
+      consumers: ['infra'],
+      minimum: 1,
+      maximum: 65535,
+    }),
   },
   { additionalProperties: false },
 );

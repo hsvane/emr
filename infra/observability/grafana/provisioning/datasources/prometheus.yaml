@@ -1,0 +1,13 @@
+# infra/observability/grafana/provisioning/datasources/prometheus.yaml — provisioned Prometheus
+# datasource (spec §17.4, Stage 9). Grafana reads this at boot; edit here, not through the UI, so
+# it survives `docker compose down` and stays reviewable.
+
+apiVersion: 1
+
+datasources:
+  - name: Prometheus
+    uid: prometheus
+    type: prometheus
+    access: proxy
+    url: http://prometheus:9090
+    isDefault: false

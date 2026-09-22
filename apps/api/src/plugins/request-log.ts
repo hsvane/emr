@@ -1,11 +1,14 @@
 /**
- * End-of-request observability (spec §4.5 step 8, §17.5): one line per request in the service
- * log and an `http.slow_request` event in the performance stream when the request exceeded
- * `perf.slow_request_ms`. Health probes are logged at `debug` to keep the service log readable.
+ * End-of-request observability (spec §4.5 step 8, §17, §17.5): one line per request in the
+ * service log, an `http.slow_request` event in the performance stream when the request exceeded
+ * `perf.slow_request_ms`, and an unconditional `http_requests_total`/`http_request_duration_seconds`
+ * recording for `GET /metrics`. Health probes are logged at `debug` to keep the service log
+ * readable, but still counted in the metrics (they are not threshold-gated).
  */
 import type { FastifyPluginAsync } from 'fastify';
 import fp from 'fastify-plugin';
 
+import { recordHttpRequest } from '../lib/metrics.js';
 import { perf } from '../lib/perf.js';
 
 const requestLogPlugin: FastifyPluginAsync = async (app) => {
@@ -32,6 +35,7 @@ const requestLogPlugin: FastifyPluginAsync = async (app) => {
       status: reply.statusCode,
       durationMs,
     });
+    recordHttpRequest({ route, method: request.method, status: reply.statusCode, durationMs });
   });
 };
 

@@ -20,8 +20,8 @@ Stages 5 and 6. Can run in parallel with 7 and 8.
 - [x] `docs/runbooks/logs-and-grafana.md` including production shipping options (files vs stdout).
 
 ### Metrics and traces
-- [ ] `GET /metrics` (Prometheus format, behind the bearer token `LOG_METRICS_TOKEN` of §5.3; empty disables the route) with HTTP, DB pool, job and store metrics; Prometheus + datasource in the observability profile.
-- [ ] Optional OpenTelemetry tracing (`LOG_OTEL_EXPORTER_URL` of §5.3, empty = off) for HTTP, DB and jobs with `tenant` and `requestId` attributes.
+- [x] `GET /metrics` (Prometheus format, behind the bearer token `LOG_METRICS_TOKEN` of §5.3; empty disables the route) with HTTP, DB pool, job and store metrics; Prometheus + datasource in the observability profile.
+- [ ] Optional OpenTelemetry tracing (`LOG_OTEL_EXPORTER_URL` of §5.3, empty = off) for HTTP, DB and jobs with `tenantId` and `requestId` attributes.
 
 ### Security review (§14)
 - [ ] Verify headers/CSP/HSTS per topology with an automated check against a running instance.

@@ -52,6 +52,7 @@ export function generateAll(config: MjolnirConfig, options: GenerateOptions): Ge
     generatePanelEnv(config, options),
     generateInfraEnv(config, options),
     generateDbEnv(config, options),
+    generatePrometheusConfig(config, options),
     { path: '.run/config.hash', content: `${options.hash}\n`, secret: false },
   ];
 }
@@ -106,6 +107,35 @@ export function generateDbEnv(config: MjolnirConfig, options: GenerateOptions): 
   const lines = keysFor('db').map((key) => line(key, config[key]));
   lines.push(line('CONFIG_HASH', options.hash));
   return { path: 'packages/db/.env', content: render(options.hash, lines), secret: true };
+}
+
+/**
+ * Prometheus scrape config (spec §17, Stage 9): the API runs on the host, not in compose (see
+ * `docker-compose.yml`'s comment on the `observability` profile), so the container reaches it via
+ * `host.docker.internal` (wired to the host gateway by the `prometheus` service's `extra_hosts`).
+ * The bearer token is `LOG_METRICS_TOKEN` (spec §5.3); this file carries it as plain YAML the same
+ * way `infra/.env` carries `DB_PASSWORD`, so it is generated (never committed) and written 0600.
+ */
+export function generatePrometheusConfig(
+  config: MjolnirConfig,
+  options: GenerateOptions,
+): GeneratedFile {
+  const lines = [
+    'global:',
+    '  scrape_interval: 15s',
+    '',
+    'scrape_configs:',
+    '  - job_name: mjolnir_api',
+    '    scheme: http',
+    `    bearer_token: '${config.LOG_METRICS_TOKEN}'`,
+    '    static_configs:',
+    `      - targets: ['host.docker.internal:${config.SERVICES_API_PORT}']`,
+  ];
+  return {
+    path: 'infra/observability/prometheus/prometheus.yml',
+    content: render(options.hash, lines),
+    secret: true,
+  };
 }
 
 /** Compose profiles enabled by the `SERVICES_*` keys, in a stable order. */

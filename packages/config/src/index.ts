@@ -31,6 +31,7 @@ export {
   generateDbEnv,
   generateInfraEnv,
   generatePanelEnv,
+  generatePrometheusConfig,
   parseDsn,
   type DsnParts,
   type GenerateOptions,

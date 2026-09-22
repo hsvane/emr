@@ -31,6 +31,7 @@ import {
   type TaskJobPayload,
 } from '../lib/jobs-registry.js';
 import type { MailerFactory } from '../lib/mailer.js';
+import { recordJob } from '../lib/metrics.js';
 import { perf } from '../lib/perf.js';
 import { AppError } from '../lib/problem.js';
 import { createSettingsReader } from '../lib/settings.js';
@@ -301,6 +302,7 @@ export function createJobRuntime(services: JobServices): JobRuntime {
         cron: payload.key,
         tenantId: ctx.tenant.id,
       });
+      recordJob({ name: `cron:${payload.key}`, status, durationMs });
       log.info({ status, durationMs, attempt: job.attempt }, 'cron run finished');
       await publish(status, error);
     };
@@ -375,6 +377,7 @@ export function createJobRuntime(services: JobServices): JobRuntime {
       }
       const durationMs = finishedAt.getTime() - startedAt.getTime();
       perf.record('task.slow', { durationMs, taskKey: row.taskKey, taskId, tenantId: ctx.tenant.id });
+      recordJob({ name: `task:${row.taskKey}`, status, durationMs });
       log.info({ status, durationMs, attempt: job.attempt }, 'task finished');
       await publish({ status, error: patch.error ?? null });
     };
@@ -466,15 +469,21 @@ export function createJobRuntime(services: JobServices): JobRuntime {
         return;
       }
       const startedAt = Date.now();
+      let status: 'succeeded' | 'failed' = 'succeeded';
       try {
         await definition.handler(ctx, job.payload, { ...job, services, contextFor });
+      } catch (err) {
+        status = 'failed';
+        throw err;
       } finally {
+        const durationMs = Date.now() - startedAt;
         perf.record('job.slow', {
-          durationMs: Date.now() - startedAt,
+          durationMs,
           name: job.name,
           queue: job.queue,
           tenantId: tenant.id,
         });
+        recordJob({ name: `job:${job.name}`, status, durationMs });
       }
     });
   };

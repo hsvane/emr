@@ -3,6 +3,7 @@ mjolnir.config
 .env
 *.env
 !*.env.example
+infra/observability/prometheus/prometheus.yml
 
 # runtime
 logs/

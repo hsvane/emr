@@ -128,8 +128,9 @@ services:
       start_period: 120s
 
   # --- observability profile (SERVICES_OBSERVABILITY_ENABLED) ---------------------------------
-  # Loki, Grafana Alloy (tailing ${LOG_DIR_ABS}/*.jsonl) and Grafana with provisioned dashboards
-  # (spec §17.4). Config lives under infra/observability/*; see docs/runbooks/logs-and-grafana.md.
+  # Loki, Grafana Alloy (tailing ${LOG_DIR_ABS}/*.jsonl), Prometheus (scraping the host-run API's
+  # /metrics) and Grafana with provisioned dashboards (spec §17.4). Config lives under
+  # infra/observability/*; see docs/runbooks/logs-and-grafana.md.
   loki:
     image: grafana/loki:3.3.2
     profiles: [observability]
@@ -168,6 +169,30 @@ services:
       retries: 12
       start_period: 10s
 
+  # Prometheus scrapes the API's /metrics over host.docker.internal since api/worker run on the
+  # host, not in compose (script/service.sh, spec §17.4); prometheus.yml is generated (§5.5)
+  # because it carries the LOG_METRICS_TOKEN bearer token.
+  prometheus:
+    image: prom/prometheus:v3.1.0
+    profiles: [observability]
+    restart: unless-stopped
+    extra_hosts:
+      - 'host.docker.internal:host-gateway'
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+    ports:
+      - '${SERVICES_PROMETHEUS_PORT:-9090}:9090'
+    volumes:
+      - ./observability/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ${SERVICES_DATA_DIR_ABS}/observability/prometheus:/prometheus
+    healthcheck:
+      test: ['CMD-SHELL', 'wget -qO- http://localhost:9090/-/ready || exit 1']
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+
   grafana:
     image: grafana/grafana:11.4.0
     profiles: [observability]
@@ -185,6 +210,8 @@ services:
       - ${SERVICES_DATA_DIR_ABS}/observability/grafana:/var/lib/grafana
     depends_on:
       loki:
+        condition: service_healthy
+      prometheus:
         condition: service_healthy
     healthcheck:
       test: ['CMD-SHELL', 'wget -qO- http://localhost:3000/api/health || exit 1']

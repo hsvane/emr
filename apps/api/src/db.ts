@@ -17,6 +17,7 @@ import {
   type TenantDbManager,
 } from '@mjolnir/db';
 
+import { recordDbQuery } from './lib/metrics.js';
 import { perf } from './lib/perf.js';
 
 export interface DataLayer {
@@ -42,6 +43,7 @@ function onQuery(event: QueryEvent): void {
     rows: event.rows,
     sql: event.sql,
   });
+  recordDbQuery({ pool: event.pool, durationMs: event.durationMs, error: Boolean(event.error) });
 }
 
 export function keyProviderFrom(config: MjolnirConfig): KeyProvider {

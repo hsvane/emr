@@ -42,22 +42,23 @@ function config(overrides: Record<string, string> = {}) {
 const OPTIONS = { hash: HASH, rootDir: '/srv/mjolnir' };
 
 describe('generateAll', () => {
-  it('produces the five files of spec 5.5 with the GENERATED header', () => {
+  it('produces the six files of spec 5.5 with the GENERATED header', () => {
     const files = generateAll(config(), OPTIONS);
     expect(files.map((file) => file.path)).toEqual([
       'apps/api/.env',
       'apps/adminpanel/.env',
       'infra/.env',
       'packages/db/.env',
+      'infra/observability/prometheus/prometheus.yml',
       '.run/config.hash',
     ]);
-    for (const file of files.filter((f) => f.path.endsWith('.env'))) {
+    for (const file of files.filter((f) => f.path.endsWith('.env') || f.path.endsWith('.yml'))) {
       expect(
         file.content.startsWith(`${GENERATED_HEADER}\n# source hash: ${HASH}\n`),
         file.path,
       ).toBe(true);
     }
-    expect(files[4]?.content).toBe(`${HASH}\n`);
+    expect(files[5]?.content).toBe(`${HASH}\n`);
   });
 
   it('matches the snapshot for the defaults', () => {
@@ -181,7 +182,7 @@ describe('writeGeneratedFiles', () => {
     const dir = mkdtempSync(join(tmpdir(), 'mjolnir-config-'));
     dirs.push(dir);
     const written = writeGeneratedFiles(generateAll(config(), { ...OPTIONS, rootDir: dir }), dir);
-    expect(written).toHaveLength(5);
+    expect(written).toHaveLength(6);
     expect(readFileSync(join(dir, '.run/config.hash'), 'utf8')).toBe(`${HASH}\n`);
     if (process.platform !== 'win32') {
       expect(statSync(join(dir, 'apps/api/.env')).mode & 0o777).toBe(0o600);
