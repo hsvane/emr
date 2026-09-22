@@ -92,6 +92,12 @@ const rateLimitPlugin: FastifyPluginAsync = async (app) => {
     hook: 'preHandler',
     store: storeClass(app.rateLimitStore),
     timeWindow: WINDOW_MS,
+    // Health probes have no abuse surface worth limiting, and Stage 9's Redis-outage chaos test
+    // found they must stay reachable precisely when a backing store (here, the rate-limit store
+    // itself) is degraded — that's the whole point of a readiness probe. Without this, a Redis
+    // outage turned `/health/ready` into a raw 500 instead of the graceful `degraded`/`fail`
+    // body its own handler already knows how to report.
+    allowList: (request) => request.url.startsWith('/health/'),
     keyGenerator(request) {
       const kind = classify(request.routeOptions.url);
       if (kind !== 'default') return `${kind}:ip:${request.ip}`;

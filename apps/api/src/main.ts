@@ -46,8 +46,13 @@ async function main(): Promise<void> {
   startTracing(config, 'api');
 
   const data = createDataLayer({ config, log: loggers.logger, service: 'api' });
-  // Going back to single mode with active tenants would serve them nowhere (spec §6.1).
-  await assertModeSwitchAllowed(config, data.system.read);
+  // Going back to single mode with active tenants would serve them nowhere (spec §6.1). Uses
+  // `.primary`, not `.read` (CLAUDE.md rule 4): this is a one-time boot gate, so it must not
+  // depend on the optional read replica being reachable — DbRouter only starts routing reads
+  // away from a broken replica *after* a health check or connection-error event observes the
+  // failure (packages/db/src/router/index.ts), which hasn't had a chance to run yet this early.
+  // A `.read` here previously turned "the replica happens to be down" into a fatal boot crash.
+  await assertModeSwitchAllowed(config, data.system.primary);
 
   // Stores are created here (not left to `buildServer`'s own default) so the rate limiter used
   // by the MFA sender is the very same instance `buildServer` decorates onto the app below.

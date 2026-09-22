@@ -11,6 +11,7 @@ import type { PoolHealth } from '@mjolnir/db';
 import type { DataLayer } from '../../db.js';
 import { errorResponses, ref } from '../../lib/schemas.js';
 import { RELEASE } from '../../release.js';
+import type { Stores } from '../../stores/index.js';
 
 const LiveResponse = Type.Object(
   {
@@ -65,6 +66,29 @@ async function databaseDependencies(data: DataLayer | null): Promise<DependencyS
   return dependencies;
 }
 
+/**
+ * When the `redis` backend is selected, sessions/cache/rate-limiting/queue all live in Redis
+ * (spec §12.1) — unlike the optional read replica, there is no fallback, so Redis being
+ * unreachable is a hard `fail`, not `degraded`. Stage 9's chaos test found `/health/ready`
+ * previously never checked this at all: it kept reporting `ok` while every `/v1/*` request was
+ * already failing on the very store this probes.
+ */
+async function redisDependency(stores: Stores): Promise<DependencyStatus | null> {
+  if (stores.backend !== 'redis' || !stores.redis) return null;
+  const start = Date.now();
+  try {
+    await stores.redis.ping();
+    return { name: 'redis', status: 'ok', latencyMs: Date.now() - start };
+  } catch (error) {
+    return {
+      name: 'redis',
+      status: 'fail',
+      latencyMs: Date.now() - start,
+      detail: error instanceof Error ? error.message : String(error),
+    };
+  }
+}
+
 const healthRoutes: FastifyPluginAsyncTypebox = async (app) => {
   const { configHash } = app.apiConfig;
   app.addSchema(LiveResponse);
@@ -100,6 +124,8 @@ const healthRoutes: FastifyPluginAsyncTypebox = async (app) => {
     },
     async (_request, reply) => {
       const dependencies = await databaseDependencies(app.data);
+      const redis = await redisDependency(app.stores);
+      if (redis) dependencies.push(redis);
       const failing = dependencies.some((dependency) => dependency.status === 'fail');
       const degraded = dependencies.some((dependency) => dependency.status === 'degraded');
       const underPressure = app.isUnderPressure();

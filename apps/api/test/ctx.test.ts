@@ -213,11 +213,15 @@ describe('request context in single mode', () => {
   it('reports the database in /health/ready', async () => {
     const res = await t.app.inject({ method: 'GET', url: '/health/ready' });
     expect(res.statusCode).toBe(200);
-    expect(res.json()).toMatchObject({
-      status: 'ok',
-      dependencies: [{ name: 'db', status: 'ok' }],
-    });
-    expect(typeof res.json().dependencies[0].latencyMs).toBe('number');
+    const body = res.json();
+    expect(body.status).toBe('ok');
+    // Not an exact array: a `redis` entry joins `dependencies` too when REDIS_URL is set in the
+    // environment running this suite (spec §17.3's health check is backend-aware, Stage 9).
+    expect(body.dependencies).toEqual(
+      expect.arrayContaining([expect.objectContaining({ name: 'db', status: 'ok' })]),
+    );
+    const db = body.dependencies.find((d: { name: string }) => d.name === 'db');
+    expect(typeof db.latencyMs).toBe('number');
   });
 
   it('tags request log lines with the tenant', async () => {

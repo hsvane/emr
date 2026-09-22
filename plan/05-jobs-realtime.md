@@ -109,6 +109,25 @@ test and 120 s per hook because every integration file boots a server and an emb
 Docker is not available on this machine, so the Redis and BullMQ parity runs and the Mailpit check
 of criterion 2 stay in the CI compose profile; the pg-boss backend runs against the embedded Postgres.
 
+**Addendum — 2026-09-22, found during Stage 9's chaos testing on a machine with Docker.** Neither
+real backend's worker was ever actually being consumed: `JobQueue.start()` — required by both
+BullMQ and pg-boss to attach a queue's registered handler to its consumer, as opposed to `.work()`,
+which only records the handler — was never called anywhere in `apps/api/src/worker.ts`. The worker
+booted, logged its cron/task counts and looked completely healthy while never processing a single
+enqueued job. Every test in this stage's own suite above passed regardless, because they exercise
+`MemoryJobQueue`, which runs a job inline on `enqueue()` without needing `.start()` at all — so
+nothing here was written incorrectly by the letter of the acceptance criteria, but the gap was
+invisible without a real backend actually attached to a real worker process. Fixed by adding
+`await stores.queue.start()` to `worker.ts`'s boot sequence, which immediately surfaced a second,
+compounding bug once BullMQ workers actually tried to attach: `Worker` refuses a connection with
+`maxRetriesPerRequest` set to anything but `null` (ours is 3, for the *other* stores sharing the
+same client), so every BullMQ worker failed at construction. Fixed by giving
+`createBullmqJobQueue` its own duplicated connection for `Worker` instances specifically
+(`job-queue-bullmq.ts`), keeping the shared client for `Queue` (which has no such requirement).
+Verified end to end: two tenants provisioned in multi mode (a `tenant.provision` job) went from
+stuck in Redis's `wait` list forever to `active` with a migrated schema within seconds of the fix.
+See `plan/09-observability-hardening.md`'s chaos-check section for the full trace.
+
 Decisions recorded in `spec.md` during the stage: the worker runtime and scheduler live in
 `apps/api/src/jobs/` (§4.2, §12.6); `createStores` in `apps/api/src/stores/index.ts` is shared by
 the server and the worker and a DB-less server reports `stores.backend = memory` (§12.1); `JobQueue`

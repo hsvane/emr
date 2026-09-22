@@ -41,6 +41,14 @@ export function createBullmqJobQueue(options: BullmqJobQueueOptions): JobQueue {
   const { log } = options;
   const prefix = `${options.prefix}:jobs`;
   const connection = options.redis;
+  // BullMQ's Worker issues blocking commands and refuses a connection configured with
+  // `maxRetriesPerRequest` set (ours is 3, spec §12.1's shared client) — it requires `null` so a
+  // blocked call is never abandoned mid-block. `Queue` has no such requirement, so only workers
+  // get a dedicated duplicate; sharing `connection` as-is for both, the natural first attempt,
+  // fails every worker at construction time (`BullMQ: Your redis options maxRetriesPerRequest
+  // must be null`), which the test suite's `MemoryJobQueue` backend can never exercise.
+  const workerConnection = connection.duplicate({ maxRetriesPerRequest: null });
+  workerConnection.on('error', (error) => log.error({ err: error }, 'bullmq worker connection error'));
   const queues = new Map<QueueName, Queue<JobEnvelope>>();
   const workers = new Map<QueueName, Worker<JobEnvelope>>();
   const pendingWorkers = new Map<QueueName, PendingWorker>();
@@ -76,7 +84,7 @@ export function createBullmqJobQueue(options: BullmqJobQueueOptions): JobQueue {
         }
       },
       {
-        connection,
+        connection: workerConnection,
         prefix,
         concurrency: pending.concurrency,
         lockDuration: JOB_EXPIRE_SECONDS * 1000,
@@ -199,6 +207,7 @@ export function createBullmqJobQueue(options: BullmqJobQueueOptions): JobQueue {
       workers.clear();
       await Promise.all([...queues.values()].map((queue) => queue.close()));
       queues.clear();
+      workerConnection.disconnect();
       started = false;
     },
   };

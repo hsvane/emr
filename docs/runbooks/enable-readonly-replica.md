@@ -49,3 +49,15 @@ PATCH /platform/tenants/{id}
 - Migrations, `pnpm db:status`, the health check (`/platform/health/tenants`) and the
   provisioning worker always use the primary.
 - The replica user only needs `SELECT`; the DSN never appears in logs, responses or the panel.
+- **The fallback isn't instantaneous.** `DbRouter` only starts routing reads to the primary
+  *after* it has observed the replica failing — a health check (`GET /health/ready`, the 30s
+  recheck after a previous failure, or the platform tenant health page) or a connection-error
+  event from the replica's own pool. Nothing proactively probes the replica the instant a router
+  is created, so a replica that is already down when a tenant pool opens (or right at API/worker
+  boot) can cause the very first read against it to fail outright rather than silently falling
+  back — the window is normally sub-second (the first request naturally triggers the pool's own
+  error event) but is not zero. Boot-time code that must not depend on the replica at all should
+  use `.primary` with a comment, the way `assertModeSwitchAllowed` does (`apps/api/src/main.ts`,
+  `worker.ts`) since Stage 9's chaos test caught it defaulting to `.read` and crashing the whole
+  process — a single request 500ing once during that race is an accepted tradeoff; a fatal boot
+  crash from an optional dependency being down is not.

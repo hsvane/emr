@@ -59,8 +59,16 @@ async function main(): Promise<void> {
   startTracing(config, 'worker');
 
   const data = createDataLayer({ config, log, service: 'worker' });
-  await assertModeSwitchAllowed(config, data.system.read);
+  // `.primary`, not `.read` (CLAUDE.md rule 4) — see apps/api/src/main.ts for why: a broken
+  // replica must not turn this one-time boot gate into a fatal crash.
+  await assertModeSwitchAllowed(config, data.system.primary);
   const stores = await createStores({ config, log, service: 'worker', data });
+  // Required for both real backends (BullMQ, pg-boss): `.work()` alone only registers a handler
+  // in memory, `.start()` is what actually attaches it to the queue's consumer. Without this the
+  // worker boots, logs its handler/cron/task counts and looks completely healthy while never
+  // processing a single job — `MemoryJobQueue` (used by the test suite) runs jobs inline on
+  // `enqueue()` regardless of `.start()`, which is why no test caught this.
+  await stores.queue.start();
   const mailers = createSmtpMailerFactory(config);
   const storage = createStorageDriver(config);
   const workerId = workerIdOf(hostname(), process.pid);
