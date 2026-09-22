@@ -70,7 +70,12 @@ describe('settings registry (§11.4)', () => {
       allSettings()
         .filter((s) => s.secret)
         .map((s) => s.key),
-    ).toEqual(['email.smtp.password', 'translation.provider_credentials']);
+    ).toEqual([
+      'email.smtp.password',
+      'translation.provider_credentials',
+      'ai.provider_credentials',
+      'ai.speech_credentials',
+    ]);
   });
 });
 

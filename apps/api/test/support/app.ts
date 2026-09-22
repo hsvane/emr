@@ -134,6 +134,10 @@ export async function startTestApp(options: TestAppOptions = {}): Promise<TestAp
     SECURITY_ENCRYPTION_KEYS: `k1:${TEST_KEY}`,
     SECURITY_ENCRYPTION_ACTIVE_KID: 'k1',
     SECURITY_STATE_SECRET: TEST_STATE_SECRET,
+    // `exampleConfig` reads the developer's own mjolnir.config; a live dev Redis there would make
+    // every test file share one set of rate-limit buckets (and keep them across runs), so the
+    // stores stay on SQL unless a test opts in.
+    REDIS_URL: '',
     ...options.config,
   });
   const keys = envKeyProvider(new Map([['k1', TEST_KEY]]), 'k1');

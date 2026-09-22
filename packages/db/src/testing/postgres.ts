@@ -69,7 +69,8 @@ export async function startTestPostgres(): Promise<TestPostgres> {
     },
     async stop() {
       await server.stop();
-      rmSync(databaseDir, { recursive: true, force: true });
+      // Windows keeps the data files locked briefly after the postmaster exits (EBUSY).
+      rmSync(databaseDir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
     },
   };
 }
