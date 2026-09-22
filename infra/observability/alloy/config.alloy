@@ -12,14 +12,16 @@
 // low-cardinality and become Loki labels; everything else is promoted to structured metadata
 // (queryable, not indexed as a label) to avoid blowing up label cardinality on `requestId`/`tenantId`.
 
+// pino-roll writes `<name>.<n>.jsonl` (never a bare `<name>.jsonl`, see logger.ts), so every
+// glob below matches the rotation index rather than a fixed file name.
 local.file_match "mjolnir_logs" {
   path_targets = [
-    { __path__ = "/var/log/mjolnir/api.jsonl", stream = "api", job = "mjolnir" },
-    { __path__ = "/var/log/mjolnir/worker.jsonl", stream = "worker", job = "mjolnir" },
-    { __path__ = "/var/log/mjolnir/panel.jsonl", stream = "panel", job = "mjolnir" },
-    { __path__ = "/var/log/mjolnir/script.jsonl", stream = "script", job = "mjolnir" },
-    { __path__ = "/var/log/mjolnir/error.jsonl", stream = "error", job = "mjolnir" },
-    { __path__ = "/var/log/mjolnir/performance.jsonl", stream = "performance", job = "mjolnir" },
+    { __path__ = "/var/log/mjolnir/api.*.jsonl", stream = "api", job = "mjolnir" },
+    { __path__ = "/var/log/mjolnir/worker.*.jsonl", stream = "worker", job = "mjolnir" },
+    { __path__ = "/var/log/mjolnir/panel.*.jsonl", stream = "panel", job = "mjolnir" },
+    { __path__ = "/var/log/mjolnir/script.*.jsonl", stream = "script", job = "mjolnir" },
+    { __path__ = "/var/log/mjolnir/error.*.jsonl", stream = "error", job = "mjolnir" },
+    { __path__ = "/var/log/mjolnir/performance.*.jsonl", stream = "performance", job = "mjolnir" },
   ]
 }
 

@@ -114,10 +114,16 @@ export function createRedisEventBus(redis: Redis, prefix: string, log: Logger): 
     if (envelope) dispatcher.dispatch(envelope.topic, envelope.payload);
   });
   subscriber.on('error', (error: Error) => log.error({ err: error }, 'event bus subscriber error'));
-  const ready = subscriber.subscribe(channel).then(
-    () => undefined,
-    (error: Error) => log.error({ err: error }, 'event bus subscribe failed'),
-  );
+  // duplicate() inherits the parent's `lazyConnect: true` + `enableOfflineQueue: false`: without
+  // an explicit connect() first, subscribe() runs before the socket is ready and, with the
+  // offline queue disabled, fails immediately instead of waiting ("Stream isn't writeable...").
+  const ready = subscriber
+    .connect()
+    .then(() => subscriber.subscribe(channel))
+    .then(
+      () => undefined,
+      (error: Error) => log.error({ err: error }, 'event bus subscribe failed'),
+    );
   return {
     async publish(topic, payload) {
       await redis.publish(channel, JSON.stringify({ topic, payload } satisfies Envelope));

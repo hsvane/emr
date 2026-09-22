@@ -6,10 +6,15 @@ for every `error`-level line across services, and `performance.jsonl` for thresh
 recorded by `perf.record` (spec §17.5). This runbook covers shipping them to Grafana through Loki
 in development, and the options for production.
 
-> **Status: pending manual verification.** This stack was built and reviewed against the actual
-> log shapes in the codebase (`ctx.ts`, `request-log.ts`, `jobs/runtime.ts`, `perf.ts`,
-> `auth/service.ts`), but has not been run — this environment has no Docker. Before relying on it,
-> bring it up locally and check each dashboard renders data (§ "Verifying").
+> **Status: verified.** Run end to end with Docker: `docker compose up` brought up
+> loki/alloy/prometheus/grafana healthy, and an induced error (a 500 from a stopped database)
+> appeared in Loki within seconds. That run caught and fixed four bugs the original
+> review-without-Docker pass could not: `script/service.sh` never actually added the observability
+> containers to its service list; the Grafana dashboards volume was nested inside an already
+> read-only mount (Docker Desktop can't create a mountpoint there); alloy's healthcheck used
+> `wget`, which its image doesn't ship; and, most importantly, `config.alloy` tailed exact file
+> names while pino-roll always writes `<name>.<n>.jsonl` — the whole pipeline was shipping nothing.
+> All fixed; see `plan/09-observability-hardening.md` for the detail.
 
 ## Enable it locally
 

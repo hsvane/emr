@@ -163,7 +163,15 @@ services:
       loki:
         condition: service_healthy
     healthcheck:
-      test: ['CMD-SHELL', 'wget -qO- http://localhost:12345/-/ready || exit 1']
+      # The alloy image (Ubuntu-based) ships neither curl nor wget; probe the HTTP port with a
+      # bash /dev/tcp redirection instead (CMD-SHELL's /bin/sh is dash, which lacks /dev/tcp).
+      test:
+        [
+          'CMD',
+          'bash',
+          '-c',
+          'exec 3<>/dev/tcp/127.0.0.1/12345 && printf "GET /-/ready HTTP/1.0\r\n\r\n" >&3 && head -1 <&3 | grep -q 200',
+        ]
       interval: 5s
       timeout: 5s
       retries: 12
@@ -206,7 +214,9 @@ services:
       - '${SERVICES_GRAFANA_PORT:-3001}:3000'
     volumes:
       - ./observability/grafana/provisioning:/etc/grafana/provisioning:ro
-      - ./observability/grafana/dashboards:/etc/grafana/provisioning/dashboards/json:ro
+      # Mounted as a sibling of, not nested under, the read-only provisioning mount above: Docker
+      # cannot create a mountpoint inside an already read-only bind-mounted directory tree.
+      - ./observability/grafana/dashboards:/etc/grafana/dashboards-json:ro
       - ${SERVICES_DATA_DIR_ABS}/observability/grafana:/var/lib/grafana
     depends_on:
       loki:

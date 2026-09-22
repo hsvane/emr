@@ -80,7 +80,9 @@ infra_services() {
   cfg_true SERVICES_MINIO_ENABLED         && printf 'minio\n'
   cfg_true SERVICES_REDIS_ENABLED         && printf 'redis\n'
   cfg_true SERVICES_LIBRETRANSLATE_ENABLED && printf 'libretranslate\n'
-  # SERVICES_OBSERVABILITY_ENABLED: loki, alloy and grafana join the list in Stage 9 (spec §17.4).
+  if cfg_true SERVICES_OBSERVABILITY_ENABLED; then
+    printf 'loki\nalloy\nprometheus\ngrafana\n'
+  fi
   return 0
 }
 
@@ -92,6 +94,7 @@ service_port() {
     minio)          printf '%s,%s' "$(cfg SERVICES_MINIO_PORT)" "$(cfg SERVICES_MINIO_CONSOLE_PORT)" ;;
     redis)          cfg SERVICES_REDIS_PORT ;;
     libretranslate) cfg SERVICES_LIBRETRANSLATE_PORT ;;
+    prometheus)     cfg SERVICES_PROMETHEUS_PORT ;;
     grafana)        cfg SERVICES_GRAFANA_PORT ;;
     *)              printf -- '-' ;;
   esac
