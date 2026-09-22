@@ -10,7 +10,7 @@ import { files as filesTable } from '@mjolnir/db/schema/tenant';
 
 import { startTestApp, type TestApp } from './support/app.js';
 import { asOwner, anonymous, call, stepUp, type Agent } from './support/auth.js';
-import { multipartBody, PNG_1X1 } from './support/multipart.js';
+import { buildZip, multipartBody, PNG_1X1 } from './support/multipart.js';
 import { fileTokenCodec, purgeDeletedFiles } from '../src/modules/files/service.js';
 
 interface FileView {
@@ -246,5 +246,122 @@ describe('files', () => {
     await call(t, acme, { method: 'DELETE', url: `/v1/files/${b.id}` });
     expect(await purgeDeletedFiles({ db, storage: t.storage, log: t.loggers.logger, now: future })).toBe(1);
     expect(await t.storage.exists(key)).toBe(false);
+  });
+
+  // Upload abuse (spec §14 Security review item 4): polyglot files, zip bombs, SVG with script,
+  // path traversal keys.
+  describe('upload abuse', () => {
+    it('re-encodes a PNG/HTML polyglot, dropping any trailing payload', async () => {
+      const polyglot = Buffer.concat([PNG_1X1, Buffer.from('<script>alert(document.cookie)</script>')]);
+      const res = await uploadFile(t, acme, { name: 'polyglot.png', body: polyglot, type: 'image/png' });
+      expect(res.statusCode).toBe(201);
+      const file = res.json() as FileView;
+      expect(file.mime).toBe('image/png');
+
+      const link = (await call(t, acme, { url: `/v1/files/${file.id}/url` })).json() as { url: string };
+      const served = await t.app.inject({ method: 'GET', url: pathOf(link.url) });
+      expect(served.statusCode).toBe(200);
+      // `sharp` decodes and re-encodes the pixel data; the appended script never survives that.
+      expect(served.rawPayload.includes('script')).toBe(false);
+      expect(served.headers['content-type']).toBe('image/png');
+      expect(served.headers['x-content-type-options']).toBe('nosniff');
+    });
+
+    it('accepts a highly-compressible ZIP within the size cap and stores it at its compressed size, never inflating it', async () => {
+      // 10 MB of zeros compresses to a few hundred bytes: a miniature zip bomb, well under the
+      // 1 MB test cap. The service must never decompress uploads, so nothing here should expand.
+      const inflated = Buffer.alloc(10 * 1024 * 1024, 0);
+      const zip = buildZip('bomb.txt', inflated);
+      expect(zip.length).toBeLessThan(1024 * 1024);
+
+      const res = await uploadFile(t, acme, { name: 'bomb.zip', body: zip, type: 'application/zip' });
+      expect(res.statusCode).toBe(201);
+      const file = res.json() as FileView;
+      expect(file.mime).toBe('application/zip');
+      // Stored size matches the compressed upload, not the 10 MB the archive inflates to.
+      expect(file.size).toBe(zip.length);
+
+      const tenant = await t.data.tenants.resolve({ slug: 'acme' });
+      if (!tenant) throw new Error('acme missing');
+      const db = await t.data.tenants.routerFor(tenant);
+      const [row] = await db.read.select().from(filesTable).where(eq(filesTable.id, file.id));
+      expect(row?.size).toBe(zip.length);
+    });
+
+    it('rejects an oversized ZIP by its own byte count before any decompression could happen', async () => {
+      const zip = buildZip('big.txt', Buffer.alloc(10 * 1024 * 1024, 0));
+      // Whatever the archive compresses to, pad the upload itself past the 1 MB cap: the cap
+      // applies to bytes received, never to what an archive might inflate to.
+      const oversized = Buffer.concat([zip, Buffer.alloc(1024 * 1024)]);
+      const res = await uploadFile(t, acme, { name: 'oversized.zip', body: oversized, type: 'application/zip' });
+      expect(res.statusCode).toBe(413);
+    });
+
+    it('accepts an SVG carrying a real <script> payload but always forces it to download, sandboxed', async () => {
+      const malicious = '<svg xmlns="http://www.w3.org/2000/svg"><script>alert(document.cookie)</script></svg>';
+      const res = await uploadFile(t, acme, { name: 'evil.svg', body: malicious, type: 'image/svg+xml' });
+      expect(res.statusCode).toBe(201);
+      const file = res.json() as FileView;
+      expect(file.mime).toBe('image/svg+xml');
+
+      // Even an explicit `inline` request is downgraded to attachment (spec §11.5).
+      const link = (await call(t, acme, { url: `/v1/files/${file.id}/url?disposition=inline` })).json() as {
+        url: string;
+        disposition: string;
+      };
+      expect(link.disposition).toBe('attachment');
+      const served = await t.app.inject({ method: 'GET', url: pathOf(link.url) });
+      expect(served.statusCode).toBe(200);
+      expect(served.headers['content-disposition']).toMatch(/^attachment;/);
+      expect(served.headers['content-security-policy']).toBe("default-src 'none'; sandbox");
+      expect(served.headers['x-content-type-options']).toBe('nosniff');
+    });
+
+    it('sanitizes a path-traversal filename so the stored key never leaves the tenant prefix', async () => {
+      const res = await uploadFile(t, acme, {
+        name: '../../../../etc/passwd',
+        body: 'root:x:0:0::/root:/bin/sh',
+        type: 'text/plain',
+      });
+      expect(res.statusCode).toBe(201);
+      const file = res.json() as FileView;
+
+      const tenant = await t.data.tenants.resolve({ slug: 'acme' });
+      if (!tenant) throw new Error('acme missing');
+      const db = await t.data.tenants.routerFor(tenant);
+      const [row] = await db.read.select().from(filesTable).where(eq(filesTable.id, file.id));
+      expect(row).toBeDefined();
+      expect(row?.storageKey.startsWith(`t/${tenant.id}/`)).toBe(true);
+      // Only the basename ("passwd") survives `sanitizeName`; the traversal segments do not.
+      const relative = row?.storageKey.slice(`t/${tenant.id}/`.length) ?? '';
+      expect(relative.split('/')).not.toContain('..');
+      expect(relative).not.toContain('etc');
+      expect(relative.endsWith('/passwd')).toBe(true);
+      expect(await t.storage.exists(row?.storageKey ?? '')).toBe(true);
+
+      // The signed link still serves the (safely renamed) content correctly.
+      const link = (await call(t, acme, { url: `/v1/files/${file.id}/url` })).json() as { url: string };
+      const served = await t.app.inject({ method: 'GET', url: pathOf(link.url) });
+      expect(served.statusCode).toBe(200);
+      expect(served.body).toBe('root:x:0:0::/root:/bin/sh');
+      // The ASCII fallback filename is also sanitized; no traversal segments escape into the header.
+      expect(served.headers['content-disposition']).not.toContain('../');
+    });
+
+    it('also blocks a Windows-style traversal filename', async () => {
+      const res = await uploadFile(t, acme, {
+        name: '..\\..\\windows\\system32\\config\\sam',
+        body: 'not actually a hive',
+        type: 'text/plain',
+      });
+      expect(res.statusCode).toBe(201);
+      const file = res.json() as FileView;
+      const tenant = await t.data.tenants.resolve({ slug: 'acme' });
+      if (!tenant) throw new Error('acme missing');
+      const db = await t.data.tenants.routerFor(tenant);
+      const [row] = await db.read.select().from(filesTable).where(eq(filesTable.id, file.id));
+      expect(row?.storageKey.split('/')).not.toContain('..');
+      expect(row?.storageKey.includes('\\')).toBe(false);
+    });
   });
 });
