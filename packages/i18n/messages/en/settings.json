@@ -14,7 +14,8 @@
     "inbox": "Inbox",
     "publishing": "Publishing",
     "performance": "Performance",
-    "jobs": "Jobs"
+    "jobs": "Jobs",
+    "ai": "AI"
   },
   "badges": {
     "default": "Default",
@@ -216,6 +217,76 @@
       "tenant_min_interval_minutes": {
         "label": "Minimum schedule interval (minutes)",
         "help": "Tenant schedules and cron overrides cannot run more often than this."
+      }
+    },
+    "ai": {
+      "enabled": {
+        "label": "Use AI",
+        "help": "Turns AI on for this workspace. The platform switch has to be on as well."
+      },
+      "provider": {
+        "label": "Provider",
+        "help": "Inherit uses the provider the platform configured."
+      },
+      "provider_base_url": {
+        "label": "Base URL",
+        "help": "Endpoint of the provider or of a local server. Empty uses the platform's."
+      },
+      "provider_credentials": {
+        "label": "API key",
+        "help": "Stored encrypted and never shown again. Changing it asks for your password."
+      },
+      "speech_base_url": {
+        "label": "Speech base URL",
+        "help": "Endpoint for speech to text and text to speech when it is not the same one."
+      },
+      "speech_credentials": {
+        "label": "Speech API key",
+        "help": "Stored encrypted and never shown again. Changing it asks for your password."
+      },
+      "models": {
+        "label": "Models",
+        "help": "One line per capability, e.g. chat = gpt-4o-mini. Empty uses the platform's."
+      },
+      "features": {
+        "label": "Enabled capabilities",
+        "help": "One per line: vision, stt, tts, agent. Anything not listed is refused."
+      },
+      "agent": {
+        "allowed_task_types": {
+          "label": "Task types the agent may run",
+          "help": "One task type per line. The agent can only run what is listed here."
+        },
+        "require_confirmation": {
+          "label": "Confirm agent actions",
+          "help": "The agent proposes its actions and nobody runs them until a person confirms."
+        }
+      },
+      "sync_timeout_ms": {
+        "label": "Synchronous timeout (ms)",
+        "help": "A call that takes longer is cut off; run it in the background instead."
+      },
+      "monthly_token_budget": {
+        "label": "Monthly token budget",
+        "help": "Calls are refused once the month's tokens run out. 0 means no limit."
+      },
+      "store_payloads": {
+        "label": "Stored payloads",
+        "help": "How much of each request and answer the history keeps."
+      },
+      "retention_days": {
+        "label": "History retention (days)",
+        "help": "Interactions older than this are deleted."
+      },
+      "learning": {
+        "auto_lessons": {
+          "label": "Create lessons automatically",
+          "help": "Failures and negative feedback become lessons, always disabled until reviewed."
+        },
+        "few_shot_examples": {
+          "label": "Examples per prompt",
+          "help": "How many well-rated answers travel with the next prompt as examples."
+        }
       }
     }
   }

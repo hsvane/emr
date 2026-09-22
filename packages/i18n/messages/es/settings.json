@@ -14,7 +14,8 @@
     "inbox": "Bandeja de entrada",
     "publishing": "Publicación",
     "performance": "Rendimiento",
-    "jobs": "Trabajos"
+    "jobs": "Trabajos",
+    "ai": "IA"
   },
   "badges": {
     "default": "Por defecto",
@@ -216,6 +217,76 @@
       "tenant_min_interval_minutes": {
         "label": "Intervalo mínimo de programación (minutos)",
         "help": "Las programaciones y los ajustes de crons de un tenant no pueden ejecutarse con más frecuencia."
+      }
+    },
+    "ai": {
+      "enabled": {
+        "label": "Usar IA",
+        "help": "Activa la IA en este espacio. El interruptor de plataforma también debe estar activado."
+      },
+      "provider": {
+        "label": "Proveedor",
+        "help": "Heredar usa el proveedor que ha configurado la plataforma."
+      },
+      "provider_base_url": {
+        "label": "URL base",
+        "help": "Endpoint del proveedor o de un servidor local. Vacío usa el de la plataforma."
+      },
+      "provider_credentials": {
+        "label": "Clave de API",
+        "help": "Se guarda cifrada y no se vuelve a mostrar. Cambiarla pide tu contraseña."
+      },
+      "speech_base_url": {
+        "label": "URL base de voz",
+        "help": "Endpoint de voz a texto y texto a voz cuando no es el mismo."
+      },
+      "speech_credentials": {
+        "label": "Clave de API de voz",
+        "help": "Se guarda cifrada y no se vuelve a mostrar. Cambiarla pide tu contraseña."
+      },
+      "models": {
+        "label": "Modelos",
+        "help": "Una línea por capacidad, p. ej. chat = gpt-4o-mini. Vacío usa los de la plataforma."
+      },
+      "features": {
+        "label": "Capacidades activadas",
+        "help": "Una por línea: vision, stt, tts, agent. Lo que no aparezca se rechaza."
+      },
+      "agent": {
+        "allowed_task_types": {
+          "label": "Tipos de tarea que puede ejecutar el agente",
+          "help": "Un tipo de tarea por línea. El agente solo puede ejecutar lo que esté aquí."
+        },
+        "require_confirmation": {
+          "label": "Confirmar acciones del agente",
+          "help": "El agente propone sus acciones y nadie las ejecuta hasta que una persona confirma."
+        }
+      },
+      "sync_timeout_ms": {
+        "label": "Tiempo límite síncrono (ms)",
+        "help": "Una llamada que tarde más se corta; ejecútala en segundo plano."
+      },
+      "monthly_token_budget": {
+        "label": "Presupuesto mensual de tokens",
+        "help": "Las llamadas se rechazan cuando se agotan los tokens del mes. 0 es sin límite."
+      },
+      "store_payloads": {
+        "label": "Contenido almacenado",
+        "help": "Cuánto guarda el historial de cada petición y de cada respuesta."
+      },
+      "retention_days": {
+        "label": "Retención del historial (días)",
+        "help": "Las interacciones más antiguas se eliminan."
+      },
+      "learning": {
+        "auto_lessons": {
+          "label": "Crear lecciones automáticamente",
+          "help": "Los fallos y las valoraciones negativas se convierten en lecciones, siempre desactivadas hasta revisarlas."
+        },
+        "few_shot_examples": {
+          "label": "Ejemplos por prompt",
+          "help": "Cuántas respuestas bien valoradas viajan con el siguiente prompt como ejemplos."
+        }
       }
     }
   }

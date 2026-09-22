@@ -79,5 +79,39 @@
     "publishing": "Publicando",
     "published": "Publicado",
     "failed": "Fallido"
+  },
+  "ai_provider": {
+    "inherit": "Heredar de la plataforma",
+    "none": "Ninguno",
+    "openai-compatible": "Compatible con OpenAI",
+    "anthropic": "Anthropic"
+  },
+  "ai_store_payloads": {
+    "full": "Completo",
+    "redacted": "Depurado",
+    "none": "Nada"
+  },
+  "ai_interaction_kind": {
+    "chat": "Chat",
+    "vision": "Análisis de imagen",
+    "stt": "Voz a texto",
+    "tts": "Texto a voz",
+    "agent": "Agente",
+    "test": "Prueba de conexión"
+  },
+  "ai_interaction_status": {
+    "succeeded": "Correcta",
+    "failed": "Fallida",
+    "timeout": "Tiempo agotado",
+    "cancelled": "Cancelada"
+  },
+  "ai_rating": {
+    "up": "Útil",
+    "down": "No útil"
+  },
+  "ai_lesson_trigger": {
+    "failure": "Fallo",
+    "feedback": "Valoración",
+    "manual": "Manual"
   }
 }

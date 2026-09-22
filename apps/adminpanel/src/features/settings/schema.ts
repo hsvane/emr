@@ -51,6 +51,8 @@ export const ENUM_NAMES: Record<string, string> = {
   'security.mfa_policy': 'mfa_policy',
   'translation.provider': 'translation_provider',
   'translation.mode': 'translation_mode',
+  'ai.provider': 'ai_provider',
+  'ai.store_payloads': 'ai_store_payloads',
 };
 
 /** Text shown in the control for `value`. */
@@ -119,9 +121,14 @@ export function groupSettings<T extends { group: string }>(settings: T[]): [stri
   return [...map.entries()];
 }
 
-/** Keys whose change needs a fresh re-authentication (spec §9.5). */
+/** Keys whose change needs a fresh re-authentication (spec §9.5); mirrors the API's own list. */
 export function needsStepUp(key: string): boolean {
-  return key.startsWith('email.smtp.') || key.startsWith('files.');
+  return (
+    key.startsWith('email.smtp.') ||
+    key.startsWith('files.') ||
+    key === 'ai.provider_credentials' ||
+    key === 'ai.speech_credentials'
+  );
 }
 
 /** `general.name` → `keys.general.name` (the i18n path of its label and help). */

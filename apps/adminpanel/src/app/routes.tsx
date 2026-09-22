@@ -5,6 +5,7 @@
 import { createBrowserRouter, type RouteObject } from 'react-router';
 
 import { AppShell } from '@/components/layout/app-shell';
+import { AiPage } from '@/features/ai/ai-page';
 import { ApiKeysPage } from '@/features/api-keys/api-keys-page';
 import { AuditPage } from '@/features/audit/audit-page';
 import { AcceptInvitationPage } from '@/features/auth/accept-invitation-page';
@@ -210,6 +211,17 @@ export const routes: RouteObject[] = [
           <RequireAuth>
             <SelectAssetsPage />
           </RequireAuth>
+        ),
+      },
+      // AI (§11.7). The API refuses everything under `/v1/ai` when the platform switch or the
+      // tenant switch is off, so the page is reachable but empty-handed; the nav hides it instead.
+      {
+        path: 'ai',
+        handle: { page: '/ai' },
+        element: (
+          <RequirePermission permission="ai.use">
+            <AiPage />
+          </RequirePermission>
         ),
       },
       {

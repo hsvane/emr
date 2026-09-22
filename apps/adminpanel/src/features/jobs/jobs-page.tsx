@@ -4,8 +4,8 @@
  * stream and falls back to polling while the stream is down.
  */
 import { Radio, RadioTower } from 'lucide-react';
-import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useSearchParams } from 'react-router';
 
 import { PageHeader } from '@/components/form';
 import { Badge } from '@/components/ui/badge';
@@ -25,7 +25,16 @@ export const POLL_MS = 15_000;
 
 export function JobsPage() {
   const { t } = useTranslation('jobs');
-  const [tab, setTab] = useState<Tab>('crons');
+  // The tab lives in the URL so other pages can link into it (the AI playground sends background
+  // runs to `/jobs?tab=tasks`) and so a reload keeps whoever is watching a queue where they were.
+  const [params, setParams] = useSearchParams();
+  const requested = params.get('tab');
+  const tab: Tab = TABS.includes(requested as Tab) ? (requested as Tab) : 'crons';
+  const setTab = (name: Tab) => {
+    const merged = new URLSearchParams(params);
+    merged.set('tab', name);
+    setParams(merged);
+  };
   const { live } = useTenantEvents(['crons', 'tasks']);
   const poll = live ? false : POLL_MS;
 
@@ -35,7 +44,10 @@ export function JobsPage() {
         title={t('title')}
         description={t('subtitle')}
         actions={
-          <Badge variant={live ? 'default' : 'secondary'} title={live ? t('live.connected') : t('live.polling')}>
+          <Badge
+            variant={live ? 'default' : 'secondary'}
+            title={live ? t('live.connected') : t('live.polling')}
+          >
             {live ? <RadioTower className="size-3" /> : <Radio className="size-3" />}
             {live ? t('live.connected') : t('live.polling')}
           </Badge>

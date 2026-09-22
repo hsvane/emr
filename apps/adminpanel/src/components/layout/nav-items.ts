@@ -13,6 +13,7 @@ import {
   Server,
   Settings,
   ShieldCheck,
+  Sparkles,
   Users,
 } from 'lucide-react';
 import type { ComponentType } from 'react';
@@ -45,10 +46,19 @@ export function useNavItems(): NavItem[] {
   if (can('settings.read')) {
     items.push({ to: '/settings', label: t('nav.settings'), icon: Settings });
   }
+  // AI only when the platform switch is on (§11.7); the tenant switch lives in its own Settings
+  // tab, so the section stays reachable for whoever may turn it back on.
+  if (config?.ai.enabled && can('ai.use')) {
+    items.push({ to: '/ai', label: t('nav.ai'), icon: Sparkles });
+  }
   // Meta integrations (channels, inbox and posts) only when meta feature is enabled.
   if (config?.meta.enabled) {
     if (can('channels.manage')) {
-      items.push({ to: '/channels', label: t('nav.channels', { defaultValue: 'Channels' }), icon: MessageSquare });
+      items.push({
+        to: '/channels',
+        label: t('nav.channels', { defaultValue: 'Channels' }),
+        icon: MessageSquare,
+      });
     }
     if (can('inbox.read')) {
       items.push({ to: '/inbox', label: t('nav.inbox', { defaultValue: 'Inbox' }), icon: Mail });
