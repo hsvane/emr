@@ -18,7 +18,7 @@ CREATE TABLE `social_post_targets` (
 CREATE TABLE `social_posts` (
 	`id` char(36) NOT NULL,
 	`author_id` char(36),
-	`body` varchar(65535),
+	`body` mediumtext,
 	`media` json NOT NULL DEFAULT ('[]'),
 	`scheduled_at` datetime(3),
 	`status` varchar(32) NOT NULL DEFAULT 'draft',

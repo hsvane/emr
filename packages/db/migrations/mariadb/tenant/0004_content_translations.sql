@@ -6,7 +6,7 @@ CREATE TABLE `content_translations` (
 	`source_locale` varchar(10) NOT NULL,
 	`target_locale` varchar(10) NOT NULL,
 	`source_hash` varchar(64) NOT NULL,
-	`text` varchar(65535) NOT NULL,
+	`text` mediumtext NOT NULL,
 	`provider` varchar(32) NOT NULL,
 	`status` varchar(32) NOT NULL,
 	`reviewed_by` char(36),

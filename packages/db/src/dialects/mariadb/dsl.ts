@@ -17,6 +17,7 @@ import {
   type MySqlTableExtraConfigValue,
   primaryKey,
   uniqueIndex,
+  mediumtext,
   varchar,
   datetime,
   bigint,
@@ -93,9 +94,13 @@ export const t = {
   /** A column holding another row's id. Chain `.references()` for the foreign key. */
   uuidRef: (name: string) => uuid(name),
 
-  /** Unbounded text, or `varchar(length)` when `length` is given. */
+  /**
+   * Unbounded text (`mediumtext`, up to 16 MiB), or `varchar(length)` when `length` is given.
+   * Not `varchar(65535)`: in strict mode (MariaDB's default) a varchar that long exceeds the row
+   * size and the statement fails; non-strict servers silently turned it into `mediumtext`.
+   */
   text: (name: string, options: { length?: number } = {}) =>
-    options.length === undefined ? varchar(name, { length: 65535 }) : varchar(name, { length: options.length }),
+    options.length === undefined ? mediumtext(name) : varchar(name, { length: options.length }),
 
   varchar: (name: string, options: { length: number }) => varchar(name, { length: options.length }),
 

@@ -1098,7 +1098,7 @@
         },
         "error": {
           "name": "error",
-          "type": "varchar(65535)",
+          "type": "mediumtext",
           "primaryKey": false,
           "notNull": false,
           "autoincrement": false
@@ -1204,14 +1204,14 @@
         },
         "db_url_enc": {
           "name": "db_url_enc",
-          "type": "varchar(65535)",
+          "type": "mediumtext",
           "primaryKey": false,
           "notNull": false,
           "autoincrement": false
         },
         "db_readonly_url_enc": {
           "name": "db_readonly_url_enc",
-          "type": "varchar(65535)",
+          "type": "mediumtext",
           "primaryKey": false,
           "notNull": false,
           "autoincrement": false

@@ -300,7 +300,7 @@
         },
         "access_token_enc": {
           "name": "access_token_enc",
-          "type": "varchar(65535)",
+          "type": "mediumtext",
           "primaryKey": false,
           "notNull": true,
           "autoincrement": false
@@ -520,7 +520,7 @@
         },
         "notes": {
           "name": "notes",
-          "type": "varchar(65535)",
+          "type": "mediumtext",
           "primaryKey": false,
           "notNull": false,
           "autoincrement": false
@@ -856,7 +856,7 @@
         },
         "body": {
           "name": "body",
-          "type": "varchar(65535)",
+          "type": "mediumtext",
           "primaryKey": false,
           "notNull": false,
           "autoincrement": false
@@ -1180,7 +1180,7 @@
         },
         "error": {
           "name": "error",
-          "type": "varchar(65535)",
+          "type": "mediumtext",
           "primaryKey": false,
           "notNull": false,
           "autoincrement": false
@@ -1712,7 +1712,7 @@
         },
         "error": {
           "name": "error",
-          "type": "varchar(65535)",
+          "type": "mediumtext",
           "primaryKey": false,
           "notNull": false,
           "autoincrement": false
@@ -2007,7 +2007,7 @@
         },
         "error": {
           "name": "error",
-          "type": "varchar(65535)",
+          "type": "mediumtext",
           "primaryKey": false,
           "notNull": false,
           "autoincrement": false
@@ -2275,7 +2275,7 @@
         },
         "secret_enc": {
           "name": "secret_enc",
-          "type": "varchar(65535)",
+          "type": "mediumtext",
           "primaryKey": false,
           "notNull": false,
           "autoincrement": false
@@ -2505,7 +2505,7 @@
         },
         "description": {
           "name": "description",
-          "type": "varchar(65535)",
+          "type": "mediumtext",
           "primaryKey": false,
           "notNull": false,
           "autoincrement": false
@@ -2847,7 +2847,7 @@
         },
         "body": {
           "name": "body",
-          "type": "varchar(65535)",
+          "type": "mediumtext",
           "primaryKey": false,
           "notNull": false,
           "autoincrement": false
@@ -2972,7 +2972,7 @@
         },
         "password_hash": {
           "name": "password_hash",
-          "type": "varchar(65535)",
+          "type": "mediumtext",
           "primaryKey": false,
           "notNull": false,
           "autoincrement": false
