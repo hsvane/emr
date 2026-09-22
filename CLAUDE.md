@@ -45,6 +45,13 @@ pnpm config:validate | config:generate  # normally run by reconfigure.sh
 
 When delegating work to the Agent tool, pass `model: "haiku"` for simple, mechanical subagent tasks: single targeted lookups, running one command and summarizing its output, small single-file edits with an obvious answer, or repetitive checks with no architectural judgment involved. Leave the model unset (inherits the default) for anything requiring multi-file synthesis, design/architectural tradeoffs, or judgment about this codebase's tenancy, security, or schema rules — those need the stronger model.
 
+## Skills policy
+
+- If a task reveals a **recurring, non-critical, domain-specific procedure** — a workflow someone would redo occasionally, e.g. onboarding a tenant, migrating data from an external system, generating a specific report, wiring up a new integration — and no skill covers it yet, create one under `.claude/skills/<name>/` (use the `skill-creator` skill) in the same change, and point to it from the relevant `spec.md`/`plan/` section.
+- Never turn a security, compliance, or tenancy guardrail into a skill. Those stay in this file's Hard rules (or, better, get enforced in code/schema) — a skill only applies when invoked, and a missed invocation means the rule silently didn't apply. This matters most for domains with regulated data (e.g. if this starter is used for a clinical-records system, all patient-data-access rules are guardrails, not skills).
+- When an existing skill's underlying workflow changes (steps, files touched, commands), update the skill in the same change so it never drifts from the code it describes.
+- If a skill should exist but you're not in a position to create it (ambiguous scope, needs product/security sign-off, etc.), don't silently skip it — say so and name what the skill would cover, so the user can decide.
+
 ## Architecture pointers
 
 - API module = `apps/api/src/modules/<name>/{routes,service,repository,schemas,jobs,index}.ts`; `jobs.ts` declares job handlers, crons (`defineCron`) and task types (`defineTask`) (§12.6). Panel feature = `apps/adminpanel/src/features/<name>/`.
