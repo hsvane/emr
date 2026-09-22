@@ -44,8 +44,8 @@ A reusable starter: React admin panel + Fastify API + worker, with authenticatio
 | 7 | `07-integrations-messaging.md` | Meta OAuth, webhooks, inbox, outbound, WhatsApp templates, token lifecycle, WhatsApp OTP | done 2026-09-21 |
 | 8 | `08-integrations-publishing.md` | Facebook and Instagram publishing, scheduling, insights, calendar | done 2026-09-21 |
 | 9 | `09-observability-hardening.md` | Loki/Alloy/Grafana, metrics, security review, load tests, deployment docs | done 2026-09-22 |
-| 10 | `10-mariadb.md` | MariaDB dialect, migrations, SQL queue, polling bus, CI matrix | checklist done 2026-09-21; acceptance run not recorded |
-| 11 | `11-content-translation.md` | `packages/translation`, providers, detection, `content_translations`, jobs, UI, inbox dogfooding | in progress |
+| 10 | `10-mariadb.md` | MariaDB dialect, migrations, SQL queue, polling bus, CI matrix | checklist done 2026-09-21; **acceptance 2 failing** — on a real MariaDB 11 the API suite has 22 failures (see `11-content-translation.md` Status) |
+| 11 | `11-content-translation.md` | `packages/translation`, providers, detection, `content_translations`, jobs, UI, inbox dogfooding | done 2026-09-22 (Postgres; MariaDB blocked by stage 10) |
 | 12 | `12-ai.md` | `packages/ai`, providers, AI task types (vision, STT, TTS, agent chat), interactions, feedback, lessons, AI panel | checklist done 2026-09-22; acceptance run not recorded |
 
 ## Dependency graph
