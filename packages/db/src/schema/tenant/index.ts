@@ -2,6 +2,7 @@
  * Tenant schema group (spec §7.5): present in every database, including the system one.
  * drizzle-kit reads this module for `pnpm db:generate:tenant`.
  */
+export * from './ai.js';
 export * from './api-keys.js';
 export * from './audit-log.js';
 export * from './channels.js';
