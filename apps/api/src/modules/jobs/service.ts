@@ -694,6 +694,9 @@ export async function enqueueTask(
 export async function runTask(ctx: RequestContext, deps: JobsDeps, body: RunTaskBody): Promise<Task> {
   const definition = taskTypeOr404(deps, body.taskKey);
   ctx.require(definition.permission);
+  // Task handlers run on the worker with no live session, so step-up can only be checked here,
+  // against the triggering request's own ctx (spec §9.5).
+  if (definition.requiresStepUp) ctx.requireStepUp();
   const params = validateParams(definition, body.params, '/body/params');
   const row = await enqueueTask(ctx, deps, {
     taskKey: definition.key,

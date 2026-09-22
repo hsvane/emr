@@ -3,7 +3,7 @@
  * challenges, recovery codes and password-reset tokens. Every function takes the `Db` it must
  * run on (`ctx.db.read`, `ctx.db.write` or the open transaction); nothing here reads a global.
  */
-import { and, asc, desc, eq, gt, isNull } from 'drizzle-orm';
+import { and, asc, desc, eq, gt, isNotNull, isNull } from 'drizzle-orm';
 
 import { newId, type Db } from '@mjolnir/db';
 import {
@@ -101,6 +101,11 @@ export async function listMfaMethods(db: Db, userId: string): Promise<MfaMethodR
     .orderBy(desc(mfaMethods.isPrimary), asc(mfaMethods.createdAt));
 }
 
+/** Every method with a stored secret, across every user; used only by key rotation (§14.4). */
+export async function listMfaMethodsWithSecret(db: Db): Promise<MfaMethodRow[]> {
+  return db.select().from(mfaMethods).where(isNotNull(mfaMethods.secretEnc));
+}
+
 export async function findMfaMethod(
   db: Db,
   userId: string,
@@ -133,7 +138,7 @@ export async function insertMfaMethod(
 export async function updateMfaMethod(
   db: Db,
   id: string,
-  patch: Partial<Pick<MfaMethodRow, 'verifiedAt' | 'isPrimary' | 'lastUsedStep'>>,
+  patch: Partial<Pick<MfaMethodRow, 'verifiedAt' | 'isPrimary' | 'lastUsedStep' | 'secretEnc'>>,
 ): Promise<void> {
   await db.update(mfaMethods).set(patch).where(eq(mfaMethods.id, id));
 }

@@ -8,7 +8,16 @@ import { randomInt } from 'node:crypto';
 import * as OTPAuth from 'otpauth';
 import QRCode from 'qrcode';
 
-import { aad, decrypt, encrypt, randomToken, sha256, timingSafeEqual, type KeyProvider } from '@mjolnir/crypto';
+import {
+  aad,
+  decrypt,
+  encrypt,
+  isCurrent,
+  randomToken,
+  sha256,
+  timingSafeEqual,
+  type KeyProvider,
+} from '@mjolnir/crypto';
 import type { Db } from '@mjolnir/db';
 import type { MfaPolicy, MfaState } from '@mjolnir/schemas';
 
@@ -50,6 +59,17 @@ export function encryptTotpSecret(keys: KeyProvider, methodId: string, base32: s
 function decryptTotpSecret(keys: KeyProvider, method: MfaMethodRow): string {
   if (!method.secretEnc) throw new Error(`mfa method ${method.id} has no secret`);
   return decrypt(keys, method.secretEnc, aad(SECRET_TABLE, SECRET_COLUMN, method.id));
+}
+
+/**
+ * Re-encrypts a method's TOTP secret if it's still on a retired key (spec §14.4). Returns `null`
+ * when the method has no secret or it's already current — the caller writes back the result via
+ * `updateMfaMethod`.
+ */
+export function rotateTotpSecret(keys: KeyProvider, method: MfaMethodRow): string | null {
+  if (!method.secretEnc || isCurrent(keys, method.secretEnc)) return null;
+  const base32 = decryptTotpSecret(keys, method);
+  return encryptTotpSecret(keys, method.id, base32);
 }
 
 function totpFor(base32: string, issuer: string, label: string): OTPAuth.TOTP {

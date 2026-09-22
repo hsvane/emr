@@ -7,7 +7,7 @@
  * which of `read`/`write`/`primary` to pass in (CLAUDE.md rule 4).
  */
 
-import { eq, ne, and, desc } from 'drizzle-orm';
+import { eq, ne, and, desc, isNotNull } from 'drizzle-orm';
 
 import type { Db } from '@mjolnir/db';
 import { newId } from '@mjolnir/db';
@@ -62,6 +62,15 @@ export async function findActiveChannelsByTenant(db: Db): Promise<ChannelRow[]> 
 }
 
 /**
+ * Every channel with a stored access token, regardless of status. Used only by key rotation
+ * (§14.4) — `findActiveChannelsByTenant` excludes `disabled`/`needs_reauth` channels, which still
+ * hold a token that needs rotating.
+ */
+export async function listChannelsWithToken(db: Db): Promise<ChannelRow[]> {
+  return db.select().from(channels).where(isNotNull(channels.accessTokenEnc));
+}
+
+/**
  * Create a new channel.
  */
 export async function insertChannel(db: Db, row: ChannelRow): Promise<ChannelRow> {
@@ -92,6 +101,19 @@ export async function updateChannelAccessToken(
     .update(channels)
     .set({ accessTokenEnc, status: 'active', updatedAt: new Date() })
     .where(eq(channels.id, channelId));
+}
+
+/**
+ * Re-encrypts a channel's access token without touching `status` (§14.4). Unlike
+ * `updateChannelAccessToken`, which forces `status: 'active'` on a real re-auth, this must not
+ * reactivate a `needs_reauth`/`disabled` channel just because its ciphertext moved to a new key.
+ */
+export async function rotateChannelAccessToken(
+  db: Db,
+  channelId: string,
+  accessTokenEnc: string,
+): Promise<void> {
+  await db.update(channels).set({ accessTokenEnc, updatedAt: new Date() }).where(eq(channels.id, channelId));
 }
 
 /**

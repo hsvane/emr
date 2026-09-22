@@ -5,6 +5,7 @@
 import { createRegistry } from '../lib/jobs-registry.js';
 import auditJobs from '../modules/audit/jobs.js';
 import authJobs from '../modules/auth/jobs.js';
+import cryptoJobs from '../modules/crypto/jobs.js';
 import emailJobs from '../modules/email/jobs.js';
 import filesJobs from '../modules/files/jobs.js';
 import healthJobs from '../modules/health/jobs.js';
@@ -27,4 +28,5 @@ export const registry = createRegistry([
   integrationsJobs,
   inboxJobs,
   postsJobs,
+  cryptoJobs,
 ]);

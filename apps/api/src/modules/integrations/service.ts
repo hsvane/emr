@@ -9,7 +9,7 @@
 
 import { timingSafeEqual, createHmac, createHash } from 'node:crypto';
 
-import { aad, encrypt, type KeyProvider } from '@mjolnir/crypto';
+import { aad, decrypt, encrypt, isCurrent, type KeyProvider } from '@mjolnir/crypto';
 import { newId, type DbRouter } from '@mjolnir/db';
 import type { MetaOAuthConnector } from '@mjolnir/integrations';
 
@@ -27,6 +27,21 @@ import {
 import type { RequestContext } from '../../lib/context.js';
 import { AppError } from '../../lib/problem.js';
 import type { CacheStore } from '../../stores/cache-store.js';
+
+const TOKEN_TABLE = 'channels';
+const TOKEN_COLUMN = 'access_token_enc';
+
+/**
+ * Re-encrypts a channel's access token if it's still on a retired key (spec §14.4). Returns
+ * `null` when the channel has no token or it's already current — the caller writes back the
+ * result via `rotateChannelAccessToken`, which (unlike `updateChannelAccessToken`) doesn't force
+ * `status: 'active'` just because the ciphertext moved to a new key.
+ */
+export function rotateAccessToken(keys: KeyProvider, channel: ChannelRow): string | null {
+  if (!channel.accessTokenEnc || isCurrent(keys, channel.accessTokenEnc)) return null;
+  const plaintext = decrypt(keys, channel.accessTokenEnc, aad(TOKEN_TABLE, TOKEN_COLUMN, channel.id));
+  return encrypt(keys, plaintext, aad(TOKEN_TABLE, TOKEN_COLUMN, channel.id));
+}
 
 export interface OAuthState {
   tenantId: string;

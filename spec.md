@@ -1159,7 +1159,7 @@ defineTask({ key: 'audit.export', queue: 'tasks', paramsSchema: Type.Object({ fr
 
 Effective values of a tenant cron: code → platform row → tenant override (only when `tenant_adjustable`). Default timezone is `UTC` for the platform layer and the tenant setting `general.timezone` for overrides and routines. In the system tenant, `GET /v1/crons` also lists the `platform` crons, editable there with `platform.jobs.manage` (same convention as `platform`-scoped settings, §11.4), so `single` mode has a full UI without mounting `/platform/*`.
 
-`description` is English documentation for operators and the OpenAPI document; the panel shows `jobs:crons.<key>.description` and `jobs:taskTypes.<key>.description` from the catalogs (`en` and `es`), so every user-facing text still comes from i18n (§15.2). Task types declare `sideEffects: boolean`; `paramsSchema` defaults are applied (`Value.Default`) before validation so routines and forms may omit optional params.
+`description` is English documentation for operators and the OpenAPI document; the panel shows `jobs:crons.<key>.description` and `jobs:tasks.<key>.description` from the catalogs (`en` and `es`), so every user-facing text still comes from i18n (§15.2). Task types declare `sideEffects: boolean`; `paramsSchema` defaults are applied (`Value.Default`) before validation so routines and forms may omit optional params.
 
 **Scheduler** (`apps/api/src/jobs/scheduler.ts`).
 

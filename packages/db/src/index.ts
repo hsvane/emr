@@ -28,9 +28,10 @@ export {
   findTenantById,
   findTenantBySlug,
   listTenants,
+  rotateDbUrls,
   toTenantRecord,
 } from './tenant/registry.js';
-export type { TenantRecord } from './tenant/registry.js';
+export type { RotatedDbUrls, TenantDbUrls, TenantRecord, TenantRow } from './tenant/registry.js';
 export {
   REQUIRED_SYSTEM_SCHEMA_VERSION,
   REQUIRED_TENANT_SCHEMA_VERSION,

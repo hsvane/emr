@@ -71,6 +71,11 @@
       "export": {
         "description": "Exporta el directorio de usuarios como archivo CSV."
       }
+    },
+    "crypto": {
+      "rotate": {
+        "description": "Vuelve a cifrar cada secreto que aún esté en una clave retirada (DSN de tenants, ajustes, secretos MFA, tokens de canal) en la base de datos del sistema y en la de cada tenant, y retira la clave antigua solo cuando todos los tenants quedan cubiertos."
+      }
     }
   },
   "cron": {

@@ -33,7 +33,7 @@ Stages 5 and 6. Can run in parallel with 7 and 8.
 - [x] Dependency audit gate in CI at `high`; SBOM generated on build. The audit gate
   (`pnpm audit --audit-level high`) already existed; added a parallel `sbom` CI job (Syft via
   `anchore/sbom-action`, CycloneDX JSON build artifact) — see `docs/security-review.md` §7.
-- [ ] Encryption key rotation as the platform task type `crypto.rotate` declared with `defineTask({ permission: 'platform.settings.write', schedulable: false, sideEffects: 'mutation' })` (§12.6), run from the platform panel under step-up with progress per table; `docs/runbooks/rotate-encryption-keys.md`; `encryption_keys` metadata maintained.
+- [x] Encryption key rotation as the platform task type `crypto.rotate` declared with `defineTask({ permission: 'platform.settings.write', schedulable: false, sideEffects: true })` (§12.6), run from the platform panel under step-up with progress per table; `docs/runbooks/rotate-encryption-keys.md`; `encryption_keys` metadata maintained. Runs from the existing generic Tasks tab (no dedicated UI needed — task types are driven by the `/v1/task-types` registry); see `docs/security-review.md` §8.
 - [ ] Rate-limit review: every `/auth/*` and webhook route has an explicit limit; limits documented in §12.4 match code.
 
 ### Load and resilience

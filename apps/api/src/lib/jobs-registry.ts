@@ -106,6 +106,8 @@ export interface TaskDefinition<P = Record<string, unknown>> {
   maxAttempts?: number;
   /** Tasks with side effects are never retried automatically. */
   sideEffects: boolean;
+  /** Requires a recent MFA check (spec §9.5); enforced by `runTask()` against the triggering request's ctx. */
+  requiresStepUp?: boolean;
   description: string;
   run: TaskRunFn<P>;
 }

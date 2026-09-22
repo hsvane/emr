@@ -8,7 +8,7 @@ import type { TSchema } from '@sinclair/typebox';
 import { Value, ValueErrorType } from '@sinclair/typebox/value';
 import { eq } from 'drizzle-orm';
 
-import { aad, decrypt, encrypt, type KeyProvider } from '@mjolnir/crypto';
+import { aad, decrypt, encrypt, isCurrent, type KeyProvider } from '@mjolnir/crypto';
 import type { Db } from '@mjolnir/db';
 import { settings } from '@mjolnir/db/schema/tenant';
 import { getSetting, type SettingDefinition } from '@mjolnir/schemas';
@@ -36,7 +36,7 @@ export function definitionOf(key: string): SettingDefinition {
 }
 
 /** Secrets are stored as `{ $encrypted: '<ciphertext>' }` so plain JSON never holds them. */
-interface EncryptedValue {
+export interface EncryptedValue {
   $encrypted: string;
 }
 
@@ -120,9 +120,27 @@ export async function upsertSetting(
   }
 }
 
+/** Writes back a rotated value for an existing row without touching `updatedBy` (§14.4). */
+export async function updateSettingValue(db: Db, key: string, encoded: unknown, at: Date): Promise<void> {
+  await db.update(settings).set({ value: encoded, updatedAt: at }).where(eq(settings.key, key));
+}
+
 /** Removes the stored row so the key reads its default again. */
 export async function deleteSetting(db: Db, key: string): Promise<void> {
   await db.delete(settings).where(eq(settings.key, key));
+}
+
+/**
+ * Re-encrypts one stored settings value if it's a secret blob still on a retired key (spec
+ * §14.4's key rotation). Works directly on the raw stored JSON, not the decoded value, so it
+ * needs no `SettingDefinition` and covers every row — including one for a key since removed
+ * from the registry, which `readAllSettings` would otherwise skip. Returns `null` when the row
+ * isn't an encrypted value or is already on the active key.
+ */
+export function rotateStoredValue(keys: KeyProvider, key: string, stored: unknown): EncryptedValue | null {
+  if (!isEncrypted(stored) || isCurrent(keys, stored.$encrypted)) return null;
+  const plaintext = decrypt(keys, stored.$encrypted, aad(SETTINGS_TABLE, SETTINGS_COLUMN, key));
+  return { $encrypted: encrypt(keys, plaintext, aad(SETTINGS_TABLE, SETTINGS_COLUMN, key)) };
 }
 
 /** Every stored row, decrypted, keyed by setting key. */
@@ -142,6 +160,15 @@ export async function readAllSettings(
     });
   }
   return out;
+}
+
+/**
+ * Every stored row's raw, undecoded value. Used only by key rotation (§14.4): unlike
+ * `readAllSettings`, this doesn't decrypt (rotation needs the ciphertext to rewrap, not the
+ * plaintext) and doesn't skip a key removed from the registry.
+ */
+export async function listRawSettings(db: Db): Promise<{ key: string; value: unknown }[]> {
+  return db.select({ key: settings.key, value: settings.value }).from(settings);
 }
 
 export interface SettingsReader {

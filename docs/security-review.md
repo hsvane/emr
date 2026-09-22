@@ -138,7 +138,42 @@ artifact (`sbom-cyclonedx`, 90-day retention) on every push and PR. This is a Gi
 new npm dependency — no rule-15 justification needed, and it never runs against production runtime
 code, only CI.
 
+## 8. Encryption key rotation (`crypto.rotate`)
+
+**Finding:** the task type existed (`modules/crypto/jobs.ts`) but had no integration test
+(`apps/api/test/crypto.test.ts` was new, unauthored) and no runbook. Writing the test surfaced a
+real gap in the test itself, not the product code: it drove the task as the seeded tenant `owner`
+of the system tenant, but `owner` only ever holds `TENANT_PERMISSIONS` (every non-`platform.*`
+permission) — `platform.settings.write` is `platform_admin`-only, and `seedFirstOwner` never
+grants `platform_admin`, even in the system tenant. Every other test that exercises a
+`platform.*`-gated route (`settings.test.ts`, `tenants.test.ts`, `isolation/suite.test.ts`)
+already works around this by `PATCH`-ing `roles: ['owner', 'platform_admin']` onto the seeded
+owner before use; `crypto.test.ts` initially didn't, so all three task-invoking cases failed with
+`403 forbidden` (the permission check in `runTask` runs before the step-up check, so a missing
+permission surfaces as `forbidden`, not `step_up_required`) or a knock-on `422`.
+
+**Disposition:** no code gap. Fixed the test to follow the established convention (grant
+`platform_admin` to the owner before step-up). Also confirmed, while building the test fixture,
+that `startTestApp({ tenants: [...] })` requires an explicit `TENANCY_MODE: 'multi'` /
+`TENANCY_RESOLUTION: 'path'` config override — without it `TenantDbManager.routerFor` silently
+routes every tenant's traffic to the system database (`mode === 'single'` short-circuits before
+the per-tenant branch), which surfaced as the fixture's own tenant-seeding transaction
+overwriting the system tenant's owner-count check. This is existing, working behavior (single
+mode is supposed to collapse tenant routing onto the system database) that the new test's `beforeAll`
+simply hadn't configured for multi-tenant use, same as every other multi-tenant integration test.
+
+All four `crypto.test.ts` cases now pass: step-up is required, the task refuses to run outside
+the system tenant, a full rotation re-encrypts every DSN/setting/MFA secret/channel token still on
+the retired key and retires it only once every active tenant is covered, and a second run is a
+verified no-op. See `docs/runbooks/rotate-encryption-keys.md` for the operator procedure. The
+panel trigger needed no new UI — task types are driven by the generic `/v1/task-types` registry
+and the existing Tasks tab (`apps/adminpanel/src/features/jobs/tasks-tab.tsx`); only the i18n
+description key (`jobs:tasks.crypto.rotate.description`, `en`+`es`) was missing and has been added.
+
+Pending manual verification: not run against a real multi-node deployment with live tenant
+connection pools — only against the embedded-Postgres integration suite in this environment (see
+the runbook's caveats).
+
 ## Remaining items
 
-Not yet reviewed: `crypto.rotate` key rotation task (item 8), rate-limit review (item 9). Each will
-get its own entry here as it's completed.
+Not yet reviewed: rate-limit review (item 9). Will get its own entry here as it's completed.

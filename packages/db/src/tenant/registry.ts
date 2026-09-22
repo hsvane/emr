@@ -4,7 +4,7 @@
  */
 import { eq } from 'drizzle-orm';
 
-import { type KeyProvider, aad, decrypt, encrypt } from '@mjolnir/crypto';
+import { type KeyProvider, aad, decrypt, encrypt, isCurrent } from '@mjolnir/crypto';
 import type { TenantStatus } from '@mjolnir/schemas';
 
 import { tenants } from '../schema/platform/tenants.js';
@@ -58,6 +58,29 @@ export function decryptDbUrls(keys: KeyProvider, row: TenantRow): TenantDbUrls |
       ? decrypt(keys, row.dbReadonlyUrlEnc, aad('tenants', 'db_readonly_url_enc', row.id))
       : null,
   };
+}
+
+export interface RotatedDbUrls {
+  dbUrlEnc?: string;
+  dbReadonlyUrlEnc?: string;
+}
+
+/**
+ * Re-encrypts a tenant's stored DSNs that are still on a retired key (spec §14.4's key rotation).
+ * The two columns are checked independently since a prior partial rotation can leave them on
+ * different kids. Returns `null` when both are already current or the row has no DSNs at all.
+ */
+export function rotateDbUrls(keys: KeyProvider, row: TenantRow): RotatedDbUrls | null {
+  const patch: RotatedDbUrls = {};
+  if (row.dbUrlEnc && !isCurrent(keys, row.dbUrlEnc)) {
+    const url = decrypt(keys, row.dbUrlEnc, aad('tenants', 'db_url_enc', row.id));
+    patch.dbUrlEnc = encryptDbUrl(keys, row.id, url);
+  }
+  if (row.dbReadonlyUrlEnc && !isCurrent(keys, row.dbReadonlyUrlEnc)) {
+    const url = decrypt(keys, row.dbReadonlyUrlEnc, aad('tenants', 'db_readonly_url_enc', row.id));
+    patch.dbReadonlyUrlEnc = encryptReadonlyDbUrl(keys, row.id, url);
+  }
+  return Object.keys(patch).length > 0 ? patch : null;
 }
 
 export async function findTenantById(db: Db, id: string): Promise<TenantRow | null> {

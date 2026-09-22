@@ -71,6 +71,11 @@
       "export": {
         "description": "Exports the user directory as a CSV file."
       }
+    },
+    "crypto": {
+      "rotate": {
+        "description": "Re-encrypts every stored secret still on a retired key (tenant DSNs, settings, MFA secrets, channel tokens) across the system database and every tenant database, then retires the old key once every tenant is covered."
+      }
     }
   },
   "cron": {
