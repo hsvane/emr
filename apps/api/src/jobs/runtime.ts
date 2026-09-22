@@ -405,6 +405,7 @@ export function createJobRuntime(services: JobServices): JobRuntime {
         return;
       }
       const task: TaskContext = {
+        id: taskId,
         log,
         signal: controller.signal,
         services,

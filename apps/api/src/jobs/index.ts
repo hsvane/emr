@@ -3,6 +3,7 @@
  * server (enqueue, panel) and the worker (dispatch, scheduler).
  */
 import { createRegistry } from '../lib/jobs-registry.js';
+import aiJobs from '../modules/ai/jobs.js';
 import auditJobs from '../modules/audit/jobs.js';
 import authJobs from '../modules/auth/jobs.js';
 import cryptoJobs from '../modules/crypto/jobs.js';
@@ -29,4 +30,5 @@ export const registry = createRegistry([
   inboxJobs,
   postsJobs,
   cryptoJobs,
+  aiJobs,
 ]);

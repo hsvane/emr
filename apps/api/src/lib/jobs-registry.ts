@@ -74,6 +74,8 @@ export interface CronDefinition {
 }
 
 export interface TaskContext {
+  /** Id of the `tasks` row this run belongs to; handlers that record elsewhere link to it. */
+  id: string;
   /** Reports progress to the `tasks` row and the tenant's SSE stream. */
   progress(pct: number, message?: string): Promise<void>;
   log: Logger;

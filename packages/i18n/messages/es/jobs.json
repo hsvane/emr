@@ -59,6 +59,11 @@
       "insights": {
         "description": "Actualiza impresiones, alcance e interacción de las publicaciones de los últimos treinta días."
       }
+    },
+    "ai": {
+      "history_cleanup": {
+        "description": "Elimina las interacciones de IA que superan el periodo de retención; las lecciones no se borran nunca."
+      }
     }
   },
   "tasks": {
@@ -75,6 +80,25 @@
     "crypto": {
       "rotate": {
         "description": "Vuelve a cifrar cada secreto que aún esté en una clave retirada (DSN de tenants, ajustes, secretos MFA, tokens de canal) en la base de datos del sistema y en la de cada tenant, y retira la clave antigua solo cuando todos los tenants quedan cubiertos."
+      }
+    },
+    "ai": {
+      "analyze_image": {
+        "description": "Analiza un archivo de imagen con el modelo de visión y devuelve su respuesta."
+      },
+      "transcribe": {
+        "description": "Transcribe a texto un archivo de audio."
+      },
+      "synthesize": {
+        "description": "Sintetiza voz a partir de un texto y guarda el audio como archivo."
+      },
+      "agent_chat": {
+        "description": "Ejecuta un turno del agente, ejecutando los tipos de tarea que el tenant le permite."
+      },
+      "learning": {
+        "export": {
+          "description": "Exporta en JSONL las interacciones valoradas de un rango de fechas con sus lecciones."
+        }
       }
     }
   },

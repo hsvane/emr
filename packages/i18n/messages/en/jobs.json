@@ -59,6 +59,11 @@
       "insights": {
         "description": "Refreshes impressions, reach and engagement of posts published in the last thirty days."
       }
+    },
+    "ai": {
+      "history_cleanup": {
+        "description": "Deletes AI interactions past the retention period; lessons are never removed."
+      }
     }
   },
   "tasks": {
@@ -75,6 +80,25 @@
     "crypto": {
       "rotate": {
         "description": "Re-encrypts every stored secret still on a retired key (tenant DSNs, settings, MFA secrets, channel tokens) across the system database and every tenant database, then retires the old key once every tenant is covered."
+      }
+    },
+    "ai": {
+      "analyze_image": {
+        "description": "Analyses an image file with the vision model and returns its answer."
+      },
+      "transcribe": {
+        "description": "Transcribes an audio file to text."
+      },
+      "synthesize": {
+        "description": "Synthesises speech from text and stores the audio as a file."
+      },
+      "agent_chat": {
+        "description": "Runs one agent turn, executing the task types the tenant allows it."
+      },
+      "learning": {
+        "export": {
+          "description": "Exports the rated interactions of a date range with their lessons as JSONL."
+        }
       }
     }
   },
