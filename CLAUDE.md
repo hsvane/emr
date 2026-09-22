@@ -41,6 +41,10 @@ pnpm i18n:check                         # missing/unused message keys
 pnpm config:validate | config:generate  # normally run by reconfigure.sh
 ```
 
+## Agent delegation
+
+When delegating work to the Agent tool, pass `model: "haiku"` for simple, mechanical subagent tasks: single targeted lookups, running one command and summarizing its output, small single-file edits with an obvious answer, or repetitive checks with no architectural judgment involved. Leave the model unset (inherits the default) for anything requiring multi-file synthesis, design/architectural tradeoffs, or judgment about this codebase's tenancy, security, or schema rules — those need the stronger model.
+
 ## Architecture pointers
 
 - API module = `apps/api/src/modules/<name>/{routes,service,repository,schemas,jobs,index}.ts`; `jobs.ts` declares job handlers, crons (`defineCron`) and task types (`defineTask`) (§12.6). Panel feature = `apps/adminpanel/src/features/<name>/`.
