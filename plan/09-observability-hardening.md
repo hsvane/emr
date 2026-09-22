@@ -30,7 +30,9 @@ Stages 5 and 6. Can run in parallel with 7 and 8.
 - [x] Upload abuse tests: polyglot files, zip bombs (size caps), SVG with script, path traversal keys. New `upload abuse` block in `files.test.ts`; no production gap found (see `docs/security-review.md`).
 - [x] SSRF tests on every user-supplied URL path (link posts, media URLs, SMTP host validation at config time, storage endpoint validation). Closed a real gap: `email.smtp.host` drove a raw TCP connection outside `safeFetch`'s reach and had no validation; fixed in `settings/service.ts` (§14.5).
 - [x] Secret leakage scan of logs and API responses using canary values. No code gap: API keys, MFA/TOTP (incl. `manualKey`/recovery codes) and OAuth channel tokens each already scope their one-time reveal correctly. New `secret-leakage.test.ts` adds value-level canary scanning across response bodies and logs, complementing `redact.ts`'s name-based masking (see `docs/security-review.md` §6).
-- [ ] Dependency audit gate in CI at `high`; SBOM generated on build.
+- [x] Dependency audit gate in CI at `high`; SBOM generated on build. The audit gate
+  (`pnpm audit --audit-level high`) already existed; added a parallel `sbom` CI job (Syft via
+  `anchore/sbom-action`, CycloneDX JSON build artifact) — see `docs/security-review.md` §7.
 - [ ] Encryption key rotation as the platform task type `crypto.rotate` declared with `defineTask({ permission: 'platform.settings.write', schedulable: false, sideEffects: 'mutation' })` (§12.6), run from the platform panel under step-up with progress per table; `docs/runbooks/rotate-encryption-keys.md`; `encryption_keys` metadata maintained.
 - [ ] Rate-limit review: every `/auth/*` and webhook route has an explicit limit; limits documented in §12.4 match code.
 

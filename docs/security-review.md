@@ -125,7 +125,20 @@ absent from every captured log line. This is value-level scanning, complementary
 `redact.ts`'s name-level masking — it's what would have caught the `uri`-embedded-secret shape of
 gap if one existed, and it now guards against a future regression reintroducing one.
 
+## 7. Dependency audit gate and SBOM
+
+**Finding:** `ci.yml` already ran `pnpm audit --audit-level high` as a gating step (a non-zero exit
+fails the job) — that half of the item was already done, just not yet recorded here. No SBOM was
+generated anywhere.
+
+**Disposition:** fixed. Added a `sbom` job to `ci.yml`, parallel to the test matrix (it only needs
+the resolved dependency tree, not a DB driver, so it doesn't need to run twice). It installs the
+workspace and runs `anchore/sbom-action` (Syft) to emit a CycloneDX JSON SBOM, uploaded as a build
+artifact (`sbom-cyclonedx`, 90-day retention) on every push and PR. This is a GitHub Action, not a
+new npm dependency — no rule-15 justification needed, and it never runs against production runtime
+code, only CI.
+
 ## Remaining items
 
-Not yet reviewed: dependency audit gate / SBOM (item 7), `crypto.rotate` key rotation task (item 8),
-rate-limit review (item 9). Each will get its own entry here as it's completed.
+Not yet reviewed: `crypto.rotate` key rotation task (item 8), rate-limit review (item 9). Each will
+get its own entry here as it's completed.
