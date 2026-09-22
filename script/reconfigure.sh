@@ -309,6 +309,8 @@ prompt_ai() {
       ask AI_STT_MODEL 'Speech-to-text model (optional)'
       ask AI_TTS_MODEL 'Text-to-speech model (optional)'
     fi
+    # Only these hosts may answer an AI call from a private or loopback address (§14.5).
+    ask AI_ALLOW_HOSTS 'Self-hosted model hosts allowed on private addresses (comma-separated)'
   fi
 }
 

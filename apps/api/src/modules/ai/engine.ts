@@ -15,7 +15,7 @@ import {
   type AiUsage,
   type ResolvedAiConfig,
 } from '@mjolnir/ai';
-import type { MjolnirConfig } from '@mjolnir/config';
+import { splitList, type MjolnirConfig } from '@mjolnir/config';
 import { newId } from '@mjolnir/db';
 import type {
   AiCapability,
@@ -241,14 +241,18 @@ export function requesterId(ctx: RequestContext): string | null {
 
 /**
  * The `AiFetch` every driver receives: outbound HTTP always goes through `safeFetch`, so provider
- * calls are SSRF-guarded, timed out and body-capped (hard rule 14, §14.5).
+ * calls are SSRF-guarded, timed out and body-capped (hard rule 14, §14.5). `AI_ALLOW_HOSTS` is the
+ * operator's list of self-hosted model servers that may sit on a private or loopback address; it
+ * is passed here and nowhere else, so nothing but an AI call can reach them, and a tenant pointing
+ * `ai.provider_base_url` at an internal host still gets `blocked_host` unless the operator agreed.
  */
-export function aiFetch(timeoutMs: number): AiFetch {
+export function aiFetch(timeoutMs: number, allowHosts: string[]): AiFetch {
   return (url, init) =>
     safeFetch(url, {
       method: init.method,
       headers: init.headers,
       timeoutMs,
+      allowHosts,
       // `AiHttpRequestInit` is structural, so its `FormData` is a different declaration of the
       // same runtime object than the one `RequestInit` names here.
       ...(init.body !== undefined
@@ -350,7 +354,10 @@ export function createAiEngine(deps: AiEngineDeps): AiEngine {
     resolution ??= (async () => {
       const settings = await readAiSettings(deps.context());
       const resolved = resolveAiConfig(platformAiConfig(deps.config), tenantAiSettings(settings));
-      const driver = createAiDriver({ ...resolved, fetch: aiFetch(deps.config.AI_TIMEOUT_MS) });
+      const driver = createAiDriver({
+        ...resolved,
+        fetch: aiFetch(deps.config.AI_TIMEOUT_MS, splitList(deps.config.AI_ALLOW_HOSTS)),
+      });
       return { settings, resolved, driver, configured: isConfigured(resolved) };
     })();
     return resolution;

@@ -201,6 +201,10 @@ export function checkSemantic(semantic: Semantic, value: string): string | undef
       return /^[^\s@]+@[^\s@]+$/.test(value) ? undefined : 'must be an email address';
     case 'hostname':
       return isHostname(value) ? undefined : 'must be a hostname or IP address';
+    case 'hostname-list': {
+      const bad = splitList(value).find((item) => !isHostname(item));
+      return bad === undefined ? undefined : `contains an invalid host ${quote(bad)}`;
+    }
     case 'label':
       return LABEL.test(value) ? undefined : 'must be a DNS label (letters, digits and hyphens)';
     case 'locale':

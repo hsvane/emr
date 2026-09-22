@@ -16,6 +16,7 @@ export type Semantic =
   | 'dsn'
   | 'email'
   | 'hostname'
+  | 'hostname-list'
   | 'label'
   | 'locale'
   | 'locale-list'
@@ -404,6 +405,12 @@ export const ConfigSchema = Type.Object(
       description: 'Timeout of each provider call, in milliseconds.',
       consumers: api,
       minimum: 1,
+    }),
+    AI_ALLOW_HOSTS: str('', {
+      description:
+        'Hosts AI calls may reach on private or loopback addresses (self-hosted models).',
+      consumers: api,
+      semantic: 'hostname-list',
     }),
 
     // LOG_* — logging
