@@ -9,22 +9,37 @@ import { detectAll } from 'tinyld';
 export const DETECTION_MIN_LENGTH = 20;
 /** `tinyld` accuracy above which a detected language overrides the author's locale. */
 export const DEFAULT_DETECTION_THRESHOLD = 0.7;
+/**
+ * `tinyld` scores are not calibrated probabilities: plainly Spanish sentences often score 0.07
+ * with every other language far below. So a language also counts as confidently detected when it
+ * beats the runner-up by this factor…
+ */
+export const DETECTION_MARGIN = 2.5;
+/** …provided its own score is at least this (below it the ranking is noise). */
+export const DETECTION_MIN_SCORE = 0.05;
 
 export interface DetectedLanguage {
   locale: string;
   confidence: number;
 }
 
-/** The most likely language of `text`, or `null` when it is too short or nothing is confident. */
+/**
+ * The most likely language of `text`, or `null` when it is too short or nothing is confident
+ * (score ≥ `threshold`, or a clear winner by `DETECTION_MARGIN`).
+ */
 export function detectLanguage(
   text: string,
   options: { threshold?: number; minLength?: number } = {},
 ): DetectedLanguage | null {
   const trimmed = text.trim();
   if (trimmed.length < (options.minLength ?? DETECTION_MIN_LENGTH)) return null;
-  const [best] = detectAll(trimmed);
-  if (!best || best.accuracy < (options.threshold ?? DEFAULT_DETECTION_THRESHOLD)) return null;
-  return { locale: best.lang, confidence: best.accuracy };
+  const [best, runnerUp] = detectAll(trimmed);
+  if (!best) return null;
+  const confident =
+    best.accuracy >= (options.threshold ?? DEFAULT_DETECTION_THRESHOLD) ||
+    (best.accuracy >= DETECTION_MIN_SCORE &&
+      best.accuracy >= (runnerUp?.accuracy ?? 0) * DETECTION_MARGIN);
+  return confident ? { locale: best.lang, confidence: best.accuracy } : null;
 }
 
 /**

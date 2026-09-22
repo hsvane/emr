@@ -65,12 +65,22 @@ describe('language detection', () => {
     });
   });
 
-  it('returns null when confidence is below the threshold', () => {
+  it('accepts a clear winner even when tinyld scores it low', () => {
+    // tinyld scores this ~0.07 for Spanish, ~0.03 for Portuguese.
+    expect(detectLanguage('Cliente preferente, prefiere llamadas por la tarde')).toMatchObject({
+      locale: 'es',
+    });
+  });
+
+  it('refuses a close call between two languages', () => {
+    // tinyld: English ~0.046, Swedish ~0.041.
+    expect(detectLanguage('Preferred customer, prefers calls in the afternoon')).toBeNull();
+  });
+
+  it('honours a custom absolute threshold', () => {
     expect(
-      detectLanguage('Hola, necesito ayuda con mi pedido de la semana pasada', {
-        threshold: 0.999,
-      }),
-    ).toBeNull();
+      detectLanguage('Preferred customer, prefers calls in the afternoon', { threshold: 0.01 }),
+    ).toMatchObject({ locale: 'en' });
   });
 
   it('normalizes tags onto the supported locales', () => {
