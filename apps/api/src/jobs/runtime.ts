@@ -37,6 +37,7 @@ import { AppError } from '../lib/problem.js';
 import { createSettingsReader } from '../lib/settings.js';
 import { createTenantStorage } from '../lib/storage.js';
 import { recordJobSpan } from '../lib/tracing.js';
+import { createAiRunner } from '../modules/ai/runner.js';
 import { insertAuditEntry } from '../modules/audit/repository.js';
 import { insertFile } from '../modules/files/repository.js';
 import { sanitizeName } from '../modules/files/service.js';
@@ -196,6 +197,7 @@ export function createJobRuntime(services: JobServices): JobRuntime {
       cache: prefixedCacheStore(stores.cache, tenantCachePrefix(tenant.id)),
       settings,
       storage: createTenantStorage(services.storage, tenant.id),
+      ai: createAiRunner({ config, registry, stores, context: () => ctx }),
       log,
     };
     return ctx;

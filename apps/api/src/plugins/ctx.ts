@@ -22,6 +22,7 @@ import { bindJobs, jobActorOf } from '../lib/jobs-registry.js';
 import { AppError, tenantUnavailable } from '../lib/problem.js';
 import { createSettingsReader } from '../lib/settings.js';
 import { createTenantStorage } from '../lib/storage.js';
+import { createAiRunner } from '../modules/ai/runner.js';
 import { insertAuditEntry } from '../modules/audit/repository.js';
 import { prefixedCacheStore, tenantCachePrefix } from '../stores/cache-store.js';
 
@@ -260,6 +261,14 @@ const ctxPlugin: FastifyPluginAsync = async (app) => {
       cache: prefixedCacheStore(app.cache, tenantCachePrefix(tenant.id)),
       settings,
       storage: createTenantStorage(app.storage, tenant.id),
+      // Deferred `context`: the runner reads the principal and permissions the auth plugin
+      // installs later, so it may only reach for `ctx` inside a method body.
+      ai: createAiRunner({
+        config,
+        registry: app.registry,
+        stores: app.stores,
+        context: () => ctx,
+      }),
       log,
     };
     request.ctx = ctx;

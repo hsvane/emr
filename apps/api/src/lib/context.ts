@@ -8,6 +8,7 @@ import type { Logger } from 'pino';
 import type { RequestDb, TenantRecord } from '@mjolnir/db';
 import type { AuditActorType } from '@mjolnir/schemas';
 
+import type { AiRunner } from './ai.js';
 import type { JobsHandle } from './jobs-registry.js';
 import type { SettingsReader } from './settings.js';
 import type { TenantStorage } from './storage.js';
@@ -66,6 +67,8 @@ export interface RequestContext {
   settings: SettingsReader;
   /** Storage with every key under `t/<tenantId>/` (spec §11.5). */
   storage: TenantStorage;
+  /** AI capabilities of the tenant (spec §11.7): gating, provider calls and their recording. */
+  ai: AiRunner;
   /** Child logger carrying `requestId`, `tenantId` and `tenantSlug`. */
   log: Logger;
 }

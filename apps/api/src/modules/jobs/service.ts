@@ -612,7 +612,12 @@ function taskTypeOr404(deps: JobsDeps, key: string): TaskDefinition {
   return definition;
 }
 
-function validateParams(definition: TaskDefinition, params: unknown, path: string): Record<string, unknown> {
+/** Also used by the AI agent, which validates a tool call's arguments before enqueueing (§11.7). */
+export function validateParams(
+  definition: TaskDefinition,
+  params: unknown,
+  path: string,
+): Record<string, unknown> {
   // Schema `default`s are applied first so that a routine or an agent may omit optional knobs.
   const value = Value.Default(definition.paramsSchema, Value.Clone(params ?? {}));
   const errors = validateAgainst(definition.paramsSchema, value, path);
