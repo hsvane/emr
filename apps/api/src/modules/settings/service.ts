@@ -34,9 +34,14 @@ import {
 /** Set by the test email (spec §11.6); read-only for the API, written by `writeSystemSetting`. */
 export const SMTP_VERIFIED_AT = 'email.smtp.verified_at';
 
-/** Keys whose change needs a fresh MFA check (spec §9.5): SMTP and storage settings. */
+/** Keys whose change needs a fresh MFA check (spec §9.5): SMTP, storage and AI credentials. */
 export function needsStepUp(key: string): boolean {
-  return key.startsWith('email.smtp.') || key.startsWith('files.');
+  return (
+    key.startsWith('email.smtp.') ||
+    key.startsWith('files.') ||
+    key === 'ai.provider_credentials' ||
+    key === 'ai.speech_credentials'
+  );
 }
 
 /**

@@ -419,3 +419,177 @@ defineSetting({
 // `platform` is referenced by later stages (`ai.*`); keep the helper exported so the
 // declarations stay uniform.
 export const platformScope = platform;
+
+// --- ai (§11.7) ---------------------------------------------------------------------------
+
+const AiProvider = Type.Union([
+  Type.Literal('inherit'),
+  Type.Literal('none'),
+  Type.Literal('openai-compatible'),
+  Type.Literal('anthropic'),
+]);
+const AiFeature = Type.Union([
+  Type.Literal('vision'),
+  Type.Literal('stt'),
+  Type.Literal('tts'),
+  Type.Literal('agent'),
+]);
+const AiStorePayloads = Type.Union([
+  Type.Literal('full'),
+  Type.Literal('redacted'),
+  Type.Literal('none'),
+]);
+
+const AiModels = Type.Object({
+  chat: Type.Optional(Type.String()),
+  vision: Type.Optional(Type.String()),
+  stt: Type.Optional(Type.String()),
+  tts: Type.Optional(Type.String()),
+});
+
+defineSetting({
+  key: 'ai.enabled',
+  ...tenant('ai.manage'),
+  schema: Type.Boolean(),
+  default: false,
+  secret: false,
+  group: 'ai',
+  restartRequired: false,
+});
+defineSetting({
+  key: 'ai.provider',
+  ...tenant('ai.manage'),
+  schema: AiProvider,
+  default: 'inherit',
+  secret: false,
+  group: 'ai',
+  restartRequired: false,
+});
+defineSetting({
+  key: 'ai.provider_base_url',
+  ...tenant('ai.manage'),
+  schema: Type.String(),
+  default: '',
+  secret: false,
+  group: 'ai',
+  restartRequired: false,
+});
+/** Step-up on write (spec §9.5); the SSRF-relevant host is `ai.provider_base_url`, not this key. */
+defineSetting({
+  key: 'ai.provider_credentials',
+  ...tenant('ai.manage'),
+  schema: Type.String(),
+  default: '',
+  secret: true,
+  group: 'ai',
+  restartRequired: false,
+});
+defineSetting({
+  key: 'ai.speech_base_url',
+  ...tenant('ai.manage'),
+  schema: Type.String(),
+  default: '',
+  secret: false,
+  group: 'ai',
+  restartRequired: false,
+});
+defineSetting({
+  key: 'ai.speech_credentials',
+  ...tenant('ai.manage'),
+  schema: Type.String(),
+  default: '',
+  secret: true,
+  group: 'ai',
+  restartRequired: false,
+});
+defineSetting({
+  key: 'ai.models',
+  ...tenant('ai.manage'),
+  schema: AiModels,
+  default: {},
+  secret: false,
+  group: 'ai',
+  restartRequired: false,
+});
+defineSetting({
+  key: 'ai.features',
+  ...tenant('ai.manage'),
+  schema: Type.Array(AiFeature),
+  default: [],
+  secret: false,
+  group: 'ai',
+  restartRequired: false,
+});
+defineSetting({
+  key: 'ai.agent.allowed_task_types',
+  ...tenant('ai.manage'),
+  schema: Type.Array(Type.String()),
+  default: [],
+  secret: false,
+  group: 'ai',
+  restartRequired: false,
+});
+defineSetting({
+  key: 'ai.agent.require_confirmation',
+  ...tenant('ai.manage'),
+  schema: Type.Boolean(),
+  default: true,
+  secret: false,
+  group: 'ai',
+  restartRequired: false,
+});
+defineSetting({
+  key: 'ai.sync_timeout_ms',
+  ...tenant('ai.manage'),
+  schema: Type.Integer({ minimum: 1000, maximum: 300_000 }),
+  default: 30_000,
+  secret: false,
+  group: 'ai',
+  restartRequired: false,
+});
+/** `0` = unlimited (spec §11.7). */
+defineSetting({
+  key: 'ai.monthly_token_budget',
+  ...tenant('ai.manage'),
+  schema: Type.Integer({ minimum: 0 }),
+  default: 0,
+  secret: false,
+  group: 'ai',
+  restartRequired: false,
+});
+defineSetting({
+  key: 'ai.store_payloads',
+  ...tenant('ai.manage'),
+  schema: AiStorePayloads,
+  default: 'redacted',
+  secret: false,
+  group: 'ai',
+  restartRequired: false,
+});
+defineSetting({
+  key: 'ai.retention_days',
+  ...tenant('ai.manage'),
+  schema: Type.Integer({ minimum: 1, maximum: 3650 }),
+  default: 90,
+  secret: false,
+  group: 'ai',
+  restartRequired: false,
+});
+defineSetting({
+  key: 'ai.learning.auto_lessons',
+  ...tenant('ai.manage'),
+  schema: Type.Boolean(),
+  default: false,
+  secret: false,
+  group: 'ai',
+  restartRequired: false,
+});
+defineSetting({
+  key: 'ai.learning.few_shot_examples',
+  ...tenant('ai.manage'),
+  schema: Type.Integer({ minimum: 0, maximum: 20 }),
+  default: 0,
+  secret: false,
+  group: 'ai',
+  restartRequired: false,
+});
