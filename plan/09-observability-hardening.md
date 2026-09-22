@@ -69,3 +69,21 @@ Full SIEM integration, WAF, multi-region.
 ## Spec refs
 
 §4.4, §5.3, §8.5, §12.4, §12.6, §14, §17, §17.5.
+
+## Status
+
+**Done — 2026-09-22.** The security-review half of this stage (items 1-9 of that task group) was
+completed in an earlier session without Docker available; this session had Docker and used it to
+actually run everything the earlier pass could only reason about — observability, load, chaos and
+deployment — which is exactly what surfaced the real bugs documented inline above.
+
+| # | Result |
+|---|---|
+| 1 | Pass. Induced a genuine tenant-scoped 500 (stopped Postgres mid-request) and watched it land in Loki within ~4s — after fixing the four bugs that meant nothing had ever actually been shipped to Loki before (see the observability task's notes). |
+| 2 | Pass. `curl` without the bearer token: 401. With it: Prometheus text including `http_requests_total{route,method,status}`. |
+| 3 | Pass (from the earlier session; re-run this session against the current tree to confirm nothing since regressed it: `server.test.ts`, `cookies.test.ts`, `secret-leakage.test.ts`, `files.test.ts` all still pass). |
+| 4 | Pass. Both images built and run with `docker run --read-only`: no EROFS errors, both report `(healthy)`, and the new `migrator` target ran `migrate:system`/`migrate:tenants` against the real dockerized Postgres successfully. |
+| 5 | Baseline documented in `docs/perf.md` with real numbers for both backends. The "no endpoint exceeds documented p95 by more than 20% in CI smoke runs" half wasn't exercised — this session has no CI pipeline to run it against; the baseline is the artifact a future CI job would diff against. |
+| 6 | Pass (implemented and verified in the earlier session; not re-exercised here — no key rotation was needed for anything this session touched). |
+
+**A note on test flakiness found while closing this out.** Running the *entire* `apps/api` test suite in this session's working directory (which also has the live dev stack — api, worker, panel, and every Docker service — running concurrently via `service.sh`) produced a handful of failures in `scheduler.test.ts` and `test/isolation/suite.test.ts`, all involving job/tenant counts that didn't match. Bisected across every commit of this session in a clean `git worktree` (fresh `node_modules`, nothing else running): every commit, including the last one, passes those same tests reliably in isolation. This is pre-existing flakiness from running the suite's own embedded-Postgres-per-file integration tests alongside a genuinely busy machine, not a regression from anything in this stage — noted here rather than silently ignored, since "I checked and it's not us" is a claim worth being able to point back to.
