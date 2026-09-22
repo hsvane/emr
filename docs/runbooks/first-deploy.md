@@ -108,5 +108,80 @@ processes of `service.sh` are not wanted (for example inside an IDE terminal).
 
 ## Production
 
-_Added in later stages (database and migrations in Stage 2, reverse proxy in Stage 6, logs and
-Grafana in Stage 9)._
+### Images
+
+`apps/api/Dockerfile` builds one image shared by the api and worker processes (spec §8.5); only
+the command differs:
+
+```
+docker build -f apps/api/Dockerfile -t mjolnir-api .
+docker run mjolnir-api                                  # api (default CMD)
+docker run mjolnir-api node apps/api/dist/worker.js      # worker
+```
+
+`apps/adminpanel/Dockerfile` builds the static SPA and serves it with Caddy on port 8080 (no TLS —
+terminate that upstream, at the reverse proxy of `infra/caddy/Caddyfile.path` or
+`Caddyfile.subdomain`, or at a load balancer):
+
+```
+docker build -f apps/adminpanel/Dockerfile -t mjolnir-panel .
+```
+
+Both are multi-stage, non-root (a dedicated `mjolnir`/`caddy` user, never root) and run correctly
+under `docker run --read-only` — verified by actually running each image that way, not just
+building it. The api/worker image needs two directories mounted writable even under
+`--read-only`: `/app/logs` (`LOG_DIR`) and `/app/data` (local file storage, `STORAGE_LOCAL_ROOT`,
+when `STORAGE_DRIVER=local`; irrelevant with `STORAGE_DRIVER=s3`). The panel image needs
+`/config/caddy` and `/data/caddy` (Caddy's own runtime state).
+
+`--frozen-intrinsics` (an earlier draft of this section, before the image was actually run) turned
+out to be **incompatible with this stack**: pino, this app's logger and a hard dependency
+(CLAUDE.md rule 13), writes `Error.prepareStackTrace` at startup to capture caller info, which a
+frozen `Error` intrinsic makes read-only, crashing the process before the first log line. It is
+deliberately not used; see the comment above `CMD` in `apps/api/Dockerfile` if this is ever worth
+re-checking (a pino upgrade, or Node changing what frozen-intrinsics locks down).
+
+### Configuration in a container
+
+Neither image ever bakes in `mjolnir.config` or a generated `.env` (hard rule 1) — secrets have no
+business inside a versioned image layer. Instead:
+
+1. Generate the environment's files from a `mjolnir.config` holding real values, wherever your
+   toolchain runs (a release step, CI job, or a one-off `pnpm config:generate` outside the
+   container): `apps/api/.env` for the api/worker image, `apps/adminpanel/.env` for the panel one.
+2. Mount `apps/api/.env` read-only into the api/worker container at `/app/apps/api/.env` (a
+   Kubernetes Secret volume, a Docker/Swarm secret, or an orchestrator-native config mechanism —
+   whatever your platform provides for "a file only this container can read").
+3. The panel is different: Vite bakes `VITE_*` variables into the built JS at *build* time, so
+   `apps/adminpanel/.env` must exist in the build context *before* `docker build`, not mounted at
+   run time — there is no way to change them after the image exists. Building one image per
+   environment (or per config that affects `VITE_*` values) is the tradeoff of a static SPA.
+
+### Deployment order (spec §8.5)
+
+1. Build the `api` and `panel` images.
+2. Run `pnpm --filter @mjolnir/db migrate:system` once, from a job or init container with the
+   production system database's connection string — before anything else touches it.
+3. Deploy the new `api` and `worker`.
+4. Run `pnpm --filter @mjolnir/db migrate:tenants` (tenants are gated — see `/health/ready` and
+   the tenant registry — until migrated). Large fleets batch this:
+   `pnpm db:migrate:tenants --concurrency 8` (default is sequential); `--tenant <slug>` migrates
+   one tenant by hand, e.g. to retry a single failure without re-running the whole fleet.
+5. Deploy the panel build.
+
+Rollback is code-only; migrations are never rolled back automatically (expand/contract, spec
+§8.4) — a bad deploy rolls the images back, not the schema.
+
+### Backups
+
+The starter does not take backups itself; `docs/runbooks/restore-from-backup.md` documents what a
+dump needs to contain (the system database, and every tenant database in multi-tenant mode) and
+how to plug a restored one back in. Wire your platform's own backup tooling (managed Postgres
+snapshots, `pg_dump` on a schedule, …) against that shape before going live.
+
+### Redis and the read-only replica
+
+Optional in every environment; see `docs/runbooks/enable-redis.md` (what moves to Redis, and what
+a Redis outage looks like once it's load-bearing) and `docs/runbooks/enable-readonly-replica.md`
+(reads degrade to the primary, with a caveat about the window right after boot or right after the
+replica goes down).

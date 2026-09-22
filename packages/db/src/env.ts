@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 import {
   ConfigError,
   type MjolnirConfig,
-  defaultConfigPath,
+  REPO_ROOT,
   hashConfig,
   parseMjolnirConfig,
   validateConfig,
@@ -47,7 +47,15 @@ export function loadDbEnv(options: LoadDbEnvOptions = {}): DbEnv {
   const configHash = raw.CONFIG_HASH ?? '';
   delete raw.CONFIG_HASH;
 
-  const configFile = options.configFile === undefined ? defaultConfigPath() : options.configFile;
+  // The literal `mjolnir.config`, not `defaultConfigPath()`'s fallback to `mjolnir.config.example`
+  // (right for "give me something to load defaults from", wrong here): a real deployment never
+  // has a `mjolnir.config` at all, only the generated `.env`, and `.example` is a committed file
+  // that's always present wherever the repo source is — comparing the `.env`'s hash against it
+  // fails every time (found running a migration container built from this repo, spec §8.5's
+  // init-container step) instead of correctly skipping the check when there's nothing to compare
+  // against, exactly like apps/api/src/config.ts already does for the same staleness check.
+  const configFile =
+    options.configFile === undefined ? resolve(REPO_ROOT, 'mjolnir.config') : options.configFile;
   if (configFile && existsSync(configFile)) {
     if (hashConfig(readFileSync(configFile)) !== configHash) throw new StaleDbEnvError(envFile);
   }

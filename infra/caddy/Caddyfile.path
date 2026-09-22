@@ -20,5 +20,13 @@ app.SITE.com {
 		file_server
 		header /assets/* Cache-Control "public, max-age=31536000, immutable"
 		header /index.html Cache-Control "no-cache"
+		# The panel is fully self-hosted (no CDN fonts/scripts, spec §4.1) and same-origin with
+		# the API in this topology, so connect-src needs nothing beyond 'self'. style-src allows
+		# 'unsafe-inline' for the inline `style=` attributes Radix/React set for popover and
+		# dialog positioning; nothing else in this policy needs it. The API sets its own
+		# CSP (apps/api/src/plugins/security.ts) since it serves no documents of its own.
+		header {
+			Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; base-uri 'self'; form-action 'self'; object-src 'none'; frame-ancestors 'none'"
+		}
 	}
 }
