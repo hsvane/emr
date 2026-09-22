@@ -2,5 +2,6 @@
   "0000_init": 4,
   "0001_outgoing_nitro": 5,
   "0002_fixed_wild_pack": 6,
-  "0003_clumsy_phil_sheldon": 7
+  "0003_clumsy_phil_sheldon": 7,
+  "0004_content_translations": 8
 }

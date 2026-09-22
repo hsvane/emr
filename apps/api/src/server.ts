@@ -70,6 +70,7 @@ import publicModule from './modules/public/index.js';
 import rolesModule from './modules/roles/index.js';
 import settingsModule from './modules/settings/index.js';
 import tenantsModule from './modules/tenants/index.js';
+import translationsModule from './modules/translations/index.js';
 import usersModule from './modules/users/index.js';
 import authPlugin from './plugins/auth.js';
 import ctxPlugin from './plugins/ctx.js';
@@ -239,6 +240,7 @@ export async function buildServer({
   await app.register(emailModule);
   await app.register(integrationsModule);
   await app.register(inboxModule);
+  await app.register(translationsModule);
   await app.register(postsModule);
   await app.register(jobsModule);
   await app.register(dashboardModule);

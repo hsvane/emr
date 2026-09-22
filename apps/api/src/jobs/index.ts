@@ -15,6 +15,7 @@ import integrationsJobs from '../modules/integrations/jobs.js';
 import jobsModuleJobs from '../modules/jobs/jobs.js';
 import postsJobs from '../modules/posts/jobs.js';
 import tenantsJobs from '../modules/tenants/jobs.js';
+import translationsJobs from '../modules/translations/jobs.js';
 import usersJobs from '../modules/users/jobs.js';
 
 export const registry = createRegistry([
@@ -31,4 +32,5 @@ export const registry = createRegistry([
   postsJobs,
   cryptoJobs,
   aiJobs,
+  translationsJobs,
 ]);

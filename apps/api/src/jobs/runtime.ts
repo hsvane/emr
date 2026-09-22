@@ -65,7 +65,13 @@ export interface JobServices {
 }
 
 /** Queues where one tenant runs at most one job at a time per process (spec §12.5 fairness). */
-export const FAIR_QUEUES: readonly QueueName[] = ['maintenance', 'messaging', 'tasks', 'ai'];
+export const FAIR_QUEUES: readonly QueueName[] = [
+  'maintenance',
+  'messaging',
+  'translation',
+  'tasks',
+  'ai',
+];
 
 /** Topic names of the bus (spec §12.7); the SSE route relays the tenant ones. */
 export const topics = {

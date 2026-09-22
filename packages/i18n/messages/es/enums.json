@@ -5,14 +5,16 @@
     "required_all": "Obligatorio para todos"
   },
   "translation_provider": {
+    "inherit": "Predeterminado de la plataforma",
     "none": "Ninguno",
+    "libretranslate": "LibreTranslate",
     "deepl": "DeepL",
-    "google": "Google Translate",
-    "ai": "Modelo de IA"
+    "llm": "Modelo de lenguaje"
   },
   "translation_mode": {
-    "manual": "Manual",
-    "automatic": "Automático"
+    "off": "Desactivado",
+    "on_demand": "Bajo demanda",
+    "eager": "Automático (anticipado)"
   },
   "boolean": {
     "true": "Sí",

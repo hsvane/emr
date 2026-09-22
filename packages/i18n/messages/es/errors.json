@@ -57,6 +57,10 @@
   "ai_capability_unsupported": "El proveedor de IA configurado no admite esta capacidad",
   "ai_budget_exceeded": "Se ha alcanzado el presupuesto mensual de tokens de IA",
   "ai_timeout": "El proveedor de IA no respondió a tiempo",
+  "translation_disabled": "La traducción de contenido no está activada para esta organización",
+  "translation_entity_not_allowed": "Este contenido no se puede enviar al proveedor de traducción",
+  "translation_failed": "El proveedor de traducción no pudo traducir este texto",
+  "translation_not_needed": "No hay nada que traducir",
   "details": {
     "validation_failed": "{count} campo(s) no superaron la validación",
     "post_status_conflict": "La publicación está en estado {status}; esta acción requiere {allowed}",

@@ -10,8 +10,9 @@
 
 import { and, eq, gte, lte } from 'drizzle-orm';
 
+import type { MjolnirConfig } from '@mjolnir/config';
 import type { Db } from '@mjolnir/db';
-import { newId } from '@mjolnir/db';
+import { newId, sourceHash } from '@mjolnir/db';
 import {
   conversations,
   contacts,
@@ -21,6 +22,7 @@ import {
 } from '@mjolnir/db/schema/tenant';
 
 import {
+  conversationsMatchingOriginal,
   getConversationById,
   getContactById,
   getConversationMessages,
@@ -40,6 +42,13 @@ import type { CursorCodec, CursorPayload } from '../../lib/cursor.js';
 import { cursorCodec } from '../../lib/cursor.js';
 import { AppError } from '../../lib/problem.js';
 import type { RateLimitStore } from '../../stores/rate-limit-store.js';
+import { afterTranslatableWrite, detectSourceLocale } from '../translations/hooks.js';
+import { upsertTranslation } from '../translations/repository.js';
+import {
+  previewTranslation,
+  translatableTexts,
+  type TranslationDeps,
+} from '../translations/service.js';
 
 /** `Idempotency-Key` replays are served from here for 24 h (spec §10.3). */
 const IDEMPOTENCY_TTL_SECONDS = 24 * 60 * 60;
@@ -77,10 +86,15 @@ export async function listConversations(
     assignee?: string;
     unread?: boolean;
     search?: string;
+    /** The viewer's locale: search also matches message translations into it (§15.4). */
+    searchLocale?: string;
     cursor?: string;
     limit?: number;
   },
-): Promise<{ items: ConversationRow[]; nextCursor: string | null }> {
+): Promise<{
+  items: (ConversationRow & { searchMatch?: 'original' | 'translation' })[];
+  nextCursor: string | null;
+}> {
   const limit = filters.limit ?? 25;
   const repoFilters: ConversationFilters = {};
   if (filters.channel !== undefined) repoFilters.channel = filters.channel;
@@ -90,6 +104,9 @@ export async function listConversations(
   }
   if (filters.unread !== undefined) repoFilters.unread = filters.unread;
   if (filters.search !== undefined) repoFilters.search = filters.search;
+  if (filters.search !== undefined && filters.searchLocale !== undefined) {
+    repoFilters.searchLocale = filters.searchLocale;
+  }
 
   const after = filters.cursor !== undefined ? codec.decode(filters.cursor, isConversationCursor) : undefined;
 
@@ -98,10 +115,20 @@ export async function listConversations(
     ...(after ? { after: { createdAt: new Date(after.createdAt), id: after.id } } : {}),
   });
 
-  const items = rows.slice(0, limit);
-  const last = items[items.length - 1];
+  const page = rows.slice(0, limit);
+  const last = page[page.length - 1];
   const nextCursor =
     rows.length > limit && last ? codec.encode({ createdAt: last.createdAt.toISOString(), id: last.id }) : null;
+  if (filters.search === undefined) return { items: page, nextCursor };
+  const originals = await conversationsMatchingOriginal(
+    db,
+    page.map((row) => row.id),
+    filters.search,
+  );
+  const items = page.map((row) => ({
+    ...row,
+    searchMatch: originals.has(row.id) ? ('original' as const) : ('translation' as const),
+  }));
   return { items, nextCursor };
 }
 
@@ -109,7 +136,11 @@ export async function listConversations(
 /**
  * Get conversation details with full message history.
  */
-export async function getConversation(ctx: RequestContext, conversationId: string) {
+export async function getConversation(
+  ctx: RequestContext,
+  conversationId: string,
+  translate?: { locale: string; config: MjolnirConfig },
+) {
   const conv = await getConversationById(ctx.db.read, conversationId);
   if (!conv) {
     throw new AppError({ status: 404, code: 'not_found', detail: 'Conversation not found' });
@@ -123,12 +154,33 @@ export async function getConversation(ctx: RequestContext, conversationId: strin
 
   // Load messages
   const msgRows = await getConversationMessages(ctx.db.read, conversationId);
+  const bodies = translate
+    ? await translatableTexts(
+        ctx,
+        translate.config,
+        'message',
+        'body',
+        msgRows.map((m) => ({ id: m.id, text: m.body, locale: m.bodyLocale })),
+        translate.locale,
+      )
+    : undefined;
+  const notes = translate
+    ? await translatableTexts(
+        ctx,
+        translate.config,
+        'contact',
+        'notes',
+        [{ id: contact.id, text: contact.notes, locale: contact.notesLocale }],
+        translate.locale,
+      )
+    : undefined;
   const messages = msgRows.map((m) => ({
     id: m.id,
     conversationId: m.conversationId,
     direction: m.direction,
     type: m.type,
-    body: m.body,
+    body: bodies?.get(m.id) ?? m.body,
+    bodyLocale: m.bodyLocale,
     status: m.status,
     createdAt: m.createdAt.toISOString(),
     updatedAt: m.updatedAt.toISOString(),
@@ -144,7 +196,8 @@ export async function getConversation(ctx: RequestContext, conversationId: strin
       picture: contact.picture,
       sourceLocale: contact.sourceLocale,
       timezone: contact.timezone,
-      notes: contact.notes,
+      notes: notes?.get(contact.id) ?? contact.notes,
+      notesLocale: contact.notesLocale,
       createdAt: contact.createdAt.toISOString(),
       updatedAt: contact.updatedAt.toISOString(),
     },
@@ -166,6 +219,7 @@ function serializeSentMessage(msgRow: MessageRow) {
     direction: msgRow.direction,
     type: msgRow.type,
     body: msgRow.body,
+    bodyLocale: msgRow.bodyLocale,
     status: msgRow.status,
     createdAt: msgRow.createdAt.toISOString(),
     updatedAt: msgRow.updatedAt.toISOString(),
@@ -192,8 +246,9 @@ export async function sendMessage(
     text?: string;
     template?: { name: string; languageCode: string; parameters: string[] };
     attachments?: Array<{ url: string; type: string }>;
+    original?: { text: string; locale: string };
   },
-  opts: { rateLimitStore: RateLimitStore; idempotencyKey?: string },
+  opts: { rateLimitStore: RateLimitStore; config: MjolnirConfig; idempotencyKey?: string },
 ) {
   const idempotencyCacheKey = opts.idempotencyKey ? `messaging:idempotency:${opts.idempotencyKey}` : null;
   if (idempotencyCacheKey) {
@@ -283,6 +338,14 @@ export async function sendMessage(
   const msgType =
     message.type === 'text' && firstAttachment ? attachmentCategory(firstAttachment.type) : message.type;
 
+  // A translated reply is in the contact's locale; otherwise the agent's, unless detection disagrees.
+  const contact = message.original ? await getContactById(ctx.db.read, conv.contactId) : null;
+  const bodyLocale = message.text
+    ? message.original
+      ? (contact?.sourceLocale ?? null)
+      : (await detectSourceLocale(ctx, opts.config, message.text)).locale
+    : null;
+
   const msgId = newId();
   const msgRow: MessageRow = {
     id: msgId,
@@ -290,6 +353,7 @@ export async function sendMessage(
     direction: 'outbound',
     type: msgType,
     body: message.text ?? null,
+    bodyLocale,
     payload: message,
     externalId: null,
     status: 'queued',
@@ -315,6 +379,27 @@ export async function sendMessage(
     if (attachmentRows.length > 0) {
       await insertMessageAttachments(tx, attachmentRows);
     }
+    // The agent's own words, kept as written: the reviewed translation of the sent body into the
+    // agent's locale, so agents keep reading their reply as they typed it (spec §15.4).
+    if (message.original && msgRow.body && bodyLocale && message.original.locale !== bodyLocale) {
+      await upsertTranslation(
+        tx,
+        {
+          entityType: 'message',
+          entityId: msgId,
+          field: 'body',
+          targetLocale: message.original.locale,
+          sourceLocale: bodyLocale,
+          sourceHash: sourceHash(msgRow.body),
+          text: message.original.text,
+          provider: 'human',
+          status: 'reviewed',
+          reviewedBy: ctx.principal.kind === 'user' ? ctx.principal.id : null,
+          reviewedAt: msgRow.createdAt,
+        },
+        msgRow.createdAt,
+      );
+    }
 
     // Enqueue the send job
     await ctx.jobs.enqueue('messaging.send', {
@@ -331,6 +416,15 @@ export async function sendMessage(
       after: { type: msgType, conversationId },
     });
   });
+
+  if (msgRow.body) {
+    await afterTranslatableWrite(ctx, opts.config, {
+      entityType: 'message',
+      entityId: msgId,
+      field: 'body',
+      sourceLocale: bodyLocale,
+    });
+  }
 
   const serialized = serializeSentMessage(msgRow);
   if (idempotencyCacheKey) {
@@ -403,11 +497,25 @@ export async function updateConversation(
 /**
  * Get contact details by ID.
  */
-export async function getContact(ctx: RequestContext, contactId: string) {
+export async function getContact(
+  ctx: RequestContext,
+  contactId: string,
+  translate?: { locale: string; config: MjolnirConfig },
+) {
   const contact = await getContactById(ctx.db.read, contactId);
   if (!contact) {
     throw new AppError({ status: 404, code: 'not_found', detail: 'Contact not found' });
   }
+  const notes = translate
+    ? await translatableTexts(
+        ctx,
+        translate.config,
+        'contact',
+        'notes',
+        [{ id: contact.id, text: contact.notes, locale: contact.notesLocale }],
+        translate.locale,
+      )
+    : undefined;
 
   return {
     id: contact.id,
@@ -415,7 +523,8 @@ export async function getContact(ctx: RequestContext, contactId: string) {
     picture: contact.picture,
     sourceLocale: contact.sourceLocale,
     timezone: contact.timezone,
-    notes: contact.notes,
+    notes: notes?.get(contact.id) ?? contact.notes,
+    notesLocale: contact.notesLocale,
     createdAt: contact.createdAt.toISOString(),
     updatedAt: contact.updatedAt.toISOString(),
   };
@@ -433,6 +542,7 @@ export async function updateContact(
     timezone?: string;
     notes?: string;
   },
+  config: MjolnirConfig,
 ) {
   const contact = await getContactById(ctx.db.read, contactId);
   if (!contact) {
@@ -446,6 +556,11 @@ export async function updateContact(
     notes: contact.notes,
   };
 
+  const notesChanged = updates.notes !== undefined && updates.notes !== contact.notes;
+  const notesLocale = notesChanged
+    ? (await detectSourceLocale(ctx, config, updates.notes)).locale
+    : contact.notesLocale;
+
   await ctx.db.transaction(async (tx) => {
     if (Object.keys(updates).length > 0) {
       const updateData: Record<string, unknown> = { updatedAt: new Date() };
@@ -453,6 +568,7 @@ export async function updateContact(
       if (updates.sourceLocale !== undefined) updateData.sourceLocale = updates.sourceLocale;
       if (updates.timezone !== undefined) updateData.timezone = updates.timezone;
       if (updates.notes !== undefined) updateData.notes = updates.notes;
+      if (notesChanged) updateData.notesLocale = updates.notes ? notesLocale : null;
 
       await tx.update(contacts).set(updateData).where(eq(contacts.id, contactId));
     }
@@ -471,8 +587,17 @@ export async function updateContact(
     });
   });
 
-  // Return updated contact
-  const updated = await getContactById(ctx.db.read, contactId);
+  if (notesChanged && updates.notes) {
+    await afterTranslatableWrite(ctx, config, {
+      entityType: 'contact',
+      entityId: contactId,
+      field: 'notes',
+      sourceLocale: notesLocale,
+    });
+  }
+
+  // Read-after-write: the replica may not have the update yet (§7.3).
+  const updated = await getContactById(ctx.db.write, contactId);
   if (!updated) {
     throw new AppError({ status: 404, code: 'not_found' });
   }
@@ -484,6 +609,7 @@ export async function updateContact(
     sourceLocale: updated.sourceLocale,
     timezone: updated.timezone,
     notes: updated.notes,
+    notesLocale: updated.notesLocale,
     createdAt: updated.createdAt.toISOString(),
     updatedAt: updated.updatedAt.toISOString(),
   };
@@ -620,4 +746,31 @@ export async function exportConversations(
   const csv = Buffer.from(csvRows.join('\n') + '\n', 'utf-8');
 
   return { csv, rowCount: convRows.length };
+}
+
+/**
+ * Preview of the composer's "translate my reply to the contact's locale" (spec §15.4): the agent's
+ * text translated from the agent's locale (or its detected language) into the contact's.
+ */
+export async function translateReply(
+  ctx: RequestContext,
+  deps: TranslationDeps,
+  conversationId: string,
+  text: string,
+) {
+  const conv = await getConversationById(ctx.db.read, conversationId);
+  if (!conv) throw new AppError({ status: 404, code: 'not_found', detail: 'Conversation not found' });
+  const contact = await getContactById(ctx.db.read, conv.contactId);
+  if (!contact) throw new AppError({ status: 404, code: 'not_found', detail: 'Contact not found' });
+  if (!contact.sourceLocale) {
+    throw new AppError({ status: 422, code: 'translation_not_needed', detail: 'contact_locale_unknown' });
+  }
+  const source = await detectSourceLocale(ctx, deps.config, text);
+  return previewTranslation(ctx, deps, {
+    text,
+    sourceLocale: source.locale,
+    targetLocale: contact.sourceLocale,
+    entityType: 'message',
+    audit: { entityType: 'conversation', entityId: conversationId },
+  });
 }

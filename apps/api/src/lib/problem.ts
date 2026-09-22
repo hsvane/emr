@@ -106,6 +106,10 @@ export const PROBLEM_TITLES: Record<string, string> = {
   ai_capability_unsupported: 'The configured AI provider does not support this capability',
   ai_budget_exceeded: 'The monthly AI token budget has been reached',
   ai_timeout: 'The AI provider did not respond in time',
+  translation_disabled: 'Content translation is not enabled for this tenant',
+  translation_entity_not_allowed: 'This content may not be sent to the translation provider',
+  translation_failed: 'The translation provider could not translate this text',
+  translation_not_needed: 'There is nothing to translate',
 };
 
 export interface AppErrorOptions {

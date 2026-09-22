@@ -8,12 +8,17 @@
  * - GET /v1/contacts/:id - Get contact details
  * - PATCH /v1/contacts/:id - Update contact
  * - POST /v1/contacts/:id/merge - Merge another contact into this one
+ * - POST /v1/inbox/:id/translate-reply - Preview a reply translated to the contact's locale
+ *
+ * `?translate=<locale>` on the detail routes returns message bodies and contact notes as
+ * `{ text, locale, translations }` (spec §15.4); list search also matches translations into the
+ * viewer's locale and tags each result with where it matched.
  */
 
 import type { FastifyPluginAsyncTypebox } from '@fastify/type-provider-typebox';
 import { Type } from '@sinclair/typebox';
 
-import { Id, Paginated } from '@mjolnir/schemas';
+import { Id, Paginated, type TranslatableText } from '@mjolnir/schemas';
 
 import {
   ConversationsListQuery,
@@ -25,6 +30,9 @@ import {
   UpdateConversationBody,
   UpdateContactBody,
   MergeContactBody,
+  TranslateQuery,
+  TranslateReplyBody,
+  TranslateReplyResult,
 } from './schemas.js';
 import {
   conversationCursor,
@@ -36,10 +44,16 @@ import {
   getContact,
   updateContact,
   mergeContact,
+  translateReply,
 } from './service.js';
 import { errorResponses, ref } from '../../lib/schemas.js';
 
 const IdParams = Type.Object({ id: Id });
+
+/** A reply preview is a provider call: capped per user on top of the tenant window (§15.4). */
+const TRANSLATE_REPLY_RATE_LIMIT = { max: 30, timeWindow: 60_000 };
+
+type TranslatableValue = string | TranslatableText;
 
 type ConversationStatus = 'open' | 'closed';
 type MessageDirection = 'inbound' | 'outbound';
@@ -66,6 +80,7 @@ function serializeConversation(c: {
   lastMessageAt: string | null;
   windowExpiresAt: string | null;
   unreadCount: number;
+  searchMatch?: 'original' | 'translation';
   createdAt: string;
   updatedAt: string;
 }) {
@@ -75,6 +90,7 @@ function serializeConversation(c: {
     channelId: c.channelId,
     status: c.status,
     unreadCount: c.unreadCount,
+    ...(c.searchMatch ? { searchMatch: c.searchMatch } : {}),
     createdAt: c.createdAt,
     updatedAt: c.updatedAt,
     ...(c.assignedToId ? { assignedToId: c.assignedToId } : {}),
@@ -89,7 +105,8 @@ function serializeContact(c: {
   picture: string | null;
   sourceLocale: string | null;
   timezone: string | null;
-  notes: string | null;
+  notes: TranslatableValue | null;
+  notesLocale: string | null;
   createdAt: string;
   updatedAt: string;
 }) {
@@ -102,6 +119,7 @@ function serializeContact(c: {
     ...(c.sourceLocale ? { sourceLocale: c.sourceLocale } : {}),
     ...(c.timezone ? { timezone: c.timezone } : {}),
     ...(c.notes ? { notes: c.notes } : {}),
+    ...(c.notesLocale ? { notesLocale: c.notesLocale } : {}),
   };
 }
 
@@ -109,7 +127,8 @@ function serializeMessage(m: {
   id: string;
   direction: MessageDirection;
   type: MessageType;
-  body: string | null;
+  body: TranslatableValue | null;
+  bodyLocale: string | null;
   status: MessageStatus;
   createdAt: string;
   updatedAt: string;
@@ -122,6 +141,7 @@ function serializeMessage(m: {
     createdAt: m.createdAt,
     updatedAt: m.updatedAt,
     ...(m.body ? { body: m.body } : {}),
+    ...(m.bodyLocale ? { bodyLocale: m.bodyLocale } : {}),
   };
 }
 
@@ -130,6 +150,7 @@ const inboxRoutes: FastifyPluginAsyncTypebox = async (app) => {
   app.addSchema(ConversationDetail);
   app.addSchema(Message);
   app.addSchema(Contact);
+  app.addSchema(TranslateReplyResult);
 
   const codec = conversationCursor(app.apiConfig.config.SECURITY_STATE_SECRET);
 
@@ -153,7 +174,9 @@ const inboxRoutes: FastifyPluginAsyncTypebox = async (app) => {
         ...(request.query.status !== undefined ? { status: request.query.status } : {}),
         ...(request.query.assignee !== undefined ? { assignee: request.query.assignee } : {}),
         ...(request.query.unread !== undefined ? { unread: request.query.unread } : {}),
-        ...(request.query.search !== undefined ? { search: request.query.search } : {}),
+        ...(request.query.search !== undefined
+          ? { search: request.query.search, searchLocale: request.ctx.locale }
+          : {}),
         ...(request.query.cursor !== undefined ? { cursor: request.query.cursor } : {}),
       };
 
@@ -170,6 +193,7 @@ const inboxRoutes: FastifyPluginAsyncTypebox = async (app) => {
             lastMessageAt: c.lastMessageAt ? c.lastMessageAt.toISOString() : null,
             windowExpiresAt: c.windowExpiresAt ? c.windowExpiresAt.toISOString() : null,
             unreadCount: c.unreadCount,
+            ...(c.searchMatch ? { searchMatch: c.searchMatch } : {}),
             createdAt: c.createdAt.toISOString(),
             updatedAt: c.updatedAt.toISOString(),
           }),
@@ -187,11 +211,17 @@ const inboxRoutes: FastifyPluginAsyncTypebox = async (app) => {
         tags: ['inbox'],
         summary: 'Get conversation detail with message history',
         params: IdParams,
+        querystring: TranslateQuery,
         response: { 200: ref(ConversationDetail), ...errorResponses },
       },
     },
     async (request) => {
-      const detail = await getConversation(request.ctx, request.params.id);
+      const translate = request.query.translate;
+      const detail = await getConversation(
+        request.ctx,
+        request.params.id,
+        translate ? { locale: translate, config: app.apiConfig.config } : undefined,
+      );
       return {
         id: detail.id,
         channelId: detail.channelId,
@@ -259,10 +289,32 @@ const inboxRoutes: FastifyPluginAsyncTypebox = async (app) => {
       const idempotencyKey = request.headers['idempotency-key'] as string | undefined;
       const message = await sendMessage(request.ctx, request.params.id, request.body, {
         rateLimitStore: app.rateLimitStore,
+        config: app.apiConfig.config,
         ...(idempotencyKey ? { idempotencyKey } : {}),
       });
       return reply.code(201).send(serializeMessage(message));
     },
+  );
+
+  app.post(
+    '/v1/inbox/:id/translate-reply',
+    {
+      config: { permission: 'inbox.write', rateLimit: TRANSLATE_REPLY_RATE_LIMIT },
+      schema: {
+        tags: ['inbox'],
+        summary: "Preview a reply translated into the contact's locale",
+        params: IdParams,
+        body: TranslateReplyBody,
+        response: { 200: ref(TranslateReplyResult), ...errorResponses },
+      },
+    },
+    async (request) =>
+      translateReply(
+        request.ctx,
+        { config: app.apiConfig.config, rateLimit: app.rateLimitStore },
+        request.params.id,
+        request.body.text,
+      ),
   );
 
   // --- Contacts --------------------------------------------------------
@@ -275,11 +327,17 @@ const inboxRoutes: FastifyPluginAsyncTypebox = async (app) => {
         tags: ['inbox'],
         summary: 'Get contact details',
         params: IdParams,
+        querystring: TranslateQuery,
         response: { 200: ref(Contact), ...errorResponses },
       },
     },
     async (request) => {
-      const contact = await getContact(request.ctx, request.params.id);
+      const translate = request.query.translate;
+      const contact = await getContact(
+        request.ctx,
+        request.params.id,
+        translate ? { locale: translate, config: app.apiConfig.config } : undefined,
+      );
       return serializeContact(contact);
     },
   );
@@ -297,7 +355,12 @@ const inboxRoutes: FastifyPluginAsyncTypebox = async (app) => {
       },
     },
     async (request) => {
-      const updated = await updateContact(request.ctx, request.params.id, request.body);
+      const updated = await updateContact(
+        request.ctx,
+        request.params.id,
+        request.body,
+        app.apiConfig.config,
+      );
       return serializeContact(updated);
     },
   );

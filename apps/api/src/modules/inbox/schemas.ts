@@ -4,6 +4,14 @@
 
 import { Type } from '@sinclair/typebox';
 
+import { LocaleTag, TranslatableText } from '@mjolnir/schemas';
+
+/**
+ * A translatable field (spec §15.4): the plain original, or `{ text, locale, translations }` when
+ * the client asked with `?translate=<locale>`.
+ */
+const TranslatableField = Type.Union([Type.String(), TranslatableText]);
+
 export const Contact = Type.Object(
   {
     id: Type.String({ format: 'uuid' }),
@@ -11,7 +19,9 @@ export const Contact = Type.Object(
     picture: Type.Optional(Type.String({ format: 'uri' })),
     sourceLocale: Type.Optional(Type.String({ pattern: '^[a-z]{2}$' })),
     timezone: Type.Optional(Type.String()),
-    notes: Type.Optional(Type.String()),
+    notes: Type.Optional(TranslatableField),
+    /** Source locale of `notes` (detected or the author's). */
+    notesLocale: Type.Optional(Type.String()),
     createdAt: Type.String({ format: 'date-time' }),
     updatedAt: Type.String({ format: 'date-time' }),
   },
@@ -35,7 +45,9 @@ export const Message = Type.Object(
       reaction: 'reaction',
       unsupported: 'unsupported',
     }),
-    body: Type.Optional(Type.String()),
+    body: Type.Optional(TranslatableField),
+    /** Source locale of `body` (detected, the contact's, or the author's). */
+    bodyLocale: Type.Optional(Type.String()),
     status: Type.Enum({ queued: 'queued', sent: 'sent', delivered: 'delivered', read: 'read', failed: 'failed' }),
     createdAt: Type.String({ format: 'date-time' }),
     updatedAt: Type.String({ format: 'date-time' }),
@@ -53,6 +65,8 @@ export const Conversation = Type.Object(
     lastMessageAt: Type.Optional(Type.String({ format: 'date-time' })),
     windowExpiresAt: Type.Optional(Type.String({ format: 'date-time' })),
     unreadCount: Type.Number(),
+    /** With `search`: whether the term matched an original body or only a translation (§15.4). */
+    searchMatch: Type.Optional(Type.Enum({ original: 'original', translation: 'translation' })),
     createdAt: Type.String({ format: 'date-time' }),
     updatedAt: Type.String({ format: 'date-time' }),
   },
@@ -89,6 +103,9 @@ export const ConversationsListQuery = Type.Object(
   { $id: 'ConversationsListQuery' },
 );
 
+/** `?translate=<locale>` on the detail routes (spec §15.4). */
+export const TranslateQuery = Type.Object({ translate: Type.Optional(LocaleTag) });
+
 export const SendMessageBody = Type.Object(
   {
     type: Type.Enum({ text: 'text', template: 'template' }),
@@ -104,8 +121,30 @@ export const SendMessageBody = Type.Object(
       url: Type.String({ format: 'uri' }),
       type: Type.String(),
     }))),
+    /**
+     * Set when `text` is a translation of what the agent wrote (composer option "translate my
+     * reply"): the agent's own text is kept as the reviewed translation into its locale, and
+     * `text` is stored as the message body in the contact's locale (spec §15.4).
+     */
+    original: Type.Optional(
+      Type.Object({ text: Type.String({ minLength: 1 }), locale: LocaleTag }),
+    ),
   },
   { $id: 'SendMessageBody' },
+);
+
+export const TranslateReplyBody = Type.Object(
+  { text: Type.String({ minLength: 1, maxLength: 4096 }) },
+  { $id: 'TranslateReplyBody' },
+);
+
+export const TranslateReplyResult = Type.Object(
+  {
+    text: Type.String(),
+    sourceLocale: Type.String(),
+    targetLocale: Type.String(),
+  },
+  { $id: 'TranslateReplyResult' },
 );
 
 export const AssignConversationBody = Type.Object(

@@ -134,23 +134,35 @@
     "translation": {
       "provider": {
         "label": "Translation provider",
-        "help": "Service used to translate user content."
+        "help": "Service that translates user content. \"Platform default\" uses the provider configured for the whole installation."
       },
-      "mode": {
-        "label": "Translation mode",
-        "help": "Automatic translates every saved text; manual translates on request."
-      },
-      "target_locales": {
-        "label": "Target languages",
-        "help": "Languages content is translated into."
-      },
-      "glossary": {
-        "label": "Glossary",
-        "help": "Terms that must be translated consistently."
+      "provider_base_url": {
+        "label": "Provider URL",
+        "help": "Your own LibreTranslate server, OpenAI-compatible model server or DeepL endpoint. Must be reachable on the public internet. Empty uses the platform endpoint."
       },
       "provider_credentials": {
         "label": "Provider credentials",
         "help": "API key of the translation provider. Stored encrypted."
+      },
+      "provider_model": {
+        "label": "Model",
+        "help": "Model name when the provider is a language model you host."
+      },
+      "mode": {
+        "label": "Translation mode",
+        "help": "Off hides translation. On demand translates when a reader asks and caches the result for everyone. Automatic translates every new or edited text into the target languages."
+      },
+      "target_locales": {
+        "label": "Target languages",
+        "help": "Languages that automatic mode translates content into."
+      },
+      "glossary": {
+        "label": "Glossary",
+        "help": "Terms that must never be translated (map the term to itself) or must always be translated the same way."
+      },
+      "allowed_entities": {
+        "label": "Content allowed to be translated",
+        "help": "Kinds of content that may be sent to the provider (message, contact). \"*\" allows all."
       }
     },
     "inbox": {

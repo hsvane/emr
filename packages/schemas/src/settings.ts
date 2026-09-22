@@ -257,19 +257,59 @@ defineSetting({
 
 // --- translation --------------------------------------------------------------------------
 
-export const TranslationProvider = Type.Union([
+/** `inherit` uses the platform `TRANSLATION_DEFAULT_PROVIDER` (spec §15.4). */
+export const TranslationProviderSetting = Type.Union([
+  Type.Literal('inherit'),
   Type.Literal('none'),
+  Type.Literal('libretranslate'),
   Type.Literal('deepl'),
-  Type.Literal('google'),
-  Type.Literal('ai'),
+  Type.Literal('llm'),
 ]);
-export const TranslationMode = Type.Union([Type.Literal('manual'), Type.Literal('automatic')]);
+export const TranslationMode = Type.Union([
+  Type.Literal('off'),
+  Type.Literal('on_demand'),
+  Type.Literal('eager'),
+]);
+export type TranslationProviderSetting = Static<typeof TranslationProviderSetting>;
+export type TranslationMode = Static<typeof TranslationMode>;
+/** `translation.allowed_entities` value that allows every registered entity type. */
+export const ALL_TRANSLATABLE_ENTITIES = '*';
 
 defineSetting({
   key: 'translation.provider',
   ...tenant(),
-  schema: TranslationProvider,
-  default: 'none',
+  schema: TranslationProviderSetting,
+  default: 'inherit',
+  secret: false,
+  group: 'translation',
+  restartRequired: false,
+});
+/** A tenant's own LibreTranslate, OpenAI-compatible server or DeepL proxy; must be public (§14.5). */
+defineSetting({
+  key: 'translation.provider_base_url',
+  ...tenant(),
+  schema: Type.String(),
+  default: '',
+  secret: false,
+  group: 'translation',
+  restartRequired: false,
+});
+/** Step-up on write (spec §9.5). */
+defineSetting({
+  key: 'translation.provider_credentials',
+  ...tenant(),
+  schema: OptionalString,
+  default: null,
+  secret: true,
+  group: 'translation',
+  restartRequired: false,
+});
+/** Model of the `llm` provider when the tenant runs its own. */
+defineSetting({
+  key: 'translation.provider_model',
+  ...tenant(),
+  schema: Type.String(),
+  default: '',
   secret: false,
   group: 'translation',
   restartRequired: false,
@@ -278,7 +318,7 @@ defineSetting({
   key: 'translation.mode',
   ...tenant(),
   schema: TranslationMode,
-  default: 'manual',
+  default: 'on_demand',
   secret: false,
   group: 'translation',
   restartRequired: false,
@@ -301,12 +341,13 @@ defineSetting({
   group: 'translation',
   restartRequired: false,
 });
+/** Entity types whose text may be sent to the provider (`message`, `contact`); `*` = all. */
 defineSetting({
-  key: 'translation.provider_credentials',
+  key: 'translation.allowed_entities',
   ...tenant(),
-  schema: OptionalString,
-  default: null,
-  secret: true,
+  schema: Type.Array(Type.String({ minLength: 1, maxLength: 64 })),
+  default: [ALL_TRANSLATABLE_ENTITIES],
+  secret: false,
   group: 'translation',
   restartRequired: false,
 });

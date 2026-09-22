@@ -3,6 +3,7 @@ import * as postgresAdmin from './dialects/postgres/admin.js';
 
 export * from './ids.js';
 export * from './types.js';
+export * from './translatable.js';
 export { createSystemPools, createTenantPool } from './client.js';
 export type { SystemPools, TenantPoolOptions } from './client.js';
 export { createDbRouter } from './router/index.js';

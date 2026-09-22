@@ -12,6 +12,7 @@
 
 import { users } from './users.js';
 import { t } from '../../dsl/index.js';
+import { translatable } from '../../translatable.js';
 
 /**
  * A connected external account (WhatsApp phone number, Facebook Page, Instagram account).
@@ -62,8 +63,8 @@ export const contacts = t.table(
     sourceLocale: t.text('source_locale', { length: 5 }).default('en'),
     /** Timezone of the contact (if detected). */
     timezone: t.text('timezone', { length: 40 }),
-    /** Notes about the contact. */
-    notes: t.text('notes'),
+    /** Notes about the contact, with their source locale (`notes_locale`, spec §15.4). */
+    ...translatable('notes', 'notes'),
     createdAt: t.timestamp('created_at').notNull().defaultNow(),
     updatedAt: t.timestamp('updated_at').notNull().defaultNow(),
   },
@@ -164,8 +165,8 @@ export const messages = t.table(
       'reaction',
       'unsupported',
     ]).notNull(),
-    /** Message text (for text messages). */
-    body: t.text('body'),
+    /** Message text (for text messages), with its source locale (`body_locale`, spec §15.4). */
+    ...translatable('body', 'body'),
     /** Normalized provider payload (type-specific data). */
     payload: t.json('payload'),
     /** External message ID from the provider (for tracking delivery). */

@@ -28,6 +28,7 @@ import {
   getWATemplatesByName,
   updateWATemplate,
 } from '../inbox/repository.js';
+import { afterTranslatableWrite, detectSourceLocale } from '../translations/hooks.js';
 import { listActiveOwnerIds } from '../users/repository.js';
 
 export interface WebhooksMetaPayload extends Record<string, unknown> {
@@ -44,6 +45,8 @@ export interface MessagingSendPayload extends Record<string, unknown> {
 }
 
 /** Tenant-scoped (via `ctx.cache`) running count of webhook deliveries dropped for a suspended tenant. */
+/** `contacts.source_locale` is `varchar(5)`; longer tags (`zh-Hant`) stay on the message only. */
+const CONTACT_LOCALE_LENGTH = 5;
 const SUSPENDED_WEBHOOK_DROP_CACHE_KEY = 'integrations:webhooks:suspended_dropped_count';
 const SUSPENDED_WEBHOOK_DROP_TTL_SECONDS = 30 * 24 * 60 * 60;
 
@@ -110,6 +113,14 @@ export const webhooksMeta = defineJob<WebhooksMetaPayload>({
       try {
         if (inbound.type === 'message' && inbound.contactId && inbound.messageId && inbound.timestamp) {
           const contactIdFromInbound = inbound.contactId; // Already type-guarded as non-undefined
+          // The language of the text, when confidently detected (spec §15.4): it becomes the
+          // message's source locale and the contact's locale. Detected before the transaction,
+          // since it may ask the provider for its locale list.
+          const detection = inbound.messageText
+            ? await detectSourceLocale(ctx, job.services.config, inbound.messageText, '')
+            : null;
+          const detectedLocale = detection?.detected ? detection.locale : null;
+          let translatableMessage: { id: string; locale: string | null } | null = null;
           await ctx.db.transaction(async (tx) => {
             // Check if contact identity already exists
             const existingIdentityRows = await tx
@@ -182,6 +193,18 @@ export const webhooksMeta = defineJob<WebhooksMetaPayload>({
               return;
             }
 
+            if (
+              detectedLocale &&
+              detectedLocale !== contact.sourceLocale &&
+              detectedLocale.length <= CONTACT_LOCALE_LENGTH
+            ) {
+              await tx
+                .update(contacts)
+                .set({ sourceLocale: detectedLocale, updatedAt: new Date() })
+                .where(eq(contacts.id, contact.id));
+            }
+            const bodyLocale = detectedLocale ?? contact.sourceLocale ?? null;
+
             // Upsert conversation
             const now = new Date();
             const windowExpires = new Date(now.getTime() + 24 * 60 * 60 * 1000); // 24h window
@@ -237,6 +260,7 @@ export const webhooksMeta = defineJob<WebhooksMetaPayload>({
               direction: 'inbound',
               type: messageType,
               body: messageText,
+              bodyLocale: messageText ? bodyLocale : null,
               payload: inbound.messagePayload || null,
               externalId: inbound.messageId,
               status: 'queued',
@@ -291,6 +315,8 @@ export const webhooksMeta = defineJob<WebhooksMetaPayload>({
               }
             }
 
+            if (messageText) translatableMessage = { id: messageId, locale: bodyLocale };
+
             // Audit the message creation
             await ctx.audit({
               action: 'inbox.message.received',
@@ -313,6 +339,16 @@ export const webhooksMeta = defineJob<WebhooksMetaPayload>({
               messageId,
             });
           });
+          // After the commit, so the translation job finds the message (eager mode, §15.4).
+          const written = translatableMessage as { id: string; locale: string | null } | null;
+          if (written) {
+            await afterTranslatableWrite(ctx, job.services.config, {
+              entityType: 'message',
+              entityId: written.id,
+              field: 'body',
+              sourceLocale: written.locale,
+            });
+          }
         } else if (inbound.type === 'status' && inbound.messageId && inbound.status) {
           // Handle status update (delivered, read, failed)
           const externalMessageId = inbound.messageId;

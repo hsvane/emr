@@ -9,6 +9,7 @@ import { AiCapability } from './ai.js';
 import { Id, NullableString, NullableTimestamp, PaginationQuery, Timestamp } from './common.js';
 import { ApiKey, MfaMethod, MfaMethodType, type SESSION_STATES, User, UserStatus } from './dto.js';
 import { MfaPolicy } from './settings.js';
+import { TranslationFeatures } from './translation.js';
 
 /** Length rules of spec §14.3; breach and email checks happen server-side. */
 export const PASSWORD_MIN_LENGTH = 12;
@@ -123,6 +124,8 @@ export const Me = Type.Object(
        * supported by the driver and configured (spec §11.7). Empty hides the panel's *AI* tools.
        */
       aiCapabilities: Type.Array(AiCapability),
+      /** Content translation of the tenant (spec §15.4); `enabled: false` hides every control. */
+      translation: TranslationFeatures,
     }),
   },
   { $id: 'Me' },

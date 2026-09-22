@@ -4,7 +4,11 @@
  * itself (cross-tenant calls as user and API key, `X-Tenant` mismatch, cache/storage/job prefix
  * checks) lives in `suite.test.ts`; `manifest.test.ts` proves that no route is missing here.
  */
+import { eq } from 'drizzle-orm';
 import type { LightMyRequestResponse } from 'fastify';
+
+import { newId } from '@mjolnir/db';
+import { contacts, contentTranslations } from '@mjolnir/db/schema/tenant';
 
 import type { TestApp } from '../support/app.js';
 import { asOwner, call, inviteAndAccept, stepUp } from '../support/auth.js';
@@ -24,6 +28,11 @@ export interface IsolationEntry {
    * only checks that nothing it stores is attributed to a tenant it did not name.
    */
   tenantless?: true;
+  /**
+   * Serializes tenant A's resource for the before/after comparison when it has no list route to
+   * read it from (the default reads `<list url>?limit=100` and finds the row by `id`/`key`).
+   */
+  snapshot?: (t: TestApp, tenant: string, params: Record<string, string>) => Promise<string>;
 }
 
 export interface IsolationFixture {
@@ -160,6 +169,53 @@ async function aLesson(t: TestApp, tenant: string): Promise<IsolationFixture> {
   return { params: { id: createdId(res, 'resource') }, body: { summary: 'renamed' } };
 }
 
+/**
+ * A contact with notes in tenant A, created through the data layer: contacts only come from
+ * inbound webhooks, and the suite has no Meta channel. The params point the translation routes at
+ * its `notes`; from tenant B the contact does not exist, so both routes must answer 404.
+ */
+async function aContactNote(t: TestApp, tenant: string): Promise<IsolationFixture> {
+  const record = await t.data.tenants.resolve({ slug: tenant });
+  if (!record) throw new Error(`tenant ${tenant} missing`);
+  const db = await t.data.tenants.routerFor(record);
+  const id = newId();
+  const at = new Date();
+  await db.write.insert(contacts).values({
+    id,
+    name: 'Isolation',
+    picture: null,
+    sourceLocale: 'es',
+    timezone: null,
+    notes: 'Cliente preferente, prefiere llamadas por la tarde.',
+    notesLocale: 'es',
+    createdAt: at,
+    updatedAt: at,
+  });
+  return {
+    params: { entityType: 'contact', entityId: id, field: 'notes' },
+    body: { targetLocale: 'en', text: 'Preferred customer, prefers afternoon calls.' },
+  };
+}
+
+/** Tenant A's contact and every translation row of it, read straight from its database. */
+async function contactNoteSnapshot(
+  t: TestApp,
+  tenant: string,
+  params: Record<string, string>,
+): Promise<string> {
+  const record = await t.data.tenants.resolve({ slug: tenant });
+  if (!record) throw new Error(`tenant ${tenant} missing`);
+  const db = await t.data.tenants.routerFor(record);
+  const entityId = params.entityId ?? '';
+  const contact = await db.write.select().from(contacts).where(eq(contacts.id, entityId));
+  const rows = await db.write
+    .select()
+    .from(contentTranslations)
+    .where(eq(contentTranslations.entityId, entityId));
+  if (contact.length !== 1) throw new Error('contact note fixture missing');
+  return JSON.stringify({ contact, rows });
+}
+
 export const manifest: IsolationEntry[] = [
   { method: 'GET', url: '/v1/audit', factory: null },
   { method: 'POST', url: '/v1/client-errors', factory: null, tenantless: true },
@@ -219,6 +275,7 @@ export const manifest: IsolationEntry[] = [
   { method: 'GET', url: '/v1/contacts/:id', factory: null },
   { method: 'PATCH', url: '/v1/contacts/:id', factory: null },
   { method: 'POST', url: '/v1/contacts/:id/merge', factory: null },
+  { method: 'POST', url: '/v1/inbox/:id/translate-reply', factory: null },
   { method: 'GET', url: '/v1/channels', factory: null },
   { method: 'GET', url: '/v1/channels/:id', factory: null },
   { method: 'PATCH', url: '/v1/channels/:id', factory: null },
@@ -253,4 +310,20 @@ export const manifest: IsolationEntry[] = [
   { method: 'POST', url: '/v1/ai/lessons', factory: null },
   { method: 'PUT', url: '/v1/ai/lessons/:id', factory: aLesson },
   { method: 'DELETE', url: '/v1/ai/lessons/:id', factory: aLesson },
+  // Content translation routes (Stage 11). Translations are rows about another tenant's entity:
+  // the entity id factory is a contact, whose notes are the translatable field.
+  { method: 'GET', url: '/v1/translations/review-queue', factory: null },
+  { method: 'POST', url: '/v1/translations/health', factory: null },
+  {
+    method: 'POST',
+    url: '/v1/translations/:entityType/:entityId/:field',
+    factory: aContactNote,
+    snapshot: contactNoteSnapshot,
+  },
+  {
+    method: 'PUT',
+    url: '/v1/translations/:entityType/:entityId/:field',
+    factory: aContactNote,
+    snapshot: contactNoteSnapshot,
+  },
 ];

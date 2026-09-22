@@ -4,7 +4,7 @@
 
 import { and, desc, eq, gt, inArray, isNull, lt, or } from 'drizzle-orm';
 
-import type { Db } from '@mjolnir/db';
+import { registerTranslatable, type Db } from '@mjolnir/db';
 import {
   conversations,
   contacts,
@@ -14,6 +14,34 @@ import {
   waTemplates,
 } from '@mjolnir/db/schema/tenant';
 import { ilike } from '@mjolnir/db/sql';
+
+import { entityIdsMatching } from '../translations/repository.js';
+
+/**
+ * The inbox's translatable free text (spec §15.4): message bodies and contact notes. Reading
+ * either needs `inbox.read`, which the translation routes check before revealing a translation.
+ */
+export const messageBodyTranslatable = registerTranslatable({
+  entityType: 'message',
+  field: 'body',
+  table: messages,
+  id: messages.id,
+  text: messages.body,
+  locale: messages.bodyLocale,
+  changedAt: messages.updatedAt,
+  readPermission: 'inbox.read',
+});
+
+export const contactNotesTranslatable = registerTranslatable({
+  entityType: 'contact',
+  field: 'notes',
+  table: contacts,
+  id: contacts.id,
+  text: contacts.notes,
+  locale: contacts.notesLocale,
+  changedAt: contacts.updatedAt,
+  readPermission: 'inbox.read',
+});
 
 export type ConversationRow = typeof conversations.$inferSelect;
 export type ContactRow = typeof contacts.$inferSelect;
@@ -34,6 +62,11 @@ export interface ConversationFilters {
   unread?: boolean;
   /** Matched against message bodies in the conversation (spec plan §7 stage 7). */
   search?: string;
+  /**
+   * With `search`: also match the stored translations of message bodies into this locale — the
+   * viewer's — so a Spanish reader finds an English message by a Spanish word (spec §15.4).
+   */
+  searchLocale?: string;
 }
 
 export interface ConversationPage {
@@ -70,7 +103,17 @@ export async function listConversationsPage(
           db
             .select({ id: messages.conversationId })
             .from(messages)
-            .where(ilike(messages.body, `%${escapeLike(filters.search)}%`)),
+            .where(
+              or(
+                ilike(messages.body, `%${escapeLike(filters.search)}%`),
+                filters.searchLocale !== undefined
+                  ? inArray(
+                      messages.id,
+                      entityIdsMatching(db, 'message', 'body', filters.searchLocale, filters.search),
+                    )
+                  : undefined,
+              ),
+            ),
         )
       : undefined,
     page.after !== undefined
@@ -375,4 +418,27 @@ export async function updateWATemplate(
     .update(waTemplates)
     .set({ ...fields, updatedAt: new Date() })
     .where(eq(waTemplates.id, templateId));
+}
+
+/**
+ * Of `conversationIds`, the ones where the search term matches an original message body; the
+ * others in a search result matched through a translation only (spec §15.4 "tagged with which
+ * one matched").
+ */
+export async function conversationsMatchingOriginal(
+  db: Db,
+  conversationIds: readonly string[],
+  search: string,
+): Promise<Set<string>> {
+  if (conversationIds.length === 0) return new Set();
+  const rows = await db
+    .selectDistinct({ id: messages.conversationId })
+    .from(messages)
+    .where(
+      and(
+        inArray(messages.conversationId, [...conversationIds]),
+        ilike(messages.body, `%${escapeLike(search)}%`),
+      ),
+    );
+  return new Set(rows.map((row) => row.id));
 }

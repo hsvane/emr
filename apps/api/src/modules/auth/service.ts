@@ -86,6 +86,7 @@ import { readSetting } from '../../lib/settings.js';
 import { linkCodec, type LinkCodec } from '../../lib/signed-link.js';
 import { panelLink } from '../../lib/urls.js';
 import type { EmailSendPayload } from '../email/jobs.js';
+import { translationFeatures } from '../translations/engine.js';
 
 export const PASSWORD_RESET_MINUTES = 60;
 
@@ -341,6 +342,7 @@ export async function me(deps: AuthDeps, request: FastifyRequest): Promise<Me> {
     features: {
       mfaMethods: await availableMfaMethodsForRequest(deps.app, ctx),
       aiCapabilities: await ctx.ai.capabilities(),
+      translation: await translationFeatures(ctx, deps.config),
     },
   };
 }
@@ -378,7 +380,11 @@ async function impersonatedMe(
       expiresAt: principal.expiresAt.toISOString(),
       reason: principal.reason,
     },
-    features: { mfaMethods: [], aiCapabilities: await ctx.ai.capabilities() },
+    features: {
+      mfaMethods: [],
+      aiCapabilities: await ctx.ai.capabilities(),
+      translation: await translationFeatures(ctx, deps.config),
+    },
   };
 }
 

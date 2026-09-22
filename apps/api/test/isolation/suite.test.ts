@@ -215,6 +215,7 @@ describe('isolation suite', () => {
 
   /** The resource as tenant A sees it in its list route, serialized. */
   async function snapshot(entry: IsolationEntry, params: Record<string, string>): Promise<string> {
+    if (entry.snapshot) return entry.snapshot(t, 'alpha', params);
     const res = await call(t, alphaOwner, { url: `${listUrl(entry.url)}?limit=100` });
     expect(res.statusCode, `${entry.url} snapshot`).toBe(200);
     const body = res.json() as unknown[] | { items: unknown[] };

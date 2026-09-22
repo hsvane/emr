@@ -134,23 +134,35 @@
     "translation": {
       "provider": {
         "label": "Proveedor de traducción",
-        "help": "Servicio usado para traducir el contenido de los usuarios."
+        "help": "Servicio que traduce el contenido de los usuarios. \"Predeterminado de la plataforma\" usa el proveedor configurado para toda la instalación."
       },
-      "mode": {
-        "label": "Modo de traducción",
-        "help": "Automático traduce cada texto guardado; manual traduce bajo demanda."
-      },
-      "target_locales": {
-        "label": "Idiomas de destino",
-        "help": "Idiomas a los que se traduce el contenido."
-      },
-      "glossary": {
-        "label": "Glosario",
-        "help": "Términos que deben traducirse de forma consistente."
+      "provider_base_url": {
+        "label": "URL del proveedor",
+        "help": "Tu propio servidor LibreTranslate, servidor de modelos compatible con OpenAI o endpoint de DeepL. Debe ser accesible desde internet. Vacío usa el endpoint de la plataforma."
       },
       "provider_credentials": {
         "label": "Credenciales del proveedor",
         "help": "Clave de API del proveedor de traducción. Se guarda cifrada."
+      },
+      "provider_model": {
+        "label": "Modelo",
+        "help": "Nombre del modelo cuando el proveedor es un modelo de lenguaje que alojas tú."
+      },
+      "mode": {
+        "label": "Modo de traducción",
+        "help": "Desactivado oculta la traducción. Bajo demanda traduce cuando un lector lo pide y guarda el resultado para todos. Automático traduce cada texto nuevo o editado a los idiomas de destino."
+      },
+      "target_locales": {
+        "label": "Idiomas de destino",
+        "help": "Idiomas a los que el modo automático traduce el contenido."
+      },
+      "glossary": {
+        "label": "Glosario",
+        "help": "Términos que nunca deben traducirse (asigna el término a sí mismo) o que siempre deben traducirse igual."
+      },
+      "allowed_entities": {
+        "label": "Contenido que se puede traducir",
+        "help": "Tipos de contenido que se pueden enviar al proveedor (message, contact). \"*\" permite todos."
       }
     },
     "inbox": {
