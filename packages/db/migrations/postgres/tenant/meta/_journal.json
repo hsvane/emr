@@ -43,6 +43,13 @@
       "when": 1790084928607,
       "tag": "0005_chilly_wither",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1790096182906,
+      "tag": "0006_noisy_william_stryker",
+      "breakpoints": true
     }
   ]
 }

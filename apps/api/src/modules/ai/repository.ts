@@ -32,6 +32,7 @@ export function toAiInteraction(row: AiInteractionRow): AiInteraction {
     error: row.error,
     rating: row.rating,
     correction: row.correction,
+    comment: row.comment,
     feedbackBy: row.feedbackBy,
     feedbackAt: isoOrNull(row.feedbackAt),
     requestedBy: row.requestedBy,
@@ -140,6 +141,7 @@ export async function sumTokensSince(db: Db, since: Date): Promise<number> {
 export interface FeedbackValues {
   rating: NonNullable<AiInteractionRow['rating']>;
   correction: string | null;
+  comment: string | null;
   feedbackBy: string | null;
   feedbackAt: Date;
 }

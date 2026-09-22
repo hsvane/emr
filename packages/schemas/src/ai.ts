@@ -76,6 +76,7 @@ export const AiInteraction = Type.Object(
     error: NullableString,
     rating: Type.Union([AiRating, Type.Null()]),
     correction: NullableString,
+    comment: NullableString,
     feedbackBy: NullableId,
     feedbackAt: NullableTimestamp,
     requestedBy: NullableId,

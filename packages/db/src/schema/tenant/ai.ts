@@ -24,6 +24,8 @@ export const aiInteractions = t.table(
     error: t.text('error'),
     rating: t.enum('rating', ['up', 'down']),
     correction: t.text('correction'),
+    /** Free-form note of the rater; unlike `correction` it never becomes a lesson. */
+    comment: t.text('comment', { length: 2000 }),
     feedbackBy: t.uuidRef('feedback_by').references(() => users.id, { onDelete: 'set null' }),
     feedbackAt: t.timestamp('feedback_at'),
     requestedBy: t.uuidRef('requested_by').references(() => users.id, { onDelete: 'set null' }),
