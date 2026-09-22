@@ -8,13 +8,16 @@ import { Skeleton } from '@/components/ui/skeleton';
 
 import { settingKeys, settingsApi, settingsQuery } from './api.js';
 import { SettingsForm } from './settings-form.js';
+import { useAuth } from '../auth/session.js';
 import { useStepUp } from '../auth/step-up.js';
+import { TranslationHealthCard } from '../translations/health-card.js';
 
 export function SettingsPage() {
   const { t } = useTranslation('settings');
   const queryClient = useQueryClient();
   const stepUp = useStepUp();
   const settings = useQuery(settingsQuery());
+  const { can } = useAuth();
 
   // SMTP and storage keys answer `step_up_required` (spec §9.5); `run` asks and retries once.
   const onSave = useCallback(
@@ -31,6 +34,7 @@ export function SettingsPage() {
       <PageHeader title={t('title')} description={t('description')} />
       {settings.isPending ? <Skeleton className="h-40 w-full" /> : null}
       {settings.isError ? <ErrorAlert error={settings.error} /> : null}
+      {settings.data && can('settings.write') ? <TranslationHealthCard /> : null}
       {settings.data ? <SettingsForm settings={settings.data} onSave={onSave} /> : null}
     </div>
   );

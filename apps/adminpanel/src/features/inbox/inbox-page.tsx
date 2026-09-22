@@ -2,6 +2,11 @@
  * Inbox (spec §13.5-13.6): three-pane layout with conversation list (filterable by channel,
  * status, assignee, search), conversation detail with message history, contact side panel,
  * message composer (respecting window state), assign/close/reopen/merge actions.
+ *
+ * Content translation (spec §15.4): message bodies and contact notes render through
+ * `<TranslatableText>` in the viewer's locale, search results say when they matched a translation
+ * only, and the composer can translate the agent's reply into the contact's locale with a preview
+ * before sending (the agent's own text is kept as the reviewed translation of the sent message).
  */
 import { queryOptions, useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -20,12 +25,14 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Input } from '@/components/ui/input';
+import { Input, Textarea } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useAuth } from '@/features/auth/session';
 import { channelTemplatesQuery } from '@/features/channels/api';
 import { filesApi, uploadFile } from '@/features/files/api';
 import { useTenantEvents } from '@/features/jobs/use-tenant-events';
+import { baseLanguage } from '@/features/translations/display';
+import { TranslatableText } from '@/features/translations/translatable-text';
 import { usersQuery } from '@/features/users/api';
 
 import {
@@ -89,6 +96,11 @@ function ConversationListItem({
               {t('closed')}
             </Badge>
           )}
+          {conversation.searchMatch === 'translation' && (
+            <Badge variant="outline" className="text-xs">
+              {t('translations:matched_translation')}
+            </Badge>
+          )}
         </div>
       </div>
     </button>
@@ -99,15 +111,26 @@ function MessageComposer({
   conversationId,
   channelId,
   windowExpiresAt,
+  contactLocale,
   onSent,
 }: {
   conversationId: string;
   channelId: string;
   windowExpiresAt: string | undefined;
+  /** The contact's locale; the composer offers to translate the reply into it (§15.4). */
+  contactLocale: string | undefined;
   onSent: () => void;
 }) {
-  const { t } = useTranslation('inbox');
+  const { t, i18n } = useTranslation('inbox');
+  const { me } = useAuth();
   const [message, setMessage] = useState('');
+  const [translateReply, setTranslateReply] = useState(false);
+  // The translated reply awaiting confirmation; editable before it is sent.
+  const [preview, setPreview] = useState<{ text: string; sourceLocale: string } | null>(null);
+  const offerTranslation =
+    me.features.translation.enabled &&
+    !!contactLocale &&
+    baseLanguage(contactLocale) !== baseLanguage(i18n.language);
   const [useTemplate, setUseTemplate] = useState(false);
   const [templateKey, setTemplateKey] = useState('');
   const [templateParams, setTemplateParams] = useState<string[]>([]);
@@ -146,8 +169,21 @@ function MessageComposer({
     }
   };
 
+  const translate = useMutation({
+    mutationFn: () => inboxApi.translateReply(conversationId, message),
+    onSuccess: (result) => setPreview({ text: result.text, sourceLocale: result.sourceLocale }),
+  });
+
   const send = useMutation({
     mutationFn: () => {
+      if (preview) {
+        return inboxApi.sendMessage(conversationId, {
+          type: 'text',
+          text: preview.text,
+          original: { text: message, locale: preview.sourceLocale },
+          ...(attachment ? { attachments: [attachment] } : {}),
+        });
+      }
       if (useTemplate || isWindowClosed) {
         if (!selectedTemplate) throw new Error('no template selected');
         return inboxApi.sendMessage(conversationId, {
@@ -167,6 +203,7 @@ function MessageComposer({
     },
     onSuccess: () => {
       setMessage('');
+      setPreview(null);
       setTemplateKey('');
       setTemplateParams([]);
       setAttachment(null);
@@ -176,6 +213,9 @@ function MessageComposer({
 
   const canSendTemplate = !!selectedTemplate && templateParams.every((p) => p.trim());
   const canSend = useTemplate || isWindowClosed ? canSendTemplate : !!(message.trim() || attachment);
+  // With "translate my reply" on, the first click previews; the second sends the translation.
+  const wantsPreview = offerTranslation && translateReply && !useTemplate && !!message.trim() && !preview;
+  const submit = () => (wantsPreview ? translate.mutate() : send.mutate());
 
   const templatePicker = (
     <div className="space-y-2">
@@ -255,15 +295,46 @@ function MessageComposer({
           <Input
             placeholder={t('compose')}
             value={message}
-            onChange={(e) => setMessage(e.target.value)}
+            onChange={(e) => {
+              setMessage(e.target.value);
+              setPreview(null);
+            }}
             onKeyDown={(e) => {
               if (e.key === 'Enter' && !e.shiftKey && canSendText && canSend) {
                 e.preventDefault();
-                send.mutate();
+                submit();
               }
             }}
             disabled={!canSendText}
           />
+          {offerTranslation && (
+            <div className="flex items-center gap-2">
+              <Checkbox
+                id="translate-reply"
+                checked={translateReply}
+                onCheckedChange={() => {
+                  setTranslateReply(!translateReply);
+                  setPreview(null);
+                }}
+              />
+              <label htmlFor="translate-reply" className="text-sm cursor-pointer">
+                {t('translations:composer.translate_reply', { locale: contactLocale })}
+              </label>
+            </div>
+          )}
+          {preview && (
+            <div className="space-y-1 rounded border bg-muted/40 p-2">
+              <p className="text-xs text-muted-foreground">
+                {t('translations:composer.preview', { locale: contactLocale })}
+              </p>
+              <Textarea
+                aria-label={t('translations:composer.preview', { locale: contactLocale })}
+                value={preview.text}
+                rows={3}
+                onChange={(e) => setPreview({ ...preview, text: e.target.value })}
+              />
+            </div>
+          )}
           {attachment && (
             <div className="flex items-center justify-between text-xs bg-muted rounded px-2 py-1">
               <span className="truncate">{attachment.type}</span>
@@ -292,23 +363,23 @@ function MessageComposer({
 
       <Button
         size="sm"
-        onClick={() => send.mutate()}
-        disabled={send.isPending || !canSend}
+        onClick={submit}
+        disabled={send.isPending || translate.isPending || !canSend}
         className="w-full"
       >
-        {send.isPending ? (
-          <>
-            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-            {t('send')}
-          </>
+        {send.isPending || translate.isPending ? (
+          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
         ) : (
-          <>
-            <Send className="mr-2 h-4 w-4" />
-            {t('send')}
-          </>
+          <Send className="mr-2 h-4 w-4" />
         )}
+        {wantsPreview
+          ? t('translations:composer.preview_action')
+          : preview
+            ? t('translations:composer.send_translation')
+            : t('send')}
       </Button>
 
+      <ErrorAlert error={translate.error} />
       <ErrorAlert error={send.error} />
     </Card>
   );
@@ -325,6 +396,7 @@ function ConversationDetailPane({
     assignedToId?: string | null;
     messages: Message[];
     windowExpiresAt?: string;
+    contact?: Contact;
   };
   onRefresh: () => void;
 }) {
@@ -434,7 +506,12 @@ function ConversationDetailPane({
                   msg.direction === 'inbound' ? 'bg-muted' : 'bg-primary text-primary-foreground'
                 }`}
               >
-                {msg.body && <p className="text-sm">{msg.body}</p>}
+                <TranslatableText
+                  value={msg.body}
+                  locale={msg.bodyLocale}
+                  entity={{ entityType: 'message', entityId: msg.id, field: 'body' }}
+                  onChanged={onRefresh}
+                />
                 <p className="text-xs opacity-70 mt-1">{formatTime(msg.createdAt)}</p>
               </div>
             </div>
@@ -450,6 +527,7 @@ function ConversationDetailPane({
             conversationId={conversation.id}
             channelId={conversation.channelId}
             windowExpiresAt={conversation.windowExpiresAt}
+            contactLocale={conversation.contact?.sourceLocale}
             onSent={onRefresh}
           />
         </div>
@@ -462,8 +540,10 @@ function ConversationDetailPane({
 
 function ConversationDetailContactPanel({
   contact,
+  onRefresh,
 }: {
   contact: Contact | null | undefined;
+  onRefresh: () => void;
 }) {
   const { t } = useTranslation('inbox');
 
@@ -507,7 +587,12 @@ function ConversationDetailContactPanel({
       {contact.notes && (
         <div>
           <p className="text-xs text-muted-foreground">Notes</p>
-          <p className="text-sm break-words">{contact.notes}</p>
+          <TranslatableText
+            value={contact.notes}
+            locale={contact.notesLocale}
+            entity={{ entityType: 'contact', entityId: contact.id, field: 'notes' }}
+            onChanged={onRefresh}
+          />
         </div>
       )}
     </div>
@@ -515,8 +600,10 @@ function ConversationDetailContactPanel({
 }
 
 export function InboxPage() {
-  const { t } = useTranslation('inbox');
-  const { can } = useAuth();
+  const { t, i18n } = useTranslation('inbox');
+  const { can, me } = useAuth();
+  // Bodies and notes come with their translations into the viewer's locale while translation is on.
+  const translateInto = me.features.translation.enabled ? baseLanguage(i18n.language) : undefined;
   const queryClient = useQueryClient();
   const [filters, setFilters] = useState({});
   const [selectedConversationId, setSelectedConversationId] = useState<string | null>(null);
@@ -527,7 +614,7 @@ export function InboxPage() {
 
   // When a conversation is selected, fetch its details
   const selectedConversationQuery = selectedConversationId
-    ? conversationQuery(selectedConversationId)
+    ? conversationQuery(selectedConversationId, translateInto)
     : (queryOptions({
         queryKey: ['inbox', 'conversation', 'placeholder'] as const,
         queryFn: async () => null,
@@ -615,7 +702,7 @@ export function InboxPage() {
 
         {/* Right pane: Contact */}
         {selectedConversation && (
-          <ConversationDetailContactPanel contact={selectedConversation.contact} />
+          <ConversationDetailContactPanel contact={selectedConversation.contact} onRefresh={handleRefresh} />
         )}
       </div>
     </div>

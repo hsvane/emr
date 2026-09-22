@@ -20,7 +20,8 @@
     "inbox": "Bandeja de entrada",
     "posts": "Publicaciones",
     "platform_tenants": "Tenants",
-    "platform_jobs": "Trabajos de plataforma"
+    "platform_jobs": "Trabajos de plataforma",
+    "translations": "Traducciones"
   },
   "palette": {
     "open": "Buscar…",

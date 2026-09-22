@@ -6,6 +6,7 @@ import {
   FolderOpen,
   Home,
   KeyRound,
+  Languages,
   ListChecks,
   Mail,
   MessageSquare,
@@ -66,6 +67,10 @@ export function useNavItems(): NavItem[] {
     if (can('posts.read')) {
       items.push({ to: '/posts', label: t('nav.posts'), icon: CalendarDays });
     }
+  }
+  // The review queue only while the tenant translates content (§15.4: `off` hides every control).
+  if (me.features.translation.enabled && can('translations.review')) {
+    items.push({ to: '/translations', label: t('nav.translations'), icon: Languages });
   }
   // The platform scope only exists in multi mode and only the system tenant may use it (§6.5).
   if (env.tenancy.mode === 'multi' && me.tenant.isSystem) {

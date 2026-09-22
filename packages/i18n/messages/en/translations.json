@@ -1,0 +1,48 @@
+{
+  "badge": {
+    "original": "Original",
+    "machine": "Machine translation",
+    "reviewed": "Reviewed",
+    "stale": "Outdated"
+  },
+  "view_original": "View original",
+  "view_translation": "View translation",
+  "translate_now": "Translate now",
+  "edit_translation": "Edit translation",
+  "edit_label": "Translation ({{locale}})",
+  "save": "Save",
+  "cancel": "Cancel",
+  "matched_translation": "Matched in translation",
+  "composer": {
+    "translate_reply": "Translate my reply to the contact's language ({{locale}})",
+    "preview": "Translation ({{locale}}) — review before sending",
+    "preview_action": "Preview translation",
+    "send_translation": "Send translation"
+  },
+  "review": {
+    "title": "Translations",
+    "description": "Machine translations next to their originals. Correct them to mark them as reviewed; reviewed text is never overwritten automatically.",
+    "status": "Status",
+    "target_locale": "Language",
+    "any_locale": "All languages",
+    "empty": "Nothing to review.",
+    "more": "Load more",
+    "original": "Original",
+    "original_missing": "The original no longer exists.",
+    "translation": "Translation",
+    "approve": "Save as reviewed",
+    "saved": "Saved"
+  },
+  "entity": {
+    "message": "Message",
+    "contact": "Contact notes"
+  },
+  "health": {
+    "title": "Translation provider",
+    "description": "Checks that the provider used for content translation answers (your own or the platform default).",
+    "test": "Test connection",
+    "ok": "Reachable",
+    "failed": "Not reachable",
+    "locales": "Languages: {{locales}}"
+  }
+}

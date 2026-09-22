@@ -39,6 +39,7 @@ import { PostsPage } from '@/features/publishing/posts-page';
 import { RoleEditPage } from '@/features/roles/role-edit-page';
 import { RolesPage } from '@/features/roles/roles-page';
 import { SettingsPage } from '@/features/settings/settings-page';
+import { TranslationsReviewPage } from '@/features/translations/review-page';
 import { UserDetailPage } from '@/features/users/user-detail-page';
 import { UsersPage } from '@/features/users/users-page';
 
@@ -192,6 +193,16 @@ export const routes: RouteObject[] = [
         element: (
           <RequirePermission permission="inbox.read">
             <InboxPage />
+          </RequirePermission>
+        ),
+      },
+      // Translations review queue (§15.4); the nav shows it only while translation is on.
+      {
+        path: 'translations',
+        handle: { page: '/translations' },
+        element: (
+          <RequirePermission permission="translations.review">
+            <TranslationsReviewPage />
           </RequirePermission>
         ),
       },

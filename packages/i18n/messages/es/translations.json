@@ -1,0 +1,48 @@
+{
+  "badge": {
+    "original": "Original",
+    "machine": "Traducción automática",
+    "reviewed": "Revisada",
+    "stale": "Desactualizada"
+  },
+  "view_original": "Ver original",
+  "view_translation": "Ver traducción",
+  "translate_now": "Traducir ahora",
+  "edit_translation": "Editar traducción",
+  "edit_label": "Traducción ({{locale}})",
+  "save": "Guardar",
+  "cancel": "Cancelar",
+  "matched_translation": "Coincide en la traducción",
+  "composer": {
+    "translate_reply": "Traducir mi respuesta al idioma del contacto ({{locale}})",
+    "preview": "Traducción ({{locale}}): revísala antes de enviarla",
+    "preview_action": "Ver traducción",
+    "send_translation": "Enviar traducción"
+  },
+  "review": {
+    "title": "Traducciones",
+    "description": "Traducciones automáticas junto a sus originales. Corrígelas para marcarlas como revisadas; el texto revisado nunca se sobrescribe automáticamente.",
+    "status": "Estado",
+    "target_locale": "Idioma",
+    "any_locale": "Todos los idiomas",
+    "empty": "No hay nada que revisar.",
+    "more": "Cargar más",
+    "original": "Original",
+    "original_missing": "El original ya no existe.",
+    "translation": "Traducción",
+    "approve": "Guardar como revisada",
+    "saved": "Guardada"
+  },
+  "entity": {
+    "message": "Mensaje",
+    "contact": "Notas del contacto"
+  },
+  "health": {
+    "title": "Proveedor de traducción",
+    "description": "Comprueba que el proveedor usado para traducir contenido responde (el tuyo o el predeterminado de la plataforma).",
+    "test": "Probar conexión",
+    "ok": "Accesible",
+    "failed": "No accesible",
+    "locales": "Idiomas: {{locales}}"
+  }
+}

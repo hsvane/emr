@@ -20,7 +20,8 @@
     "inbox": "Inbox",
     "posts": "Posts",
     "platform_tenants": "Tenants",
-    "platform_jobs": "Platform jobs"
+    "platform_jobs": "Platform jobs",
+    "translations": "Translations"
   },
   "palette": {
     "open": "Search…",

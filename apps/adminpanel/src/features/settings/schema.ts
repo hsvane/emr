@@ -127,7 +127,9 @@ export function needsStepUp(key: string): boolean {
     key.startsWith('email.smtp.') ||
     key.startsWith('files.') ||
     key === 'ai.provider_credentials' ||
-    key === 'ai.speech_credentials'
+    key === 'ai.speech_credentials' ||
+    key === 'translation.provider_credentials' ||
+    key === 'translation.provider_base_url'
   );
 }
 

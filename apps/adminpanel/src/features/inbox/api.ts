@@ -49,10 +49,16 @@ export function conversationsQuery(filters: ConversationFilters = {}) {
   });
 }
 
-export function conversationQuery(id: string) {
+/** `translate` asks for message bodies and notes as `{ text, locale, translations }` (§15.4). */
+export function conversationQuery(id: string, translate?: string) {
   return queryOptions({
-    queryKey: inboxKeys.conversation(id),
-    queryFn: () => request(api.GET('/v1/inbox/{id}', { params: { path: { id } } })),
+    queryKey: [...inboxKeys.conversation(id), translate ?? null],
+    queryFn: () =>
+      request(
+        api.GET('/v1/inbox/{id}', {
+          params: { path: { id }, query: translate ? { translate } : {} },
+        }),
+      ),
   });
 }
 
@@ -73,9 +79,12 @@ export const inboxApi = {
       text?: string;
       template?: { name: string; languageCode: string; parameters: string[] };
       attachments?: Array<{ url: string; type: string }>;
+      original?: { text: string; locale: string };
     },
   ) =>
     request(api.POST('/v1/inbox/{id}/messages', { params: { path: { id } }, body })),
+  translateReply: (id: string, text: string) =>
+    request(api.POST('/v1/inbox/{id}/translate-reply', { params: { path: { id } }, body: { text } })),
   updateContact: (
     id: string,
     body: { name?: string; sourceLocale?: string; timezone?: string; notes?: string },
