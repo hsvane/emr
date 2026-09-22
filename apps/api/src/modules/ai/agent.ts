@@ -420,7 +420,8 @@ export async function agentChat(
         taskId: row.id,
         errorCode: null,
       });
-      messages.push(toolAnswer(proposal.call, proposal.id, { status: 'queued', taskId: row.id }));
+      // The task id stays out of the prompt: providers never see entity identifiers (§11.7).
+      messages.push(toolAnswer(proposal.call, proposal.id, { status: 'queued' }));
     }
   }
 

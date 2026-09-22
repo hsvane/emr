@@ -106,6 +106,7 @@ describe('scheduler', () => {
     // Daily tenant crons are due at 05:00; the weekly one (Sunday) is not. The publishing
     // crons (every minute and every six hours) are due on any tick after a jump.
     expect(keysFor('acme')).toEqual([
+      'ai.history_cleanup',
       'audit.retention',
       'channels.token_check',
       'files.purge',
@@ -181,6 +182,7 @@ describe('scheduler', () => {
     // The fan-out skips both; the custom schedule (computed by the API from the real clock,
     // which is behind ours) is already due, so it runs once on its own slot.
     expect(keysFor('acme')).toEqual([
+      'ai.history_cleanup',
       'audit.retention',
       'channels.token_check',
       'jobs.history_cleanup',

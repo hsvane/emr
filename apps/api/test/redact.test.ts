@@ -32,6 +32,15 @@ describe('redaction', () => {
     expect(maskSecrets(clean)).toBe(clean);
   });
 
+  it('keeps numeric token counts and masks a token stored under the same names', () => {
+    const counts = { inputTokens: 40, outputTokens: 20, tokens: 60, thresholdTokens: 8000 };
+    expect(maskSecrets(counts)).toBe(counts);
+    expect(maskSecrets({ tokens: 'sk-live-1', inputTokens: '40' })).toEqual({
+      tokens: CENSOR,
+      inputTokens: CENSOR,
+    });
+  });
+
   it('never writes secrets to a log stream', async () => {
     const out = captureStream();
     const loggers = await createLoggers({

@@ -9,6 +9,12 @@ export const SECRET_KEY = /(secret|password|token|key|dsn|url_enc)/i;
 /** Names matched by `SECRET_KEY` that are identifiers rather than secrets. */
 const ALLOWED_KEYS = new Set(['keyid', 'kid', 'keys', 'apikeyid', 'monkey', 'hotkey']);
 
+/**
+ * Token counts (AI usage, §11.7 and §17.5) match `SECRET_KEY` by name. They are kept only while
+ * the value is a number, so a real token stored under one of these names is still masked.
+ */
+const COUNT_KEYS = new Set(['tokens', 'inputtokens', 'outputtokens', 'thresholdtokens']);
+
 /** Paths masked by pino's `redact` option before serialization. */
 export const REDACT_PATHS = [
   'req.headers.authorization',
@@ -45,7 +51,7 @@ export function maskSecrets<T>(obj: T, depth = MAX_DEPTH): T {
   let changed = false;
   const out: Record<string, unknown> = {};
   for (const [key, value] of Object.entries(obj)) {
-    if (isSecretKey(key)) {
+    if (isSecretKey(key) && !(typeof value === 'number' && COUNT_KEYS.has(key.toLowerCase()))) {
       out[key] = value === undefined || value === null || value === '' ? value : CENSOR;
       changed = changed || out[key] !== value;
       continue;
