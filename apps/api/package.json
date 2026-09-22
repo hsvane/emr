@@ -26,6 +26,7 @@
     "@fastify/swagger-ui": "^6.1.1",
     "@fastify/type-provider-typebox": "^5.2.0",
     "@fastify/under-pressure": "^9.2.0",
+    "@mjolnir/ai": "workspace:*",
     "@mjolnir/config": "workspace:*",
     "@mjolnir/crypto": "workspace:*",
     "@mjolnir/db": "workspace:*",

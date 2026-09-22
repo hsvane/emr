@@ -447,6 +447,12 @@ const AiModels = Type.Object({
   tts: Type.Optional(Type.String()),
 });
 
+/** Value types of the `ai` group; the runner reads the settings through them (spec §11.7). */
+export type AiProvider = Static<typeof AiProvider>;
+export type AiFeature = Static<typeof AiFeature>;
+export type AiStorePayloads = Static<typeof AiStorePayloads>;
+export type AiModels = Static<typeof AiModels>;
+
 defineSetting({
   key: 'ai.enabled',
   ...tenant('ai.manage'),

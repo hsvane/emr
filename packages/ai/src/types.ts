@@ -17,6 +17,11 @@ export type ChatRole = 'system' | 'user' | 'assistant' | 'tool';
 export interface ChatMessage {
   role: ChatRole;
   content: string;
+  /**
+   * Set on an `assistant` message that requested tools. Both providers reject a tool answer whose
+   * call is not in the preceding assistant turn, so a replayed transcript must carry them back.
+   */
+  toolCalls?: ToolCall[];
   /** Set on a `tool` message: the call this message answers. */
   toolCallId?: string;
   /** Set on a `tool` message: the tool that was called. */

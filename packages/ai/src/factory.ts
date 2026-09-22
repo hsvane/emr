@@ -77,17 +77,21 @@ export interface AiTenantSettings {
   models?: { chat?: string; vision?: string; stt?: string; tts?: string };
 }
 
+/** The merge of platform and tenant, without the injected `fetch`. */
+export type ResolvedAiConfig = Omit<AiDriverConfig, 'fetch'>;
+
 /**
- * Resolves the tenant's effective `AiDriver`: `ai.provider = 'inherit'` falls back to the platform
- * driver, and each of base URL, credentials and model is the tenant's value when set, otherwise
- * the platform's (spec §11.7). This is the entry point `apps/api`'s `ai` module calls per request.
+ * Merges the platform config with the tenant's `ai` settings: `ai.provider = 'inherit'` falls back
+ * to the platform driver, and each of base URL, credentials and model is the tenant's value when
+ * set, otherwise the platform's (spec §11.7). The caller also reads this to report the effective
+ * configuration on `GET /v1/ai/status`, so the merge lives in one place.
  */
-export function createAiProviders(
+export function resolveAiConfig(
   platformConfig: AiPlatformConfig,
   tenantSettings: AiTenantSettings,
-  fetch: AiFetch,
-): AiDriver {
-  const driver = tenantSettings.provider === 'inherit' ? platformConfig.driver : tenantSettings.provider;
+): ResolvedAiConfig {
+  const driver =
+    tenantSettings.provider === 'inherit' ? platformConfig.driver : tenantSettings.provider;
   const baseUrl = tenantSettings.providerBaseUrl ?? platformConfig.baseUrl;
   const apiKey = tenantSettings.providerCredentials ?? platformConfig.apiKey;
   const speechBaseUrl = tenantSettings.speechBaseUrl ?? platformConfig.speechBaseUrl;
@@ -96,9 +100,8 @@ export function createAiProviders(
   const visionModel = tenantSettings.models?.vision ?? platformConfig.visionModel;
   const sttModel = tenantSettings.models?.stt ?? platformConfig.sttModel;
   const ttsModel = tenantSettings.models?.tts ?? platformConfig.ttsModel;
-  return createAiDriver({
+  return {
     driver,
-    fetch,
     ...(baseUrl !== undefined ? { baseUrl } : {}),
     ...(apiKey !== undefined ? { apiKey } : {}),
     ...(speechBaseUrl !== undefined ? { speechBaseUrl } : {}),
@@ -107,5 +110,17 @@ export function createAiProviders(
     ...(visionModel !== undefined ? { visionModel } : {}),
     ...(sttModel !== undefined ? { sttModel } : {}),
     ...(ttsModel !== undefined ? { ttsModel } : {}),
-  });
+  };
+}
+
+/**
+ * Resolves the tenant's effective `AiDriver`. This is the entry point `apps/api`'s `ai` module
+ * calls per request.
+ */
+export function createAiProviders(
+  platformConfig: AiPlatformConfig,
+  tenantSettings: AiTenantSettings,
+  fetch: AiFetch,
+): AiDriver {
+  return createAiDriver({ ...resolveAiConfig(platformConfig, tenantSettings), fetch });
 }

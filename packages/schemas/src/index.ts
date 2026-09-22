@@ -8,3 +8,4 @@ export * from './settings.js';
 export * from './auth.js';
 export * from './jobs.js';
 export * from './platform.js';
+export * from './ai.js';

@@ -51,6 +51,12 @@
   "post_status_conflict": "La publicación no está en un estado que permita esto",
   "post_invalid": "La publicación no se puede publicar tal como está",
   "scheduled_at_past": "La hora programada ya ha pasado",
+  "ai_disabled": "La IA no está habilitada para este tenant",
+  "ai_feature_disabled": "Esta capacidad de IA no está habilitada para este tenant",
+  "ai_provider_not_configured": "No hay ningún proveedor de IA configurado para esta capacidad",
+  "ai_capability_unsupported": "El proveedor de IA configurado no admite esta capacidad",
+  "ai_budget_exceeded": "Se ha alcanzado el presupuesto mensual de tokens de IA",
+  "ai_timeout": "El proveedor de IA no respondió a tiempo",
   "details": {
     "validation_failed": "{count} campo(s) no superaron la validación",
     "post_status_conflict": "La publicación está en estado {status}; esta acción requiere {allowed}",

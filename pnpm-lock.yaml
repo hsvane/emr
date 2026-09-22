@@ -314,6 +314,9 @@ importers:
       '@fastify/under-pressure':
         specifier: ^9.2.0
         version: 9.2.0
+      '@mjolnir/ai':
+        specifier: workspace:*
+        version: link:../../packages/ai
       '@mjolnir/config':
         specifier: workspace:*
         version: link:../../packages/config

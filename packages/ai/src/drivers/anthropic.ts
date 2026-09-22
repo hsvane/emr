@@ -77,14 +77,22 @@ async function readJson(response: AiHttpResponse): Promise<AnthropicMessagesResp
 }
 
 function toAnthropicMessages(messages: ChatMessage[]): unknown[] {
-  return messages.map((m) =>
-    m.role === 'tool'
-      ? {
-          role: 'user',
-          content: [{ type: 'tool_result', tool_use_id: m.toolCallId, content: m.content }],
-        }
-      : { role: m.role === 'assistant' ? 'assistant' : 'user', content: m.content },
-  );
+  return messages.map((m) => {
+    if (m.role === 'tool') {
+      return {
+        role: 'user',
+        content: [{ type: 'tool_result', tool_use_id: m.toolCallId, content: m.content }],
+      };
+    }
+    const role = m.role === 'assistant' ? 'assistant' : 'user';
+    if (!m.toolCalls || m.toolCalls.length === 0) return { role, content: m.content };
+    // A `tool_result` is only accepted when its `tool_use` is in the preceding assistant turn.
+    const content: unknown[] = m.content ? [{ type: 'text', text: m.content }] : [];
+    for (const call of m.toolCalls) {
+      content.push({ type: 'tool_use', id: call.id, name: call.name, input: call.arguments ?? {} });
+    }
+    return { role, content };
+  });
 }
 
 function safeParseJson(text: string): unknown {

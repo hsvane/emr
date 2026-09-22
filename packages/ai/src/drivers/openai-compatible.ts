@@ -89,6 +89,17 @@ function toOpenAiMessages(system: string, messages: ChatMessage[]): unknown[] {
   for (const m of messages) {
     if (m.role === 'tool') {
       out.push({ role: 'tool', tool_call_id: m.toolCallId, content: m.content });
+    } else if (m.toolCalls && m.toolCalls.length > 0) {
+      // A tool answer is only accepted after the assistant turn that asked for it.
+      out.push({
+        role: m.role,
+        content: m.content,
+        tool_calls: m.toolCalls.map((call) => ({
+          id: call.id,
+          type: 'function',
+          function: { name: call.name, arguments: JSON.stringify(call.arguments ?? {}) },
+        })),
+      });
     } else {
       out.push({ role: m.role, content: m.content });
     }

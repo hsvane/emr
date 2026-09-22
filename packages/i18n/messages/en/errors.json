@@ -51,6 +51,12 @@
   "post_status_conflict": "The post is not in a state that allows this",
   "post_invalid": "The post cannot be published as is",
   "scheduled_at_past": "The scheduled time is in the past",
+  "ai_disabled": "AI is not enabled for this tenant",
+  "ai_feature_disabled": "This AI capability is not enabled for this tenant",
+  "ai_provider_not_configured": "No AI provider is configured for this capability",
+  "ai_capability_unsupported": "The configured AI provider does not support this capability",
+  "ai_budget_exceeded": "The monthly AI token budget has been reached",
+  "ai_timeout": "The AI provider did not respond in time",
   "details": {
     "validation_failed": "{count} field(s) did not pass validation",
     "post_status_conflict": "The post is {status}; this action requires {allowed}",
