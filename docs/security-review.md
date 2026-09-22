@@ -174,6 +174,45 @@ Pending manual verification: not run against a real multi-node deployment with l
 connection pools — only against the embedded-Postgres integration suite in this environment (see
 the runbook's caveats).
 
-## Remaining items
+## 9. Rate-limit review
 
-Not yet reviewed: rate-limit review (item 9). Will get its own entry here as it's completed.
+**Finding:** two problems, one docs-only and one a real code bug.
+
+- spec §12.4 documented only the three classes (`default`/`auth`/`mfa_verify`) and their defaults;
+  it didn't mention that several routes declare a per-route `config.rateLimit` override
+  (`/auth/reauth`, `/auth/password/forgot`, `/auth/password/reset`, `/auth/invitations/accept`,
+  `/auth/mfa/challenge` tightened to 10/minute; `POST /webhooks/meta` raised to 10000/minute;
+  `/v1/client-errors`, `/v1/client-perf`, `/v1/invitations` with their own budgets), so the plan's
+  "limits documented in §12.4 match code" criterion didn't hold.
+- Writing a test to verify those overrides enforce independently (`/auth/password/forgot` and
+  `/auth/password/reset` should each have their own 10/minute budget, not share one) failed:
+  `apps/api/src/plugins/rate-limit.ts`'s `Store.child()` — called by `@fastify/rate-limit` whenever
+  a route declares `config.rateLimit`, to scope that route's counter separately from the global one
+  — read `routeOptions.method`/`routeOptions.url` directly, but the library actually passes the
+  merged rate-limit params with the real route nested under `.routeInfo` (confirmed against the
+  library's own bundled `RedisStore.child()`/`LocalStore.child()`). Both properties were always
+  `undefined`, so `child()` always computed the same empty scope — every route sharing a class+key
+  (all five tightened `/auth/*` routes, all IP-keyed under `auth`) silently collapsed onto one
+  shared counter instead of getting the independent budget the override was supposed to grant. Not
+  a security weakening (a shared budget is stricter than intended, not looser), but a real,
+  pre-existing bug that contradicted the code's own header comment and the intended per-route
+  design.
+
+**Disposition:** fixed. `child()` now reads `routeOptions.routeInfo?.method`/`.url` (typed as
+`Parameters<FastifyRateLimitStore['child']>[0]` to match the library's interface, cast through
+`unknown` internally since its `.d.ts` doesn't declare `.routeInfo` even though the runtime shape
+has it — see the comment in `rate-limit.ts`). spec §12.4 rewritten to describe the classification,
+the deliberate IP-keying of `/auth/*` even when authenticated, and every documented per-route
+override. New test in `auth.test.ts` (`rate limits the tightened /auth/* routes at 10/minute per IP
+(§12.4)`) drives `/auth/password/forgot` to its 429 and asserts a same-class, same-key request to
+`/auth/password/reset` is unaffected — this failed before the fix and passes after it. Full suite
+(`pnpm --filter @mjolnir/api test`) re-run after the fix: 420 passed, 3 skipped, no regressions in
+`integrations.test.ts` (webhook/outbound-quota 429 tests) or any other route relying on a per-route
+override.
+
+The separate account-lockout mechanism (`auth/throttle.ts`, spec §9.2/§9.8 — per-tenant,
+per-subject failure counter in `auth_attempts`, distinct from this HTTP-level rate limiter) was
+reviewed and confirmed out of scope for this item: already documented in spec.md and already
+tested.
+
+Nothing remains open from the Stage 9 security review.

@@ -34,7 +34,7 @@ Stages 5 and 6. Can run in parallel with 7 and 8.
   (`pnpm audit --audit-level high`) already existed; added a parallel `sbom` CI job (Syft via
   `anchore/sbom-action`, CycloneDX JSON build artifact) — see `docs/security-review.md` §7.
 - [x] Encryption key rotation as the platform task type `crypto.rotate` declared with `defineTask({ permission: 'platform.settings.write', schedulable: false, sideEffects: true })` (§12.6), run from the platform panel under step-up with progress per table; `docs/runbooks/rotate-encryption-keys.md`; `encryption_keys` metadata maintained. Runs from the existing generic Tasks tab (no dedicated UI needed — task types are driven by the `/v1/task-types` registry); see `docs/security-review.md` §8.
-- [ ] Rate-limit review: every `/auth/*` and webhook route has an explicit limit; limits documented in §12.4 match code.
+- [x] Rate-limit review: every `/auth/*` and webhook route has an explicit limit; limits documented in §12.4 match code. Found and fixed a real bug: `rate-limit.ts`'s `Store.child()` read route info from the wrong property, so per-route overrides silently shared one counter instead of independent budgets; spec §12.4 rewritten to match code; see `docs/security-review.md` §9.
 
 ### Load and resilience
 - [ ] k6 scripts for login, list endpoints, inbox read, webhook ingestion; baseline numbers recorded in `docs/perf.md` for `sql` and `redis` backends, together with the `perf.*` thresholds of §17.5, how to tune them per installation and how to read the performance dashboard.

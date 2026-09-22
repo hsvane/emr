@@ -1118,7 +1118,7 @@ Used for: tenant registry, permission sets, settings, Meta token metadata, idemp
 
 ### 12.4 Rate limiting
 
-`@fastify/rate-limit` with a custom store over `RateLimitStore`. Defaults: 600 requests / minute per session or API key, 60 / minute per IP on `/auth/*`, 10 / minute on `/auth/mfa/verify`, per-tenant outbound quotas for messaging and publishing (§13). Limits are tenant settings where documented.
+`@fastify/rate-limit` with a custom store over `RateLimitStore`, registered globally with one `keyGenerator` that classifies every request into `default` (600 / minute, keyed by principal when authenticated else IP), `auth` (60 / minute by IP, all of `/auth/*`, including authenticated requests — deliberately IP-keyed so a compromised or shared IP's brute-force attempts can't be spread across sessions to dodge the limit) or `mfa_verify` (10 / minute by IP, `/auth/mfa/verify`). Individual routes may declare `config: { rateLimit: { max, timeWindow } }` to tighten or loosen the numeric budget on top of the same class and key — it is not a separate check. Routes with an explicit override: `/auth/reauth`, `/auth/password/forgot`, `/auth/password/reset`, `/auth/invitations/accept` and `/auth/mfa/challenge` are tightened to 10 / minute; `POST /webhooks/meta` is raised to 10000 / minute to accommodate provider traffic volume (the other `/webhooks/meta/*` routes are public and low-volume, so they keep the `default` class's IP-keyed 600 / minute). Every other route relies on its class default. Per-tenant outbound quotas for messaging and publishing are separate (§13). Limits are tenant settings where documented.
 
 ### 12.5 Jobs
 

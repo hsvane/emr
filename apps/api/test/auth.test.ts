@@ -518,6 +518,35 @@ describe('auth (spec §9)', () => {
     expect((await login(t, t.owner)).response.statusCode).toBe(200);
   });
 
+  it('rate limits the tightened /auth/* routes at 10/minute per IP (§12.4)', async () => {
+    let last = 0;
+    for (let i = 0; i < 12; i += 1) {
+      const res = await call(t, anonymous(), {
+        method: 'POST',
+        url: '/auth/password/forgot',
+        remoteAddress: '203.0.113.9',
+        payload: { email: 'nobody@example.test' },
+      });
+      last = res.statusCode;
+      if (last === 429) {
+        expect(res.headers['retry-after']).toMatch(/^\d+$/);
+        expect(res.json().code).toBe('rate_limited');
+        break;
+      }
+      expect(last).toBe(202);
+    }
+    expect(last).toBe(429);
+
+    // A different route under the same 10/minute override has its own IP-scoped counter.
+    const reset = await call(t, anonymous(), {
+      method: 'POST',
+      url: '/auth/password/reset',
+      remoteAddress: '203.0.113.9',
+      payload: { token: 'not-a-real-token', password: STRONG },
+    });
+    expect(reset.statusCode).not.toBe(429);
+  });
+
   it('updates the profile and rejects passwords that equal the email or are breached', async () => {
     const owner = await asOwner(t);
     const profile = await call(t, owner, {

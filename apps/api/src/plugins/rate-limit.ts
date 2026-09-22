@@ -72,11 +72,15 @@ function storeClass(store: RateLimitStore) {
         )
         .catch((err: unknown) => callback(err instanceof Error ? err : new Error(String(err))));
     }
-    child(routeOptions: { method?: string | string[]; url?: string }): FastifyRateLimitStore {
-      const method = Array.isArray(routeOptions.method)
-        ? routeOptions.method.join(',')
-        : (routeOptions.method ?? '');
-      return new Store({}, `${method} ${routeOptions.url ?? ''}`);
+    child(routeOptions: Parameters<FastifyRateLimitStore['child']>[0]): FastifyRateLimitStore {
+      // @fastify/rate-limit's .d.ts claims `routeOptions` is a bare RouteOptions, but at
+      // runtime it's the merged rate-limit params with the real route nested under
+      // `.routeInfo` (see the library's own RedisStore.child()) — the declared type doesn't
+      // have `.routeInfo`, so this has to go through `unknown`.
+      const info = (routeOptions as unknown as { routeInfo?: { method?: string | string[]; url?: string } })
+        .routeInfo;
+      const method = Array.isArray(info?.method) ? info.method.join(',') : (info?.method ?? '');
+      return new Store({}, `${method} ${info?.url ?? ''}`);
     }
   };
 }
