@@ -97,8 +97,35 @@ deliberately left unrestricted (operator-trusted, defaults to `127.0.0.1` for lo
 `settings.test.ts`'s step-up test, extended with a loop over `127.0.0.1`, `169.254.169.254`,
 `10.0.0.5`, `::1`, `localhost` (all rejected) and a public hostname (accepted). See spec §14.5.
 
+## 6. Secret leakage scan of logs and API responses
+
+**Finding:** `logging/redact.ts` masks secrets by matching property *names* against a pattern
+(`SECRET_KEY`-style keys). That's blind to a secret embedded as a substring under an unrelated
+field name — exactly what MFA enrollment does: the TOTP secret appears raw inside `totp.uri`
+(`otpauth://totp/...?secret=<raw>`), a field name-based redaction would never flag. No test existed
+that scanned response bodies or log lines for the actual secret *value* across a whole flow, for any
+of the three real secret-bearing flows (API keys, MFA/TOTP + recovery codes, OAuth channel tokens).
+
+**Disposition:** no code gap found — each flow already scopes its one-time reveal correctly:
+
+- **API keys** (`api-keys/service.ts`): the raw key is returned only in the `201` response of
+  `POST /v1/api-keys`; only `keyHash` (sha256) is persisted; the list view exposes just an 8-char
+  `prefix`, a deliberate partial disclosure, not a leak.
+- **MFA/TOTP** (`auth/mfa.ts`, `auth/service.ts`): the TOTP secret (embedded in `totp.uri`, and
+  again as `manualKey`) is returned only once, from `POST /auth/mfa/methods`; the 10 recovery codes
+  are returned only once, from the `POST /auth/mfa/verify` that completes enrollment. Neither
+  appears again in any subsequent list/read/audit response.
+- **OAuth channel tokens** (`integrations/`): persisted encrypted (`packages/crypto`, AAD-bound to
+  table/column/row per §14.4); no route ever returns it, decrypted or otherwise.
+
+Added `apps/api/test/secret-leakage.test.ts`: a `tracker()` wrapper records every response body
+issued during each flow into a list, and `assertNeverLeaked()` asserts a canary secret value is
+absent from every captured body except its one legitimate reveal (none, for the OAuth case), and
+absent from every captured log line. This is value-level scanning, complementary to
+`redact.ts`'s name-level masking — it's what would have caught the `uri`-embedded-secret shape of
+gap if one existed, and it now guards against a future regression reintroducing one.
+
 ## Remaining items
 
-Not yet reviewed: secret leakage scan (item 6), dependency audit gate / SBOM (item 7),
-`crypto.rotate` key rotation task (item 8), rate-limit review (item 9). Each will get its own entry
-here as it's completed.
+Not yet reviewed: dependency audit gate / SBOM (item 7), `crypto.rotate` key rotation task (item 8),
+rate-limit review (item 9). Each will get its own entry here as it's completed.
