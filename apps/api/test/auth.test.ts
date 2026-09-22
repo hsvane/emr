@@ -25,6 +25,7 @@ import {
   type Agent,
 } from './support/auth.js';
 import { OTP_MAX_ATTEMPTS, TOTP_PERIOD_SECONDS } from '../src/modules/auth/mfa.js';
+import { REQUESTED_WITH_HEADER, REQUESTED_WITH_VALUE } from '../src/plugins/security.js';
 
 const STRONG = 'Correct-Horse-Battery-9';
 const MINUTE = 60_000;
@@ -139,6 +140,31 @@ describe('auth (spec §9)', () => {
     expect(replaced).not.toBe(first.cookie);
     expect((await call(t, first, { url: '/auth/me' })).statusCode).toBe(401);
     expect((await call(t, { slug: 'admin', cookie: replaced }, { url: '/auth/me' })).statusCode).toBe(200);
+  });
+
+  it('never reuses an attacker-supplied cookie value (session fixation)', async () => {
+    const planted = 'sid_admin=attacker-chosen-token-value';
+    const res = await t.app.inject({
+      method: 'POST',
+      url: '/auth/login',
+      headers: {
+        cookie: planted,
+        'x-tenant': 'admin',
+        [REQUESTED_WITH_HEADER]: REQUESTED_WITH_VALUE,
+      },
+      payload: t.owner,
+    });
+    expect(res.statusCode).toBe(200);
+    const issued = cookieOf(t, res, 'admin');
+    expect(issued).not.toBe(planted);
+    expect(issued).not.toContain('attacker-chosen-token-value');
+    // The planted value was never registered as a session, so it grants no access either.
+    const asPlanted = await t.app.inject({
+      method: 'GET',
+      url: '/auth/me',
+      headers: { cookie: planted, 'x-tenant': 'admin' },
+    });
+    expect(asPlanted.statusCode).toBe(401);
   });
 
   it('expires sessions after the idle window and after the absolute lifetime', async () => {

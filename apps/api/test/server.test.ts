@@ -89,6 +89,100 @@ describe('server', () => {
     expect(res.json().code).toBe('csrf_rejected');
   });
 
+  it('sends the §14.1 security headers on every response', async () => {
+    const res = await server.app.inject({ method: 'GET', url: '/health/live' });
+    // Helmet merges our directives onto its defaults; assert the two we explicitly set (§14.1).
+    expect(res.headers['content-security-policy']).toContain("default-src 'none'");
+    expect(res.headers['content-security-policy']).toContain("frame-ancestors 'none'");
+    expect(res.headers['strict-transport-security']).toMatch(/^max-age=\d+/);
+    expect(res.headers['x-content-type-options']).toBe('nosniff');
+    expect(res.headers['x-frame-options']).toBe('SAMEORIGIN');
+  });
+
+  // CSRF matrix (spec §14.2): the header check is covered above; these cover Origin/Sec-Fetch-Site.
+  describe('CSRF matrix', () => {
+    const base = {
+      method: 'POST' as const,
+      url: '/auth/login',
+      payload: 'not json',
+      headers: { 'content-type': 'application/json', [REQUESTED_WITH_HEADER]: REQUESTED_WITH_VALUE },
+    };
+
+    it('accepts a same-origin request (matching Origin, no Sec-Fetch-Site)', async () => {
+      const res = await server.app.inject({
+        ...base,
+        headers: { ...base.headers, origin: 'http://localhost:5173' },
+      });
+      // Past the CSRF check: fails on the malformed JSON body instead.
+      expect(res.statusCode).not.toBe(403);
+    });
+
+    it('rejects a request whose Origin does not match the allow-list', async () => {
+      const res = await server.app.inject({
+        ...base,
+        headers: { ...base.headers, origin: 'https://attacker.example' },
+      });
+      expect(res.statusCode).toBe(403);
+      expect(res.json().code).toBe('csrf_rejected');
+    });
+
+    it('rejects a request marked Sec-Fetch-Site: cross-site regardless of Origin', async () => {
+      const res = await server.app.inject({
+        ...base,
+        headers: { ...base.headers, origin: 'http://localhost:5173', 'sec-fetch-site': 'cross-site' },
+      });
+      expect(res.statusCode).toBe(403);
+      expect(res.json().code).toBe('csrf_rejected');
+    });
+
+    it('accepts Sec-Fetch-Site: same-origin', async () => {
+      const res = await server.app.inject({
+        ...base,
+        headers: { ...base.headers, 'sec-fetch-site': 'same-origin' },
+      });
+      expect(res.statusCode).not.toBe(403);
+    });
+
+    it('simulates a cross-site form post (foreign Origin and Sec-Fetch-Site together)', async () => {
+      const res = await server.app.inject({
+        ...base,
+        headers: {
+          ...base.headers,
+          origin: 'https://attacker.example',
+          'sec-fetch-site': 'cross-site',
+        },
+      });
+      expect(res.statusCode).toBe(403);
+      expect(res.json().code).toBe('csrf_rejected');
+    });
+
+    it('rejects a foreign subdomain in subdomain topology', async () => {
+      const subdomain = await testServer({
+        APP_ENV: 'development',
+        TENANCY_MODE: 'multi',
+        TENANCY_RESOLUTION: 'subdomain',
+        APP_URL: 'https://admin.example.com',
+        APP_BASE_DOMAIN: 'example.com',
+      });
+      try {
+        const res = await subdomain.app.inject({
+          ...base,
+          headers: { ...base.headers, origin: 'https://tenant-a.example.com' },
+        });
+        expect(res.statusCode).not.toBe(403);
+
+        const foreign = await subdomain.app.inject({
+          ...base,
+          headers: { ...base.headers, origin: 'https://tenant-a.evil.com' },
+        });
+        expect(foreign.statusCode).toBe(403);
+        expect(foreign.json().code).toBe('csrf_rejected');
+      } finally {
+        await subdomain.close();
+      }
+    });
+  });
+
   it('hides internals of unexpected errors and logs them', async () => {
     server.logs.lines.length = 0;
     const res = await server.app.inject({ method: 'GET', url: '/dev/error' });
