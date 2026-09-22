@@ -21,7 +21,7 @@ Stages 5 and 6. Can run in parallel with 7 and 8.
 
 ### Metrics and traces
 - [x] `GET /metrics` (Prometheus format, behind the bearer token `LOG_METRICS_TOKEN` of §5.3; empty disables the route) with HTTP, DB pool, job and store metrics; Prometheus + datasource in the observability profile.
-- [ ] Optional OpenTelemetry tracing (`LOG_OTEL_EXPORTER_URL` of §5.3, empty = off) for HTTP, DB and jobs with `tenantId` and `requestId` attributes.
+- [x] Optional OpenTelemetry tracing (`LOG_OTEL_EXPORTER_URL` of §5.3, empty = off) for HTTP, DB and jobs with `tenantId` and `requestId` attributes. DB spans carry `tenantId` only (§17.4's pre-existing `QueryEvent` limitation). Pending manual verification: no OTLP collector in this environment, so the exported traces have not actually been inspected end-to-end.
 
 ### Security review (§14)
 - [ ] Verify headers/CSP/HSTS per topology with an automated check against a running instance.

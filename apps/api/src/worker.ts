@@ -19,6 +19,7 @@ import { createSmtpMailerFactory } from './lib/mailer.js';
 import { startPerfRefresh } from './lib/perf-settings.js';
 import { perf } from './lib/perf.js';
 import { subscribeTenantRegistry } from './lib/tenant-registry.js';
+import { startTracing } from './lib/tracing.js';
 import { installFatalHandlers } from './logging/fatal.js';
 import { createLoggers } from './logging/logger.js';
 import { assertModeSwitchAllowed } from './modules/tenants/service.js';
@@ -55,6 +56,7 @@ async function main(): Promise<void> {
   const log = loggers.logger;
   perf.configure({ logger: loggers.perf });
   installFatalHandlers(log, () => loggers.flushSync());
+  startTracing(config, 'worker');
 
   const data = createDataLayer({ config, log, service: 'worker' });
   await assertModeSwitchAllowed(config, data.system.read);

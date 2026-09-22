@@ -9,6 +9,7 @@ import { StaleConfigError, loadApiConfig, type ApiConfig } from './config.js';
 import { createDataLayer } from './db.js';
 import { WhatsAppMfaSender } from './lib/mfa-sender.js';
 import { perf } from './lib/perf.js';
+import { startTracing } from './lib/tracing.js';
 import { installFatalHandlers } from './logging/fatal.js';
 import { createLoggers } from './logging/logger.js';
 import { assertModeSwitchAllowed } from './modules/tenants/service.js';
@@ -42,6 +43,7 @@ async function main(): Promise<void> {
   });
   perf.configure({ logger: loggers.perf });
   installFatalHandlers(loggers.logger, () => loggers.flushSync());
+  startTracing(config, 'api');
 
   const data = createDataLayer({ config, log: loggers.logger, service: 'api' });
   // Going back to single mode with active tenants would serve them nowhere (spec §6.1).

@@ -19,6 +19,7 @@ import {
 
 import { recordDbQuery } from './lib/metrics.js';
 import { perf } from './lib/perf.js';
+import { recordDbSpan } from './lib/tracing.js';
 
 export interface DataLayer {
   /** Router of the system database (registry, platform tables, the system tenant's data). */
@@ -44,6 +45,7 @@ function onQuery(event: QueryEvent): void {
     sql: event.sql,
   });
   recordDbQuery({ pool: event.pool, durationMs: event.durationMs, error: Boolean(event.error) });
+  recordDbSpan({ pool: event.pool, durationMs: event.durationMs, error: Boolean(event.error) });
 }
 
 export function keyProviderFrom(config: MjolnirConfig): KeyProvider {

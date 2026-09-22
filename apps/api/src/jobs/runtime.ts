@@ -36,6 +36,7 @@ import { perf } from '../lib/perf.js';
 import { AppError } from '../lib/problem.js';
 import { createSettingsReader } from '../lib/settings.js';
 import { createTenantStorage } from '../lib/storage.js';
+import { recordJobSpan } from '../lib/tracing.js';
 import { insertAuditEntry } from '../modules/audit/repository.js';
 import { insertFile } from '../modules/files/repository.js';
 import { sanitizeName } from '../modules/files/service.js';
@@ -303,6 +304,13 @@ export function createJobRuntime(services: JobServices): JobRuntime {
         tenantId: ctx.tenant.id,
       });
       recordJob({ name: `cron:${payload.key}`, status, durationMs });
+      recordJobSpan({
+        name: `cron:${payload.key}`,
+        status,
+        durationMs,
+        tenantId: ctx.tenant.id,
+        requestId: ctx.requestId,
+      });
       log.info({ status, durationMs, attempt: job.attempt }, 'cron run finished');
       await publish(status, error);
     };
@@ -378,6 +386,13 @@ export function createJobRuntime(services: JobServices): JobRuntime {
       const durationMs = finishedAt.getTime() - startedAt.getTime();
       perf.record('task.slow', { durationMs, taskKey: row.taskKey, taskId, tenantId: ctx.tenant.id });
       recordJob({ name: `task:${row.taskKey}`, status, durationMs });
+      recordJobSpan({
+        name: `task:${row.taskKey}`,
+        status,
+        durationMs,
+        tenantId: ctx.tenant.id,
+        requestId: ctx.requestId,
+      });
       log.info({ status, durationMs, attempt: job.attempt }, 'task finished');
       await publish({ status, error: patch.error ?? null });
     };
@@ -484,6 +499,13 @@ export function createJobRuntime(services: JobServices): JobRuntime {
           tenantId: tenant.id,
         });
         recordJob({ name: `job:${job.name}`, status, durationMs });
+        recordJobSpan({
+          name: `job:${job.name}`,
+          status,
+          durationMs,
+          tenantId: tenant.id,
+          requestId: ctx.requestId,
+        });
       }
     });
   };
