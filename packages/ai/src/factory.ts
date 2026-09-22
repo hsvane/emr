@@ -50,3 +50,62 @@ export function createAiDriver(config: AiDriverConfig): AiDriver {
       return createNoneDriver();
   }
 }
+
+/** The platform `AI_*` keys (§5.3), already resolved by `apps/api` from `mjolnir.config`. */
+export interface AiPlatformConfig {
+  driver: 'none' | 'openai-compatible' | 'anthropic';
+  baseUrl?: string;
+  apiKey?: string;
+  speechBaseUrl?: string;
+  speechApiKey?: string;
+  chatModel?: string;
+  visionModel?: string;
+  sttModel?: string;
+  ttsModel?: string;
+}
+
+/**
+ * The tenant `ai` settings group (§11.4) relevant to driver construction — `provider_credentials`
+ * and `speech_credentials` must already be decrypted by the caller (`packages/crypto`, §14.4).
+ */
+export interface AiTenantSettings {
+  provider: 'inherit' | 'none' | 'openai-compatible' | 'anthropic';
+  providerBaseUrl?: string;
+  providerCredentials?: string;
+  speechBaseUrl?: string;
+  speechCredentials?: string;
+  models?: { chat?: string; vision?: string; stt?: string; tts?: string };
+}
+
+/**
+ * Resolves the tenant's effective `AiDriver`: `ai.provider = 'inherit'` falls back to the platform
+ * driver, and each of base URL, credentials and model is the tenant's value when set, otherwise
+ * the platform's (spec §11.7). This is the entry point `apps/api`'s `ai` module calls per request.
+ */
+export function createAiProviders(
+  platformConfig: AiPlatformConfig,
+  tenantSettings: AiTenantSettings,
+  fetch: AiFetch,
+): AiDriver {
+  const driver = tenantSettings.provider === 'inherit' ? platformConfig.driver : tenantSettings.provider;
+  const baseUrl = tenantSettings.providerBaseUrl ?? platformConfig.baseUrl;
+  const apiKey = tenantSettings.providerCredentials ?? platformConfig.apiKey;
+  const speechBaseUrl = tenantSettings.speechBaseUrl ?? platformConfig.speechBaseUrl;
+  const speechApiKey = tenantSettings.speechCredentials ?? platformConfig.speechApiKey;
+  const chatModel = tenantSettings.models?.chat ?? platformConfig.chatModel;
+  const visionModel = tenantSettings.models?.vision ?? platformConfig.visionModel;
+  const sttModel = tenantSettings.models?.stt ?? platformConfig.sttModel;
+  const ttsModel = tenantSettings.models?.tts ?? platformConfig.ttsModel;
+  return createAiDriver({
+    driver,
+    fetch,
+    ...(baseUrl !== undefined ? { baseUrl } : {}),
+    ...(apiKey !== undefined ? { apiKey } : {}),
+    ...(speechBaseUrl !== undefined ? { speechBaseUrl } : {}),
+    ...(speechApiKey !== undefined ? { speechApiKey } : {}),
+    ...(chatModel !== undefined ? { chatModel } : {}),
+    ...(visionModel !== undefined ? { visionModel } : {}),
+    ...(sttModel !== undefined ? { sttModel } : {}),
+    ...(ttsModel !== undefined ? { ttsModel } : {}),
+  });
+}
