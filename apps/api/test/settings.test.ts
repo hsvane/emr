@@ -140,6 +140,18 @@ describe('settings', () => {
     const stepped = await stepUp(t, cold, t.owners.acme?.password ?? '');
     expect((await put(t, stepped, 'files.max_upload_mb', 5)).statusCode).toBe(200);
 
+    // `email.smtp.host` is also SSRF-checked (spec §14.5): private/loopback/link-local targets
+    // are rejected even though the value passes the plain schema check.
+    for (const host of ['127.0.0.1', '169.254.169.254', '10.0.0.5', '::1', 'localhost']) {
+      const blocked = await put(t, stepped, 'email.smtp.host', host);
+      expect(blocked.statusCode).toBe(422);
+      const body = blocked.json() as { errors: { path: string; code: string }[] };
+      expect(body.errors[0]).toMatchObject({ path: '/body/value', code: 'blocked_host' });
+    }
+    const publicHost = await put(t, stepped, 'email.smtp.host', 'smtp.example.com');
+    expect(publicHost.statusCode).toBe(200);
+    expect(publicHost.json()).toMatchObject({ key: 'email.smtp.host', value: 'smtp.example.com' });
+
     // Viewers hold `settings.read` but not `settings.write`: they see values and cannot write.
     const viewer = await inviteAndAccept(t, stepped, {
       email: 'viewer-settings@example.test',

@@ -24,6 +24,7 @@
   "not": "Value is not allowed",
   "dependencies": "Missing a field required by another field",
   "if": "Value does not satisfy the conditional rule",
+  "blocked_host": "This host resolves to a private, loopback or link-local address and cannot be used",
   "media": {
     "unsupported_format": "{mimeType} is not supported for this target",
     "too_large": "File exceeds the {limitMb} MB limit for this target",

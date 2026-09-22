@@ -24,6 +24,7 @@
   "not": "El valor no está permitido",
   "dependencies": "Falta un campo requerido por otro campo",
   "if": "El valor no cumple la regla condicional",
+  "blocked_host": "Este host resuelve a una dirección privada, de loopback o de link-local y no se puede usar",
   "media": {
     "unsupported_format": "{mimeType} no es compatible con este destino",
     "too_large": "El archivo supera el límite de {limitMb} MB para este destino",

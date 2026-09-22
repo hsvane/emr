@@ -1322,7 +1322,9 @@ Argon2id, memory 64 MiB, iterations 3, parallelism 1 (tunable by constants in `p
 
 ### 14.5 Uploads and outbound requests
 
-Uploads follow §11.5. All outbound HTTP from the API goes through `safeFetch` (`apps/api/src/lib/safe-fetch.ts`): resolves DNS first, rejects private/loopback/link-local ranges unless allow-listed (SMTP hosts and storage endpoints are validated at configuration time), caps redirects and body size, and enforces timeouts. User-supplied URLs (link posts, media URLs), translation providers (§15.4) and AI providers (§11.7) always pass through it. Calls slower than `perf.slow_outbound_ms` emit `outbound.slow` to the performance log (§17.5).
+Uploads follow §11.5. All outbound HTTP from the API goes through `safeFetch` (`apps/api/src/lib/safe-fetch.ts`): resolves DNS first, rejects private/loopback/link-local ranges unless allow-listed, caps redirects and body size, and enforces timeouts. User-supplied URLs (link posts, media URLs), translation providers (§15.4) and AI providers (§11.7) always pass through it. Calls slower than `perf.slow_outbound_ms` emit `outbound.slow` to the performance log (§17.5).
+
+Platform-level `SMTP_HOST` and `STORAGE_S3_ENDPOINT` (`mjolnir.config`, §5.3) are operator-trusted, same as `DB_URL`/`REDIS_URL`, and are not restricted to public ranges (`SMTP_HOST` defaults to `127.0.0.1` for local dev). The tenant-writable `email.smtp.host` setting (§11.4) is a different trust tier — any tenant admin with `email.manage` can set it, and it drives a raw TCP connection (`nodemailer`) outside `safeFetch`'s HTTP-only reach — so writes to it are validated at settings-update time: a literal IP is checked with `isPublicAddress`, a hostname is resolved and every returned address checked the same way, and any private/loopback/link-local result is rejected with `validation_failed` / `blocked_host`. An unresolvable hostname is accepted; the test-email flow (§11.6) surfaces real connectivity failures.
 
 ### 14.6 Secrets handling
 

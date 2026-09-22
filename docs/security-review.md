@@ -71,8 +71,34 @@ test coverage, though the files module (§11.5) already defends each case archit
   `assertKey()` in `packages/storage/src/types.ts` independently rejects `.`/`..` segments and
   disallowed characters as a second layer.
 
+## 5. SSRF tests on every user-supplied URL path
+
+**Finding:** three paths take a user-supplied URL. Link posts and media URLs (`posts/jobs.ts`,
+`integrations/jobs.ts`) already go through `safeFetch` (`apps/api/src/lib/safe-fetch.ts`), the
+single choke point for outbound HTTP — it resolves DNS first and rejects private/loopback/link-local
+results, and is already covered by `safe-fetch.test.ts` (`refuses literal private addresses without
+touching the network`, `refuses host names that resolve to private addresses`, redirect/size/timeout
+cases). Storage endpoints are only configurable at the platform level (`STORAGE_S3_ENDPOINT` in
+`mjolnir.config`), operator-trusted like `DB_URL`, with no tenant-writable equivalent — nothing to
+test there.
+
+The fourth path, the tenant-writable `email.smtp.host` setting (§11.4, any admin with
+`email.manage`), was a real gap: it drives a raw TCP connection opened by `nodemailer`, entirely
+outside `safeFetch`'s HTTP-only reach, and had no validation at all — a tenant admin could point it
+at `169.254.169.254`, `127.0.0.1`, or any internal host reachable from the API process.
+
+**Disposition:** fixed. `settings/service.ts`'s `update()` now runs `checkSmtpHostNotPrivate()` for
+`email.smtp.host`: a literal IP is checked with the existing `isPublicAddress()`; a hostname is
+resolved (`dns/promises.lookup`, `{ all: true }`) and every returned address is checked the same
+way; a private/loopback/link-local result is rejected as `validation_failed` / `blocked_host`
+(new i18n key, `en`+`es`). An unresolvable hostname is accepted — it poses no SSRF risk, and the
+test-email flow (§11.6) will surface real connectivity failures. Platform-level `SMTP_HOST` is
+deliberately left unrestricted (operator-trusted, defaults to `127.0.0.1` for local dev). Covered by
+`settings.test.ts`'s step-up test, extended with a loop over `127.0.0.1`, `169.254.169.254`,
+`10.0.0.5`, `::1`, `localhost` (all rejected) and a public hostname (accepted). See spec §14.5.
+
 ## Remaining items
 
-Not yet reviewed: SSRF tests (item 5), secret leakage scan (item 6), dependency audit gate / SBOM
-(item 7), `crypto.rotate` key rotation task (item 8), rate-limit review (item 9). Each will get its
-own entry here as it's completed.
+Not yet reviewed: secret leakage scan (item 6), dependency audit gate / SBOM (item 7),
+`crypto.rotate` key rotation task (item 8), rate-limit review (item 9). Each will get its own entry
+here as it's completed.

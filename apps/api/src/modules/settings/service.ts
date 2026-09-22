@@ -4,6 +4,9 @@
  * validate against the declared schema, encrypt secrets, audit (secrets as `[redacted]`), drop
  * the cache entry and, for `perf.*`, refresh the process snapshot (§17.5).
  */
+import { lookup as dnsLookup } from 'node:dns/promises';
+import { isIP } from 'node:net';
+
 import { Value } from '@sinclair/typebox/value';
 import type { FastifyRequest } from 'fastify';
 
@@ -12,7 +15,8 @@ import { allSettings, getSetting, type SettingDefinition } from '@mjolnir/schema
 import type { SettingView, UpdateSettingBody } from './schemas.js';
 import type { RequestContext } from '../../lib/context.js';
 import { endImpersonation } from '../../lib/impersonation.js';
-import { AppError } from '../../lib/problem.js';
+import { AppError, type FieldError } from '../../lib/problem.js';
+import { isPublicAddress } from '../../lib/safe-fetch.js';
 import { isoOrNull } from '../../lib/schemas.js';
 import {
   definitionOf,
@@ -33,6 +37,32 @@ export const SMTP_VERIFIED_AT = 'email.smtp.verified_at';
 /** Keys whose change needs a fresh MFA check (spec §9.5): SMTP and storage settings. */
 export function needsStepUp(key: string): boolean {
   return key.startsWith('email.smtp.') || key.startsWith('files.');
+}
+
+/**
+ * `email.smtp.host` is the SSRF-relevant setting (spec §14.5): a tenant admin picks the target of
+ * a raw TCP connection nodemailer opens on the shared server process, outside `safeFetch`'s
+ * HTTP-only reach. Platform-level `SMTP_HOST` is operator-trusted config (its default is
+ * `127.0.0.1`, matching local dev) and is deliberately not restricted here — only this
+ * tenant-writable value is checked against the same private/loopback/link-local ranges.
+ */
+async function checkSmtpHostNotPrivate(value: unknown): Promise<FieldError[]> {
+  if (typeof value !== 'string' || value === '') return [];
+  const blocked = (): FieldError[] => [
+    {
+      path: '/body/value',
+      code: 'blocked_host',
+      message: `"${value}" resolves to a private, loopback or link-local address`,
+    },
+  ];
+  if (isIP(value) !== 0) return isPublicAddress(value) ? [] : blocked();
+  try {
+    const addresses = await dnsLookup(value, { all: true });
+    return addresses.some((a) => !isPublicAddress(a.address)) ? blocked() : [];
+  } catch {
+    // An unresolvable host poses no SSRF risk; the test-email flow will surface it as unreachable.
+    return [];
+  }
 }
 
 function visible(ctx: RequestContext, definition: SettingDefinition): boolean {
@@ -94,6 +124,12 @@ export async function update(
   if (needsStepUp(key)) ctx.requireStepUp();
   const errors = validateSettingValue(definition, body.value);
   if (errors.length > 0) throw new AppError({ status: 422, code: 'validation_failed', errors });
+  if (key === 'email.smtp.host') {
+    const ssrfErrors = await checkSmtpHostNotPrivate(body.value);
+    if (ssrfErrors.length > 0) {
+      throw new AppError({ status: 422, code: 'validation_failed', errors: ssrfErrors });
+    }
+  }
   const keys = request.server.data?.keys ?? null;
   const actorId = ctx.principal.kind === 'user' ? ctx.principal.id : null;
   const at = new Date();
