@@ -1,0 +1,16 @@
+# infra/observability/grafana/provisioning/dashboards/dashboards.yaml — loads every JSON file in
+# infra/observability/grafana/dashboards/ on boot (spec §17.4, Stage 9).
+
+apiVersion: 1
+
+providers:
+  - name: mjolnir
+    orgId: 1
+    folder: Mjolnir
+    type: file
+    disableDeletion: false
+    updateIntervalSeconds: 30
+    allowUiUpdates: true
+    options:
+      path: /etc/grafana/provisioning/dashboards/json
+      foldersFromFilesStructure: false

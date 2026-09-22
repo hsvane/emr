@@ -1,0 +1,54 @@
+{
+  "uid": "mjolnir-http",
+  "title": "Request latency and status by route",
+  "description": "Every response logs a 'request completed' line (apps/api/src/plugins/request-log.ts) with route, status and durationMs, regardless of the perf.slow_request_ms threshold.",
+  "tags": ["mjolnir"],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 1,
+  "time": { "from": "now-6h", "to": "now" },
+  "panels": [
+    {
+      "id": 1,
+      "type": "timeseries",
+      "title": "Average latency by route (ms)",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 0 },
+      "datasource": { "type": "loki", "uid": "loki" },
+      "targets": [
+        {
+          "datasource": { "type": "loki", "uid": "loki" },
+          "expr": "avg by (route) (avg_over_time({stream=~\"api|worker\"} | json | msg=`request completed` | unwrap duration_ms [$__auto]))",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "timeseries",
+      "title": "Response count by status",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 0 },
+      "datasource": { "type": "loki", "uid": "loki" },
+      "targets": [
+        {
+          "datasource": { "type": "loki", "uid": "loki" },
+          "expr": "sum by (status) (count_over_time({stream=~\"api|worker\"} | json | msg=`request completed` [$__auto]))",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "logs",
+      "title": "5xx responses",
+      "gridPos": { "h": 10, "w": 24, "x": 0, "y": 8 },
+      "datasource": { "type": "loki", "uid": "loki" },
+      "targets": [
+        {
+          "datasource": { "type": "loki", "uid": "loki" },
+          "expr": "{stream=~\"api|worker\"} | json | msg=`request completed` | status >= 500",
+          "refId": "A"
+        }
+      ]
+    }
+  ]
+}

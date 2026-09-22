@@ -1,0 +1,99 @@
+// infra/observability/alloy/config.alloy — Grafana Alloy pipeline (spec §17.4, Stage 9).
+//
+// Tails the JSONL files written by `apps/api/src/logging/logger.ts` and ships them to Loki. The
+// container mounts ${LOG_DIR_ABS} read-only at /var/log/mjolnir (see infra/docker-compose.yml,
+// `observability` profile). Each file gets a fixed `stream` label so `error.jsonl` (shared by
+// every service at `error` level) and `performance.jsonl` (perf.ts threshold events) are easy to
+// filter on even though they mix entries from several services.
+//
+// Field names below match the real log shape, not the plan's shorthand: request/job/cron logs
+// carry `tenantId` (not `tenant`), `requestId`, `route`, `taskKey`, `cron`, `status`, `durationMs`
+// (see apps/api/src/plugins/ctx.ts, request-log.ts, jobs/runtime.ts). `service`/`env`/`level` are
+// low-cardinality and become Loki labels; everything else is promoted to structured metadata
+// (queryable, not indexed as a label) to avoid blowing up label cardinality on `requestId`/`tenantId`.
+
+local.file_match "mjolnir_logs" {
+  path_targets = [
+    { __path__ = "/var/log/mjolnir/api.jsonl", stream = "api", job = "mjolnir" },
+    { __path__ = "/var/log/mjolnir/worker.jsonl", stream = "worker", job = "mjolnir" },
+    { __path__ = "/var/log/mjolnir/panel.jsonl", stream = "panel", job = "mjolnir" },
+    { __path__ = "/var/log/mjolnir/script.jsonl", stream = "script", job = "mjolnir" },
+    { __path__ = "/var/log/mjolnir/error.jsonl", stream = "error", job = "mjolnir" },
+    { __path__ = "/var/log/mjolnir/performance.jsonl", stream = "performance", job = "mjolnir" },
+  ]
+}
+
+loki.source.file "mjolnir_logs" {
+  targets    = local.file_match.mjolnir_logs.targets
+  forward_to = [loki.process.mjolnir_logs.receiver]
+}
+
+loki.process "mjolnir_logs" {
+  forward_to = [loki.write.default.receiver]
+
+  // Base fields present on every line (logger.ts `base`) plus the per-request/job/cron/perf
+  // fields attached by ctx.ts, request-log.ts, jobs/runtime.ts and perf.ts.
+  stage.json {
+    expressions = {
+      service          = "service",
+      env              = "env",
+      level            = "level",
+      time             = "time",
+      msg              = "msg",
+      event            = "event",
+      code             = "code",
+      status            = "status",
+      route            = "route",
+      tenant_id        = "tenantId",
+      request_id       = "requestId",
+      task_key         = "taskKey",
+      task_id          = "taskId",
+      cron             = "cron",
+      run_id           = "runId",
+      duration_ms      = "durationMs",
+      threshold_ms     = "thresholdMs",
+      tokens           = "tokens",
+      threshold_tokens = "thresholdTokens",
+    }
+  }
+
+  stage.timestamp {
+    source = "time"
+    format = "RFC3339"
+  }
+
+  // Indexed labels: keep this list short. Everything with request/tenant/job cardinality goes
+  // to structured metadata instead (below), not here.
+  stage.labels {
+    values = {
+      service = "",
+      env     = "",
+      level   = "",
+    }
+  }
+
+  stage.structured_metadata {
+    values = {
+      event            = "event",
+      code             = "code",
+      status           = "status",
+      route            = "route",
+      tenant_id        = "tenant_id",
+      request_id       = "request_id",
+      task_key         = "task_key",
+      task_id          = "task_id",
+      cron             = "cron",
+      run_id           = "run_id",
+      duration_ms      = "duration_ms",
+      threshold_ms     = "threshold_ms",
+      tokens           = "tokens",
+      threshold_tokens = "threshold_tokens",
+    }
+  }
+}
+
+loki.write "default" {
+  endpoint {
+    url = "http://loki:3100/loki/api/v1/push"
+  }
+}

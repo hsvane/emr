@@ -1,0 +1,68 @@
+{
+  "uid": "mjolnir-jobs",
+  "title": "Jobs: failures and durations",
+  "description": "Cron and task outcomes from apps/api/src/jobs/runtime.ts ('cron run finished'/'cron run failed', 'task finished'/'task failed').",
+  "tags": ["mjolnir"],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 1,
+  "time": { "from": "now-24h", "to": "now" },
+  "panels": [
+    {
+      "id": 1,
+      "type": "timeseries",
+      "title": "Task failures by task key",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 0 },
+      "datasource": { "type": "loki", "uid": "loki" },
+      "targets": [
+        {
+          "datasource": { "type": "loki", "uid": "loki" },
+          "expr": "sum by (task_key) (count_over_time({stream=~\"api|worker\"} | json | msg=`task finished` | status=`failed` [$__auto]))",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "timeseries",
+      "title": "Cron failures by cron key",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 0 },
+      "datasource": { "type": "loki", "uid": "loki" },
+      "targets": [
+        {
+          "datasource": { "type": "loki", "uid": "loki" },
+          "expr": "sum by (cron) (count_over_time({stream=~\"api|worker\"} | json | msg=`cron run finished` | status=`failed` [$__auto]))",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "timeseries",
+      "title": "Average task duration by task key (ms)",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 8 },
+      "datasource": { "type": "loki", "uid": "loki" },
+      "targets": [
+        {
+          "datasource": { "type": "loki", "uid": "loki" },
+          "expr": "avg by (task_key) (avg_over_time({stream=~\"api|worker\"} | json | msg=`task finished` | unwrap duration_ms [$__auto]))",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "logs",
+      "title": "Job and cron errors",
+      "gridPos": { "h": 10, "w": 24, "x": 0, "y": 16 },
+      "datasource": { "type": "loki", "uid": "loki" },
+      "targets": [
+        {
+          "datasource": { "type": "loki", "uid": "loki" },
+          "expr": "{stream=~\"api|worker\"} | json | msg=~`(task failed|cron run failed)`",
+          "refId": "A"
+        }
+      ]
+    }
+  ]
+}

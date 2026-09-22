@@ -1,0 +1,54 @@
+{
+  "uid": "mjolnir-errors",
+  "title": "Errors by tenant and code",
+  "description": "5xx and rejected requests from error.jsonl (spec §17.4). tenant_id/code are structured metadata, not labels, so cardinality stays low.",
+  "tags": ["mjolnir"],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 1,
+  "time": { "from": "now-6h", "to": "now" },
+  "panels": [
+    {
+      "id": 1,
+      "type": "timeseries",
+      "title": "Error count by code",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 0 },
+      "datasource": { "type": "loki", "uid": "loki" },
+      "targets": [
+        {
+          "datasource": { "type": "loki", "uid": "loki" },
+          "expr": "sum by (code) (count_over_time({stream=\"error\"} | json | code != \"\" [$__auto]))",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "timeseries",
+      "title": "Error count by tenant",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 0 },
+      "datasource": { "type": "loki", "uid": "loki" },
+      "targets": [
+        {
+          "datasource": { "type": "loki", "uid": "loki" },
+          "expr": "sum by (tenant_id) (count_over_time({stream=\"error\"} | json | tenant_id != \"\" [$__auto]))",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "logs",
+      "title": "Recent errors",
+      "gridPos": { "h": 10, "w": 24, "x": 0, "y": 8 },
+      "datasource": { "type": "loki", "uid": "loki" },
+      "targets": [
+        {
+          "datasource": { "type": "loki", "uid": "loki" },
+          "expr": "{stream=\"error\"} | json",
+          "refId": "A"
+        }
+      ]
+    }
+  ]
+}

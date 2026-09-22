@@ -128,6 +128,67 @@ services:
       start_period: 120s
 
   # --- observability profile (SERVICES_OBSERVABILITY_ENABLED) ---------------------------------
-  # Loki, Grafana Alloy (tailing ${LOG_DIR_ABS}/*.jsonl) and Grafana with provisioned
-  # dashboards are added in Stage 9 (spec §17.4). The profile name is reserved here so that
-  # COMPOSE_PROFILES=…,observability is already valid.
+  # Loki, Grafana Alloy (tailing ${LOG_DIR_ABS}/*.jsonl) and Grafana with provisioned dashboards
+  # (spec §17.4). Config lives under infra/observability/*; see docs/runbooks/logs-and-grafana.md.
+  loki:
+    image: grafana/loki:3.3.2
+    profiles: [observability]
+    restart: unless-stopped
+    command: -config.file=/etc/loki/config.yaml
+    volumes:
+      - ./observability/loki/config.yaml:/etc/loki/config.yaml:ro
+      - ${SERVICES_DATA_DIR_ABS}/observability/loki:/loki
+    healthcheck:
+      test: ['CMD-SHELL', 'wget -qO- http://localhost:3100/ready || exit 1']
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+
+  alloy:
+    image: grafana/alloy:v1.5.1
+    profiles: [observability]
+    restart: unless-stopped
+    command:
+      - run
+      - --server.http.listen-addr=0.0.0.0:12345
+      - --storage.path=/var/lib/alloy/data
+      - /etc/alloy/config.alloy
+    volumes:
+      - ./observability/alloy/config.alloy:/etc/alloy/config.alloy:ro
+      - ${LOG_DIR_ABS}:/var/log/mjolnir:ro
+      - ${SERVICES_DATA_DIR_ABS}/observability/alloy:/var/lib/alloy/data
+    depends_on:
+      loki:
+        condition: service_healthy
+    healthcheck:
+      test: ['CMD-SHELL', 'wget -qO- http://localhost:12345/-/ready || exit 1']
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+
+  grafana:
+    image: grafana/grafana:11.4.0
+    profiles: [observability]
+    restart: unless-stopped
+    environment:
+      GF_AUTH_ANONYMOUS_ENABLED: 'true'
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_AUTH_DISABLE_LOGIN_FORM: 'false'
+      GF_USERS_ALLOW_SIGN_UP: 'false'
+    ports:
+      - '${SERVICES_GRAFANA_PORT:-3001}:3000'
+    volumes:
+      - ./observability/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./observability/grafana/dashboards:/etc/grafana/provisioning/dashboards/json:ro
+      - ${SERVICES_DATA_DIR_ABS}/observability/grafana:/var/lib/grafana
+    depends_on:
+      loki:
+        condition: service_healthy
+    healthcheck:
+      test: ['CMD-SHELL', 'wget -qO- http://localhost:3000/api/health || exit 1']
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 15s

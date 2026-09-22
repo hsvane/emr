@@ -1,0 +1,15 @@
+# infra/observability/grafana/provisioning/datasources/loki.yaml — provisioned Loki datasource
+# (spec §17.4, Stage 9). Grafana reads this at boot; edit here, not through the UI, so it survives
+# `docker compose down` and stays reviewable.
+
+apiVersion: 1
+
+datasources:
+  - name: Loki
+    uid: loki
+    type: loki
+    access: proxy
+    url: http://loki:3100
+    isDefault: true
+    jsonData:
+      maxLines: 1000

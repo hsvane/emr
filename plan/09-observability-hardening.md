@@ -15,9 +15,9 @@ Stages 5 and 6. Can run in parallel with 7 and 8.
 ## Tasks
 
 ### Logs to Grafana (§17.4)
-- [ ] Compose services under profile `observability`: Loki, Grafana Alloy (tails `LOG_DIR/*.jsonl`, labels `service`, `env`, `level`, JSON pipeline extracting `tenant`, `requestId`, `code`, `event`, `route`, `taskKey`; `performance.jsonl` labelled `stream=performance`), Grafana with provisioned Loki datasource; `SERVICES_OBSERVABILITY_ENABLED` and `SERVICES_GRAFANA_PORT` wired in the generator.
-- [ ] Dashboards provisioned as JSON: "Errors by tenant and code", "Request latency and status by route", "Jobs: failures and durations", "Auth: failed logins and lockouts", "Performance: slow queries, requests, jobs, AI tokens" (from `performance.jsonl`, §17.5).
-- [ ] `docs/runbooks/logs-and-grafana.md` including production shipping options (files vs stdout).
+- [x] Compose services under profile `observability`: Loki, Grafana Alloy (tails `LOG_DIR/*.jsonl`, labels `service`, `env`, `level`, `stream`; JSON pipeline promotes `tenantId`, `requestId`, `code`, `event`, `route`, `taskKey`, `cron`, `durationMs` to structured metadata — the real field name is `tenantId`, not `tenant`; `performance.jsonl` labelled `stream=performance`), Grafana with provisioned Loki datasource; `SERVICES_OBSERVABILITY_ENABLED` and `SERVICES_GRAFANA_PORT` already wired in the generator (verified, no change needed). Pending manual verification: no Docker in this environment, so the stack has not actually been run — see the runbook's "Status" note.
+- [x] Dashboards provisioned as JSON: "Errors by tenant and code", "Request latency and status by route", "Jobs: failures and durations", "Auth: failed logins and lockouts", "Performance: slow queries, requests, jobs, AI tokens" (from `performance.jsonl`, §17.5). Pending manual verification (see above).
+- [x] `docs/runbooks/logs-and-grafana.md` including production shipping options (files vs stdout).
 
 ### Metrics and traces
 - [ ] `GET /metrics` (Prometheus format, behind the bearer token `LOG_METRICS_TOKEN` of §5.3; empty disables the route) with HTTP, DB pool, job and store metrics; Prometheus + datasource in the observability profile.
