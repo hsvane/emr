@@ -5,6 +5,7 @@
  */
 import { type Static, Type } from '@sinclair/typebox';
 
+import { AiCapability } from './ai.js';
 import { Id, NullableString, NullableTimestamp, PaginationQuery, Timestamp } from './common.js';
 import { ApiKey, MfaMethod, MfaMethodType, type SESSION_STATES, User, UserStatus } from './dto.js';
 import { MfaPolicy } from './settings.js';
@@ -117,6 +118,11 @@ export const Me = Type.Object(
     features: Type.Object({
       /** MFA method types a user can enrol right now. */
       mfaMethods: Type.Array(MfaMethodType),
+      /**
+       * AI capabilities usable in this tenant right now: enabled by the platform and the tenant,
+       * supported by the driver and configured (spec §11.7). Empty hides the panel's *AI* tools.
+       */
+      aiCapabilities: Type.Array(AiCapability),
     }),
   },
   { $id: 'Me' },

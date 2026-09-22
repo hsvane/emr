@@ -49,6 +49,7 @@ import { startPerfRefresh } from './lib/perf-settings.js';
 import { Problem, ProblemFieldError } from './lib/problem.js';
 import { subscribeTenantRegistry } from './lib/tenant-registry.js';
 import type { Loggers } from './logging/logger.js';
+import aiModule from './modules/ai/index.js';
 import apiKeysModule from './modules/api-keys/index.js';
 import auditModule from './modules/audit/index.js';
 import authModule from './modules/auth/index.js';
@@ -124,7 +125,8 @@ export async function buildServer({
 }: BuildServerOptions): Promise<App> {
   const { config } = apiConfig;
   const stores =
-    givenStores ?? (await createStores({ config, log: loggers.logger, service: 'api', data: data ?? null }));
+    givenStores ??
+    (await createStores({ config, log: loggers.logger, service: 'api', data: data ?? null }));
 
   const app = Fastify({
     loggerInstance: loggers.logger,
@@ -240,6 +242,10 @@ export async function buildServer({
   await app.register(postsModule);
   await app.register(jobsModule);
   await app.register(dashboardModule);
+  if (config.AI_ENABLED) {
+    // No AI surface at all when the platform switch is off (spec §11.7), not even a 403.
+    await app.register(aiModule);
+  }
   if (config.LOG_METRICS_TOKEN) {
     // Empty token disables the route entirely (spec §5.3), not just its auth check.
     await app.register(metricsModule);

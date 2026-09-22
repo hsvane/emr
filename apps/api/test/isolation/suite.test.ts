@@ -14,7 +14,12 @@ import { auditLog } from '@mjolnir/db/schema/tenant';
 import { type IsolationEntry, manifest } from './manifest.js';
 import { createScheduler, type Scheduler } from '../../src/jobs/scheduler.js';
 import { sessionCookieName } from '../../src/lib/cookies.js';
-import { CRON_JOB, TASK_JOB, type TaskDefinition, defineTask } from '../../src/lib/jobs-registry.js';
+import {
+  CRON_JOB,
+  TASK_JOB,
+  type TaskDefinition,
+  defineTask,
+} from '../../src/lib/jobs-registry.js';
 import { tenantPrefix } from '../../src/lib/storage.js';
 import { PLATFORM_CACHE_PREFIX, tenantCachePrefix } from '../../src/stores/cache-store.js';
 import { startTestApp, type TestApp } from '../support/app.js';
@@ -49,6 +54,7 @@ describe('isolation suite', () => {
         META_ENABLED: true,
         META_APP_ID: 'test-app-id',
         META_APP_SECRET: 'test-app-secret',
+        AI_ENABLED: true,
       },
       tenants: [{ slug: 'alpha' }, { slug: 'beta' }],
     });
@@ -116,7 +122,9 @@ describe('isolation suite', () => {
   }, 180_000);
 
   afterAll(async () => {
-    (t?.runtime.services.registry.tasks as Map<string, TaskDefinition> | undefined)?.delete(PROBE_TASK);
+    (t?.runtime.services.registry.tasks as Map<string, TaskDefinition> | undefined)?.delete(
+      PROBE_TASK,
+    );
     await t?.close();
   });
 
@@ -135,7 +143,18 @@ describe('isolation suite', () => {
   function recorded(): Recorded {
     const keysOf = (spy: Spy) => spy.mock.calls.map((args) => args[0] as string);
     const [get, set, del, delPrefix, getOrSet, put, sget, sdel, sexists, enqueue] = spies;
-    if (!get || !set || !del || !delPrefix || !getOrSet || !put || !sget || !sdel || !sexists || !enqueue) {
+    if (
+      !get ||
+      !set ||
+      !del ||
+      !delPrefix ||
+      !getOrSet ||
+      !put ||
+      !sget ||
+      !sdel ||
+      !sexists ||
+      !enqueue
+    ) {
       throw new Error('recorders not installed');
     }
     return {
@@ -285,7 +304,11 @@ describe('isolation suite', () => {
     let taskId: string;
 
     beforeAll(() => {
-      scheduler = createScheduler({ services: t.runtime.services, runtime: t.runtime, now: () => clock });
+      scheduler = createScheduler({
+        services: t.runtime.services,
+        runtime: t.runtime,
+        now: () => clock,
+      });
     });
 
     it('runs a routine of tenant A only with a ctx of tenant A', async () => {
@@ -318,7 +341,9 @@ describe('isolation suite', () => {
           .filter((job) => job.name === TASK_JOB && job.tenantId === alphaId);
         // The manifest factories left other alpha routines due as well; none belongs to beta.
         expect(scheduled.length).toBeGreaterThanOrEqual(1);
-        expect(t.queue.pending().filter((job) => job.name === TASK_JOB && job.tenantId === betaId)).toEqual([]);
+        expect(
+          t.queue.pending().filter((job) => job.name === TASK_JOB && job.tenantId === betaId),
+        ).toEqual([]);
         t.queue.hold = false;
         await t.queue.drain();
       } finally {
@@ -335,7 +360,10 @@ describe('isolation suite', () => {
         const ids = (list.json() as { items: { id: string }[] }).items.map((item) => item.id);
         expect(ids, label).not.toContain(taskId);
         expect((await call(t, agent, { url: `/v1/tasks/${taskId}` })).statusCode, label).toBe(404);
-        expect((await call(t, agent, { url: `/v1/tasks/${taskId}/result` })).statusCode, label).toBe(404);
+        expect(
+          (await call(t, agent, { url: `/v1/tasks/${taskId}/result` })).statusCode,
+          label,
+        ).toBe(404);
         expect(
           (await call(t, agent, { method: 'POST', url: `/v1/tasks/${taskId}/cancel` })).statusCode,
           label,
@@ -348,14 +376,19 @@ describe('isolation suite', () => {
       }
 
       // A cron run of tenant A is listed by tenant A only.
-      const ran = await call(t, alphaOwner, { method: 'POST', url: '/v1/crons/audit.retention/run' });
+      const ran = await call(t, alphaOwner, {
+        method: 'POST',
+        url: '/v1/crons/audit.retention/run',
+      });
       expect(ran.statusCode, ran.body).toBe(202);
       const runId = (ran.json() as { id: string }).id;
       const mine = await call(t, alphaOwner, { url: '/v1/crons/audit.retention/runs' });
       expect((mine.json() as { items: { id: string }[] }).items.map((r) => r.id)).toContain(runId);
       const theirs = await call(t, betaOwner, { url: '/v1/crons/audit.retention/runs' });
       expect(theirs.statusCode).toBe(200);
-      expect((theirs.json() as { items: { id: string }[] }).items.map((r) => r.id)).not.toContain(runId);
+      expect((theirs.json() as { items: { id: string }[] }).items.map((r) => r.id)).not.toContain(
+        runId,
+      );
       // The task still belongs to tenant A, untouched by the refused calls.
       const task = await call(t, alphaOwner, { url: `/v1/tasks/${taskId}` });
       expect((task.json() as { status: string }).status).toBe('succeeded');

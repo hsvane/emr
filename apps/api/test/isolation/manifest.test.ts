@@ -16,6 +16,8 @@ describe('isolation manifest', () => {
       META_ENABLED: true,
       META_APP_ID: 'test-app-id',
       META_APP_SECRET: 'test-app-secret',
+      // `/v1/ai/*` is mounted only behind the platform switch (server.ts); the manifest lists it.
+      AI_ENABLED: true,
     });
     try {
       const registered = t.app.routeTable

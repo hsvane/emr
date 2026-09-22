@@ -141,7 +141,9 @@ async function mfaPolicyOf(ctx: RequestContext): Promise<MfaPolicy> {
   return readSetting<MfaPolicy>(ctx.db.read, 'security.mfa_policy');
 }
 
-function userPrincipal(ctx: RequestContext): Extract<RequestContext['principal'], { kind: 'user' }> {
+function userPrincipal(
+  ctx: RequestContext,
+): Extract<RequestContext['principal'], { kind: 'user' }> {
   if (ctx.principal.kind !== 'user') {
     throw new AppError({ status: 403, code: 'forbidden', detail: 'a user session is required' });
   }
@@ -171,7 +173,8 @@ export async function availableMfaMethodsForRequest(
   ctx: RequestContext,
 ): Promise<MfaMethodType[]> {
   const methods: MfaMethodType[] = ['totp', 'email'];
-  if (app.mfaSender.configured && (await app.mfaSender.isAvailableFor(ctx))) methods.push('whatsapp');
+  if (app.mfaSender.configured && (await app.mfaSender.isAvailableFor(ctx)))
+    methods.push('whatsapp');
   return methods;
 }
 
@@ -254,11 +257,20 @@ export async function login(
     mfaVerifiedAt: null,
   };
   ctx.permissions = permissions;
-  await ctx.audit({ action: 'auth.login', entityType: 'user', entityId: user.id, after: { state } });
+  await ctx.audit({
+    action: 'auth.login',
+    entityType: 'user',
+    entityId: user.id,
+    after: { state },
+  });
   return { state, mfa };
 }
 
-export async function logout(deps: AuthDeps, request: FastifyRequest, reply: FastifyReply): Promise<void> {
+export async function logout(
+  deps: AuthDeps,
+  request: FastifyRequest,
+  reply: FastifyReply,
+): Promise<void> {
   const ctx = request.ctx;
   if (ctx.principal.kind === 'impersonation') {
     // Closes the record in both audit logs and deletes the session (spec §6.6).
@@ -319,10 +331,17 @@ export async function me(deps: AuthDeps, request: FastifyRequest): Promise<Me> {
     permissions: [...ctx.permissions].sort(),
     roles: principal.roles,
     locale: ctx.locale,
-    session: { id: session.id, state: session.state, mfaVerifiedAt: isoOrNull(session.mfaVerifiedAt) },
+    session: {
+      id: session.id,
+      state: session.state,
+      mfaVerifiedAt: isoOrNull(session.mfaVerifiedAt),
+    },
     mfa,
     impersonation: null,
-    features: { mfaMethods: await availableMfaMethodsForRequest(deps.app, ctx) },
+    features: {
+      mfaMethods: await availableMfaMethodsForRequest(deps.app, ctx),
+      aiCapabilities: await ctx.ai.capabilities(),
+    },
   };
 }
 
@@ -346,7 +365,11 @@ async function impersonatedMe(
     permissions: [...ctx.permissions].sort(),
     roles: [principal.roleKey],
     locale: ctx.locale,
-    session: { id: session.id, state: session.state, mfaVerifiedAt: isoOrNull(session.mfaVerifiedAt) },
+    session: {
+      id: session.id,
+      state: session.state,
+      mfaVerifiedAt: isoOrNull(session.mfaVerifiedAt),
+    },
     // The platform step-up satisfies the tenant's MFA policy (spec §6.6 step 5).
     mfa: { methods: [], enrollmentRequired: false, policy, hasRecoveryCodes: false },
     impersonation: {
@@ -355,7 +378,7 @@ async function impersonatedMe(
       expiresAt: principal.expiresAt.toISOString(),
       reason: principal.reason,
     },
-    features: { mfaMethods: [] },
+    features: { mfaMethods: [], aiCapabilities: await ctx.ai.capabilities() },
   };
 }
 
@@ -455,7 +478,8 @@ export async function resetPassword(
   const reset = await findUsablePasswordReset(ctx.db.write, sha256(parsed.secret), now);
   if (!reset) throw new AppError({ status: 401, code: 'invalid_token' });
   const user = await findUserById(ctx.db.write, reset.userId);
-  if (!user || user.status === 'disabled') throw new AppError({ status: 401, code: 'invalid_token' });
+  if (!user || user.status === 'disabled')
+    throw new AppError({ status: 401, code: 'invalid_token' });
   assertPasswordAllowed(ctx, body.password, user.email);
   const passwordHash = await hashPassword(body.password);
   await ctx.db.transaction(async (tx) => {
@@ -484,16 +508,12 @@ async function deliverCode(
 ): Promise<void> {
   if (!method.destination) throw new AppError({ status: 400, code: 'bad_request' });
   if (method.type === 'email') {
-    await sendEmail(
-      { mailers: deps.app.mailers, config: deps.config },
-      ctx,
-      {
-        to: method.destination,
-        template: 'otp',
-        locale: ctx.locale,
-        params: { code, minutes: OTP_TTL_MINUTES },
-      },
-    );
+    await sendEmail({ mailers: deps.app.mailers, config: deps.config }, ctx, {
+      to: method.destination,
+      template: 'otp',
+      locale: ctx.locale,
+      params: { code, minutes: OTP_TTL_MINUTES },
+    });
     return;
   }
   try {
@@ -663,7 +683,13 @@ export async function enrol(
 
   const method = await ctx.db.transaction(async (tx) => {
     await deleteUnverifiedMfaMethods(tx, user.id, body.type);
-    const row = await insertMfaMethod(tx, { id, userId: user.id, type: body.type, secretEnc, destination });
+    const row = await insertMfaMethod(tx, {
+      id,
+      userId: user.id,
+      type: body.type,
+      secretEnc,
+      destination,
+    });
     await ctx.audit({
       action: 'auth.mfa.enroll_started',
       entityType: 'user',
@@ -684,10 +710,7 @@ export async function enrol(
   return response;
 }
 
-export async function removeMethod(
-  request: FastifyRequest,
-  methodId: string,
-): Promise<void> {
+export async function removeMethod(request: FastifyRequest, methodId: string): Promise<void> {
   const ctx = request.ctx;
   const principal = userPrincipal(ctx);
   ctx.requireStepUp();
@@ -699,8 +722,7 @@ export async function removeMethod(
   if (method.verifiedAt !== null && remaining.length === 0) {
     const policy = await mfaPolicyOf(ctx);
     const forced =
-      policy === 'required_all' ||
-      (policy === 'required_admins' && isAdminGrant(ctx.permissions));
+      policy === 'required_all' || (policy === 'required_admins' && isAdminGrant(ctx.permissions));
     if (forced) {
       throw new AppError({
         status: 409,
@@ -740,7 +762,10 @@ export async function regenerateRecoveryCodes(request: FastifyRequest): Promise<
 
 // --- sessions -------------------------------------------------------------------------------
 
-export async function listSessions(deps: AuthDeps, request: FastifyRequest): Promise<SessionSummary[]> {
+export async function listSessions(
+  deps: AuthDeps,
+  request: FastifyRequest,
+): Promise<SessionSummary[]> {
   const ctx = request.ctx;
   const principal = userPrincipal(ctx);
   const rows = await deps.sessions.listByUser(ctx.tenant.id, principal.id);

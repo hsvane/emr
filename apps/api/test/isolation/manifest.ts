@@ -50,7 +50,11 @@ async function aRole(t: TestApp, tenant: string): Promise<IsolationFixture> {
   const res = await call(t, owner, {
     method: 'POST',
     url: '/v1/roles',
-    payload: { key: `iso_${Date.now().toString(36)}`, name: 'Isolation', permissions: ['users.read'] },
+    payload: {
+      key: `iso_${Date.now().toString(36)}`,
+      name: 'Isolation',
+      permissions: ['users.read'],
+    },
   });
   return { params: { id: createdId(res, 'role') }, body: { name: 'renamed' } };
 }
@@ -146,6 +150,16 @@ async function aPost(t: TestApp, tenant: string): Promise<IsolationFixture> {
   };
 }
 
+async function aLesson(t: TestApp, tenant: string): Promise<IsolationFixture> {
+  const owner = await asOwner(t, tenant);
+  const res = await call(t, owner, {
+    method: 'POST',
+    url: '/v1/ai/lessons',
+    payload: { summary: 'Isolation lesson', instruction: 'Answer in one sentence.' },
+  });
+  return { params: { id: createdId(res, 'resource') }, body: { summary: 'renamed' } };
+}
+
 export const manifest: IsolationEntry[] = [
   { method: 'GET', url: '/v1/audit', factory: null },
   { method: 'POST', url: '/v1/client-errors', factory: null, tenantless: true },
@@ -226,4 +240,17 @@ export const manifest: IsolationEntry[] = [
   { method: 'POST', url: '/v1/posts/:id/schedule', factory: aPost },
   { method: 'POST', url: '/v1/posts/:id/cancel', factory: aPost },
   { method: 'POST', url: '/v1/posts/:id/retry', factory: aPost },
+  // AI routes (Stage 12); mounted only when `AI_ENABLED` is on.
+  { method: 'POST', url: '/v1/ai/run', factory: null },
+  { method: 'GET', url: '/v1/ai/status', factory: null },
+  { method: 'POST', url: '/v1/ai/test', factory: null },
+  { method: 'GET', url: '/v1/ai/interactions', factory: null },
+  // No factory: an `ai_interactions` row is only ever written by a call that reached a provider
+  // (engine.ts refuses before recording when none is configured), and the suite has none.
+  { method: 'GET', url: '/v1/ai/interactions/:id', factory: null },
+  { method: 'POST', url: '/v1/ai/interactions/:id/feedback', factory: null },
+  { method: 'GET', url: '/v1/ai/lessons', factory: null },
+  { method: 'POST', url: '/v1/ai/lessons', factory: null },
+  { method: 'PUT', url: '/v1/ai/lessons/:id', factory: aLesson },
+  { method: 'DELETE', url: '/v1/ai/lessons/:id', factory: aLesson },
 ];
