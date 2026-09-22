@@ -48,7 +48,12 @@
   "db_admin_unconfigured": "Las bases de datos gestionadas no están configuradas",
   "impersonation_disabled": "La suplantación no está permitida para este tenant",
   "impersonation_role_missing": "El rol de acceso de soporte no existe",
+  "post_status_conflict": "La publicación no está en un estado que permita esto",
+  "post_invalid": "La publicación no se puede publicar tal como está",
+  "scheduled_at_past": "La hora programada ya ha pasado",
   "details": {
-    "validation_failed": "{count} campo(s) no superaron la validación"
+    "validation_failed": "{count} campo(s) no superaron la validación",
+    "post_status_conflict": "La publicación está en estado {status}; esta acción requiere {allowed}",
+    "post_no_failed_targets": "La publicación no tiene destinos fallidos que reintentar"
   }
 }

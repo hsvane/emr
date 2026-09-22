@@ -133,6 +133,19 @@ async function aCron(): Promise<IsolationFixture> {
   return { params: { key: 'audit.retention' }, body: { enabled: true, schedule: '0 5 * * *' } };
 }
 
+async function aPost(t: TestApp, tenant: string): Promise<IsolationFixture> {
+  const owner = await asOwner(t, tenant);
+  const res = await call(t, owner, {
+    method: 'POST',
+    url: '/v1/posts',
+    payload: { body: 'Isolation post' },
+  });
+  return {
+    params: { id: createdId(res, 'resource') },
+    body: { body: 'edited', scheduledAt: '2999-01-01T00:00:00.000Z' },
+  };
+}
+
 export const manifest: IsolationEntry[] = [
   { method: 'GET', url: '/v1/audit', factory: null },
   { method: 'POST', url: '/v1/client-errors', factory: null, tenantless: true },
@@ -202,4 +215,15 @@ export const manifest: IsolationEntry[] = [
   // The callback's tenant travels in the signed OAuth `state`, not a resolved hint (route-policy.ts).
   { method: 'GET', url: '/v1/integrations/meta/callback', factory: null, tenantless: true },
   { method: 'POST', url: '/v1/integrations/meta/assets/select', factory: null },
+  // Publishing routes (Stage 8)
+  { method: 'GET', url: '/v1/posts', factory: null },
+  { method: 'POST', url: '/v1/posts', factory: null },
+  { method: 'GET', url: '/v1/posts/:id', factory: aPost },
+  { method: 'PATCH', url: '/v1/posts/:id', factory: aPost },
+  { method: 'DELETE', url: '/v1/posts/:id', factory: aPost },
+  { method: 'POST', url: '/v1/posts/:id/validate', factory: aPost },
+  { method: 'POST', url: '/v1/posts/:id/publish', factory: aPost },
+  { method: 'POST', url: '/v1/posts/:id/schedule', factory: aPost },
+  { method: 'POST', url: '/v1/posts/:id/cancel', factory: aPost },
+  { method: 'POST', url: '/v1/posts/:id/retry', factory: aPost },
 ];

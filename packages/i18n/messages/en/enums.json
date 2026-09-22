@@ -65,5 +65,19 @@
     "memory": "In memory",
     "pg-boss": "pg-boss",
     "bullmq": "BullMQ"
+  },
+  "post_status": {
+    "draft": "Draft",
+    "scheduled": "Scheduled",
+    "publishing": "Publishing",
+    "published": "Published",
+    "partially_failed": "Partially failed",
+    "failed": "Failed"
+  },
+  "post_target_status": {
+    "pending": "Pending",
+    "publishing": "Publishing",
+    "published": "Published",
+    "failed": "Failed"
   }
 }

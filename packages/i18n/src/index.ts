@@ -10,7 +10,7 @@ export type Locale = (typeof SUPPORTED_LOCALES)[number];
 export const DEFAULT_LOCALE: Locale = 'en';
 
 /** Namespaces that exist today; the rest of §15.2 arrive with the stages that need them. */
-export const NAMESPACES = ['common', 'errors', 'auth', 'validation', 'enums', 'settings', 'emails', 'jobs', 'platform', 'inbox', 'channels'] as const;
+export const NAMESPACES = ['common', 'errors', 'auth', 'validation', 'enums', 'settings', 'emails', 'jobs', 'platform', 'inbox', 'channels', 'publishing'] as const;
 export type Namespace = (typeof NAMESPACES)[number];
 
 /** A catalog is nested JSON whose leaves are message strings. */

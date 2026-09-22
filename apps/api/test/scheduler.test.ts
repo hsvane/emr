@@ -103,8 +103,16 @@ describe('scheduler', () => {
     ]);
     expect(new Set(platformKeys).size).toBe(platformKeys.length);
 
-    // Daily tenant crons are due at 05:00; the weekly one (Sunday) is not.
-    expect(keysFor('acme')).toEqual(['audit.retention', 'channels.token_check', 'files.purge', 'jobs.history_cleanup']);
+    // Daily tenant crons are due at 05:00; the weekly one (Sunday) is not. The publishing
+    // crons (every minute and every six hours) are due on any tick after a jump.
+    expect(keysFor('acme')).toEqual([
+      'audit.retention',
+      'channels.token_check',
+      'files.purge',
+      'jobs.history_cleanup',
+      'publishing.insights',
+      'publishing.scheduler',
+    ]);
     expect(keysFor('frozen')).toEqual([]);
     for (const job of crons()) {
       expect(job.payload.origin).toBe('schedule');
@@ -172,7 +180,13 @@ describe('scheduler', () => {
     await scheduler.tick();
     // The fan-out skips both; the custom schedule (computed by the API from the real clock,
     // which is behind ours) is already due, so it runs once on its own slot.
-    expect(keysFor('acme')).toEqual(['audit.retention', 'channels.token_check', 'jobs.history_cleanup']);
+    expect(keysFor('acme')).toEqual([
+      'audit.retention',
+      'channels.token_check',
+      'jobs.history_cleanup',
+      'publishing.insights',
+      'publishing.scheduler',
+    ]);
     const db = await acmeDb();
     const [override] = await db.read
       .select()
@@ -183,9 +197,11 @@ describe('scheduler', () => {
     await clearPending();
     clock = new Date('2027-01-11T11:30:00.000Z');
     await scheduler.tick();
-    expect(keysFor('acme')).toEqual(['audit.retention']);
+    expect(keysFor('acme')).toEqual(['audit.retention', 'publishing.insights', 'publishing.scheduler']);
     expect(
-      crons().find((job) => job.tenantId === tenantId('acme'))?.payload.scheduledFor,
+      crons().find(
+        (job) => job.tenantId === tenantId('acme') && job.payload.key === 'audit.retention',
+      )?.payload.scheduledFor,
     ).toBe('2027-01-11T11:00:00.000Z');
     // The system tenant keeps the code schedule (03:00), which already ran today.
     expect(keysFor('admin')).not.toContain('audit.retention');
@@ -229,8 +245,8 @@ describe('scheduler', () => {
   it('skips the tick while another process holds the lock', async () => {
     const inner = await t.stores.locks.withLock(SCHEDULER_LOCK, 10_000, () => scheduler.tick());
     expect(inner).toBeUndefined();
-    // Released: the next tick runs (and finds nothing due).
-    clock = new Date('2027-01-12T06:31:00.000Z');
+    // Released: the next tick runs. The clock has not moved since the previous tick, so even
+    // the every-minute publishing scheduler is not due and nothing is enqueued.
     expect(await scheduler.tick()).toMatchObject({ enqueued: 0 });
   });
 

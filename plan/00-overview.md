@@ -42,7 +42,7 @@ A reusable starter: React admin panel + Fastify API + worker, with authenticatio
 | 5 | `05-jobs-realtime.md` | `JobQueue`, `EventBus`, `CacheStore`, `RateLimitStore`, `LockProvider`, worker, scheduler, crons, scheduled tasks, SSE | done 2026-09-20 |
 | 6 | `06-multitenant.md` | Multi mode: registry, provisioning, resolution, per-tenant cookies, impersonation, platform panel, isolation suite | done 2026-09-20 |
 | 7 | `07-integrations-messaging.md` | Meta OAuth, webhooks, inbox, outbound, WhatsApp templates, token lifecycle, WhatsApp OTP | done 2026-09-21 |
-| 8 | `08-integrations-publishing.md` | Facebook and Instagram publishing, scheduling, insights, calendar | pending |
+| 8 | `08-integrations-publishing.md` | Facebook and Instagram publishing, scheduling, insights, calendar | done |
 | 9 | `09-observability-hardening.md` | Loki/Alloy/Grafana, metrics, security review, load tests, deployment docs | pending |
 | 10 | `10-mariadb.md` | MariaDB dialect, migrations, SQL queue, polling bus, CI matrix | pending |
 | 11 | `11-content-translation.md` | `packages/translation`, providers, detection, `content_translations`, jobs, UI, inbox dogfooding | pending |

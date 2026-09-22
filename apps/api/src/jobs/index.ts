@@ -11,6 +11,7 @@ import healthJobs from '../modules/health/jobs.js';
 import inboxJobs from '../modules/inbox/jobs.js';
 import integrationsJobs from '../modules/integrations/jobs.js';
 import jobsModuleJobs from '../modules/jobs/jobs.js';
+import postsJobs from '../modules/posts/jobs.js';
 import tenantsJobs from '../modules/tenants/jobs.js';
 import usersJobs from '../modules/users/jobs.js';
 
@@ -25,4 +26,5 @@ export const registry = createRegistry([
   tenantsJobs,
   integrationsJobs,
   inboxJobs,
+  postsJobs,
 ]);

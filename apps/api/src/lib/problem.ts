@@ -97,6 +97,9 @@ export const PROBLEM_TITLES: Record<string, string> = {
   db_admin_unconfigured: 'Managed databases are not configured',
   impersonation_disabled: 'Impersonation is not allowed for this tenant',
   impersonation_role_missing: 'The support access role does not exist',
+  post_status_conflict: 'The post is not in a state that allows this',
+  post_invalid: 'The post cannot be published as is',
+  scheduled_at_past: 'The scheduled time is in the past',
 };
 
 export interface AppErrorOptions {

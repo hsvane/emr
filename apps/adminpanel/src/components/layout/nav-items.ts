@@ -2,6 +2,7 @@
 import { useQuery } from '@tanstack/react-query';
 import {
   Building2,
+  CalendarDays,
   FolderOpen,
   Home,
   KeyRound,
@@ -44,13 +45,16 @@ export function useNavItems(): NavItem[] {
   if (can('settings.read')) {
     items.push({ to: '/settings', label: t('nav.settings'), icon: Settings });
   }
-  // Meta integrations (channels and inbox) only when meta feature is enabled.
+  // Meta integrations (channels, inbox and posts) only when meta feature is enabled.
   if (config?.meta.enabled) {
     if (can('channels.manage')) {
       items.push({ to: '/channels', label: t('nav.channels', { defaultValue: 'Channels' }), icon: MessageSquare });
     }
     if (can('inbox.read')) {
       items.push({ to: '/inbox', label: t('nav.inbox', { defaultValue: 'Inbox' }), icon: Mail });
+    }
+    if (can('posts.read')) {
+      items.push({ to: '/posts', label: t('nav.posts'), icon: CalendarDays });
     }
   }
   // The platform scope only exists in multi mode and only the system tenant may use it (§6.5).

@@ -24,20 +24,20 @@ Stage 7.
 - [x] `MediaPolicy` per target type (aspect ratio, size, duration, format) in `media-policy.ts`; `validate()` returns structured `{ code, params }` violations (not pre-localized strings, since `packages/integrations` can't import the API's `t()`) resolved against the new `validation.media.*` i18n keys (en/es).
 
 ### Pipeline (§13.7)
-- [ ] Routes `/v1/posts`: CRUD (`posts.read`/`posts.write`), targets selection, validate (runs `MediaPolicy` for every target), publish now (`posts.publish`), schedule (`scheduled_at`, stored in UTC, displayed in `publishing.default_timezone`), cancel, retry failed targets, delete published (remote delete per target when possible).
-- [ ] Job `publishing.publish` per target with the durable marker (`external_post_id`) checked before any provider call; status transitions `draft → scheduled → publishing → published | partially_failed | failed`.
-- [ ] Scheduler: cron `publishing.scheduler` declared with `defineCron({ scope: 'tenant', schedule: '* * * * *', configurable: false })` (§12.6) enqueues due posts of the tenant; the per-minute schedule is fixed for everyone and the cron is neither disabled nor edited from the panel.
+- [x] Routes `/v1/posts`: CRUD (`posts.read`/`posts.write`), targets selection, validate (runs `MediaPolicy` for every target), publish now (`posts.publish`), schedule (`scheduled_at`, stored in UTC, displayed in `publishing.default_timezone`), cancel, retry failed targets, delete published (remote delete per target when possible).
+- [x] Job `publishing.publish` per target with the durable marker (`external_post_id`) checked before any provider call; status transitions `draft → scheduled → publishing → published | partially_failed | failed`.
+- [x] Scheduler: cron `publishing.scheduler` declared with `defineCron({ scope: 'tenant', schedule: '* * * * *', configurable: false })` (§12.6) enqueues due posts of the tenant; the per-minute schedule is fixed for everyone and the cron is neither disabled nor edited from the panel.
 
 ### Insights (§13.8)
-- [ ] Cron `publishing.insights` declared with `defineCron({ scope: 'tenant', schedule: every 6 h, configurable: true, tenantAdjustable: true, minIntervalMinutes: 60 })` (§12.6) for targets published in the last 30 days; stored in `social_post_targets.insights`; rate-limit aware.
+- [x] Cron `publishing.insights` declared with `defineCron({ scope: 'tenant', schedule: every 6 h, configurable: true, tenantAdjustable: true, minIntervalMinutes: 60 })` (§12.6) for targets published in the last 30 days; stored in `social_post_targets.insights`; rate-limit aware.
 
 ### Panel (§16.2)
-- [ ] Publishing feature: composer (text, media from file manager, link preview, per-network preview), target picker, validation feedback, schedule picker with timezone, calendar (month/week) and list views, post detail with per-target status, errors, retry, insights cards.
+- [x] Publishing feature: composer (text, media from file manager, link preview, per-network preview), target picker, validation feedback, schedule picker with timezone, calendar (month/week) and list views, post detail with per-target status, errors, retry, insights cards.
 
 ### Tests
-- [ ] Contract tests for both connectors (success, container `IN_PROGRESS` → `FINISHED`, `ERROR`, rate limit, token invalid).
-- [ ] Integration: policy violations, partial failure marking, idempotent republish after worker crash, scheduled post published within a minute of its time, delete removes remote targets.
-- [ ] Isolation manifest updated for `/v1/posts/*`.
+- [x] Contract tests for both connectors (success, container `IN_PROGRESS` → `FINISHED`, `ERROR`, rate limit, token invalid).
+- [x] Integration: policy violations, partial failure marking, idempotent republish after worker crash, scheduled post published within a minute of its time, delete removes remote targets.
+- [x] Isolation manifest updated for `/v1/posts/*`.
 
 ## Deliverables
 

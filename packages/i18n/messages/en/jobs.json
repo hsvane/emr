@@ -46,6 +46,19 @@
       "cleanup": {
         "description": "Removes expired entries of the SQL cache store."
       }
+    },
+    "channels": {
+      "token_check": {
+        "description": "Checks the validity of WhatsApp and Meta channel tokens and flags channels that need reconnecting."
+      }
+    },
+    "publishing": {
+      "scheduler": {
+        "description": "Enqueues scheduled posts whose time has come. Runs every minute and cannot be changed."
+      },
+      "insights": {
+        "description": "Refreshes impressions, reach and engagement of posts published in the last thirty days."
+      }
     }
   },
   "tasks": {

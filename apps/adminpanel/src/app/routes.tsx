@@ -34,6 +34,7 @@ import { NewTenantPage } from '@/features/platform/new-tenant-page';
 import { PlatformJobsPage } from '@/features/platform/platform-jobs-page';
 import { TenantDetailPage } from '@/features/platform/tenant-detail-page';
 import { TenantsPage } from '@/features/platform/tenants-page';
+import { PostsPage } from '@/features/publishing/posts-page';
 import { RoleEditPage } from '@/features/roles/role-edit-page';
 import { RolesPage } from '@/features/roles/roles-page';
 import { SettingsPage } from '@/features/settings/settings-page';
@@ -190,6 +191,15 @@ export const routes: RouteObject[] = [
         element: (
           <RequirePermission permission="inbox.read">
             <InboxPage />
+          </RequirePermission>
+        ),
+      },
+      {
+        path: 'posts',
+        handle: { page: '/posts' },
+        element: (
+          <RequirePermission permission="posts.read">
+            <PostsPage />
           </RequirePermission>
         ),
       },
