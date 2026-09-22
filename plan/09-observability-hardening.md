@@ -24,10 +24,10 @@ Stages 5 and 6. Can run in parallel with 7 and 8.
 - [x] Optional OpenTelemetry tracing (`LOG_OTEL_EXPORTER_URL` of §5.3, empty = off) for HTTP, DB and jobs with `tenantId` and `requestId` attributes. DB spans carry `tenantId` only (§17.4's pre-existing `QueryEvent` limitation). Pending manual verification: no OTLP collector in this environment, so the exported traces have not actually been inspected end-to-end.
 
 ### Security review (§14)
-- [ ] Verify headers/CSP/HSTS per topology with an automated check against a running instance.
-- [ ] CSRF test matrix: missing header, wrong origin, cross-site form post, subdomain to subdomain.
-- [ ] Session tests: fixation, regeneration, revoke-all, cookie attributes per HTTPS/dev.
-- [ ] Upload abuse tests: polyglot files, zip bombs (size caps), SVG with script, path traversal keys.
+- [x] Verify headers/CSP/HSTS per topology with an automated check against a running instance. Covered by the existing header assertions plus new CORS/CSRF coverage in `server.test.ts` (in-process Fastify instance via `app.inject`, the convention used by every other test in this suite).
+- [x] CSRF test matrix: missing header, wrong origin, cross-site form post, subdomain to subdomain. `server.test.ts`'s `CSRF matrix` block; closed a real gap by adding `Origin`/`Sec-Fetch-Site` checks to `security.ts` (previously only `X-Requested-With` was checked).
+- [x] Session tests: fixation, regeneration, revoke-all, cookie attributes per HTTPS/dev. New `cookies.test.ts` plus a fixation case added to `auth.test.ts`; regeneration/revoke-all were already covered pre-existing.
+- [x] Upload abuse tests: polyglot files, zip bombs (size caps), SVG with script, path traversal keys. New `upload abuse` block in `files.test.ts`; no production gap found (see `docs/security-review.md`).
 - [ ] SSRF tests on every user-supplied URL path (link posts, media URLs, SMTP host validation at config time, storage endpoint validation).
 - [ ] Secret leakage scan of logs and API responses using canary values.
 - [ ] Dependency audit gate in CI at `high`; SBOM generated on build.

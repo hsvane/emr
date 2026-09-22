@@ -1,0 +1,78 @@
+# Security review (§14)
+
+Tracks the Stage 9 security review checklist (`plan/09-observability-hardening.md`): each item's
+finding and disposition, per acceptance criterion 3 ("every finding raised during the review is
+either fixed or recorded here with a rationale"). Updated incrementally as each item completes.
+
+## 1. Headers / CSP / HSTS per topology
+
+**Finding:** `@fastify/helmet` was already wired with the spec's directives (`security.ts`), but
+there was no automated assertion pinning `Content-Security-Policy`, `Strict-Transport-Security`,
+`X-Content-Type-Options` and `X-Frame-Options` on every response.
+
+**Disposition:** no code gap. Added assertions to `server.test.ts` (`sends the §14.1 security
+headers on every response`). Helmet merges our partial `directives` onto its own defaults rather
+than replacing them, so the assertions use `.toContain()` rather than an exact-string match — an
+earlier draft of this test asserted the full string and failed against correct code.
+
+Not yet independently verified against a real deployed instance under Docker/Caddy per topology
+(see "pending manual verification" note in `docs/runbooks/logs-and-grafana.md` for the equivalent
+caveat on the observability stack) — this environment has no Docker. The in-process Fastify
+`app.inject` tests are the convention this test suite already uses everywhere else, and they do
+exercise the real plugin registration and header-setting code path, just not a live TLS-terminated
+deployment.
+
+## 2. CSRF test matrix
+
+**Finding:** the only CSRF defense in place was the `X-Requested-With: mjolnir` header check. A
+cross-site `<form>` POST does not carry custom headers (only simple headers survive a no-CORS form
+submission), so a form-based CSRF was not actually blocked by that check alone — spec §14.2 already
+called for an `Origin`/`Sec-Fetch-Site` check on top of it, but it wasn't implemented.
+
+**Disposition:** fixed. `security.ts`'s `onRequest` hook now also rejects any state-changing
+request where `Sec-Fetch-Site: cross-site`, or where an `Origin` header is present and doesn't
+match the CORS allow-list (`originAllowed`, reusing `corsOrigins(config)` — the same allow-list
+already used for CORS, including per-tenant subdomains in multi/subdomain topology). Covered by
+`server.test.ts`'s `CSRF matrix` block: same-origin accepted, foreign `Origin` rejected, cross-site
+`Sec-Fetch-Site` rejected regardless of `Origin`, same-origin `Sec-Fetch-Site` accepted, a combined
+cross-site-form-post case, and a foreign-subdomain-under-subdomain-topology case.
+
+## 3. Session tests
+
+**Finding:** session regeneration-on-login and revoke-all were already covered by pre-existing
+tests. Fixation (a pre-set attacker cookie must never become the authenticated session) and cookie
+attributes per HTTPS/dev were not.
+
+**Disposition:** no code gap — `auth/service.ts` always issues a fresh session id on login rather
+than reusing whatever cookie arrived with the request, and cookie attributes (`Secure`, `HttpOnly`,
+`SameSite=Lax`, `Path`) are already set from topology/APP_URL, not hardcoded. Added a fixation case
+to `auth.test.ts` (an attacker-planted cookie is never reused as the issued session and grants no
+access on its own) and a new `cookies.test.ts` asserting attribute values per HTTPS/dev.
+
+## 4. Upload abuse tests
+
+**Finding:** none of polyglot files, zip bombs, SVG-with-script or path-traversal filenames had
+test coverage, though the files module (§11.5) already defends each case architecturally.
+
+**Disposition:** no code gap, tests only — see `files.test.ts`'s `upload abuse` block.
+
+- **Polyglot files** (e.g. a valid PNG with an HTML/script payload appended): `sharp` fully decodes
+  and re-encodes raster images during `normalizeImage`, so trailing bytes never survive.
+- **Zip bombs:** the service never decompresses archive contents — they're stored as opaque blobs
+  — so the existing upload-size cap (applied to bytes received, not bytes an archive might inflate
+  to) is sufficient. Verified a 10 MB-inflating archive uploads/stores at its compressed size, and
+  that an oversized upload is rejected by its own byte count before any possible decompression.
+- **SVG with a real `<script>` tag:** content isn't sanitized by design; `image/svg+xml` is always
+  served `Content-Disposition: attachment` (even if the caller requests `inline`) with
+  `Content-Security-Policy: default-src 'none'; sandbox` on `/files/:token`, which is the actual
+  mitigation.
+- **Path traversal filenames** (Unix `../../../etc/passwd` and Windows `..\..\windows\...`):
+  `sanitizeName()` keeps only the basename before it's used to derive a storage key, and
+  `assertKey()` in `packages/storage/src/types.ts` independently rejects `.`/`..` segments and
+  disallowed characters as a second layer.
+
+## Remaining items
+
+Not yet reviewed: SSRF tests (item 5), secret leakage scan (item 6), dependency audit gate / SBOM
+(item 7), `crypto.rotate` key rotation task (item 8), rate-limit review (item 9). Each will get its
+own entry here as it's completed.
