@@ -1,15 +1,17 @@
 /**
- * SQL-based `JobQueue` for MariaDB and other dialects (spec §12.1, §12.5).
- * Uses a `jobs` table with SELECT...FOR UPDATE SKIP LOCKED for non-blocking dequeue.
- * Retries are exponential from RETRY_DELAY_SECONDS; jobs whose lease expires are retried.
- * Dead letters track jobs that exhaust their attempts.
+ * SQL-based `JobQueue` for MariaDB and other dialects (spec §12.1, §12.5), over the platform
+ * `jobs` table. A worker claims a row with a conditional `UPDATE` that only matches while the row
+ * is still unleased, so two workers polling the same row never both run it (the loser's update
+ * affects no row). A job that exhausted its attempts becomes a dead letter: its `run_at` moves to
+ * the fixed sentinel `DEAD_LETTER_RUN_AT`, which no poll reaches. Retries are exponential from
+ * RETRY_DELAY_SECONDS; jobs whose lease expires are picked up again.
  */
-import { eq, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gt, gte, isNull, lt, lte, or, sql, type SQL } from 'drizzle-orm';
 import type { Logger } from 'pino';
 
 import { newId, type RequestDb } from '@mjolnir/db';
 import { jobs } from '@mjolnir/db/schema/platform';
-import { affectedRows } from '@mjolnir/db/sql';
+import { affectedRows, jsonGet } from '@mjolnir/db/sql';
 
 import {
   DEFAULT_MAX_ATTEMPTS,
@@ -28,7 +30,17 @@ import {
 export interface SqlJobQueueOptions {
   db: RequestDb;
   log: Logger;
+  /** Poll interval per queue; the default suits production, tests shorten it. */
+  pollIntervalMs?: number;
 }
+
+/** `run_at` of a dead letter: far past any real schedule, within `datetime(3)` range. */
+export const DEAD_LETTER_RUN_AT = new Date('9999-01-01T00:00:00.000Z');
+const POLL_INTERVAL_MS = 2_000;
+/** Candidates read per claim attempt, so a lost race moves on to the next row. */
+const CLAIM_CANDIDATES = 5;
+/** `jobs.last_error` is `varchar(2000)`; strict MariaDB rejects longer values. */
+const MAX_ERROR_LENGTH = 2000;
 
 // SQL job queue stores job IDs as their Drizzle UUIDs (opaque to callers via jobId())
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -46,183 +58,168 @@ interface PendingWorker {
 
 type JobRow = typeof jobs.$inferSelect;
 
+/** Rows a worker may claim now: due, not dead, and not held by a live lease. */
+function claimable(queue: QueueName, now: Date): SQL | undefined {
+  return and(
+    eq(jobs.queue, queue),
+    lte(jobs.runAt, now),
+    or(isNull(jobs.leaseUntil), lt(jobs.leaseUntil, now)),
+  );
+}
+
+/** The envelope as stored; MariaDB hands `json` columns back as text. */
+function envelopeOf(row: JobRow): JobEnvelope {
+  return (typeof row.data === 'string' ? JSON.parse(row.data) : row.data) as JobEnvelope;
+}
+
 export function createSqlJobQueue(options: SqlJobQueueOptions): JobQueue {
   const { db, log } = options;
+  const pollIntervalMs = options.pollIntervalMs ?? POLL_INTERVAL_MS;
   const workers = new Map<QueueName, PendingWorker>();
+  /** Controllers of the jobs this process is running, by row id (for `cancel`). */
+  const running = new Map<string, AbortController>();
   let started = false;
-  let running = true;
+  let polling = false;
 
-  const pollIntervals = new Map<QueueName, NodeJS.Timeout>();
+  const pollTimers = new Map<QueueName, NodeJS.Timeout>();
 
   const calculateNextRunAt = (attempt: number): Date => {
-    // Exponential backoff: 30s * 2^(attempt-1), capped at 1 hour
-    const backoffSeconds = Math.min(RETRY_DELAY_SECONDS * Math.pow(2, attempt - 1), 3600);
+    // Exponential backoff: 30s * 2^(attempt-2) from the second attempt, capped at 1 hour.
+    const backoffSeconds = Math.min(RETRY_DELAY_SECONDS * Math.pow(2, attempt - 2), 3600);
     return new Date(Date.now() + backoffSeconds * 1000);
   };
 
-  const dequeueOne = async (queue: QueueName): Promise<JobRow | null> => {
-    // Find the next ready job. Lease-based concurrency control: we claim by updating leaseUntil.
-    // If another worker already claimed it, our update won't match and we try again.
+  const claimOne = async (queue: QueueName): Promise<JobRow | null> => {
     const now = new Date();
-
-    // Find jobs that are ready (not leased or lease expired) and runAt is now or past
     const candidates = await db.write
       .select()
       .from(jobs)
-      .where(
-        sql`${jobs.queue} = ${queue} AND (${jobs.leaseUntil} IS NULL OR ${jobs.leaseUntil} < ${now}) AND ${jobs.runAt} <= ${now}`
-      )
-      .orderBy(jobs.runAt, jobs.id)
-      .limit(1);
+      .where(claimable(queue, now))
+      .orderBy(asc(jobs.runAt), asc(jobs.id))
+      .limit(CLAIM_CANDIDATES);
+    for (const job of candidates) {
+      const leaseUntil = new Date(now.getTime() + JOB_EXPIRE_SECONDS * 1000);
+      // The predicate is repeated in the update: only one worker's update can match the row.
+      const result = await db.write
+        .update(jobs)
+        .set({ leaseUntil, startedAt: job.startedAt ?? now })
+        .where(and(eq(jobs.id, job.id), claimable(queue, now)));
+      if (affectedRows(result) === 1) return { ...job, leaseUntil };
+    }
+    return null;
+  };
 
-    const [job] = candidates;
-    if (!job) return null;
-
-    const newLeaseUntil = new Date(Date.now() + JOB_EXPIRE_SECONDS * 1000);
-
-    // Try to claim the job by updating its lease. If this fails (another worker got it), return null.
-    const updateResult = await db.write
+  const settle = async (row: JobRow, error: unknown): Promise<void> => {
+    const err = error instanceof Error ? error : new Error(String(error));
+    const lastError = err.message.slice(0, MAX_ERROR_LENGTH);
+    const nextAttempt = row.attempt + 1;
+    const exhausted = nextAttempt > row.maxAttempts;
+    await db.write
       .update(jobs)
-      .set({
-        leaseUntil: newLeaseUntil,
-        startedAt: job.startedAt || now,
-      })
-      .where(eq(jobs.id, job.id));
+      .set(
+        exhausted
+          ? { lastError, leaseUntil: null, runAt: DEAD_LETTER_RUN_AT }
+          : { attempt: nextAttempt, lastError, leaseUntil: null, runAt: calculateNextRunAt(nextAttempt) },
+      )
+      .where(eq(jobs.id, row.id));
+    log.warn(
+      { err, queue: row.queue, attempt: row.attempt, maxAttempts: row.maxAttempts, deadLetter: exhausted },
+      'job failed',
+    );
+  };
 
-    if (affectedRows(updateResult) === 0) return null;
-
-    return job;
+  const run = async (queue: QueueName, worker: PendingWorker, row: JobRow): Promise<void> => {
+    const controller = new AbortController();
+    worker.abortControllers.add(controller);
+    running.set(row.id, controller);
+    try {
+      await worker.handler({
+        ...envelopeOf(row),
+        id: jobId(queue, row.id),
+        queue,
+        attempt: row.attempt,
+        maxAttempts: row.maxAttempts,
+        signal: controller.signal,
+      });
+      await db.write.delete(jobs).where(eq(jobs.id, row.id));
+    } catch (error) {
+      await settle(row, error);
+    } finally {
+      worker.abortControllers.delete(controller);
+      running.delete(row.id);
+    }
   };
 
   const processQueue = async (queue: QueueName, worker: PendingWorker): Promise<void> => {
-    if (!running) return;
-
-    // Dequeue up to `concurrency` jobs
-    const activeCount = worker.abortControllers.size;
-    const available = worker.concurrency - activeCount;
-
-    for (let i = 0; i < available; i++) {
-      if (!running) break;
-
-      const row = await dequeueOne(queue);
-      if (!row) break; // No more jobs
-
-      const controller = new AbortController();
-      worker.abortControllers.add(controller);
-
-      // Process job in the background
-      (async () => {
-        try {
-          const envelope = row.data as JobEnvelope;
-          const job = {
-            ...envelope,
-            id: jobId(queue, row.id),
-            queue,
-            attempt: row.attempt,
-            maxAttempts: row.maxAttempts,
-            signal: controller.signal,
-          };
-
-          await worker.handler(job);
-
-          // Job succeeded: delete it
-          await db.write.delete(jobs).where(eq(jobs.id, row.id));
-        } catch (error) {
-          const err = error instanceof Error ? error : new Error(String(error));
-          const nextAttempt = row.attempt + 1;
-
-          if (nextAttempt > row.maxAttempts) {
-            // Move to dead letter (update runAt to future so it's not polled again)
-            await db.write
-              .update(jobs)
-              .set({
-                lastError: err.message,
-                leaseUntil: null,
-                runAt: new Date(Date.now() + 365 * 24 * 60 * 60 * 1000), // Far future
-              })
-              .where(eq(jobs.id, row.id));
-          } else {
-            // Retry with exponential backoff
-            const nextRunAt = calculateNextRunAt(nextAttempt);
-            await db.write
-              .update(jobs)
-              .set({
-                attempt: nextAttempt,
-                lastError: err.message,
-                leaseUntil: null,
-                runAt: nextRunAt,
-              })
-              .where(eq(jobs.id, row.id));
-          }
-
-          log.warn({ err, queue, attempt: row.attempt, maxAttempts: row.maxAttempts }, 'job failed');
-        } finally {
-          worker.abortControllers.delete(controller);
-        }
-      })().catch((err) => log.error({ err }, 'uncaught error in job processor'));
+    while (polling && worker.abortControllers.size < worker.concurrency) {
+      const row = await claimOne(queue);
+      if (!row) break;
+      void run(queue, worker, row).catch((err) => log.error({ err, queue }, 'job settlement failed'));
     }
   };
 
   const startPoll = (queue: QueueName, worker: PendingWorker): void => {
-    if (pollIntervals.has(queue)) return;
-
+    if (pollTimers.has(queue)) return;
     const poll = async (): Promise<void> => {
-      if (!running || !workers.has(queue)) return;
+      if (!polling || workers.get(queue) !== worker) return;
       try {
         await processQueue(queue, worker);
       } catch (error) {
         log.error({ err: error, queue }, 'error polling queue');
       }
-      if (running && workers.has(queue)) {
-        const timer = setTimeout(poll, 2000);
+      if (polling && workers.get(queue) === worker) {
+        const timer = setTimeout(() => void poll(), pollIntervalMs);
         timer.unref();
-        pollIntervals.set(queue, timer);
+        pollTimers.set(queue, timer);
+      } else {
+        pollTimers.delete(queue);
       }
     };
-
-    const timer = setTimeout(poll, 0);
+    const timer = setTimeout(() => void poll(), 0);
     timer.unref();
-    pollIntervals.set(queue, timer);
+    pollTimers.set(queue, timer);
   };
 
-  const stopPoll = (queue: QueueName): void => {
-    const timer = pollIntervals.get(queue);
-    if (timer) {
-      clearTimeout(timer);
-      pollIntervals.delete(queue);
-    }
+  const stopPolling = (): void => {
+    polling = false;
+    for (const timer of pollTimers.values()) clearTimeout(timer);
+    pollTimers.clear();
+  };
+
+  const count = async (where: SQL | undefined): Promise<number> => {
+    const [row] = await db.read.select({ n: sql<number>`count(*)` }).from(jobs).where(where);
+    return Number(row?.n ?? 0);
   };
 
   return {
     backend: 'sql',
 
     async start() {
-      if (started) return;
+      if (started && polling) return;
       started = true;
-
-      // Start polling for each registered queue
-      for (const [queue, worker] of workers) {
-        startPoll(queue, worker);
-      }
+      polling = true;
+      for (const [queue, worker] of workers) startPoll(queue, worker);
     },
 
-    async enqueue(queue: QueueName, envelope: JobEnvelope, options) {
-      // Check for singleton deduplication
-      if (options?.singletonKey) {
-        const existing = await db.read
-          .select()
+    async enqueue(queue: QueueName, envelope: JobEnvelope, opts = {}) {
+      if (opts.singletonKey) {
+        // One waiting job per key, as on the other backends: queued or scheduled, not running
+        // and not dead. Read from the primary, the check is followed by a write.
+        const now = new Date();
+        const [existing] = await db.write
+          .select({ id: jobs.id })
           .from(jobs)
           .where(
-            sql`${jobs.singletonKey} = ${options.singletonKey} AND ${jobs.queue} = ${queue} AND ${jobs.runAt} > ${sql`CURRENT_TIMESTAMP`}`,
+            and(
+              eq(jobs.queue, queue),
+              eq(jobs.singletonKey, opts.singletonKey),
+              lt(jobs.runAt, DEAD_LETTER_RUN_AT),
+              or(isNull(jobs.leaseUntil), lt(jobs.leaseUntil, now)),
+            ),
           )
           .limit(1);
-
-        const [existingJob] = existing ?? [];
-        if (existingJob) {
-          return jobId(queue, existingJob.id);
-        }
+        if (existing) return jobId(queue, existing.id);
       }
-
       // Ids are generated by the application, never by the database (spec §7.1), so we know the
       // id before inserting and don't need to read it back from the insert result.
       const id = newId();
@@ -230,149 +227,107 @@ export function createSqlJobQueue(options: SqlJobQueueOptions): JobQueue {
         id,
         queue,
         data: envelope,
-        runAt: options?.runAt || new Date(),
-        maxAttempts: options?.maxAttempts || DEFAULT_MAX_ATTEMPTS[queue],
-        singletonKey: options?.singletonKey,
+        runAt: opts.runAt ?? new Date(),
+        maxAttempts: opts.maxAttempts ?? DEFAULT_MAX_ATTEMPTS[queue],
+        singletonKey: opts.singletonKey ?? null,
       });
-
       return jobId(queue, id);
     },
 
-    async work(queue: QueueName, handler: JobHandler, options) {
+    async work(queue: QueueName, handler: JobHandler, opts = {}) {
       const worker: PendingWorker = {
         handler,
-        concurrency: options?.concurrency || 1,
+        concurrency: opts.concurrency ?? 1,
         abortControllers: new Set(),
       };
       workers.set(queue, worker);
-
-      if (started) {
-        startPoll(queue, worker);
-      }
+      const previous = pollTimers.get(queue);
+      if (previous) clearTimeout(previous);
+      pollTimers.delete(queue);
+      if (polling) startPoll(queue, worker);
     },
 
     async cancel(id: string) {
       const parsed = parseBackendId(id);
       if (!parsed) return false;
-
       const result = await db.write
         .delete(jobs)
-        .where(sql`${jobs.id} = ${parsed.backendId} AND ${jobs.queue} = ${parsed.queue}`);
-
-      return affectedRows(result) > 0;
+        .where(and(eq(jobs.id, parsed.backendId), eq(jobs.queue, parsed.queue)));
+      const deleted = affectedRows(result) > 0;
+      if (deleted) running.get(parsed.backendId)?.abort();
+      return deleted;
     },
 
     async stats() {
+      const now = new Date();
       const stats: QueueStats[] = [];
-
       for (const queue of QUEUES) {
-        const now = new Date();
+        const idle = or(isNull(jobs.leaseUntil), lt(jobs.leaseUntil, now));
         const [queued, active, failed, scheduled] = await Promise.all([
-          db.read
-            .select({ count: sql<number>`count(*)` })
-            .from(jobs)
-            .where(sql`${jobs.queue} = ${queue} AND ${jobs.runAt} <= ${now} AND ${jobs.leaseUntil} IS NULL`),
-          db.read
-            .select({ count: sql<number>`count(*)` })
-            .from(jobs)
-            .where(sql`${jobs.queue} = ${queue} AND ${jobs.leaseUntil} > ${now}`),
-          db.read
-            .select({ count: sql<number>`count(*)` })
-            .from(jobs)
-            .where(sql`${jobs.queue} = ${queue} AND ${jobs.runAt} > ${sql`DATE_ADD(CURRENT_TIMESTAMP, INTERVAL 365 DAY)`}`),
-          db.read
-            .select({ count: sql<number>`count(*)` })
-            .from(jobs)
-            .where(sql`${jobs.queue} = ${queue} AND ${jobs.runAt} > ${now} AND ${jobs.leaseUntil} IS NULL`),
+          count(and(eq(jobs.queue, queue), lte(jobs.runAt, now), idle)),
+          count(and(eq(jobs.queue, queue), gt(jobs.leaseUntil, now))),
+          count(and(eq(jobs.queue, queue), gte(jobs.runAt, DEAD_LETTER_RUN_AT))),
+          count(and(eq(jobs.queue, queue), gt(jobs.runAt, now), lt(jobs.runAt, DEAD_LETTER_RUN_AT), idle)),
         ]);
-
-        stats.push({
-          queue,
-          queued: (queued?.[0]?.count || 0) as number,
-          active: (active?.[0]?.count || 0) as number,
-          failed: (failed?.[0]?.count || 0) as number,
-          scheduled: (scheduled?.[0]?.count || 0) as number,
-        });
+        stats.push({ queue, queued, active, failed, scheduled });
       }
-
       return stats;
     },
 
-    async deadLetters(queryOpts) {
-      const farFuture = new Date(Date.now() + 365 * 24 * 60 * 60 * 1000);
-
-      // Build WHERE clause with all conditions combined
-      let whereClause = sql`${jobs.runAt} >= ${farFuture}`;
-      if (queryOpts?.tenantId) {
-        whereClause = sql`${whereClause} AND JSON_UNQUOTE(JSON_EXTRACT(${jobs.data}, '$.tenantId')) = ${queryOpts.tenantId}`;
-      }
-
-      const query = db.read.select().from(jobs).where(whereClause).orderBy(jobs.createdAt);
-      const rows = queryOpts?.limit ? await query.limit(queryOpts.limit) : await query;
-
-      return rows.map((row) => {
-        const envelope = row.data as JobEnvelope;
-        return {
-          ...envelope,
-          id: jobId(row.queue as QueueName, row.id),
-          queue: row.queue as QueueName,
-          attempts: row.attempt,
-          maxAttempts: row.maxAttempts,
-          error: row.lastError,
-          createdAt: row.createdAt,
-          failedAt: row.startedAt,
-        };
-      });
+    async deadLetters(query = {}) {
+      const where = and(
+        gte(jobs.runAt, DEAD_LETTER_RUN_AT),
+        query.tenantId ? eq(jsonGet(jobs.data, ['tenantId']), query.tenantId) : undefined,
+      );
+      const base = db.read.select().from(jobs).where(where).orderBy(desc(jobs.createdAt), desc(jobs.id));
+      const rows = query.limit ? await base.limit(query.limit) : await base;
+      return rows.map((row) => ({
+        ...envelopeOf(row),
+        id: jobId(row.queue as QueueName, row.id),
+        queue: row.queue as QueueName,
+        attempts: row.attempt,
+        maxAttempts: row.maxAttempts,
+        error: row.lastError,
+        createdAt: row.createdAt,
+        failedAt: row.startedAt,
+      }));
     },
 
     async retry(id: string) {
       const parsed = parseBackendId(id);
       if (!parsed) return false;
-
       const result = await db.write
         .update(jobs)
-        .set({
-          attempt: 1,
-          runAt: new Date(),
-          leaseUntil: null,
-          lastError: null,
-        })
-        .where(eq(jobs.id, parsed.backendId));
-
+        .set({ attempt: 1, runAt: new Date(), leaseUntil: null, lastError: null, startedAt: null })
+        .where(and(eq(jobs.id, parsed.backendId), gte(jobs.runAt, DEAD_LETTER_RUN_AT)));
       return affectedRows(result) > 0;
     },
 
     async discard(id: string) {
       const parsed = parseBackendId(id);
       if (!parsed) return false;
-
-      const result = await db.write.delete(jobs).where(eq(jobs.id, parsed.backendId));
-
+      const result = await db.write
+        .delete(jobs)
+        .where(and(eq(jobs.id, parsed.backendId), gte(jobs.runAt, DEAD_LETTER_RUN_AT)));
       return affectedRows(result) > 0;
     },
 
     async stop() {
-      // Stop all workers gracefully
-      for (const [queue, worker] of workers) {
-        stopPoll(queue);
-
-        // Wait for active jobs with a timeout
-        const deadline = Date.now() + 30000; // 30s
-        while (worker.abortControllers.size > 0 && Date.now() < deadline) {
-          await new Promise((r) => setTimeout(r, 100));
-        }
-
-        // Force abort any remaining jobs
-        for (const controller of worker.abortControllers) {
-          controller.abort();
-        }
+      stopPolling();
+      // Let running jobs finish, then abort what is left; their leases expire and another
+      // worker picks them up.
+      const deadline = Date.now() + 30_000;
+      const busy = () => [...workers.values()].some((w) => w.abortControllers.size > 0);
+      while (busy() && Date.now() < deadline) {
+        await new Promise((r) => setTimeout(r, 100));
+      }
+      for (const worker of workers.values()) {
+        for (const controller of worker.abortControllers) controller.abort();
       }
     },
 
     async close() {
-      running = false;
       await this.stop();
-      pollIntervals.clear();
       workers.clear();
     },
   };

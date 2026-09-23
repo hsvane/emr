@@ -146,7 +146,7 @@ export function createMysqlEventBusAdapter(mysqlBus: MysqlEventBus, log: Logger)
   });
   return {
     async publish(topic, payload) {
-      await mysqlBus.publish(JSON.stringify({ topic, payload } satisfies Envelope));
+      await mysqlBus.publish(topic, JSON.stringify({ topic, payload } satisfies Envelope));
     },
     subscribe: dispatcher.subscribe,
     async close() {

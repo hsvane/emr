@@ -162,7 +162,7 @@ When two maxims conflict, the higher one wins and the trade-off is documented in
 | Validation | TypeBox 0.34 | One schema feeds Fastify, OpenAPI, the generated client and `react-hook-form` |
 | Database | PostgreSQL (reference) or MariaDB, selected by `DB_DRIVER` | Drizzle ORM; `pg` and `mysql2` drivers |
 | Fast paths | Optional Redis (`ioredis`) | `sql` implementations used when `REDIS_URL` is empty |
-| Jobs | pg-boss (Postgres) · BullMQ (Redis) · SQL queue with `SKIP LOCKED` (MariaDB) | Behind `JobQueue` (§12.5); crons and routine tasks are driven by the worker scheduler with `cron-parser` (§12.6) |
+| Jobs | pg-boss (Postgres) · BullMQ (Redis) · SQL queue over the `jobs` table with lease claims (MariaDB) | Behind `JobQueue` (§12.5); crons and routine tasks are driven by the worker scheduler with `cron-parser` (§12.6) |
 | Panel | React 19, Vite 7, TypeScript, React Router 7 (framework-less, `react-router` package), TanStack Query 5, Tailwind CSS 4, shadcn/ui on the unified `radix-ui` package, react-i18next, react-hook-form | SPA, static build |
 | API client | `openapi-typescript` + `openapi-fetch` generated from the API's OpenAPI document | `packages/api-client` |
 | Password hashing | Argon2id (`@node-rs/argon2`) | §14.3 |
@@ -1090,8 +1090,8 @@ Drivers: `none`, `openai-compatible` (chat and vision through chat completions w
 | `CacheStore` | Redis strings with TTL | `cache_entries` + cleanup cron | same |
 | `RateLimitStore` | Redis `INCR`/`PEXPIRE` | `rate_limits` upsert | same |
 | `LockProvider` | Redis `SET NX PX` | `locks` table with expiry | same |
-| `EventBus` | Redis pub/sub | `LISTEN/NOTIFY` (dialect adapter) | `events` table polled every 1 s |
-| `JobQueue` | BullMQ | pg-boss | `jobs` table with `SKIP LOCKED` |
+| `EventBus` | Redis pub/sub | `LISTEN/NOTIFY` (dialect adapter) | `events` table polled every 1 s (`created_at` watermark with a 5 s overlap and seen-id dedupe; starts at the current time, never replays; rows pruned after 24 h) |
+| `JobQueue` | BullMQ | pg-boss | `jobs` table; a worker claims a row with a conditional `UPDATE` on the lease, so one row runs once across workers; dead letters keep `run_at = 9999-01-01` |
 
 If `REDIS_URL` is set but Redis is unreachable at boot: `REDIS_REQUIRED=true` aborts startup; `false` logs a warning and starts with the `sql` implementations. The choice is fixed for the process lifetime (no hot failover, which would split sessions and queues across two systems). Mixed fleets (some processes on Redis, some on SQL) are forbidden; `/health/ready` exposes `stores.backend` (`redis`, `sql` or `memory`) so operators can verify. A process started without a system DB (the DB-less development server) falls back to in-memory stores and reports `memory`; that backend is never valid for more than one process.
 

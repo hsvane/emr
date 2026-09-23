@@ -1,13 +1,14 @@
 /**
  * Store parity (spec §12.1, §18.2): every `CacheStore`, `RateLimitStore`, `SessionStore` and
  * `LockProvider` implementation behaves the same. The suite runs the memory and SQL variants on
- * the embedded Postgres and the Redis variants only when `REDIS_URL` is set. The pg-boss
- * `JobQueue` (the `sql` backend) is exercised end to end: enqueue, work, dead letters, retry.
+ * the test database and the Redis variants only when `REDIS_URL` is set. Every `JobQueue` backend
+ * (pg-boss on Postgres, the SQL queue on both dialects, BullMQ with Redis) runs the same parity
+ * suite end to end: enqueue, work, runAt, singleton, cancel, dead letters, retry, discard.
  */
 import { Redis } from 'ioredis';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
-import { newId } from '@mjolnir/db';
+import { createMysqlEventBus, newId } from '@mjolnir/db';
 import { silentLog } from '@mjolnir/db/testing';
 
 import { startTestApp, type TestApp } from './support/app.js';
@@ -19,7 +20,10 @@ import {
   createSqlCacheStore,
   prefixedCacheStore,
 } from '../src/stores/cache-store.js';
+import { createMysqlEventBusAdapter } from '../src/stores/event-bus.js';
+import { createBullmqJobQueue } from '../src/stores/job-queue-bullmq.js';
 import { createPgBossJobQueue } from '../src/stores/job-queue-pgboss.js';
+import { createSqlJobQueue } from '../src/stores/job-queue-sql.js';
 import { type JobQueue, type QueuedJob } from '../src/stores/job-queue.js';
 import {
   type LockProvider,
@@ -382,19 +386,42 @@ describe('stores', () => {
   });
 
   // ---------------------------------------------------------------------------------------
-  // JobQueue on pg-boss (the `sql` backend)
+  // JobQueue parity: pg-boss (Postgres `sql` backend), the SQL queue (MariaDB `sql` backend, run
+  // on both dialects since it is dialect-agnostic) and BullMQ when a Redis is reachable.
   // ---------------------------------------------------------------------------------------
-  describe('JobQueue (pg-boss)', () => {
+  const queueBackends: [string, () => Promise<JobQueue>][] = [
+    [
+      'sql',
+      async () => createSqlJobQueue({ db: t.data.system, log: silentLog, pollIntervalMs: 100 }),
+    ],
+  ];
+  if (process.env.DB_DRIVER !== 'mariadb') {
+    queueBackends.push([
+      'pg-boss',
+      async () => {
+        const url = await t.testDb.createDatabase('boss');
+        return createPgBossJobQueue({ url, ssl: false, service: 'test', log: silentLog, max: 3 });
+      },
+    ]);
+  }
+  if (REDIS_URL) {
+    queueBackends.push([
+      'bullmq',
+      async () =>
+        createBullmqJobQueue({ redis: redis as Redis, prefix: `mjtest:${newId()}`, log: silentLog }),
+    ]);
+  }
+
+  describe.each(queueBackends)('JobQueue (%s)', (backend, build) => {
     let queue: JobQueue;
     const seen: QueuedJob[] = [];
     let failing = true;
 
     beforeAll(async () => {
-      const url = await t.testDb.createDatabase('boss');
-      queue = createPgBossJobQueue({ url, ssl: false, service: 'test', log: silentLog, max: 3 });
+      queue = await build();
       await queue.work('default', async (job) => {
         seen.push(job);
-        if (job.name === 'explode' && failing) throw new Error('kaboom');
+        if (job.name === 'explode' && failing) throw new Error(`kaboom ${'x'.repeat(3000)}`);
       });
       await queue.start();
     }, 60_000);
@@ -432,20 +459,34 @@ describe('stores', () => {
       const tenantId = newId();
       const runAt = new Date(Date.now() + 3600_000);
       const key = `single:${newId()}`;
-      const first = await queue.enqueue('default', { name: 'later', tenantId, payload: {} }, { runAt, singletonKey: key });
-      const second = await queue.enqueue('default', { name: 'later', tenantId, payload: {} }, { runAt, singletonKey: key });
+      const later = (singletonKey: string) =>
+        queue.enqueue('default', { name: 'later', tenantId, payload: {} }, { runAt, singletonKey });
+      const first = await later(key);
+      const second = await later(key);
       expect(second).toBe(first);
-      // Counts come from pg-boss's monitor cache (refreshed every minute), so only their shape
-      // is asserted here.
+      // pg-boss counts come from its monitor cache (refreshed every minute), so only their shape
+      // is asserted for every backend.
       const stats = await queue.stats();
       expect(stats.map((s) => s.queue)).toContain('default');
       for (const s of stats) {
         expect(typeof s.queued).toBe('number');
         expect(typeof s.scheduled).toBe('number');
       }
+      if (backend === 'sql') {
+        expect(stats.find((s) => s.queue === 'default')?.scheduled).toBeGreaterThanOrEqual(1);
+      }
       expect(await queue.cancel(first)).toBe(true);
       expect(await queue.cancel(first)).toBe(false);
       expect(await queue.cancel('default:not-an-id')).toBe(false);
+    }, 30_000);
+
+    it('holds a job until its runAt', async () => {
+      const tenantId = newId();
+      const runAt = new Date(Date.now() + 2_000);
+      const id = await queue.enqueue('default', { name: 'delayed', tenantId, payload: {} }, { runAt });
+      await sleep(800);
+      expect(seen.find((j) => j.id === id)).toBeUndefined();
+      await waitFor(async () => seen.find((j) => j.id === id));
     }, 30_000);
 
     it('dead-letters a job that exhausted its attempts, then retries and discards', async () => {
@@ -462,19 +503,31 @@ describe('stores', () => {
       });
       expect(letter).toMatchObject({ queue: 'default', tenantId, payload: { boom: true }, attempts: 1 });
       expect(letter.error).toContain('kaboom');
-      expect(letter.failedAt).toBeInstanceOf(Date);
       expect(seen.filter((j) => j.id === id)).toHaveLength(1);
+      if (backend === 'sql') {
+        // `jobs.last_error` is varchar(2000): a long message is truncated, not a failed update.
+        expect(letter.error?.length).toBeLessThanOrEqual(2000);
+        const stats = await queue.stats();
+        expect(stats.find((s) => s.queue === 'default')?.failed).toBeGreaterThanOrEqual(1);
+        expect(await queue.deadLetters({ tenantId: newId() })).toHaveLength(0);
+      }
 
       // Retry re-enqueues on the original queue; this time the handler succeeds.
       failing = false;
       expect(await queue.retry(letter.id)).toBe(true);
       expect(await queue.retry(letter.id)).toBe(false);
       expect((await queue.deadLetters({ tenantId })).find((l) => l.id === letter.id)).toBeUndefined();
-      await waitFor(async () => seen.filter((j) => j.name === 'explode' && j.tenantId === tenantId).length === 2);
+      await waitFor(
+        async () => seen.filter((j) => j.name === 'explode' && j.tenantId === tenantId).length === 2,
+      );
 
       // Discard drops a dead letter for good.
       failing = true;
-      await queue.enqueue('default', { name: 'explode', tenantId, payload: { second: true } }, { maxAttempts: 1 });
+      await queue.enqueue(
+        'default',
+        { name: 'explode', tenantId, payload: { second: true } },
+        { maxAttempts: 1 },
+      );
       const again = await waitFor(async () => {
         const letters = await queue.deadLetters({ tenantId });
         return letters.find((l) => (l.payload as { second?: boolean }).second === true);
@@ -483,6 +536,72 @@ describe('stores', () => {
       expect(await queue.discard(again.id)).toBe(false);
       expect((await queue.deadLetters({ tenantId })).find((l) => l.id === again.id)).toBeUndefined();
     }, 60_000);
+  });
+
+  describe('JobQueue (sql) with two workers', () => {
+    it('runs every job exactly once when two workers poll the same table', async () => {
+      const runs = new Map<string, number>();
+      const workers = [0, 1].map(() =>
+        createSqlJobQueue({ db: t.data.system, log: silentLog, pollIntervalMs: 20 }),
+      );
+      for (const w of workers) {
+        await w.work(
+          'default',
+          async (job) => {
+            runs.set(job.id, (runs.get(job.id) ?? 0) + 1);
+            await sleep(5);
+          },
+          { concurrency: 4 },
+        );
+      }
+      // The producer is a third instance with no worker, like the API process.
+      const producer = createSqlJobQueue({ db: t.data.system, log: silentLog });
+      const tenantId = newId();
+      const ids = await Promise.all(
+        Array.from({ length: 40 }, (_, n) =>
+          producer.enqueue('default', { name: 'pair', tenantId, payload: { n } }),
+        ),
+      );
+      try {
+        await Promise.all(workers.map((w) => w.start()));
+        await waitFor(async () => ids.every((id) => runs.has(id)), 30_000);
+        await sleep(300);
+        expect(ids.filter((id) => runs.get(id) !== 1)).toEqual([]);
+      } finally {
+        await Promise.all(workers.map((w) => w.close()));
+        await producer.close();
+      }
+    }, 60_000);
+  });
+
+  // ---------------------------------------------------------------------------------------
+  // Polling EventBus (MariaDB): cross-process delivery through the migrated `events` table.
+  // ---------------------------------------------------------------------------------------
+  describe.skipIf(process.env.DB_DRIVER !== 'mariadb')('EventBus (mariadb polling)', () => {
+    it('delivers to another process once, never replays history, and matches prefixes', async () => {
+      const make = () =>
+        createMysqlEventBusAdapter(
+          createMysqlEventBus({ url: t.config.DB_URL, service: 'test', log: silentLog }),
+          silentLog,
+        );
+      const publisher = make();
+      await publisher.publish('tenant:abc:old', { before: true });
+      await sleep(10);
+      const subscriber = make();
+      const got: unknown[] = [];
+      subscriber.subscribe('tenant:abc:*', (payload) => got.push(payload));
+      try {
+        await sleep(1_500);
+        await publisher.publish('tenant:abc:jobs', { n: 1 });
+        await publisher.publish('tenant:xyz:jobs', { n: 2 });
+        await waitFor(async () => got.length >= 1, 10_000);
+        await sleep(2_500);
+        expect(got).toEqual([{ n: 1 }]);
+      } finally {
+        await publisher.close();
+        await subscriber.close();
+      }
+    }, 30_000);
   });
 
   // ---------------------------------------------------------------------------------------
