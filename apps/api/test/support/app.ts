@@ -107,7 +107,8 @@ export interface TestAppOptions {
 export async function startTestApp(options: TestAppOptions = {}): Promise<TestApp> {
   // `dialect-setup.ts` pins DB_DRIVER before any @mjolnir/db schema module is imported, so it is
   // always a real dialect by the time this runs; default to postgres only for safety.
-  const dialect: 'postgres' | 'mariadb' = process.env.DB_DRIVER === 'mariadb' ? 'mariadb' : 'postgres';
+  const dialect: 'postgres' | 'mariadb' =
+    process.env.DB_DRIVER === 'mariadb' ? 'mariadb' : 'postgres';
   let testDb: TestDb;
   let adminUrl: string;
   let dropByPrefix: ((prefix: string) => Promise<void>) | null = null;
@@ -124,7 +125,9 @@ export async function startTestApp(options: TestAppOptions = {}): Promise<TestAp
   // A literal name would collide across vitest's concurrently-running test files when they share
   // one live MariaDB server (spec §18.2); the embedded Postgres instance is already per-file, so
   // only MariaDB needs the suffix.
-  const systemUrl = await testDb.createDatabase(dialect === 'mariadb' ? `system_${newId()}` : 'system');
+  const systemUrl = await testDb.createDatabase(
+    dialect === 'mariadb' ? `system_${newId()}` : 'system',
+  );
   const config = exampleConfig({
     APP_ENV: 'test',
     LOG_LEVEL: 'debug',

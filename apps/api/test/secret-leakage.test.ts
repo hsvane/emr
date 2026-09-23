@@ -43,7 +43,12 @@ function tracker(t: TestApp) {
 }
 
 /** `canary` must appear only at `exempt` indexes of `captured`, and never in a log line. */
-function assertNeverLeaked(t: TestApp, captured: Captured[], canary: string, exempt: number[]): void {
+function assertNeverLeaked(
+  t: TestApp,
+  captured: Captured[],
+  canary: string,
+  exempt: number[],
+): void {
   captured.forEach((entry, index) => {
     if (exempt.includes(index)) return;
     expect(entry.body).not.toContain(canary);

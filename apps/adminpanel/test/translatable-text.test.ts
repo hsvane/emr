@@ -21,7 +21,12 @@ describe('translatable text display', () => {
 
   it('shows the original when there is no translation for the viewer', () => {
     const value: TranslatableValue = { text: 'Hola', locale: 'es', translations: {} };
-    expect(pickDisplayed(value, 'en')).toEqual({ text: 'Hola', origin: 'original', stale: false, locale: 'es' });
+    expect(pickDisplayed(value, 'en')).toEqual({
+      text: 'Hola',
+      origin: 'original',
+      stale: false,
+      locale: 'es',
+    });
   });
 
   it('prefers the stored translation, labelled with its status and staleness', () => {
@@ -30,7 +35,12 @@ describe('translatable text display', () => {
       locale: 'es',
       translations: { en: variant('Hello', 'reviewed', true) },
     };
-    expect(pickDisplayed(value, 'en')).toEqual({ text: 'Hello', origin: 'reviewed', stale: true, locale: 'en' });
+    expect(pickDisplayed(value, 'en')).toEqual({
+      text: 'Hello',
+      origin: 'reviewed',
+      stale: true,
+      locale: 'en',
+    });
   });
 
   it('shows the original to a viewer who reads its language', () => {

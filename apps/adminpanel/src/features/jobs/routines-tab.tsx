@@ -37,7 +37,14 @@ import {
 import { useFormatters } from '@/lib/format';
 import { typeboxResolver } from '@/lib/forms';
 
-import { type ScheduledTask, type TaskType, jobsApi, jobsKeys, routinesQuery, taskTypesQuery } from './api.js';
+import {
+  type ScheduledTask,
+  type TaskType,
+  jobsApi,
+  jobsKeys,
+  routinesQuery,
+  taskTypesQuery,
+} from './api.js';
 import { CronPreviewList } from './crons-tab.js';
 import { ParamsEditor } from './params-editor.js';
 import { parseParams } from './params.js';
@@ -206,7 +213,13 @@ function RoutineRow({
       <TableCell className="text-right">
         {manage ? (
           <div className="flex justify-end gap-1">
-            <Button variant="ghost" size="sm" disabled={busy} onClick={onRun} title={t('routine.run_now')}>
+            <Button
+              variant="ghost"
+              size="sm"
+              disabled={busy}
+              onClick={onRun}
+              title={t('routine.run_now')}
+            >
               <Play />
               <span className="sr-only">{t('routine.run_now')}</span>
             </Button>
@@ -214,7 +227,13 @@ function RoutineRow({
               <Pencil />
               <span className="sr-only">{t('routine.edit')}</span>
             </Button>
-            <Button variant="ghost" size="sm" disabled={busy} onClick={onDelete} title={t('routine.delete')}>
+            <Button
+              variant="ghost"
+              size="sm"
+              disabled={busy}
+              onClick={onDelete}
+              title={t('routine.delete')}
+            >
               <Trash2 />
               <span className="sr-only">{t('routine.delete')}</span>
             </Button>
@@ -323,7 +342,12 @@ function RoutineDialog({
             </Field>
             <Field label={t('routine.params')} error={paramsError ?? undefined}>
               {(props) => (
-                <ParamsEditor {...props} schema={type?.paramsSchema} value={params} onChange={setParams} />
+                <ParamsEditor
+                  {...props}
+                  schema={type?.paramsSchema}
+                  value={params}
+                  onChange={setParams}
+                />
               )}
             </Field>
             <Field

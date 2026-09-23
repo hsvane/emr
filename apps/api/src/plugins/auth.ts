@@ -123,7 +123,11 @@ const authPlugin: FastifyPluginAsync = async (app) => {
     const at = now();
     if (!sessionAlive(session, at)) {
       if (session.userId === null && app.data) {
-        await endImpersonation({ data: app.data, sessions, log: ctx.log }, { sessionId: session.id }, 'expired');
+        await endImpersonation(
+          { data: app.data, sessions, log: ctx.log },
+          { sessionId: session.id },
+          'expired',
+        );
       }
       await sessions.delete(session.id);
       return null;

@@ -142,7 +142,11 @@ describe('ai gating', () => {
   });
 
   it('refuses a capability outside ai.features with ai_feature_disabled; chat is always on', async () => {
-    const error = await gateError({ ...OPENAI, AI_DRIVER: 'none' }, { 'ai.features': [] }, 'vision');
+    const error = await gateError(
+      { ...OPENAI, AI_DRIVER: 'none' },
+      { 'ai.features': [] },
+      'vision',
+    );
     expect(error).toMatchObject({ status: 403, code: 'ai_feature_disabled', detail: 'vision' });
     await expect(engineFor(OPENAI, { 'ai.features': [] }).ensure('chat')).resolves.toBeTruthy();
   });
@@ -324,7 +328,10 @@ function aiSettings(overrides: Partial<AiSettings> = {}): AiSettings {
 
 describe('ai system prompt', () => {
   it('joins the base, organization, locale, lessons and examples in that order', async () => {
-    repo.lessons = [lessonRow('l1', 'Always answer briefly.'), lessonRow('l2', 'Use metric units.')];
+    repo.lessons = [
+      lessonRow('l1', 'Always answer briefly.'),
+      lessonRow('l2', 'Use metric units.'),
+    ];
     repo.examples = [exampleRow({ prompt: 'q' }, 'a good answer')];
     const prompt = await buildSystemPrompt(fakeContext(), {
       base: 'BASE',
@@ -357,9 +364,9 @@ describe('ai system prompt', () => {
     repo.lessons = [lessonRow('a', long), lessonRow('b', long), lessonRow('c', long)];
     const kept = await promptLessons(fakeContext(), 'k');
     expect(kept.map((lesson) => lesson.id)).toEqual(['a', 'b']);
-    expect(kept.reduce((sum, lesson) => sum + lesson.instruction.length + 2, 0)).toBeLessThanOrEqual(
-      LESSON_CHARACTER_BUDGET,
-    );
+    expect(
+      kept.reduce((sum, lesson) => sum + lesson.instruction.length + 2, 0),
+    ).toBeLessThanOrEqual(LESSON_CHARACTER_BUDGET);
     expect((await promptLessons(fakeContext(), 'k', 10)).length).toBe(0);
   });
 
@@ -398,7 +405,9 @@ function task(key: string, extra: Partial<TaskDefinition> = {}): TaskDefinition 
 }
 
 function registryOf(tasks: TaskDefinition[]): JobsRegistry {
-  return { tasks: new Map(tasks.map((definition) => [definition.key, definition])) } as unknown as JobsRegistry;
+  return {
+    tasks: new Map(tasks.map((definition) => [definition.key, definition])),
+  } as unknown as JobsRegistry;
 }
 
 describe('ai agent tool set', () => {

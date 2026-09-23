@@ -23,7 +23,9 @@ describe('diffSnapshots', () => {
     expect(diffSnapshots(null, { ok: true })).toEqual([
       { path: 'ok', before: undefined, after: 'true', kind: 'added' },
     ]);
-    expect(diffSnapshots('a', 'b')).toEqual([{ path: '$', before: '"a"', after: '"b"', kind: 'changed' }]);
+    expect(diffSnapshots('a', 'b')).toEqual([
+      { path: '$', before: '"a"', after: '"b"', kind: 'changed' },
+    ]);
     expect(diffSnapshots({ list: [] }, { list: [] })).toEqual([
       { path: 'list', before: '[]', after: '[]', kind: 'same' },
     ]);

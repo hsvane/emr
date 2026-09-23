@@ -40,10 +40,22 @@ describe('publishing calendar helpers', () => {
   });
 
   it('places a post on its scheduled time, else its creation time', () => {
-    const base = { id: 'p', media: [], status: 'draft' as const, targets: [], updatedAt: '2026-09-01T00:00:00.000Z' };
+    const base = {
+      id: 'p',
+      media: [],
+      status: 'draft' as const,
+      targets: [],
+      updatedAt: '2026-09-01T00:00:00.000Z',
+    };
     expect(
-      postInstant({ ...base, createdAt: '2026-09-01T00:00:00.000Z', scheduledAt: '2026-09-10T08:00:00.000Z' }),
+      postInstant({
+        ...base,
+        createdAt: '2026-09-01T00:00:00.000Z',
+        scheduledAt: '2026-09-10T08:00:00.000Z',
+      }),
     ).toBe('2026-09-10T08:00:00.000Z');
-    expect(postInstant({ ...base, createdAt: '2026-09-01T00:00:00.000Z' })).toBe('2026-09-01T00:00:00.000Z');
+    expect(postInstant({ ...base, createdAt: '2026-09-01T00:00:00.000Z' })).toBe(
+      '2026-09-01T00:00:00.000Z',
+    );
   });
 });

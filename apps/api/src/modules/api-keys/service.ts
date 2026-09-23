@@ -8,7 +8,12 @@ import { randomBytes } from 'node:crypto';
 import type { FastifyRequest } from 'fastify';
 
 import { sha256 } from '@mjolnir/crypto';
-import { isPermission, type ApiKey, type CreateApiKeyBody, type CreatedApiKey } from '@mjolnir/schemas';
+import {
+  isPermission,
+  type ApiKey,
+  type CreateApiKeyBody,
+  type CreatedApiKey,
+} from '@mjolnir/schemas';
 
 import {
   findApiKeyById,
@@ -99,7 +104,8 @@ export async function revoke(request: FastifyRequest, id: string): Promise<void>
   ctx.requireStepUp();
   const row = await findApiKeyById(ctx.db.read, id);
   if (!row) throw new AppError({ status: 404, code: 'not_found' });
-  if (row.revokedAt) throw new AppError({ status: 409, code: 'conflict', detail: 'already revoked' });
+  if (row.revokedAt)
+    throw new AppError({ status: 409, code: 'conflict', detail: 'already revoked' });
   const now = new Date();
   await ctx.db.transaction(async (tx) => {
     if (!(await revokeApiKey(tx, row.id, now))) {

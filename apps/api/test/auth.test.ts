@@ -139,7 +139,9 @@ describe('auth (spec §9)', () => {
     const replaced = cookieOf(t, second, 'admin');
     expect(replaced).not.toBe(first.cookie);
     expect((await call(t, first, { url: '/auth/me' })).statusCode).toBe(401);
-    expect((await call(t, { slug: 'admin', cookie: replaced }, { url: '/auth/me' })).statusCode).toBe(200);
+    expect(
+      (await call(t, { slug: 'admin', cookie: replaced }, { url: '/auth/me' })).statusCode,
+    ).toBe(200);
   });
 
   it('never reuses an attacker-supplied cookie value (session fixation)', async () => {
@@ -379,7 +381,10 @@ describe('auth (spec §9)', () => {
     const regenerated = await call(t, active, { method: 'POST', url: '/auth/mfa/recovery-codes' });
     expect(regenerated.statusCode).toBe(200);
     expect(regenerated.json().codes).toHaveLength(10);
-    const removed = await call(t, active, { method: 'DELETE', url: `/auth/mfa/methods/${method.id}` });
+    const removed = await call(t, active, {
+      method: 'DELETE',
+      url: `/auth/mfa/methods/${method.id}`,
+    });
     expect(removed.statusCode).toBe(204);
     expect((await login(t, t.owner)).response.json().state).toBe('active');
   });
@@ -449,7 +454,10 @@ describe('auth (spec §9)', () => {
     });
     expect(done.statusCode).toBe(200);
 
-    const removed = await call(t, active, { method: 'DELETE', url: `/auth/mfa/methods/${method.id}` });
+    const removed = await call(t, active, {
+      method: 'DELETE',
+      url: `/auth/mfa/methods/${method.id}`,
+    });
     expect(removed.statusCode).toBe(204);
     const whatsapp = await call(t, active, {
       method: 'POST',
@@ -668,7 +676,9 @@ describe('auth (spec §9)', () => {
     expect(promoted.statusCode).toBe(200);
     expect(promoted.json()).toMatchObject({ name: 'Bob', roles: ['admin'] });
     const bobSession = await login(t, bob);
-    expect((await call(t, bobSession, { url: '/auth/me' })).json().permissions).toContain('users.write');
+    expect((await call(t, bobSession, { url: '/auth/me' })).json().permissions).toContain(
+      'users.write',
+    );
 
     const forced = await call(t, owner, { method: 'POST', url: `/v1/users/${bob.id}/logout` });
     expect(forced.statusCode).toBe(204);
@@ -682,7 +692,11 @@ describe('auth (spec §9)', () => {
     });
     expect(disabled.statusCode).toBe(200);
     expect((await call(t, again, { url: '/auth/me' })).statusCode).toBe(401);
-    const refused = await call(t, anonymous(), { method: 'POST', url: '/auth/login', payload: bob });
+    const refused = await call(t, anonymous(), {
+      method: 'POST',
+      url: '/auth/login',
+      payload: bob,
+    });
     expect(refused.statusCode).toBe(401);
 
     const detail = await call(t, owner, { url: `/v1/users/${bob.id}` });
@@ -723,11 +737,17 @@ describe('auth (spec §9)', () => {
     });
     expect(protectedEdit.statusCode).toBe(409);
     expect(protectedEdit.json().code).toBe('role_protected');
-    const protectedDelete = await call(t, owner, { method: 'DELETE', url: `/v1/roles/${ownerRole}` });
+    const protectedDelete = await call(t, owner, {
+      method: 'DELETE',
+      url: `/v1/roles/${ownerRole}`,
+    });
     expect(protectedDelete.statusCode).toBe(409);
 
     // Grants are cached per user and invalidated when a role changes.
-    const carol = await inviteAndAccept(t, owner, { email: 'carol@example.test', roleKey: 'auditor' });
+    const carol = await inviteAndAccept(t, owner, {
+      email: 'carol@example.test',
+      roleKey: 'auditor',
+    });
     const session = await login(t, carol);
     expect((await call(t, session, { url: '/v1/users' })).statusCode).toBe(200);
     await call(t, owner, {
@@ -764,7 +784,9 @@ describe('auth (spec §9)', () => {
       t,
       await inviteAndAccept(t, owner, { email: 'nobody@example.test', roleKey: 'nobody' }),
     );
-    const routes = t.app.routeTable.filter((route) => route.url.startsWith('/v1/') && !route.public);
+    const routes = t.app.routeTable.filter(
+      (route) => route.url.startsWith('/v1/') && !route.public,
+    );
     expect(routes.length).toBeGreaterThan(10);
     for (const route of routes) {
       const url = route.url.replace(/:id/g, '01ARZ3NDEKTSV4RRFFQ69G5FAV');
@@ -781,7 +803,10 @@ describe('auth (spec §9)', () => {
 
   it('forces enrolment when security.mfa_policy is required_all until a method is verified', async () => {
     const owner = await asOwner(t);
-    const member = await inviteAndAccept(t, owner, { email: 'forced@example.test', roleKey: 'member' });
+    const member = await inviteAndAccept(t, owner, {
+      email: 'forced@example.test',
+      roleKey: 'member',
+    });
     // The auth plugin caches the policy for 30 s; the seed wrote the row, Stage 4 adds the API.
     await t.data.system.write
       .update(settings)
@@ -816,7 +841,9 @@ describe('auth (spec §9)', () => {
       expect(verified.statusCode).toBe(200);
       const enrolled: Agent = { slug: 'admin', cookie: cookieOf(t, verified, 'admin') };
       expect((await call(t, enrolled, { url: '/v1/users' })).statusCode).toBe(200);
-      expect((await call(t, enrolled, { url: '/auth/me' })).json().mfa.enrollmentRequired).toBe(false);
+      expect((await call(t, enrolled, { url: '/auth/me' })).json().mfa.enrollmentRequired).toBe(
+        false,
+      );
     } finally {
       await t.data.system.write
         .update(settings)
@@ -828,7 +855,10 @@ describe('auth (spec §9)', () => {
 
   it('records api_key as the audit actor for mutations made with a key', async () => {
     const owner = await stepUp(t, await asOwner(t), t.owner.password);
-    const target = await inviteAndAccept(t, owner, { email: 'audited@example.test', roleKey: 'member' });
+    const target = await inviteAndAccept(t, owner, {
+      email: 'audited@example.test',
+      roleKey: 'member',
+    });
     const created = await call(t, owner, {
       method: 'POST',
       url: '/v1/api-keys',
@@ -847,12 +877,20 @@ describe('auth (spec §9)', () => {
       url: '/v1/audit?actorType=api_key&action=users.update',
     });
     expect(audit.statusCode).toBe(200);
-    const entries = audit.json().items as { actorId: string; entityId: string; actorType: string }[];
+    const entries = audit.json().items as {
+      actorId: string;
+      entityId: string;
+      actorType: string;
+    }[];
     expect(
-      entries.some((e) => e.actorType === 'api_key' && e.actorId === keyId && e.entityId === target.id),
+      entries.some(
+        (e) => e.actorType === 'api_key' && e.actorId === keyId && e.entityId === target.id,
+      ),
     ).toBe(true);
     const byUser = await call(t, owner, { url: '/v1/audit?actorType=user&action=apikeys.create' });
-    expect((byUser.json().items as { entityId: string }[]).some((e) => e.entityId === keyId)).toBe(true);
+    expect((byUser.json().items as { entityId: string }[]).some((e) => e.entityId === keyId)).toBe(
+      true,
+    );
   });
 
   // --- tenantless client reports and localized problems -------------------------------------
@@ -880,7 +918,9 @@ describe('auth (spec §9)', () => {
       url: '/site/home',
       clientRelease: '1.0.0',
     });
-    expect(duplicateKeys(t.logs.raw.find((entry) => entry.includes('"msg":"boom"')) ?? '')).toEqual([]);
+    expect(duplicateKeys(t.logs.raw.find((entry) => entry.includes('"msg":"boom"')) ?? '')).toEqual(
+      [],
+    );
 
     const perf = await call(t, owner, {
       method: 'POST',

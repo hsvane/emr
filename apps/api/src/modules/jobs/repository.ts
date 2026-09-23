@@ -47,10 +47,7 @@ export async function updateCronSchedule(
   await db.update(cronSchedules).set(set).where(eq(cronSchedules.key, key));
 }
 
-export async function listTenantCronState(
-  db: Db,
-  tenantId: string,
-): Promise<TenantCronStateRow[]> {
+export async function listTenantCronState(db: Db, tenantId: string): Promise<TenantCronStateRow[]> {
   return db.select().from(tenantCronState).where(eq(tenantCronState.tenantId, tenantId));
 }
 
@@ -188,7 +185,10 @@ export function toScheduledTask(row: ScheduledTaskRow): ScheduledTask {
 }
 
 export async function listScheduledTasks(db: Db): Promise<ScheduledTaskRow[]> {
-  return db.select().from(scheduledTasks).orderBy(asc(scheduledTasks.createdAt), asc(scheduledTasks.id));
+  return db
+    .select()
+    .from(scheduledTasks)
+    .orderBy(asc(scheduledTasks.createdAt), asc(scheduledTasks.id));
 }
 
 export async function countScheduledTasks(db: Db): Promise<number> {
@@ -304,15 +304,16 @@ export async function listTasks(db: Db, filters: TaskFilters, page: TaskPage): P
 }
 
 /** Finished tasks (any terminal status) older than `cutoff`, for the history cleanup. */
-export async function listFinishedTasksBefore(db: Db, cutoff: Date, limit = 500): Promise<TaskRow[]> {
+export async function listFinishedTasksBefore(
+  db: Db,
+  cutoff: Date,
+  limit = 500,
+): Promise<TaskRow[]> {
   return db
     .select()
     .from(tasks)
     .where(
-      and(
-        inArray(tasks.status, ['succeeded', 'failed', 'cancelled']),
-        lt(tasks.queuedAt, cutoff),
-      ),
+      and(inArray(tasks.status, ['succeeded', 'failed', 'cancelled']), lt(tasks.queuedAt, cutoff)),
     )
     .orderBy(asc(tasks.queuedAt))
     .limit(limit);

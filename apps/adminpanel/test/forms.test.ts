@@ -66,7 +66,10 @@ describe('typeboxResolver', () => {
       email: { type: 'format', message: 'Must be a valid email' },
       password: { type: 'required', message: 'This field is required' },
     });
-    const schema = Type.Object({ name: Type.String(), note: Type.Optional(Type.String({ minLength: 3 })) });
+    const schema = Type.Object({
+      name: Type.String(),
+      note: Type.Optional(Type.String({ minLength: 3 })),
+    });
     const optional = typeboxResolver<{ name: string; note: string }>(schema);
     const ok = await optional({ name: 'n', note: '' }, undefined, {
       fields: {},
@@ -86,14 +89,17 @@ describe('applyServerErrors', () => {
       status: 422,
       requestId: 'r1',
       errors: [
-          { path: '/body/email', code: 'format', message: 'Must be a valid email' },
-          { path: '/body/email', code: 'maxLength', message: 'Too long' },
-          { path: '/body/roleId', code: 'format', message: 'Must be a valid uuid' },
+        { path: '/body/email', code: 'format', message: 'Must be a valid email' },
+        { path: '/body/email', code: 'maxLength', message: 'Too long' },
+        { path: '/body/roleId', code: 'format', message: 'Must be a valid uuid' },
       ],
     });
     expect(applyServerErrors(setError, error)).toBe(true);
     expect(setError).toHaveBeenCalledTimes(2);
-    expect(setError).toHaveBeenCalledWith('email', { type: 'server', message: 'Must be a valid email' });
+    expect(setError).toHaveBeenCalledWith('email', {
+      type: 'server',
+      message: 'Must be a valid email',
+    });
     expect(applyServerErrors(setError, new Error('offline'))).toBe(false);
   });
 });

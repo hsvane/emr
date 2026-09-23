@@ -48,7 +48,13 @@ export const Message = Type.Object(
     body: Type.Optional(TranslatableField),
     /** Source locale of `body` (detected, the contact's, or the author's). */
     bodyLocale: Type.Optional(Type.String()),
-    status: Type.Enum({ queued: 'queued', sent: 'sent', delivered: 'delivered', read: 'read', failed: 'failed' }),
+    status: Type.Enum({
+      queued: 'queued',
+      sent: 'sent',
+      delivered: 'delivered',
+      read: 'read',
+      failed: 'failed',
+    }),
     createdAt: Type.String({ format: 'date-time' }),
     updatedAt: Type.String({ format: 'date-time' }),
   },
@@ -117,10 +123,14 @@ export const SendMessageBody = Type.Object(
         parameters: Type.Array(Type.String()),
       }),
     ),
-    attachments: Type.Optional(Type.Array(Type.Object({
-      url: Type.String({ format: 'uri' }),
-      type: Type.String(),
-    }))),
+    attachments: Type.Optional(
+      Type.Array(
+        Type.Object({
+          url: Type.String({ format: 'uri' }),
+          type: Type.String(),
+        }),
+      ),
+    ),
     /**
      * Set when `text` is a translation of what the agent wrote (composer option "translate my
      * reply"): the agent's own text is kept as the reviewed translation into its locale, and

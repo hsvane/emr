@@ -145,7 +145,11 @@ export function NewTenantPage() {
         </Card>
 
         <div className="flex gap-2">
-          <Button type="button" variant="outline" onClick={() => void navigate('/platform/tenants')}>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => void navigate('/platform/tenants')}
+          >
             {t('common:actions.cancel')}
           </Button>
           <SubmitButton busy={create.isPending}>{t('wizard.submit')}</SubmitButton>

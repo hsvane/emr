@@ -32,14 +32,22 @@ const facebookChannel: ChannelRecord = {
   id: 'channel-fb-1',
   externalId: 'page-id-1',
   type: 'facebook',
-  accessTokenEnc: encrypt(keys, 'test-page-token', aad('channels', 'access_token_enc', 'channel-fb-1')),
+  accessTokenEnc: encrypt(
+    keys,
+    'test-page-token',
+    aad('channels', 'access_token_enc', 'channel-fb-1'),
+  ),
 };
 
 const instagramChannel: ChannelRecord = {
   id: 'channel-ig-1',
   externalId: 'ig-user-id-1',
   type: 'instagram',
-  accessTokenEnc: encrypt(keys, 'test-ig-token', aad('channels', 'access_token_enc', 'channel-ig-1')),
+  accessTokenEnc: encrypt(
+    keys,
+    'test-ig-token',
+    aad('channels', 'access_token_enc', 'channel-ig-1'),
+  ),
 };
 
 describe('FacebookPublishingConnector', () => {
@@ -58,9 +66,14 @@ describe('FacebookPublishingConnector', () => {
   });
 
   it('publishes a text/link post to the feed', async () => {
-    const requestSpy = vi.spyOn(graphClient, 'request').mockResolvedValue({ data: { id: 'post-1' } });
+    const requestSpy = vi
+      .spyOn(graphClient, 'request')
+      .mockResolvedValue({ data: { id: 'post-1' } });
 
-    const result = await connector.publish(facebookChannel, { message: 'hello world', link: 'https://example.com' });
+    const result = await connector.publish(facebookChannel, {
+      message: 'hello world',
+      link: 'https://example.com',
+    });
 
     expect(result).toEqual({ externalId: 'post-1', url: 'https://www.facebook.com/post-1' });
     expect(requestSpy).toHaveBeenCalledWith(
@@ -73,7 +86,9 @@ describe('FacebookPublishingConnector', () => {
   });
 
   it('publishes a single photo directly, preferring post_id over id', async () => {
-    const requestSpy = vi.spyOn(graphClient, 'request').mockResolvedValue({ data: { id: 'photo-1', post_id: 'post-2' } });
+    const requestSpy = vi
+      .spyOn(graphClient, 'request')
+      .mockResolvedValue({ data: { id: 'photo-1', post_id: 'post-2' } });
 
     const result = await connector.publish(facebookChannel, {
       message: 'caption',
@@ -107,11 +122,17 @@ describe('FacebookPublishingConnector', () => {
     expect(result.externalId).toBe('post-3');
     expect(requestSpy).toHaveBeenNthCalledWith(
       1,
-      expect.objectContaining({ path: '/page-id-1/photos', body: { url: 'https://files.example.com/a.jpg', published: false } }),
+      expect.objectContaining({
+        path: '/page-id-1/photos',
+        body: { url: 'https://files.example.com/a.jpg', published: false },
+      }),
     );
     expect(requestSpy).toHaveBeenNthCalledWith(
       2,
-      expect.objectContaining({ path: '/page-id-1/photos', body: { url: 'https://files.example.com/b.jpg', published: false } }),
+      expect.objectContaining({
+        path: '/page-id-1/photos',
+        body: { url: 'https://files.example.com/b.jpg', published: false },
+      }),
     );
     expect(requestSpy).toHaveBeenNthCalledWith(
       3,
@@ -127,7 +148,9 @@ describe('FacebookPublishingConnector', () => {
   });
 
   it('publishes a video via the file_url ingestion path', async () => {
-    const requestSpy = vi.spyOn(graphClient, 'request').mockResolvedValue({ data: { id: 'video-1' } });
+    const requestSpy = vi
+      .spyOn(graphClient, 'request')
+      .mockResolvedValue({ data: { id: 'video-1' } });
 
     const result = await connector.publish(facebookChannel, {
       message: 'watch this',
@@ -155,11 +178,15 @@ describe('FacebookPublishingConnector', () => {
   });
 
   it('deletes a published post', async () => {
-    const requestSpy = vi.spyOn(graphClient, 'request').mockResolvedValue({ data: { success: true } });
+    const requestSpy = vi
+      .spyOn(graphClient, 'request')
+      .mockResolvedValue({ data: { success: true } });
 
     await connector.delete(facebookChannel, 'post-1');
 
-    expect(requestSpy).toHaveBeenCalledWith(expect.objectContaining({ method: 'DELETE', path: '/post-1' }));
+    expect(requestSpy).toHaveBeenCalledWith(
+      expect.objectContaining({ method: 'DELETE', path: '/post-1' }),
+    );
   });
 
   it('maps insights metrics into the normalized shape', async () => {
@@ -213,7 +240,12 @@ describe('InstagramPublishingConnector', () => {
       logger: mockLogger,
       fetch: vi.fn(),
     });
-    connector = new InstagramPublishingConnector({ graphClient, keys, pollIntervalMs: 5, pollTimeoutMs: 200 });
+    connector = new InstagramPublishingConnector({
+      graphClient,
+      keys,
+      pollIntervalMs: 5,
+      pollTimeoutMs: 200,
+    });
   });
 
   it('publishes a single image: container create, poll to FINISHED, then media_publish', async () => {
@@ -237,7 +269,13 @@ describe('InstagramPublishingConnector', () => {
         body: { image_url: 'https://files.example.com/a.jpg', caption: 'a photo' },
       }),
     );
-    expect(requestSpy).toHaveBeenNthCalledWith(4, expect.objectContaining({ path: '/ig-user-id-1/media_publish', body: { creation_id: 'container-1' } }));
+    expect(requestSpy).toHaveBeenNthCalledWith(
+      4,
+      expect.objectContaining({
+        path: '/ig-user-id-1/media_publish',
+        body: { creation_id: 'container-1' },
+      }),
+    );
   });
 
   it('publishes a Reel with media_type=REELS', async () => {
@@ -253,7 +291,9 @@ describe('InstagramPublishingConnector', () => {
 
     expect(graphClient.request).toHaveBeenNthCalledWith(
       1,
-      expect.objectContaining({ body: { video_url: 'https://files.example.com/r.mp4', media_type: 'REELS' } }),
+      expect.objectContaining({
+        body: { video_url: 'https://files.example.com/r.mp4', media_type: 'REELS' },
+      }),
     );
   });
 
@@ -277,17 +317,34 @@ describe('InstagramPublishingConnector', () => {
     });
 
     expect(result).toEqual({ externalId: 'media-3' });
-    expect(requestSpy).toHaveBeenNthCalledWith(1, expect.objectContaining({ body: { image_url: 'https://files.example.com/a.jpg', is_carousel_item: true } }));
-    expect(requestSpy).toHaveBeenNthCalledWith(3, expect.objectContaining({ body: { image_url: 'https://files.example.com/b.jpg', is_carousel_item: true } }));
+    expect(requestSpy).toHaveBeenNthCalledWith(
+      1,
+      expect.objectContaining({
+        body: { image_url: 'https://files.example.com/a.jpg', is_carousel_item: true },
+      }),
+    );
+    expect(requestSpy).toHaveBeenNthCalledWith(
+      3,
+      expect.objectContaining({
+        body: { image_url: 'https://files.example.com/b.jpg', is_carousel_item: true },
+      }),
+    );
     expect(requestSpy).toHaveBeenNthCalledWith(
       5,
-      expect.objectContaining({ body: { media_type: 'CAROUSEL', children: 'child-1,child-2', caption: 'carousel caption' } }),
+      expect.objectContaining({
+        body: { media_type: 'CAROUSEL', children: 'child-1,child-2', caption: 'carousel caption' },
+      }),
     );
   });
 
   it('rejects a carousel with more than 10 items', async () => {
-    const media = Array.from({ length: 11 }, (_, i) => ({ type: 'image' as const, url: `https://files.example.com/${i}.jpg` }));
-    await expect(connector.publish(instagramChannel, { media })).rejects.toMatchObject({ code: 'too_many_items' });
+    const media = Array.from({ length: 11 }, (_, i) => ({
+      type: 'image' as const,
+      url: `https://files.example.com/${i}.jpg`,
+    }));
+    await expect(connector.publish(instagramChannel, { media })).rejects.toMatchObject({
+      code: 'too_many_items',
+    });
   });
 
   it('throws a non-retryable error when the container reports ERROR', async () => {
@@ -296,27 +353,36 @@ describe('InstagramPublishingConnector', () => {
       .mockResolvedValueOnce({ data: { status_code: 'ERROR' } });
 
     await expect(
-      connector.publish(instagramChannel, { media: [{ type: 'video', url: 'https://files.example.com/v.mp4' }] }),
+      connector.publish(instagramChannel, {
+        media: [{ type: 'video', url: 'https://files.example.com/v.mp4' }],
+      }),
     ).rejects.toMatchObject({ code: 'container_failed', retryable: false });
   });
 
   it('throws a retryable error when polling exceeds the timeout', async () => {
     vi.spyOn(graphClient, 'request').mockImplementation(async (req) => {
-      if (req.method === 'POST' && req.path === '/ig-user-id-1/media') return { data: { id: 'container-4' } };
+      if (req.method === 'POST' && req.path === '/ig-user-id-1/media')
+        return { data: { id: 'container-4' } };
       return { data: { status_code: 'IN_PROGRESS' } };
     });
 
     await expect(
-      connector.publish(instagramChannel, { media: [{ type: 'video', url: 'https://files.example.com/v.mp4' }] }),
+      connector.publish(instagramChannel, {
+        media: [{ type: 'video', url: 'https://files.example.com/v.mp4' }],
+      }),
     ).rejects.toMatchObject({ code: 'container_timeout', retryable: true });
   });
 
   it('deletes published media', async () => {
-    const requestSpy = vi.spyOn(graphClient, 'request').mockResolvedValue({ data: { success: true } });
+    const requestSpy = vi
+      .spyOn(graphClient, 'request')
+      .mockResolvedValue({ data: { success: true } });
 
     await connector.delete(instagramChannel, 'media-1');
 
-    expect(requestSpy).toHaveBeenCalledWith(expect.objectContaining({ method: 'DELETE', path: '/media-1' }));
+    expect(requestSpy).toHaveBeenCalledWith(
+      expect.objectContaining({ method: 'DELETE', path: '/media-1' }),
+    );
   });
 
   it('maps insights metrics into the normalized shape', async () => {
@@ -364,18 +430,27 @@ describe('DefaultMetaMediaPolicy', () => {
     });
 
     expect(violations).toContainEqual(expect.objectContaining({ code: 'media.too_large' }));
-    expect(() => policy.assert('instagram_feed', {
-      mimeType: 'video/mp4',
-      size: 30 * 1024 * 1024,
-      width: 1080,
-      height: 1080,
-      durationMs: 15_000,
-    })).toThrow(MediaPolicyError);
+    expect(() =>
+      policy.assert('instagram_feed', {
+        mimeType: 'video/mp4',
+        size: 30 * 1024 * 1024,
+        width: 1080,
+        height: 1080,
+        durationMs: 15_000,
+      }),
+    ).toThrow(MediaPolicyError);
   });
 
   it('rejects an unsupported Instagram feed image format', () => {
-    const violations = policy.validate('instagram_feed', { mimeType: 'image/png', size: 1024, width: 1080, height: 1080 });
-    expect(violations).toContainEqual(expect.objectContaining({ code: 'media.unsupported_format' }));
+    const violations = policy.validate('instagram_feed', {
+      mimeType: 'image/png',
+      size: 1024,
+      width: 1080,
+      height: 1080,
+    });
+    expect(violations).toContainEqual(
+      expect.objectContaining({ code: 'media.unsupported_format' }),
+    );
   });
 
   it('rejects an aspect ratio outside the Instagram feed range', () => {
@@ -389,7 +464,12 @@ describe('DefaultMetaMediaPolicy', () => {
   });
 
   it('accepts a PNG for the Facebook feed', () => {
-    const violations = policy.validate('facebook_feed', { mimeType: 'image/png', size: 1024, width: 1200, height: 630 });
+    const violations = policy.validate('facebook_feed', {
+      mimeType: 'image/png',
+      size: 1024,
+      width: 1200,
+      height: 630,
+    });
     expect(violations).toEqual([]);
   });
 
@@ -410,7 +490,9 @@ describe('DefaultMetaMediaPolicy', () => {
       size: 1024,
       durationMs: 1_000,
     });
-    expect(violations).toContainEqual(expect.objectContaining({ code: 'media.duration_too_short' }));
+    expect(violations).toContainEqual(
+      expect.objectContaining({ code: 'media.duration_too_short' }),
+    );
   });
 
   it('returns every violation, not just the first', () => {

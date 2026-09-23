@@ -67,7 +67,11 @@ export function toMfaMethod(row: MfaMethodRow): MfaMethod {
 // --- users ----------------------------------------------------------------------------------
 
 export async function findUserByEmail(db: Db, email: string): Promise<UserRow | null> {
-  const [row] = await db.select().from(users).where(eq(users.email, normalizeEmail(email))).limit(1);
+  const [row] = await db
+    .select()
+    .from(users)
+    .where(eq(users.email, normalizeEmail(email)))
+    .limit(1);
   return row ?? null;
 }
 
@@ -234,7 +238,9 @@ export async function replaceRecoveryCodes(
   const createdAt = new Date();
   await db
     .insert(mfaRecoveryCodes)
-    .values(codeHashes.map((codeHash) => ({ id: newId(), userId, codeHash, usedAt: null, createdAt })));
+    .values(
+      codeHashes.map((codeHash) => ({ id: newId(), userId, codeHash, usedAt: null, createdAt })),
+    );
 }
 
 export async function countUnusedRecoveryCodes(db: Db, userId: string): Promise<number> {
@@ -277,7 +283,9 @@ export async function insertPasswordReset(
   db: Db,
   row: { userId: string; tokenHash: string; expiresAt: Date },
 ): Promise<void> {
-  await db.insert(passwordResets).values({ id: newId(), ...row, usedAt: null, createdAt: new Date() });
+  await db
+    .insert(passwordResets)
+    .values({ id: newId(), ...row, usedAt: null, createdAt: new Date() });
 }
 
 export async function findUsablePasswordReset(

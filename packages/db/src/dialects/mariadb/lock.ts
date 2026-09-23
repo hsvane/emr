@@ -50,7 +50,9 @@ export async function withMigrationLock<T>(
     const lockRows = lockResult[0] as unknown as { acquired: number | null }[];
     const acquired = lockRows[0]?.acquired;
     if (acquired === 0) {
-      throw new Error(`failed to acquire migration lock "${options.name}" within ${LOCK_TIMEOUT_SECONDS}s`);
+      throw new Error(
+        `failed to acquire migration lock "${options.name}" within ${LOCK_TIMEOUT_SECONDS}s`,
+      );
     }
     if (acquired === null) {
       throw new Error(`GET_LOCK failed for migration lock "${options.name}"`);

@@ -91,11 +91,15 @@ function hostOf(url: string | undefined): string | undefined {
  * only for a configuration that came entirely from the platform — `safeFetch` allow-lists by host
  * name, not port, so a tenant URL on the same host could otherwise reach any internal service.
  */
-export function allowHostsFor(config: MjolnirConfig, resolved: ResolvedTranslationConfig): string[] {
+export function allowHostsFor(
+  config: MjolnirConfig,
+  resolved: ResolvedTranslationConfig,
+): string[] {
   if (resolved.source !== 'platform') return [];
-  return [hostOf(config.TRANSLATION_LIBRETRANSLATE_URL), hostOf(config.TRANSLATION_LLM_BASE_URL)].filter(
-    (host): host is string => host !== undefined,
-  );
+  return [
+    hostOf(config.TRANSLATION_LIBRETRANSLATE_URL),
+    hostOf(config.TRANSLATION_LLM_BASE_URL),
+  ].filter((host): host is string => host !== undefined);
 }
 
 /** Every provider call goes through `safeFetch` (hard rule 14, spec §14.5). */
@@ -133,7 +137,10 @@ export async function tenantTranslator(
     ...(current.credentials ? { credentials: current.credentials } : {}),
     ...(current.model ? { model: current.model } : {}),
   });
-  const provider = createTranslationProvider(resolved, translationFetch(allowHostsFor(config, resolved)));
+  const provider = createTranslationProvider(
+    resolved,
+    translationFetch(allowHostsFor(config, resolved)),
+  );
   return { settings: current, resolved, translator: createTranslator(provider) };
 }
 

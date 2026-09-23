@@ -72,7 +72,9 @@ export const t = {
   table<TName extends string, TColumns extends Record<string, MySqlColumnBuilderBase>>(
     name: TName,
     columns: TColumns,
-    extra?: (cols: BuildExtraConfigColumns<TName, TColumns, 'mysql'>) => MySqlTableExtraConfigValue[],
+    extra?: (
+      cols: BuildExtraConfigColumns<TName, TColumns, 'mysql'>,
+    ) => MySqlTableExtraConfigValue[],
   ) {
     const checks: MySqlTableExtraConfigValue[] = [];
     for (const builder of Object.values(columns)) {

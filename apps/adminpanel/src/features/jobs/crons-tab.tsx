@@ -37,15 +37,23 @@ import { useFormatters } from '@/lib/format';
 import { typeboxResolver } from '@/lib/forms';
 import { useDebounced } from '@/lib/use-debounced';
 
-import { type CronRun, type CronSummary, cronRunsQuery, cronsQuery, jobsApi, jobsKeys } from './api.js';
+import {
+  type CronRun,
+  type CronSummary,
+  cronRunsQuery,
+  cronsQuery,
+  jobsApi,
+  jobsKeys,
+} from './api.js';
 import { useAuth } from '../auth/session.js';
 
-const RUN_VARIANT: Record<CronRun['status'], 'default' | 'secondary' | 'destructive' | 'outline'> = {
-  queued: 'secondary',
-  running: 'outline',
-  succeeded: 'default',
-  failed: 'destructive',
-};
+const RUN_VARIANT: Record<CronRun['status'], 'default' | 'secondary' | 'destructive' | 'outline'> =
+  {
+    queued: 'secondary',
+    running: 'outline',
+    succeeded: 'default',
+    failed: 'destructive',
+  };
 
 export function CronsTab({ poll }: { poll: number | false }) {
   const { t } = useTranslation('jobs');
@@ -206,13 +214,25 @@ function CronRow({
             </Button>
           ) : null}
           {adjustable && cron.override ? (
-            <Button variant="ghost" size="sm" disabled={busy} onClick={onReset} title={t('cron.reset')}>
+            <Button
+              variant="ghost"
+              size="sm"
+              disabled={busy}
+              onClick={onReset}
+              title={t('cron.reset')}
+            >
               <RotateCcw />
               <span className="sr-only">{t('cron.reset')}</span>
             </Button>
           ) : null}
           {manage && !cron.orphaned ? (
-            <Button variant="ghost" size="sm" disabled={busy} onClick={onRun} title={t('cron.run_now')}>
+            <Button
+              variant="ghost"
+              size="sm"
+              disabled={busy}
+              onClick={onRun}
+              title={t('cron.run_now')}
+            >
               <Play />
               <span className="sr-only">{t('cron.run_now')}</span>
             </Button>
@@ -224,7 +244,13 @@ function CronRow({
 }
 
 /** Live preview of a cron expression: validated by the API, which knows the tenant's rules. */
-export function CronPreviewList({ schedule, timezone }: { schedule: string; timezone?: string | undefined }) {
+export function CronPreviewList({
+  schedule,
+  timezone,
+}: {
+  schedule: string;
+  timezone?: string | undefined;
+}) {
   const { t } = useTranslation('jobs');
   const formatters = useFormatters();
   const debounced = useDebounced(schedule.trim());
@@ -238,7 +264,9 @@ export function CronPreviewList({ schedule, timezone }: { schedule: string; time
   if (preview.isPending) return <Skeleton className="h-16 w-full" />;
   if (preview.error) return <ErrorAlert error={preview.error} />;
   if (!preview.data?.valid) {
-    return <p className="text-xs text-destructive">{preview.data?.error ?? t('cron.preview_invalid')}</p>;
+    return (
+      <p className="text-xs text-destructive">{preview.data?.error ?? t('cron.preview_invalid')}</p>
+    );
   }
   return (
     <div className="text-xs text-muted-foreground">
@@ -301,7 +329,9 @@ function CronOverrideDialog({
                 schedule: cron.defaults.schedule,
                 timezone: cron.defaults.timezone,
               })}
-              {cron.minIntervalMinutes ? ` ${t('cron.min_interval', { minutes: cron.minIntervalMinutes })}` : ''}
+              {cron.minIntervalMinutes
+                ? ` ${t('cron.min_interval', { minutes: cron.minIntervalMinutes })}`
+                : ''}
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-4 py-4">
@@ -387,14 +417,20 @@ function CronRunsDialog({ cron, onClose }: { cron: CronSummary; onClose: () => v
                   <TableCell>{formatters.dateTime(run.startedAt) || '—'}</TableCell>
                   <TableCell>{formatters.dateTime(run.finishedAt) || '—'}</TableCell>
                   <TableCell>{run.attempt}</TableCell>
-                  <TableCell className="text-xs text-muted-foreground">{run.workerId ?? '—'}</TableCell>
+                  <TableCell className="text-xs text-muted-foreground">
+                    {run.workerId ?? '—'}
+                  </TableCell>
                 </TableRow>
               ))}
             </TableBody>
           </Table>
         )}
         {runs.hasNextPage ? (
-          <Button variant="outline" disabled={runs.isFetchingNextPage} onClick={() => void runs.fetchNextPage()}>
+          <Button
+            variant="outline"
+            disabled={runs.isFetchingNextPage}
+            onClick={() => void runs.fetchNextPage()}
+          >
             {t('common:actions.load_more')}
           </Button>
         ) : null}

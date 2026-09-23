@@ -110,7 +110,9 @@ async function stepValidate(job: JobRunInfo, row: TenantRow): Promise<void> {
 /** Creates the database and role; `url` is only known when the role was created now. */
 async function stepCreateDb(job: JobRunInfo, row: TenantRow): Promise<TenantRow> {
   if (row.dbMode !== 'managed') return row;
-  const spec = { database: managedDatabaseName(job.services.config.TENANCY_DB_NAME_PREFIX, row.slug) };
+  const spec = {
+    database: managedDatabaseName(job.services.config.TENANCY_DB_NAME_PREFIX, row.slug),
+  };
   const created = await createManagedDatabase(adminOptions(job), spec);
   // A retry after `create_db` succeeded but `store_dsn` failed finds the role in place with a
   // password nobody kept: rotate it so the DSN can be stored.

@@ -8,7 +8,10 @@ import type { TenantRecord } from '@mjolnir/db';
 const trimSlash = (value: string) => value.replace(/\/+$/, '');
 
 /** Base URL of the panel of `tenant`, without a trailing slash. */
-export function panelUrl(config: MjolnirConfig, tenant: Pick<TenantRecord, 'slug' | 'isSystem'>): string {
+export function panelUrl(
+  config: MjolnirConfig,
+  tenant: Pick<TenantRecord, 'slug' | 'isSystem'>,
+): string {
   const appUrl = trimSlash(config.APP_URL);
   if (config.TENANCY_MODE === 'single') return appUrl;
   if (config.TENANCY_RESOLUTION === 'subdomain') {

@@ -23,7 +23,11 @@ describe('renderEmail', () => {
   });
 
   it('interpolates parameters and injects the app name', () => {
-    const out = renderEmail('otp', { locale: 'en', branding, params: { code: '424242', minutes: 5 } });
+    const out = renderEmail('otp', {
+      locale: 'en',
+      branding,
+      params: { code: '424242', minutes: 5 },
+    });
     expect(out.text).toContain('424242');
     expect(out.text).toContain('5');
     expect(out.text).toContain('Acme');
@@ -43,18 +47,38 @@ describe('renderEmail', () => {
   });
 
   it('falls back to the base language and then to en', () => {
-    const es = renderEmail('password_reset', { locale: 'es-MX', branding, params: { minutes: 30, link: 'https://x.y' } });
-    const en = renderEmail('password_reset', { locale: 'en', branding, params: { minutes: 30, link: 'https://x.y' } });
-    const zz = renderEmail('password_reset', { locale: 'zz', branding, params: { minutes: 30, link: 'https://x.y' } });
+    const es = renderEmail('password_reset', {
+      locale: 'es-MX',
+      branding,
+      params: { minutes: 30, link: 'https://x.y' },
+    });
+    const en = renderEmail('password_reset', {
+      locale: 'en',
+      branding,
+      params: { minutes: 30, link: 'https://x.y' },
+    });
+    const zz = renderEmail('password_reset', {
+      locale: 'zz',
+      branding,
+      params: { minutes: 30, link: 'https://x.y' },
+    });
     expect(es.subject).not.toEqual(en.subject);
     expect(zz.subject).toEqual(en.subject);
   });
 
   it('renders a call-to-action only for http(s) links', () => {
-    const ok = renderEmail('invitation', { locale: 'en', branding, params: { days: 7, link: 'https://app.test/i/abc' } });
+    const ok = renderEmail('invitation', {
+      locale: 'en',
+      branding,
+      params: { days: 7, link: 'https://app.test/i/abc' },
+    });
     expect(ok.html).toContain('href="https://app.test/i/abc"');
     expect(ok.text).toContain('https://app.test/i/abc');
-    const bad = renderEmail('invitation', { locale: 'en', branding, params: { days: 7, link: 'javascript:alert(1)' } });
+    const bad = renderEmail('invitation', {
+      locale: 'en',
+      branding,
+      params: { days: 7, link: 'javascript:alert(1)' },
+    });
     expect(bad.html).not.toContain('javascript:');
     expect(bad.html).not.toContain('href=');
     const none = renderEmail('otp', { locale: 'en', branding, params: { code: '1', minutes: 1 } });
@@ -64,7 +88,12 @@ describe('renderEmail', () => {
   it('applies branding: logo, accent color and footer', () => {
     const out = renderEmail('invitation', {
       locale: 'en',
-      branding: { appName: 'Acme', logoUrl: 'https://cdn.test/logo.png', accentColor: '#ff0000', footer: '1 Main St' },
+      branding: {
+        appName: 'Acme',
+        logoUrl: 'https://cdn.test/logo.png',
+        accentColor: '#ff0000',
+        footer: '1 Main St',
+      },
       params: { days: 7, link: 'https://app.test/i/abc' },
     });
     expect(out.html).toContain('src="https://cdn.test/logo.png"');
@@ -83,6 +112,8 @@ describe('renderEmail', () => {
   it('exposes helpers', () => {
     expect(isEmailTemplate('otp')).toBe(true);
     expect(isEmailTemplate('nope')).toBe(false);
-    expect(escapeHtml(`<a href="x">'&'</a>`)).toBe('&lt;a href=&quot;x&quot;&gt;&#39;&amp;&#39;&lt;/a&gt;');
+    expect(escapeHtml(`<a href="x">'&'</a>`)).toBe(
+      '&lt;a href=&quot;x&quot;&gt;&#39;&amp;&#39;&lt;/a&gt;',
+    );
   });
 });

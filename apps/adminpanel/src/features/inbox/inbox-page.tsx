@@ -8,14 +8,14 @@
  * only, and the composer can translate the agent's reply into the contact's locale with a preview
  * before sending (the agent's own text is kept as the reviewed translation of the sent message).
  */
-import { queryOptions, useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
-  Loader2,
-  MessageCircle,
-  Paperclip,
-  Send,
-  User,
-} from 'lucide-react';
+  queryOptions,
+  useInfiniteQuery,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query';
+import { Loader2, MessageCircle, Paperclip, Send, User } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -82,7 +82,9 @@ function ConversationListItem({
         <div className="flex-1 min-w-0">
           <p className="font-medium text-sm truncate">{conversation.id.slice(0, 8)}</p>
           {conversation.lastMessageAt && (
-            <p className="text-xs text-muted-foreground">{formatTime(conversation.lastMessageAt)}</p>
+            <p className="text-xs text-muted-foreground">
+              {formatTime(conversation.lastMessageAt)}
+            </p>
           )}
         </div>
         <div className="flex items-center gap-1">
@@ -147,7 +149,9 @@ function MessageComposer({
     enabled: showTemplatePicker,
   });
 
-  const selectedTemplate = templates?.find((tpl) => `${tpl.name}:${tpl.languageCode}` === templateKey);
+  const selectedTemplate = templates?.find(
+    (tpl) => `${tpl.name}:${tpl.languageCode}` === templateKey,
+  );
 
   const handleTemplateSelect = (key: string) => {
     setTemplateKey(key);
@@ -212,9 +216,11 @@ function MessageComposer({
   });
 
   const canSendTemplate = !!selectedTemplate && templateParams.every((p) => p.trim());
-  const canSend = useTemplate || isWindowClosed ? canSendTemplate : !!(message.trim() || attachment);
+  const canSend =
+    useTemplate || isWindowClosed ? canSendTemplate : !!(message.trim() || attachment);
   // With "translate my reply" on, the first click previews; the second sends the translation.
-  const wantsPreview = offerTranslation && translateReply && !useTemplate && !!message.trim() && !preview;
+  const wantsPreview =
+    offerTranslation && translateReply && !useTemplate && !!message.trim() && !preview;
   const submit = () => (wantsPreview ? translate.mutate() : send.mutate());
 
   const templatePicker = (
@@ -256,7 +262,12 @@ function MessageComposer({
         <p className="text-sm text-muted-foreground mb-3">{t('window_closed')}</p>
         <div className="space-y-2">
           {templatePicker}
-          <Button size="sm" onClick={() => send.mutate()} disabled={send.isPending || !canSend} className="w-full">
+          <Button
+            size="sm"
+            onClick={() => send.mutate()}
+            disabled={send.isPending || !canSend}
+            className="w-full"
+          >
             {send.isPending ? (
               <>
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
@@ -702,7 +713,10 @@ export function InboxPage() {
 
         {/* Right pane: Contact */}
         {selectedConversation && (
-          <ConversationDetailContactPanel contact={selectedConversation.contact} onRefresh={handleRefresh} />
+          <ConversationDetailContactPanel
+            contact={selectedConversation.contact}
+            onRefresh={handleRefresh}
+          />
         )}
       </div>
     </div>

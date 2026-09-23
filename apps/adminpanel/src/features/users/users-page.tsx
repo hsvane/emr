@@ -320,21 +320,11 @@ function InviteDialog({
           </DialogHeader>
           <ErrorAlert error={invite.error ?? roles.error} />
           <Field label={t('auth:fields.email')} error={form.formState.errors.email?.message}>
-            {(props) => (
-              <Input
-                {...props}
-                type="email"
-                autoFocus
-                {...form.register('email')}
-              />
-            )}
+            {(props) => <Input {...props} type="email" autoFocus {...form.register('email')} />}
           </Field>
           <Field label={t('users.role')} error={form.formState.errors.roleId?.message}>
             {(props) => (
-              <Select
-                {...props}
-                {...form.register('roleId')}
-              >
+              <Select {...props} {...form.register('roleId')}>
                 <option value="">—</option>
                 {assignable.map((role) => (
                   <option key={role.id} value={role.id}>

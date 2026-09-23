@@ -106,6 +106,9 @@ export async function endSession(
 }
 
 /** Removes every session past either expiry; a cron calls this from Stage 5 on. */
-export async function cleanupExpiredSessions(sessions: SessionStore, now = new Date()): Promise<number> {
+export async function cleanupExpiredSessions(
+  sessions: SessionStore,
+  now = new Date(),
+): Promise<number> {
   return sessions.deleteExpired(now);
 }

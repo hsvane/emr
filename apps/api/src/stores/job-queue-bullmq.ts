@@ -48,7 +48,9 @@ export function createBullmqJobQueue(options: BullmqJobQueueOptions): JobQueue {
   // fails every worker at construction time (`BullMQ: Your redis options maxRetriesPerRequest
   // must be null`), which the test suite's `MemoryJobQueue` backend can never exercise.
   const workerConnection = connection.duplicate({ maxRetriesPerRequest: null });
-  workerConnection.on('error', (error) => log.error({ err: error }, 'bullmq worker connection error'));
+  workerConnection.on('error', (error) =>
+    log.error({ err: error }, 'bullmq worker connection error'),
+  );
   const queues = new Map<QueueName, Queue<JobEnvelope>>();
   const workers = new Map<QueueName, Worker<JobEnvelope>>();
   const pendingWorkers = new Map<QueueName, PendingWorker>();
@@ -156,7 +158,13 @@ export function createBullmqJobQueue(options: BullmqJobQueueOptions): JobQueue {
     async stats() {
       const result: QueueStats[] = [];
       for (const name of QUEUES) {
-        const counts = await queueFor(name).getJobCounts('wait', 'active', 'failed', 'delayed', 'prioritized');
+        const counts = await queueFor(name).getJobCounts(
+          'wait',
+          'active',
+          'failed',
+          'delayed',
+          'prioritized',
+        );
         result.push({
           queue: name,
           queued: (counts.wait ?? 0) + (counts.prioritized ?? 0),

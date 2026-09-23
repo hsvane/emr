@@ -30,8 +30,9 @@ const metricsRoutes: FastifyPluginAsyncTypebox = async (app) => {
     },
     async (request, reply) => {
       const authorization = request.headers.authorization;
-      const provided =
-        authorization?.toLowerCase().startsWith('bearer ') ? authorization.slice(7).trim() : '';
+      const provided = authorization?.toLowerCase().startsWith('bearer ')
+        ? authorization.slice(7).trim()
+        : '';
       if (!provided || !timingSafeEqual(provided, config.LOG_METRICS_TOKEN)) {
         throw new AppError({ status: 401, code: 'unauthorized' });
       }

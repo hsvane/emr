@@ -108,7 +108,11 @@ function sendProblem(error: AppError, request: FastifyRequest, reply: FastifyRep
     // keep the message the module supplied.
     problem.errors = error.errors.map((field) => {
       const message = t(locale, 'validation', field.code, field.params);
-      return { path: field.path, code: field.code, message: message === field.code ? field.message : message };
+      return {
+        path: field.path,
+        code: field.code,
+        message: message === field.code ? field.message : message,
+      };
     });
   }
   if (error.headers) reply.headers(error.headers);

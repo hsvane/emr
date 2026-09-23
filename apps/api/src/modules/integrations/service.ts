@@ -39,7 +39,11 @@ const TOKEN_COLUMN = 'access_token_enc';
  */
 export function rotateAccessToken(keys: KeyProvider, channel: ChannelRow): string | null {
   if (!channel.accessTokenEnc || isCurrent(keys, channel.accessTokenEnc)) return null;
-  const plaintext = decrypt(keys, channel.accessTokenEnc, aad(TOKEN_TABLE, TOKEN_COLUMN, channel.id));
+  const plaintext = decrypt(
+    keys,
+    channel.accessTokenEnc,
+    aad(TOKEN_TABLE, TOKEN_COLUMN, channel.id),
+  );
   return encrypt(keys, plaintext, aad(TOKEN_TABLE, TOKEN_COLUMN, channel.id));
 }
 
@@ -109,7 +113,11 @@ export async function validateOAuthState(
 
     state = JSON.parse(plainState);
   } catch {
-    throw new AppError({ status: 400, code: 'invalid_state', detail: 'State token invalid or expired' });
+    throw new AppError({
+      status: 400,
+      code: 'invalid_state',
+      detail: 'State token invalid or expired',
+    });
   }
 
   if (!state.tenantId || !state.nonce || typeof state.timestamp !== 'number') {
@@ -146,7 +154,11 @@ export async function exchangeCodeForAssets(
 
   return {
     token: tokenSet.accessToken,
-    assets: assets.map((a: { externalId: string; type: string; name: string }) => ({ id: a.externalId, type: a.type, name: a.name })),
+    assets: assets.map((a: { externalId: string; type: string; name: string }) => ({
+      id: a.externalId,
+      type: a.type,
+      name: a.name,
+    })),
   };
 }
 
@@ -178,7 +190,11 @@ export async function selectAssets(
 
       // Reconnecting through OAuth restores a needs_reauth/disabled channel (spec §13.9) instead
       // of failing with a conflict: same asset, fresh token, route re-established.
-      const encryptedToken = encrypt(keys, accessToken, aad('channels', 'access_token_enc', existing.id));
+      const encryptedToken = encrypt(
+        keys,
+        accessToken,
+        aad('channels', 'access_token_enc', existing.id),
+      );
       await updateChannelAccessToken(ctx.db.write, existing.id, encryptedToken);
       await upsertChannelRoute(system.write, {
         tenantId: ctx.tenant.id,
@@ -222,7 +238,11 @@ export async function selectAssets(
 
     // Create channel
     const channelId = newId();
-    const encryptedToken = encrypt(keys, accessToken, aad('channels', 'access_token_enc', channelId));
+    const encryptedToken = encrypt(
+      keys,
+      accessToken,
+      aad('channels', 'access_token_enc', channelId),
+    );
     const channelRow: ChannelRow = {
       id: channelId,
       type: asset.type,
@@ -320,8 +340,7 @@ export function deriveWebhookEventId(entry: Record<string, unknown>): string {
   if (Array.isArray(changes)) {
     for (const change of changes) {
       const value = change.value as
-        | { messages?: Array<{ id?: string }>; statuses?: Array<{ id?: string }> }
-        | undefined;
+        { messages?: Array<{ id?: string }>; statuses?: Array<{ id?: string }> } | undefined;
       const messageId = value?.messages?.[0]?.id;
       if (messageId) return messageId;
       const statusId = value?.statuses?.[0]?.id;

@@ -97,9 +97,7 @@ export class MetaGraphClient {
    * Compute appsecret_proof: HMAC-SHA256(app_secret, access_token)
    */
   private appsecretProof(accessToken: string): string {
-    const proof = createHmac('sha256', this.config.appSecret)
-      .update(accessToken)
-      .digest('hex');
+    const proof = createHmac('sha256', this.config.appSecret).update(accessToken).digest('hex');
     return proof;
   }
 
@@ -107,7 +105,10 @@ export class MetaGraphClient {
    * Parse usage headers to detect when we're approaching the rate limit.
    * Returns percentage (0-100) and backoff time in ms if needed.
    */
-  private parseUsageHeaders(headers: Record<string, string>): { usagePercent: number; backoffMs?: number } {
+  private parseUsageHeaders(headers: Record<string, string>): {
+    usagePercent: number;
+    backoffMs?: number;
+  } {
     // "X-Business-Use-Case-Usage: [{ 'rate_limit_sets': { ...usage... } }]"
     // "X-App-Usage: { 'call_count': ..., 'total_cputime': ..., 'total_time': ..., 'estimated_time_to_regain_access': ... }"
 
@@ -241,8 +242,15 @@ export class MetaGraphClient {
    * Get a long-lived user access token using the app token and code.
    * Called during OAuth callback to exchange the code.
    */
-  async exchangeCodeForToken(code: string, redirectUri: string): Promise<{ access_token: string; expires_in?: number }> {
-    const response = await this.request<{ access_token: string; expires_in?: number; token_type?: string }>({
+  async exchangeCodeForToken(
+    code: string,
+    redirectUri: string,
+  ): Promise<{ access_token: string; expires_in?: number }> {
+    const response = await this.request<{
+      access_token: string;
+      expires_in?: number;
+      token_type?: string;
+    }>({
       method: 'POST',
       path: '/oauth/access_token',
       query: {
@@ -268,9 +276,14 @@ export class MetaGraphClient {
    * Debug a token to check its status and expiry.
    * Used by the token_check cron.
    */
-  async debugToken(
-    token: string,
-  ): Promise<{ app_id: string; application: string; data_access_expires_at: number; expires_at: number; is_valid: boolean; user_id: string }> {
+  async debugToken(token: string): Promise<{
+    app_id: string;
+    application: string;
+    data_access_expires_at: number;
+    expires_at: number;
+    is_valid: boolean;
+    user_id: string;
+  }> {
     const response = await this.request<{
       app_id: string;
       application: string;

@@ -89,10 +89,26 @@ export interface NormalizedInbound {
   contactName?: string;
   contactPicture?: string;
   messageId?: string;
-  messageType?: 'text' | 'image' | 'video' | 'audio' | 'document' | 'sticker' | 'location' | 'template' | 'interactive' | 'reaction' | 'unsupported';
+  messageType?:
+    | 'text'
+    | 'image'
+    | 'video'
+    | 'audio'
+    | 'document'
+    | 'sticker'
+    | 'location'
+    | 'template'
+    | 'interactive'
+    | 'reaction'
+    | 'unsupported';
   messageText?: string;
   messagePayload?: Record<string, unknown>;
-  attachments?: Array<{ url: string; type: string; size?: number; headers?: Record<string, string> }>;
+  attachments?: Array<{
+    url: string;
+    type: string;
+    size?: number;
+    headers?: Record<string, string>;
+  }>;
   timestamp: Date;
   replyToMessageId?: string; // Thread the message to a previous one
   status?: 'sent' | 'delivered' | 'read' | 'failed';
@@ -144,7 +160,10 @@ export interface MessagingConnector {
    * media ids to a short-lived authenticated URL through the Graph API.
    * The parser handles unsupported message types gracefully (returns `type: 'unsupported'`).
    */
-  parseInbound(entry: Record<string, unknown>, channel?: ChannelRecord): Promise<NormalizedInbound[]>;
+  parseInbound(
+    entry: Record<string, unknown>,
+    channel?: ChannelRecord,
+  ): Promise<NormalizedInbound[]>;
 
   /**
    * List templates from the provider (WhatsApp WABA, etc).
@@ -252,10 +271,7 @@ export class ProviderError extends Error {
  * (spec §13.7 "MediaPolicy per target type").
  */
 export type PublishingTargetType =
-  | 'facebook_feed'
-  | 'instagram_feed'
-  | 'instagram_carousel_item'
-  | 'instagram_reel';
+  'facebook_feed' | 'instagram_feed' | 'instagram_carousel_item' | 'instagram_reel';
 
 /** Media metadata as probed by the caller (apps/api, from the stored file); no network access here. */
 export interface MediaAsset {

@@ -41,7 +41,8 @@ export function channelTemplatesQuery(id: string) {
 export const channelsApi = {
   update: (id: string, body: { mfaSender?: boolean; name?: string }) =>
     request(api.PATCH('/v1/channels/{id}', { params: { path: { id } }, body })),
-  disconnect: (id: string) => request(api.DELETE('/v1/channels/{id}', { params: { path: { id } } })),
+  disconnect: (id: string) =>
+    request(api.DELETE('/v1/channels/{id}', { params: { path: { id } } })),
   syncTemplates: (id: string) =>
     request(api.GET('/v1/channels/{id}/templates/sync', { params: { path: { id } } })),
   listTemplates: (id: string) =>

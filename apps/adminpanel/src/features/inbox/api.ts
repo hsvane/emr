@@ -70,8 +70,10 @@ export function contactQuery(id: string) {
 }
 
 export const inboxApi = {
-  updateConversation: (id: string, body: { status?: 'open' | 'closed'; assignedToId?: string | null }) =>
-    request(api.PATCH('/v1/inbox/{id}', { params: { path: { id } }, body })),
+  updateConversation: (
+    id: string,
+    body: { status?: 'open' | 'closed'; assignedToId?: string | null },
+  ) => request(api.PATCH('/v1/inbox/{id}', { params: { path: { id } }, body })),
   sendMessage: (
     id: string,
     body: {
@@ -81,15 +83,17 @@ export const inboxApi = {
       attachments?: Array<{ url: string; type: string }>;
       original?: { text: string; locale: string };
     },
-  ) =>
-    request(api.POST('/v1/inbox/{id}/messages', { params: { path: { id } }, body })),
+  ) => request(api.POST('/v1/inbox/{id}/messages', { params: { path: { id } }, body })),
   translateReply: (id: string, text: string) =>
-    request(api.POST('/v1/inbox/{id}/translate-reply', { params: { path: { id } }, body: { text } })),
+    request(
+      api.POST('/v1/inbox/{id}/translate-reply', { params: { path: { id } }, body: { text } }),
+    ),
   updateContact: (
     id: string,
     body: { name?: string; sourceLocale?: string; timezone?: string; notes?: string },
-  ) =>
-    request(api.PATCH('/v1/contacts/{id}', { params: { path: { id } }, body })),
+  ) => request(api.PATCH('/v1/contacts/{id}', { params: { path: { id } }, body })),
   mergeContact: (id: string, sourceContactId: string) =>
-    request(api.POST('/v1/contacts/{id}/merge', { params: { path: { id } }, body: { sourceContactId } })),
+    request(
+      api.POST('/v1/contacts/{id}/merge', { params: { path: { id } }, body: { sourceContactId } }),
+    ),
 };

@@ -97,7 +97,9 @@ export function TasksTab({ poll }: { poll: number | false }) {
             onChange={(event) =>
               setFilters((current) => ({
                 ...current,
-                ...(event.target.value ? { status: event.target.value as TaskStatus } : { status: undefined }),
+                ...(event.target.value
+                  ? { status: event.target.value as TaskStatus }
+                  : { status: undefined }),
               }))
             }
           >
@@ -241,7 +243,9 @@ function TaskRow({
           '—'
         )}
       </TableCell>
-      <TableCell title={formatters.dateTime(task.queuedAt)}>{formatters.ago(task.queuedAt)}</TableCell>
+      <TableCell title={formatters.dateTime(task.queuedAt)}>
+        {formatters.ago(task.queuedAt)}
+      </TableCell>
       <TableCell title={formatters.dateTime(task.finishedAt)}>
         {task.finishedAt ? formatters.ago(task.finishedAt) : '—'}
       </TableCell>
@@ -252,13 +256,25 @@ function TaskRow({
             <span className="sr-only">{t('task.details')}</span>
           </Button>
           {task.resultFileId ? (
-            <Button variant="ghost" size="sm" disabled={busy} onClick={onDownload} title={t('task.download')}>
+            <Button
+              variant="ghost"
+              size="sm"
+              disabled={busy}
+              onClick={onDownload}
+              title={t('task.download')}
+            >
               <Download />
               <span className="sr-only">{t('task.download')}</span>
             </Button>
           ) : null}
           {cancellable ? (
-            <Button variant="ghost" size="sm" disabled={busy} onClick={onCancel} title={t('task.cancel')}>
+            <Button
+              variant="ghost"
+              size="sm"
+              disabled={busy}
+              onClick={onCancel}
+              title={t('task.cancel')}
+            >
               <XCircle />
               <span className="sr-only">{t('task.cancel')}</span>
             </Button>
@@ -306,11 +322,11 @@ function RunTaskDialog({
       <DialogContent>
         <form onSubmit={submit}>
           <DialogHeader>
-            <DialogTitle>{type ? t('task.run_title', { key: type.key }) : t('task.run')}</DialogTitle>
+            <DialogTitle>
+              {type ? t('task.run_title', { key: type.key }) : t('task.run')}
+            </DialogTitle>
             <DialogDescription>
-              {type
-                ? t(`tasks.${type.key}.description`, { defaultValue: '' })
-                : t('task.no_types')}
+              {type ? t(`tasks.${type.key}.description`, { defaultValue: '' }) : t('task.no_types')}
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-4 py-4">
@@ -343,7 +359,12 @@ function RunTaskDialog({
             </Field>
             <Field label={t('task.params')} error={paramsError ?? undefined}>
               {(props) => (
-                <ParamsEditor {...props} schema={type?.paramsSchema} value={params} onChange={setParams} />
+                <ParamsEditor
+                  {...props}
+                  schema={type?.paramsSchema}
+                  value={params}
+                  onChange={setParams}
+                />
               )}
             </Field>
           </div>
@@ -372,7 +393,10 @@ function TaskDetailsDialog({ task, onClose }: { task: Task; onClose: () => void 
     [t('task.queued_at'), formatters.dateTime(task.queuedAt)],
     [t('task.started_at'), task.startedAt ? formatters.dateTime(task.startedAt) : '—'],
     [t('task.finished_at'), task.finishedAt ? formatters.dateTime(task.finishedAt) : '—'],
-    [t('task.progress'), `${task.progress}%${task.progressMessage ? ` · ${task.progressMessage}` : ''}`],
+    [
+      t('task.progress'),
+      `${task.progress}%${task.progressMessage ? ` · ${task.progressMessage}` : ''}`,
+    ],
   ];
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>

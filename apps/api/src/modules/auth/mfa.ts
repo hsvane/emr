@@ -180,11 +180,16 @@ export async function verifyOtp(
 
 /** `xxxxx-xxxxx` from a base64url token, lowercased for easier typing. */
 function formatRecoveryCode(): string {
-  const raw = randomToken(8).replace(/[^a-z0-9]/gi, '').toLowerCase().padEnd(10, '0').slice(0, 10);
+  const raw = randomToken(8)
+    .replace(/[^a-z0-9]/gi, '')
+    .toLowerCase()
+    .padEnd(10, '0')
+    .slice(0, 10);
   return `${raw.slice(0, 5)}-${raw.slice(5)}`;
 }
 
-export const normalizeRecoveryCode = (code: string) => code.trim().toLowerCase().replace(/[\s-]/g, '');
+export const normalizeRecoveryCode = (code: string) =>
+  code.trim().toLowerCase().replace(/[\s-]/g, '');
 
 export async function generateRecoveryCodes(db: Db, userId: string): Promise<string[]> {
   const codes = Array.from({ length: RECOVERY_CODE_COUNT }, formatRecoveryCode);

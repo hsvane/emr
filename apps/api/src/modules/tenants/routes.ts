@@ -43,7 +43,8 @@ const tenantsRoutes: FastifyPluginAsyncTypebox = async (app) => {
   let cached: TenantsDeps | null = null;
   const deps = (): TenantsDeps => {
     if (cached) return cached;
-    if (!app.data || !app.sessions) throw new AppError({ status: 503, code: 'service_unavailable' });
+    if (!app.data || !app.sessions)
+      throw new AppError({ status: 503, code: 'service_unavailable' });
     const built: TenantsDeps = {
       config,
       data: app.data,
@@ -83,7 +84,8 @@ const tenantsRoutes: FastifyPluginAsyncTypebox = async (app) => {
         response: accepted,
       },
     },
-    async (request, reply) => reply.code(202).send(await createTenant(deps(), request, request.body)),
+    async (request, reply) =>
+      reply.code(202).send(await createTenant(deps(), request, request.body)),
   );
 
   app.post(

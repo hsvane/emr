@@ -43,7 +43,11 @@ export async function findPendingInvitationByEmail(
     .select()
     .from(invitations)
     .where(
-      and(eq(invitations.email, email), isNull(invitations.acceptedAt), gt(invitations.expiresAt, now)),
+      and(
+        eq(invitations.email, email),
+        isNull(invitations.acceptedAt),
+        gt(invitations.expiresAt, now),
+      ),
     )
     .limit(1);
   return row ?? null;

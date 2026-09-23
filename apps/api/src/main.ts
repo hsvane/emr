@@ -61,7 +61,13 @@ async function main(): Promise<void> {
   // WhatsApp MFA sender: tries the calling tenant's own channel (via `ctx.db` on each request)
   // first, falls back to the platform channel. `data.system` is the platform db in both tenancy
   // modes, so it is passed once here rather than picked by `config.TENANCY_MODE`.
-  const mfaSender = new WhatsAppMfaSender(data.system, data.keys, config, stores.rateLimit, loggers.logger);
+  const mfaSender = new WhatsAppMfaSender(
+    data.system,
+    data.keys,
+    config,
+    stores.rateLimit,
+    loggers.logger,
+  );
 
   const app = await buildServer({ apiConfig, loggers, data, mfaSender, stores });
   installShutdown(loggers, async () => {

@@ -72,9 +72,10 @@ function files(group: MigrationGroup, dialect: Dialect, root: string | undefined
 
 /** Get the migration lock function for the configured dialect. */
 async function getMigrationLock(dialect: Dialect) {
-  const module = dialect === 'mariadb'
-    ? await import('../dialects/mariadb/lock.js')
-    : await import('../dialects/postgres/lock.js');
+  const module =
+    dialect === 'mariadb'
+      ? await import('../dialects/mariadb/lock.js')
+      : await import('../dialects/postgres/lock.js');
   return module.withMigrationLock;
 }
 
@@ -89,7 +90,7 @@ export async function migrateSystem(options: MigrateOptions): Promise<SystemMigr
   REQUIRED_SYSTEM_SCHEMA_VERSION = journals.REQUIRED_SYSTEM_SCHEMA_VERSION;
 
   const withMigrationLock = await getMigrationLock(dialect);
-  const summary = await withMigrationLock(
+  const summary = (await withMigrationLock(
     { url: config.DB_URL, ssl: config.DB_SSL, name: 'system', service },
     async (executor) => {
       const tenant = await applyMigrations(
@@ -106,7 +107,7 @@ export async function migrateSystem(options: MigrateOptions): Promise<SystemMigr
       );
       return { tenant, system };
     },
-  ) as SystemMigrationSummary;
+  )) as SystemMigrationSummary;
 
   // Keep the registry's view of the system tenant current (on a fresh database the seed
   // creates the row later and stamps the version itself).
@@ -272,7 +273,7 @@ export async function migrationStatus(options: MigrateOptions): Promise<Migratio
   REQUIRED_SYSTEM_SCHEMA_VERSION = journals.REQUIRED_SYSTEM_SCHEMA_VERSION;
 
   const withMigrationLock = await getMigrationLock(dialect);
-  const versions = await withMigrationLock(
+  const versions = (await withMigrationLock(
     { url: config.DB_URL, ssl: config.DB_SSL, name: 'system', service },
     async (executor) => ({
       tenant: await currentVersion(
@@ -286,7 +287,7 @@ export async function migrationStatus(options: MigrateOptions): Promise<Migratio
         files('system', dialect, options.migrationsRoot),
       ),
     }),
-  ) as { tenant: number; system: number };
+  )) as { tenant: number; system: number };
   const status: MigrationStatus = {
     required: {
       tenant: REQUIRED_TENANT_SCHEMA_VERSION,

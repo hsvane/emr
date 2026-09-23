@@ -15,7 +15,9 @@ const mockAgentFetch: AiFetch = async (url, init) => {
   // `init.body` may be our own `FormData`, structurally identical to undici's but typed against a
   // separate `undici-types` package instance; the mismatch is a types-resolution artifact, not a
   // real incompatibility, so it's bridged with a cast here rather than widened in the shared type.
-  const response = await undiciFetch(url, { ...init, dispatcher: mockAgent } as Parameters<typeof undiciFetch>[1]);
+  const response = await undiciFetch(url, { ...init, dispatcher: mockAgent } as Parameters<
+    typeof undiciFetch
+  >[1]);
   return response as unknown as AiHttpResponse;
 };
 
@@ -38,13 +40,11 @@ describe('OpenAI-compatible driver', () => {
 
   it('sends chat messages and parses usage', async () => {
     const pool = mockAgent.get('https://provider.example');
-    pool
-      .intercept({ method: 'POST', path: '/chat/completions' })
-      .reply(200, {
-        model: 'gpt-test',
-        choices: [{ message: { content: 'Hello back' } }],
-        usage: { prompt_tokens: 10, completion_tokens: 5 },
-      });
+    pool.intercept({ method: 'POST', path: '/chat/completions' }).reply(200, {
+      model: 'gpt-test',
+      choices: [{ message: { content: 'Hello back' } }],
+      usage: { prompt_tokens: 10, completion_tokens: 5 },
+    });
 
     const driver = createOpenAiCompatibleDriver(baseConfig);
     const result = await driver.chat?.({
@@ -60,28 +60,30 @@ describe('OpenAI-compatible driver', () => {
 
   it('maps tool calls and parses JSON arguments', async () => {
     const pool = mockAgent.get('https://provider.example');
-    pool
-      .intercept({ method: 'POST', path: '/chat/completions' })
-      .reply(200, {
-        model: 'gpt-test',
-        choices: [
-          {
-            message: {
-              content: '',
-              tool_calls: [
-                { id: 'call-1', function: { name: 'lookup', arguments: '{"id":42}' } },
-              ],
-            },
+    pool.intercept({ method: 'POST', path: '/chat/completions' }).reply(200, {
+      model: 'gpt-test',
+      choices: [
+        {
+          message: {
+            content: '',
+            tool_calls: [{ id: 'call-1', function: { name: 'lookup', arguments: '{"id":42}' } }],
           },
-        ],
-        usage: { prompt_tokens: 1, completion_tokens: 1 },
-      });
+        },
+      ],
+      usage: { prompt_tokens: 1, completion_tokens: 1 },
+    });
 
     const driver = createOpenAiCompatibleDriver(baseConfig);
     const result = await driver.chat?.({
       system: 'sys',
       messages: [{ role: 'user', content: 'call the tool' }],
-      tools: [{ name: 'lookup', description: 'look something up', schema: Type.Object({ id: Type.Number() }) }],
+      tools: [
+        {
+          name: 'lookup',
+          description: 'look something up',
+          schema: Type.Object({ id: Type.Number() }),
+        },
+      ],
       signal: new AbortController().signal,
     });
 
@@ -90,9 +92,7 @@ describe('OpenAI-compatible driver', () => {
 
   it('throws AiProviderError on a non-2xx response', async () => {
     const pool = mockAgent.get('https://provider.example');
-    pool
-      .intercept({ method: 'POST', path: '/chat/completions' })
-      .reply(500, { error: 'boom' });
+    pool.intercept({ method: 'POST', path: '/chat/completions' }).reply(500, { error: 'boom' });
 
     const driver = createOpenAiCompatibleDriver(baseConfig);
     await expect(
@@ -102,13 +102,11 @@ describe('OpenAI-compatible driver', () => {
 
   it('analyzes an image and parses structured output', async () => {
     const pool = mockAgent.get('https://provider.example');
-    pool
-      .intercept({ method: 'POST', path: '/chat/completions' })
-      .reply(200, {
-        model: 'gpt-test',
-        choices: [{ message: { content: '{"label":"cat"}' } }],
-        usage: { prompt_tokens: 20, completion_tokens: 3 },
-      });
+    pool.intercept({ method: 'POST', path: '/chat/completions' }).reply(200, {
+      model: 'gpt-test',
+      choices: [{ message: { content: '{"label":"cat"}' } }],
+      usage: { prompt_tokens: 20, completion_tokens: 3 },
+    });
 
     const driver = createOpenAiCompatibleDriver(baseConfig);
     const result = await driver.analyzeImage?.({
@@ -124,14 +122,12 @@ describe('OpenAI-compatible driver', () => {
 
   it('transcribes audio via multipart upload', async () => {
     const pool = mockAgent.get('https://provider.example');
-    pool
-      .intercept({ method: 'POST', path: '/audio/transcriptions' })
-      .reply(200, {
-        text: 'hello world',
-        language: 'en',
-        duration: 1.5,
-        segments: [{ start: 0, end: 1.5, text: 'hello world' }],
-      });
+    pool.intercept({ method: 'POST', path: '/audio/transcriptions' }).reply(200, {
+      text: 'hello world',
+      language: 'en',
+      duration: 1.5,
+      segments: [{ start: 0, end: 1.5, text: 'hello world' }],
+    });
 
     const driver = createOpenAiCompatibleDriver(baseConfig);
     const result = await driver.transcribe?.({
@@ -168,7 +164,10 @@ describe('OpenAI-compatible driver', () => {
       .intercept({ method: 'POST', path: '/audio/speech' })
       .reply(200, Buffer.from('bytes'), { headers: { 'content-type': 'audio/mpeg' } });
 
-    const driver = createOpenAiCompatibleDriver({ ...baseConfig, speechBaseUrl: 'https://speech.example' });
+    const driver = createOpenAiCompatibleDriver({
+      ...baseConfig,
+      speechBaseUrl: 'https://speech.example',
+    });
     const result = await driver.synthesize?.({
       text: 'Hi',
       locale: 'en',

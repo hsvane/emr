@@ -92,8 +92,10 @@ export async function platformSetting<T>(
   key: string,
 ): Promise<T> {
   const system = await deps.data.tenants.systemTenant();
-  return deps.stores.cache.getOrSet<T>(settingCacheKey(system.id, key), SETTINGS_CACHE_SECONDS, () =>
-    readSetting<T>(deps.data.system.read, key, deps.data.keys),
+  return deps.stores.cache.getOrSet<T>(
+    settingCacheKey(system.id, key),
+    SETTINGS_CACHE_SECONDS,
+    () => readSetting<T>(deps.data.system.read, key, deps.data.keys),
   );
 }
 
@@ -274,7 +276,11 @@ export async function listCrons(ctx: RequestContext, deps: JobsDeps): Promise<Cr
         configurable: false,
         tenantAdjustable: false,
         minIntervalMinutes: null,
-        defaults: { enabled: row.enabled, schedule: row.schedule ?? '@daily', timezone: row.timezone },
+        defaults: {
+          enabled: row.enabled,
+          schedule: row.schedule ?? '@daily',
+          timezone: row.timezone,
+        },
         override: null,
         nextRunAt: null,
         lastRunAt: isoOrNull(row.lastRunAt),
@@ -286,7 +292,11 @@ export async function listCrons(ctx: RequestContext, deps: JobsDeps): Promise<Cr
   return items.sort((a, b) => a.key.localeCompare(b.key));
 }
 
-export async function getCron(ctx: RequestContext, deps: JobsDeps, key: string): Promise<CronSummary> {
+export async function getCron(
+  ctx: RequestContext,
+  deps: JobsDeps,
+  key: string,
+): Promise<CronSummary> {
   cronOr404(deps, ctx, key);
   const summary = (await listCrons(ctx, deps)).find((item) => item.key === key);
   if (!summary) throw new AppError({ status: 404, code: 'cron_not_found', detail: key });
@@ -344,7 +354,9 @@ export async function setPlatformCron(
       action: 'platform.cron.updated',
       entityType: 'cron_schedule',
       entityId: key,
-      before: before ? { enabled: before.enabled, schedule: before.schedule, timezone: before.timezone } : null,
+      before: before
+        ? { enabled: before.enabled, schedule: before.schedule, timezone: before.timezone }
+        : null,
       after: { enabled: row.enabled, schedule: row.schedule, timezone: row.timezone },
     });
   });
@@ -398,7 +410,9 @@ export async function setCronOverride(
       action: 'cron.override_set',
       entityType: 'cron_override',
       entityId: key,
-      before: before ? { enabled: before.enabled, schedule: before.schedule, timezone: before.timezone } : null,
+      before: before
+        ? { enabled: before.enabled, schedule: before.schedule, timezone: before.timezone }
+        : null,
       after: { enabled: row.enabled, schedule: row.schedule, timezone: row.timezone },
     });
   });
@@ -406,7 +420,11 @@ export async function setCronOverride(
   return getCron(ctx, deps, key);
 }
 
-export async function clearCronOverride(ctx: RequestContext, deps: JobsDeps, key: string): Promise<void> {
+export async function clearCronOverride(
+  ctx: RequestContext,
+  deps: JobsDeps,
+  key: string,
+): Promise<void> {
   const definition = cronOr404(deps, ctx, key);
   if (definition.scope === 'platform') {
     throw new AppError({ status: 403, code: 'cron_not_adjustable', detail: key });
@@ -433,7 +451,8 @@ async function invalidateScheduler(
   event: Record<string, unknown>,
 ): Promise<void> {
   await ctx.cache.delete(SCHEDULER_CACHE_KEY);
-  const topic = kind === 'crons' ? topics.tenantCrons(ctx.tenant.id) : topics.tenantTasks(ctx.tenant.id);
+  const topic =
+    kind === 'crons' ? topics.tenantCrons(ctx.tenant.id) : topics.tenantTasks(ctx.tenant.id);
   await deps.stores.bus.publish(topic, event);
 }
 
@@ -454,7 +473,8 @@ export async function runCron(ctx: RequestContext, deps: JobsDeps, key: string):
   await ctx.db.transaction(async (tx) => {
     await repo.insertCronRun(tx, row);
     await ctx.audit({
-      action: definition.scope === 'platform' ? 'platform.cron.run_requested' : 'cron.run_requested',
+      action:
+        definition.scope === 'platform' ? 'platform.cron.run_requested' : 'cron.run_requested',
       entityType: 'cron_run',
       entityId: runId,
       after: { key },
@@ -470,8 +490,18 @@ export async function runCron(ctx: RequestContext, deps: JobsDeps, key: string):
   });
   // Best effort: the runtime also records the job id when it picks the run up.
   const current = await repo.findCronRun(ctx.db.write, runId);
-  if (current && current.status === 'queued') await repo.setCronRunJobId(ctx.db.write, runId, jobId);
-  return repo.toCronRun((await repo.findCronRun(ctx.db.write, runId)) ?? { ...row, jobId, startedAt: null, finishedAt: null, error: null, workerId: null });
+  if (current && current.status === 'queued')
+    await repo.setCronRunJobId(ctx.db.write, runId, jobId);
+  return repo.toCronRun(
+    (await repo.findCronRun(ctx.db.write, runId)) ?? {
+      ...row,
+      jobId,
+      startedAt: null,
+      finishedAt: null,
+      error: null,
+      workerId: null,
+    },
+  );
 }
 
 /**
@@ -487,7 +517,11 @@ export async function runCronForTenant(
 ): Promise<CronRun> {
   const definition = cronOr404(deps, ctx, key);
   if (definition.scope !== 'tenant') {
-    throw new AppError({ status: 422, code: 'validation_failed', detail: 'platform crons run on the system tenant' });
+    throw new AppError({
+      status: 422,
+      code: 'validation_failed',
+      detail: 'platform crons run on the system tenant',
+    });
   }
   const now = new Date();
   const runId = newId();
@@ -546,7 +580,8 @@ export async function listCronRuns(
 ): Promise<{ items: CronRun[]; nextCursor: string | null }> {
   cronOr404(deps, ctx, key);
   const limit = query.limit ?? 50;
-  const after = query.cursor !== undefined ? codec.decode(query.cursor, isCronRunCursor) : undefined;
+  const after =
+    query.cursor !== undefined ? codec.decode(query.cursor, isCronRunCursor) : undefined;
   const rows = await repo.listCronRuns(ctx.db.read, key, {
     limit,
     ...(after ? { after: { scheduledFor: new Date(after.scheduledFor), id: after.id } } : {}),
@@ -554,7 +589,9 @@ export async function listCronRuns(
   const items = rows.slice(0, limit).map(repo.toCronRun);
   const last = items[items.length - 1];
   const nextCursor =
-    rows.length > limit && last ? codec.encode({ scheduledFor: last.scheduledFor, id: last.id }) : null;
+    rows.length > limit && last
+      ? codec.encode({ scheduledFor: last.scheduledFor, id: last.id })
+      : null;
   return { items, nextCursor };
 }
 
@@ -644,7 +681,8 @@ export async function enqueueTask(
   input: EnqueueTaskInput,
 ): Promise<repo.TaskRow> {
   const definition = deps.registry.task(input.taskKey);
-  if (!definition) throw new AppError({ status: 404, code: 'unknown_task_type', detail: input.taskKey });
+  if (!definition)
+    throw new AppError({ status: 404, code: 'unknown_task_type', detail: input.taskKey });
   const id = newId();
   const queuedAt = new Date();
   await ctx.db.transaction(async (tx) => {
@@ -668,7 +706,11 @@ export async function enqueueTask(
       action: 'task.requested',
       entityType: 'task',
       entityId: id,
-      after: { taskKey: input.taskKey, origin: input.origin, scheduledTaskId: input.scheduledTaskId ?? null },
+      after: {
+        taskKey: input.taskKey,
+        origin: input.origin,
+        scheduledTaskId: input.scheduledTaskId ?? null,
+      },
     });
   });
   const payload: TaskJobPayload = { taskId: id };
@@ -696,7 +738,11 @@ export async function enqueueTask(
   return (await repo.findTask(ctx.db.write, id)) ?? (current as repo.TaskRow);
 }
 
-export async function runTask(ctx: RequestContext, deps: JobsDeps, body: RunTaskBody): Promise<Task> {
+export async function runTask(
+  ctx: RequestContext,
+  deps: JobsDeps,
+  body: RunTaskBody,
+): Promise<Task> {
   const definition = taskTypeOr404(deps, body.taskKey);
   ctx.require(definition.permission);
   // Task handlers run on the worker with no live session, so step-up can only be checked here,
@@ -780,14 +826,29 @@ export async function cancelTask(ctx: RequestContext, deps: JobsDeps, id: string
       if (row.scheduledTaskId) {
         await repo.updateScheduledTask(tx, row.scheduledTaskId, { lastStatus: 'cancelled' });
       }
-      await ctx.audit({ action: 'task.cancelled', entityType: 'task', entityId: id, before: { status: row.status } });
+      await ctx.audit({
+        action: 'task.cancelled',
+        entityType: 'task',
+        entityId: id,
+        before: { status: row.status },
+      });
     });
-    await deps.stores.bus.publish(topic, { type: 'task', taskId: id, taskKey: row.taskKey, status: 'cancelled' });
+    await deps.stores.bus.publish(topic, {
+      type: 'task',
+      taskId: id,
+      taskKey: row.taskKey,
+      status: 'cancelled',
+    });
     return getTask(ctx, deps, id);
   }
   if (row.status === 'running') {
     await ctx.db.transaction(async () => {
-      await ctx.audit({ action: 'task.cancel_requested', entityType: 'task', entityId: id, before: { status: row.status } });
+      await ctx.audit({
+        action: 'task.cancel_requested',
+        entityType: 'task',
+        entityId: id,
+        before: { status: row.status },
+      });
     });
     await deps.stores.bus.publish(topic, { type: 'cancel', taskId: id });
     return getTask(ctx, deps, id);
@@ -795,9 +856,14 @@ export async function cancelTask(ctx: RequestContext, deps: JobsDeps, id: string
   throw new AppError({ status: 409, code: 'task_not_cancellable', detail: row.status });
 }
 
-export async function taskResult(ctx: RequestContext, deps: JobsDeps, id: string): Promise<FileUrl> {
+export async function taskResult(
+  ctx: RequestContext,
+  deps: JobsDeps,
+  id: string,
+): Promise<FileUrl> {
   const row = await taskOr404(ctx, deps, id);
-  if (!row.resultFileId) throw new AppError({ status: 404, code: 'task_result_missing', detail: id });
+  if (!row.resultFileId)
+    throw new AppError({ status: 404, code: 'task_result_missing', detail: id });
   return urlFor(ctx, { config: deps.config, tokens: deps.tokens }, row.resultFileId, 'attachment');
 }
 
@@ -888,7 +954,13 @@ export async function createScheduledTask(
       action: 'scheduled_task.created',
       entityType: 'scheduled_task',
       entityId: id,
-      after: { name: body.name, taskKey: definition.key, schedule: body.schedule, timezone, enabled },
+      after: {
+        name: body.name,
+        taskKey: definition.key,
+        schedule: body.schedule,
+        timezone,
+        enabled,
+      },
     });
   });
   await invalidateScheduler(ctx, deps, 'tasks', { type: 'schedule', scheduledTaskId: id });
@@ -929,7 +1001,13 @@ export async function updateScheduledTask(
       action: 'scheduled_task.updated',
       entityType: 'scheduled_task',
       entityId: id,
-      before: { name: before.name, taskKey: before.taskKey, schedule: before.schedule, timezone: before.timezone, enabled: before.enabled },
+      before: {
+        name: before.name,
+        taskKey: before.taskKey,
+        schedule: before.schedule,
+        timezone: before.timezone,
+        enabled: before.enabled,
+      },
       after: { name: set.name, taskKey: set.taskKey, schedule, timezone, enabled },
     });
   });
@@ -937,7 +1015,11 @@ export async function updateScheduledTask(
   return repo.toScheduledTask(await scheduledTaskOr404(ctx, id));
 }
 
-export async function deleteScheduledTask(ctx: RequestContext, deps: JobsDeps, id: string): Promise<void> {
+export async function deleteScheduledTask(
+  ctx: RequestContext,
+  deps: JobsDeps,
+  id: string,
+): Promise<void> {
   const before = await scheduledTaskOr404(ctx, id);
   await ctx.db.transaction(async (tx) => {
     await repo.deleteScheduledTask(tx, id);
@@ -952,7 +1034,11 @@ export async function deleteScheduledTask(ctx: RequestContext, deps: JobsDeps, i
 }
 
 /** Runs a routine now, outside its schedule; the task records `origin: manual`. */
-export async function runScheduledTask(ctx: RequestContext, deps: JobsDeps, id: string): Promise<Task> {
+export async function runScheduledTask(
+  ctx: RequestContext,
+  deps: JobsDeps,
+  id: string,
+): Promise<Task> {
   const routine = await scheduledTaskOr404(ctx, id);
   const definition = taskTypeOr404(deps, routine.taskKey);
   ctx.require(definition.permission);

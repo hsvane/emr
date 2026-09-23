@@ -55,7 +55,10 @@ function clock(start = Date.parse('2026-06-01T00:00:00.000Z')) {
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-async function waitFor<T>(probe: () => Promise<T | null | undefined | false>, timeoutMs = 20_000): Promise<T> {
+async function waitFor<T>(
+  probe: () => Promise<T | null | undefined | false>,
+  timeoutMs = 20_000,
+): Promise<T> {
   const deadline = Date.now() + timeoutMs;
   for (;;) {
     const value = await probe();
@@ -224,7 +227,9 @@ describe('stores', () => {
     const key = `rl:${newId()}`;
     await store.hit(key, 1_000, 5);
     expect(await cleanupExpiredRateLimits(t.data.system.write, new Date(c.now() - 1))).toBe(0);
-    expect(await cleanupExpiredRateLimits(t.data.system.write, new Date(c.now() + 1))).toBeGreaterThanOrEqual(1);
+    expect(
+      await cleanupExpiredRateLimits(t.data.system.write, new Date(c.now() + 1)),
+    ).toBeGreaterThanOrEqual(1);
   });
 
   // ---------------------------------------------------------------------------------------
@@ -256,7 +261,10 @@ describe('stores', () => {
     ['sql', () => createSqlSessionStore(t.data.system)],
   ];
   if (REDIS_URL) {
-    sessionSuites.push(['redis', () => createRedisSessionStore(redis as Redis, `mjtest:${newId()}`)]);
+    sessionSuites.push([
+      'redis',
+      () => createRedisSessionStore(redis as Redis, `mjtest:${newId()}`),
+    ]);
   }
 
   describe.each(sessionSuites)('SessionStore (%s)', (_name, build) => {
@@ -267,7 +275,11 @@ describe('stores', () => {
       expect(created.id).toBeTruthy();
       expect(created.createdAt).toBeInstanceOf(Date);
       expect(created.lastSeenAt).toBeInstanceOf(Date);
-      expect(await store.get(created.id)).toMatchObject({ id: created.id, tenantId, state: 'active' });
+      expect(await store.get(created.id)).toMatchObject({
+        id: created.id,
+        tenantId,
+        state: 'active',
+      });
       expect(await store.getByTokenHash(created.tokenHash)).toMatchObject({ id: created.id });
       expect(await store.get(newId())).toBeNull();
       expect(await store.getByTokenHash('nope')).toBeNull();
@@ -280,7 +292,11 @@ describe('stores', () => {
       expect(touched?.idleExpiresAt.toISOString()).toBe(idle.toISOString());
 
       const verified = new Date('2026-06-01T12:01:00.000Z');
-      await store.update(created.id, { state: 'pending_mfa', mfaVerifiedAt: verified, tokenHash: 'rotated' });
+      await store.update(created.id, {
+        state: 'pending_mfa',
+        mfaVerifiedAt: verified,
+        tokenHash: 'rotated',
+      });
       const updated = await store.get(created.id);
       expect(updated).toMatchObject({ state: 'pending_mfa', tokenHash: 'rotated' });
       expect(updated?.mfaVerifiedAt?.toISOString()).toBe(verified.toISOString());
@@ -408,7 +424,11 @@ describe('stores', () => {
     queueBackends.push([
       'bullmq',
       async () =>
-        createBullmqJobQueue({ redis: redis as Redis, prefix: `mjtest:${newId()}`, log: silentLog }),
+        createBullmqJobQueue({
+          redis: redis as Redis,
+          prefix: `mjtest:${newId()}`,
+          log: silentLog,
+        }),
     ]);
   }
 
@@ -483,7 +503,11 @@ describe('stores', () => {
     it('holds a job until its runAt', async () => {
       const tenantId = newId();
       const runAt = new Date(Date.now() + 2_000);
-      const id = await queue.enqueue('default', { name: 'delayed', tenantId, payload: {} }, { runAt });
+      const id = await queue.enqueue(
+        'default',
+        { name: 'delayed', tenantId, payload: {} },
+        { runAt },
+      );
       await sleep(800);
       expect(seen.find((j) => j.id === id)).toBeUndefined();
       await waitFor(async () => seen.find((j) => j.id === id));
@@ -501,7 +525,12 @@ describe('stores', () => {
         const letters = await queue.deadLetters({ tenantId });
         return letters.find((l) => l.name === 'explode');
       });
-      expect(letter).toMatchObject({ queue: 'default', tenantId, payload: { boom: true }, attempts: 1 });
+      expect(letter).toMatchObject({
+        queue: 'default',
+        tenantId,
+        payload: { boom: true },
+        attempts: 1,
+      });
       expect(letter.error).toContain('kaboom');
       expect(seen.filter((j) => j.id === id)).toHaveLength(1);
       if (backend === 'sql') {
@@ -516,9 +545,12 @@ describe('stores', () => {
       failing = false;
       expect(await queue.retry(letter.id)).toBe(true);
       expect(await queue.retry(letter.id)).toBe(false);
-      expect((await queue.deadLetters({ tenantId })).find((l) => l.id === letter.id)).toBeUndefined();
+      expect(
+        (await queue.deadLetters({ tenantId })).find((l) => l.id === letter.id),
+      ).toBeUndefined();
       await waitFor(
-        async () => seen.filter((j) => j.name === 'explode' && j.tenantId === tenantId).length === 2,
+        async () =>
+          seen.filter((j) => j.name === 'explode' && j.tenantId === tenantId).length === 2,
       );
 
       // Discard drops a dead letter for good.
@@ -534,7 +566,9 @@ describe('stores', () => {
       });
       expect(await queue.discard(again.id)).toBe(true);
       expect(await queue.discard(again.id)).toBe(false);
-      expect((await queue.deadLetters({ tenantId })).find((l) => l.id === again.id)).toBeUndefined();
+      expect(
+        (await queue.deadLetters({ tenantId })).find((l) => l.id === again.id),
+      ).toBeUndefined();
     }, 60_000);
   });
 
@@ -636,7 +670,9 @@ describe('stores', () => {
     it('lock provider is exclusive and expires', async () => {
       const locks = createRedisLockProvider(redis as Redis, prefix());
       const name = `lock:${newId()}`;
-      const inner = await locks.withLock(name, 5_000, () => locks.withLock(name, 5_000, async () => 'in'));
+      const inner = await locks.withLock(name, 5_000, () =>
+        locks.withLock(name, 5_000, async () => 'in'),
+      );
       expect(inner).toBeUndefined();
       expect(await locks.withLock(name, 5_000, async () => 'ok')).toBe('ok');
     });

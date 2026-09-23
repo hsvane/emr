@@ -216,7 +216,11 @@ export function createOpenAiCompatibleDriver(config: OpenAiCompatibleConfig): Ai
       end: s.end,
       text: s.text,
     }));
-    const usage: AiUsage = { inputTokens: 0, outputTokens: 0, durationMs: performance.now() - started };
+    const usage: AiUsage = {
+      inputTokens: 0,
+      outputTokens: 0,
+      durationMs: performance.now() - started,
+    };
     return {
       text: json.text ?? '',
       language: json.language ?? input.language ?? '',
@@ -251,7 +255,11 @@ export function createOpenAiCompatibleDriver(config: OpenAiCompatibleConfig): Ai
     const audio = Buffer.from(await response.arrayBuffer());
     const mimeType =
       input.format === 'mp3' ? 'audio/mpeg' : input.format === 'wav' ? 'audio/wav' : 'audio/ogg';
-    const usage: AiUsage = { inputTokens: 0, outputTokens: 0, durationMs: performance.now() - started };
+    const usage: AiUsage = {
+      inputTokens: 0,
+      outputTokens: 0,
+      durationMs: performance.now() - started,
+    };
     return { audio, mimeType, usage, model };
   }
 

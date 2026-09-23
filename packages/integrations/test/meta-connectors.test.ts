@@ -49,7 +49,11 @@ const testChannel: ChannelRecord = {
   id: 'channel-1',
   externalId: 'wa-phone-id-1',
   type: 'whatsapp',
-  accessTokenEnc: encrypt(keys, 'test-access-token', aad('channels', 'access_token_enc', 'channel-1')),
+  accessTokenEnc: encrypt(
+    keys,
+    'test-access-token',
+    aad('channels', 'access_token_enc', 'channel-1'),
+  ),
 };
 
 describe('Meta Connectors', () => {
@@ -223,7 +227,11 @@ describe('Meta Connectors', () => {
         ],
       });
       expect(requestSpy).toHaveBeenCalledWith(
-        expect.objectContaining({ method: 'GET', path: '/media-id-1', accessToken: 'test-access-token' }),
+        expect.objectContaining({
+          method: 'GET',
+          path: '/media-id-1',
+          accessToken: 'test-access-token',
+        }),
       );
     });
 
@@ -378,8 +386,18 @@ describe('Meta Connectors', () => {
             field: 'messages',
             value: {
               statuses: [
-                { id: 'wamid.OUTBOUND-2', status: 'read', timestamp: '1700000100', recipient_id: '1234567890' },
-                { id: 'wamid.OUTBOUND-3', status: 'failed', timestamp: '1700000200', recipient_id: '1234567890' },
+                {
+                  id: 'wamid.OUTBOUND-2',
+                  status: 'read',
+                  timestamp: '1700000100',
+                  recipient_id: '1234567890',
+                },
+                {
+                  id: 'wamid.OUTBOUND-3',
+                  status: 'failed',
+                  timestamp: '1700000200',
+                  recipient_id: '1234567890',
+                },
               ],
             },
           },
@@ -388,8 +406,16 @@ describe('Meta Connectors', () => {
 
       const inbounds = await whatsappConnector.parseInbound(entry);
       expect(inbounds).toHaveLength(2);
-      expect(inbounds[0]).toMatchObject({ type: 'status', messageId: 'wamid.OUTBOUND-2', status: 'read' });
-      expect(inbounds[1]).toMatchObject({ type: 'status', messageId: 'wamid.OUTBOUND-3', status: 'failed' });
+      expect(inbounds[0]).toMatchObject({
+        type: 'status',
+        messageId: 'wamid.OUTBOUND-2',
+        status: 'read',
+      });
+      expect(inbounds[1]).toMatchObject({
+        type: 'status',
+        messageId: 'wamid.OUTBOUND-3',
+        status: 'failed',
+      });
     });
 
     it('should normalize a template status update', async () => {
@@ -513,11 +539,15 @@ describe('Meta Connectors', () => {
     it('returns 4xx errors immediately without retrying', async () => {
       const pool = mockAgent.get('https://graph.facebook.com');
       // Only one interceptor: a retry would hit `disableNetConnect` and surface as a thrown error.
-      pool
-        .intercept({ method: 'GET', path: (path) => path.startsWith('/v23.0/me') })
-        .reply(400, { error: { message: 'Invalid OAuth access token', type: 'OAuthException', code: 190 } });
+      pool.intercept({ method: 'GET', path: (path) => path.startsWith('/v23.0/me') }).reply(400, {
+        error: { message: 'Invalid OAuth access token', type: 'OAuthException', code: 190 },
+      });
 
-      const response = await graphClient.request({ method: 'GET', path: '/me', accessToken: 'bad-token' });
+      const response = await graphClient.request({
+        method: 'GET',
+        path: '/me',
+        accessToken: 'bad-token',
+      });
 
       expect(response.error).toMatchObject({ code: 190, type: 'OAuthException' });
     });
@@ -531,7 +561,11 @@ describe('Meta Connectors', () => {
         .intercept({ method: 'GET', path: (path) => path.startsWith('/v23.0/me') })
         .reply(200, { id: 'user-1' });
 
-      const response = await graphClient.request({ method: 'GET', path: '/me', accessToken: 'token' });
+      const response = await graphClient.request({
+        method: 'GET',
+        path: '/me',
+        accessToken: 'token',
+      });
 
       expect(response).toMatchObject({ id: 'user-1' });
     });
@@ -545,7 +579,11 @@ describe('Meta Connectors', () => {
         .intercept({ method: 'GET', path: (path) => path.startsWith('/v23.0/me') })
         .reply(200, { id: 'user-1' });
 
-      const response = await graphClient.request({ method: 'GET', path: '/me', accessToken: 'token' });
+      const response = await graphClient.request({
+        method: 'GET',
+        path: '/me',
+        accessToken: 'token',
+      });
 
       expect(response).toMatchObject({ id: 'user-1' });
     });
@@ -557,7 +595,11 @@ describe('Meta Connectors', () => {
         .reply(500, { error: { message: 'Down', type: 'OAuthException', code: 2 } })
         .persist();
 
-      const response = await graphClient.request({ method: 'GET', path: '/me', accessToken: 'token' });
+      const response = await graphClient.request({
+        method: 'GET',
+        path: '/me',
+        accessToken: 'token',
+      });
 
       // 5xx is retried, never thrown as terminal; after `maxAttempts` the last response is returned.
       expect(response.error).toMatchObject({ code: 2 });
@@ -565,9 +607,10 @@ describe('Meta Connectors', () => {
 
     it('parses X-App-Usage and surfaces a backoff hint above 90% usage', async () => {
       const pool = mockAgent.get('https://graph.facebook.com');
-      pool
-        .intercept({ method: 'GET', path: (path) => path.startsWith('/v23.0/me') })
-        .reply(200, { id: 'user-1' }, {
+      pool.intercept({ method: 'GET', path: (path) => path.startsWith('/v23.0/me') }).reply(
+        200,
+        { id: 'user-1' },
+        {
           headers: {
             'x-app-usage': JSON.stringify({
               call_count: 95,
@@ -576,9 +619,14 @@ describe('Meta Connectors', () => {
               estimated_time_to_regain_access: 30,
             }),
           },
-        });
+        },
+      );
 
-      const response = await graphClient.request({ method: 'GET', path: '/me', accessToken: 'token' });
+      const response = await graphClient.request({
+        method: 'GET',
+        path: '/me',
+        accessToken: 'token',
+      });
 
       expect(response.usagePercent).toBe(95);
       expect(response.backoffMs).toBe(30_000);

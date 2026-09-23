@@ -74,7 +74,10 @@ export function FilesPage() {
       filesApi.setVisibility(file.id, file.visibility === 'public' ? 'private' : 'public'),
     onSuccess: invalidate,
   });
-  const remove = useMutation({ mutationFn: (id: string) => filesApi.remove(id), onSuccess: invalidate });
+  const remove = useMutation({
+    mutationFn: (id: string) => filesApi.remove(id),
+    onSuccess: invalidate,
+  });
 
   async function onFiles(list: FileList | null) {
     if (!list?.length) return;
@@ -82,7 +85,9 @@ export function FilesPage() {
       const state: UploadState = { name: file.name, progress: 0 };
       setUploads((current) => [...current, state]);
       const update = (patch: Partial<UploadState>) =>
-        setUploads((current) => current.map((u) => (u === state ? Object.assign(state, patch) : u)));
+        setUploads((current) =>
+          current.map((u) => (u === state ? Object.assign(state, patch) : u)),
+        );
       try {
         await uploadFile(file, { onProgress: (progress) => update({ progress }) });
         setUploads((current) => current.filter((u) => u !== state));

@@ -94,17 +94,18 @@ export class MetaOAuthConnector implements OAuthConnector {
       // This is done via the Business Account ID associated with the user
       let systemUserToken: string | undefined;
       try {
-        const systemUserResponse = await this.config.graphClient.request<{ access_token: string; expires_in: number }>(
-          {
-            method: 'POST',
-            path: '/me/system_users',
-            accessToken: longLivedToken,
-            body: {
-              name: 'Mjolnir WhatsApp',
-              role: 'ADMIN',
-            },
+        const systemUserResponse = await this.config.graphClient.request<{
+          access_token: string;
+          expires_in: number;
+        }>({
+          method: 'POST',
+          path: '/me/system_users',
+          accessToken: longLivedToken,
+          body: {
+            name: 'Mjolnir WhatsApp',
+            role: 'ADMIN',
           },
-        );
+        });
 
         if (systemUserResponse.data?.access_token) {
           systemUserToken = systemUserResponse.data.access_token;
@@ -256,7 +257,10 @@ export class MetaOAuthConnector implements OAuthConnector {
     const token = tokens.systemUserAccessToken || tokens.accessToken;
 
     try {
-      const subscriptionFields = asset.type === 'whatsapp' ? 'messages,message_template_status_update' : 'messages,messaging_postbacks,message_reads';
+      const subscriptionFields =
+        asset.type === 'whatsapp'
+          ? 'messages,message_template_status_update'
+          : 'messages,messaging_postbacks,message_reads';
 
       await this.config.graphClient.request({
         method: 'POST',

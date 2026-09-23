@@ -101,7 +101,10 @@ async function connectRedis(config: MjolnirConfig, log: Logger): Promise<Redis |
     if (config.REDIS_REQUIRED) {
       throw new Error(`Redis is configured but unreachable: ${(error as Error).message}`);
     }
-    log.warn({ err: error }, 'Redis unreachable; starting with the SQL stores (REDIS_REQUIRED=false)');
+    log.warn(
+      { err: error },
+      'Redis unreachable; starting with the SQL stores (REDIS_REQUIRED=false)',
+    );
     return null;
   }
 }
@@ -152,7 +155,7 @@ export async function createStores(options: CreateStoresOptions): Promise<Stores
       bus =
         overrides.bus ??
         createPostgresEventBus(
-            createPgNotifier({ url: config.DB_URL, ssl: config.DB_SSL, service, log }),
+          createPgNotifier({ url: config.DB_URL, ssl: config.DB_SSL, service, log }),
           log,
         );
       queue =

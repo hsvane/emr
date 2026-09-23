@@ -66,17 +66,13 @@ export async function sendTestEmail(request: FastifyRequest, to: string): Promis
       : ctx.principal.kind === 'api_key'
         ? `api key ${ctx.principal.id}`
         : ctx.principal.kind;
-  const outcome = await sendEmail(
-    { mailers: app.mailers, config: app.apiConfig.config },
-    ctx,
-    {
-      to,
-      template: 'test',
-      locale: ctx.locale,
-      params: { sender },
-      ...(ctx.tenant.isSystem ? {} : { force: 'tenant' }),
-    },
-  );
+  const outcome = await sendEmail({ mailers: app.mailers, config: app.apiConfig.config }, ctx, {
+    to,
+    template: 'test',
+    locale: ctx.locale,
+    params: { sender },
+    ...(ctx.tenant.isSystem ? {} : { force: 'tenant' }),
+  });
   let verifiedAt: string | null = null;
   if (outcome.status === 'sent' && outcome.source === 'tenant') {
     verifiedAt = new Date().toISOString();

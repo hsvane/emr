@@ -43,7 +43,9 @@ export const options = {
 
 export function setup() {
   if (!META_APP_SECRET) {
-    throw new Error('K6_META_APP_SECRET must be set to META_APP_SECRET from mjolnir.config. See docs/perf.md.');
+    throw new Error(
+      'K6_META_APP_SECRET must be set to META_APP_SECRET from mjolnir.config. See docs/perf.md.',
+    );
   }
 }
 

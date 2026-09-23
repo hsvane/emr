@@ -53,7 +53,11 @@ import type {
 import type { DataLayer } from '../../db.js';
 import { recomputeForward } from '../../jobs/scheduler.js';
 import type { CookiePolicy } from '../../lib/cookies.js';
-import { auditInTenant, endImpersonation, type ImpersonationAudit } from '../../lib/impersonation.js';
+import {
+  auditInTenant,
+  endImpersonation,
+  type ImpersonationAudit,
+} from '../../lib/impersonation.js';
 import { AppError } from '../../lib/problem.js';
 import { iso } from '../../lib/schemas.js';
 import { readSetting } from '../../lib/settings.js';
@@ -369,7 +373,11 @@ export async function retryProvisioning(
   expectStatus(row, ['provisioning']);
   const latest = await latestRunOfKind(ctx.db.write, id, 'provision');
   if (latest?.status === 'running') {
-    throw new AppError({ status: 409, code: 'tenant_status_conflict', detail: 'provisioning is running' });
+    throw new AppError({
+      status: 409,
+      code: 'tenant_status_conflict',
+      detail: 'provisioning is running',
+    });
   }
   // The audit entry is the only registry write; the job records its own runs.
   await ctx.audit({ action: 'tenants.retry', entityType: 'tenant', entityId: id });
@@ -443,7 +451,11 @@ export async function impersonate(
   if (!role) {
     throw new AppError({ status: 409, code: 'impersonation_role_missing', detail: roleKey });
   }
-  const tenantMax = await readSetting<number>(router.read, 'security.impersonation_max_minutes', keys);
+  const tenantMax = await readSetting<number>(
+    router.read,
+    'security.impersonation_max_minutes',
+    keys,
+  );
   const minutes = Math.min(deps.config.TENANCY_IMPERSONATION_MAX_MINUTES, tenantMax);
   const now = new Date();
   const expiresAt = new Date(now.getTime() + minutes * 60_000);
@@ -511,7 +523,10 @@ export async function impersonate(
 
 // --- health (§17.3) --------------------------------------------------------------------------
 
-export async function tenantsHealth(deps: TenantsDeps, request: FastifyRequest): Promise<TenantsHealth> {
+export async function tenantsHealth(
+  deps: TenantsDeps,
+  request: FastifyRequest,
+): Promise<TenantsHealth> {
   const db = request.ctx.db.read;
   const rows = await listTenantRows(db);
   const entries = await Promise.all(

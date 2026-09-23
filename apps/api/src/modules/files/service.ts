@@ -123,7 +123,12 @@ export async function normalizeImage(buffer: Buffer, mime: string): Promise<Buff
       .toFormat(format)
       .toBuffer();
   } catch (err) {
-    throw new AppError({ status: 415, code: 'unsupported_media_type', detail: `${mime} (corrupt image)`, cause: err });
+    throw new AppError({
+      status: 415,
+      code: 'unsupported_media_type',
+      detail: `${mime} (corrupt image)`,
+      cause: err,
+    });
   }
 }
 
@@ -217,15 +222,28 @@ export async function upload(request: FastifyRequest, config: MjolnirConfig): Pr
   let buffer: Buffer;
   try {
     part = await request.file({ limits: { fileSize: maxBytes, files: 1, fields: 8 } });
-    if (!part) throw new AppError({ status: 400, code: 'bad_request', detail: 'file part missing' });
+    if (!part)
+      throw new AppError({ status: 400, code: 'bad_request', detail: 'file part missing' });
     buffer = await part.toBuffer();
   } catch (err) {
     const code = (err as { code?: string }).code;
-    if (code === 'FST_REQ_FILE_TOO_LARGE' || code === 'FST_FILES_LIMIT' || code === 'FST_PARTS_LIMIT') {
-      throw new AppError({ status: 413, code: 'payload_too_large', detail: `limit ${maxBytes / MB} MB` });
+    if (
+      code === 'FST_REQ_FILE_TOO_LARGE' ||
+      code === 'FST_FILES_LIMIT' ||
+      code === 'FST_PARTS_LIMIT'
+    ) {
+      throw new AppError({
+        status: 413,
+        code: 'payload_too_large',
+        detail: `limit ${maxBytes / MB} MB`,
+      });
     }
     if (code === 'FST_INVALID_MULTIPART_CONTENT_TYPE') {
-      throw new AppError({ status: 415, code: 'unsupported_media_type', detail: 'multipart/form-data expected' });
+      throw new AppError({
+        status: 415,
+        code: 'unsupported_media_type',
+        detail: 'multipart/form-data expected',
+      });
     }
     throw err;
   }
@@ -236,7 +254,11 @@ export async function upload(request: FastifyRequest, config: MjolnirConfig): Pr
   const mime = await detectMime(buffer, part.mimetype);
   const content = await normalizeImage(buffer, mime);
   if (content.length > maxBytes) {
-    throw new AppError({ status: 413, code: 'payload_too_large', detail: `limit ${maxBytes / MB} MB` });
+    throw new AppError({
+      status: 413,
+      code: 'payload_too_large',
+      detail: `limit ${maxBytes / MB} MB`,
+    });
   }
   const sha256 = createHash('sha256').update(content).digest('hex');
   const originalName = (part.filename || 'file').slice(0, 255);
@@ -269,7 +291,14 @@ export async function upload(request: FastifyRequest, config: MjolnirConfig): Pr
       action: 'files.upload',
       entityType: 'file',
       entityId: id,
-      after: { originalName, mime, size: content.length, sha256, visibility, deduplicated: storageKey === existing?.storageKey },
+      after: {
+        originalName,
+        mime,
+        size: content.length,
+        sha256,
+        visibility,
+        deduplicated: storageKey === existing?.storageKey,
+      },
     });
     return inserted;
   });
@@ -289,7 +318,8 @@ export async function setVisibility(
 ): Promise<FileRecord> {
   const row = await ctx.db.transaction(async (tx) => {
     const before = await rowOr404(tx, id);
-    if (before.deletedAt) throw new AppError({ status: 404, code: 'not_found', detail: `file ${id}` });
+    if (before.deletedAt)
+      throw new AppError({ status: 404, code: 'not_found', detail: `file ${id}` });
     if (before.visibility !== visibility) {
       await updateVisibility(tx, id, visibility);
       await ctx.audit({
@@ -344,7 +374,12 @@ export function fileTokenCodec(secret: string): FileTokenCodec {
   return {
     issue(token) {
       const body = Buffer.from(
-        JSON.stringify({ t: token.tenantId, f: token.fileId, d: token.disposition, e: token.expiresAt }),
+        JSON.stringify({
+          t: token.tenantId,
+          f: token.fileId,
+          d: token.disposition,
+          e: token.expiresAt,
+        }),
         'utf8',
       ).toString('base64url');
       return `${body}.${sign(body)}`;
@@ -371,7 +406,10 @@ export function fileTokenCodec(secret: string): FileTokenCodec {
 }
 
 /** The disposition a file may be served with: some types are always attachments. */
-export function effectiveDisposition(mime: string, requested: Disposition | undefined): Disposition {
+export function effectiveDisposition(
+  mime: string,
+  requested: Disposition | undefined,
+): Disposition {
   if (ATTACHMENT_ONLY.has(mime)) return 'attachment';
   return requested ?? 'inline';
 }
@@ -408,7 +446,8 @@ export async function urlFor(
   if (key === null) throw new Error(`file ${row.id} has a key outside the tenant prefix`);
 
   if (ctx.storage.kind === 's3' && row.storageDriver === 's3') {
-    const expiresIn = opts?.ttlSecondsOverride ?? (row.visibility === 'public' ? S3_PUBLIC_TTL_SECONDS : ttl);
+    const expiresIn =
+      opts?.ttlSecondsOverride ?? (row.visibility === 'public' ? S3_PUBLIC_TTL_SECONDS : ttl);
     const url = await ctx.storage.signedUrl(key, {
       expiresIn,
       disposition,
@@ -423,7 +462,12 @@ export async function urlFor(
       : row.visibility === 'public'
         ? null
         : Math.floor(Date.now() / 1000) + ttl;
-  const token = deps.tokens.issue({ tenantId: ctx.tenant.id, fileId: row.id, disposition, expiresAt });
+  const token = deps.tokens.issue({
+    tenantId: ctx.tenant.id,
+    fileId: row.id,
+    disposition,
+    expiresAt,
+  });
   return {
     url: `${deps.config.APP_API_URL.replace(/\/+$/, '')}/files/${token}`,
     disposition,
@@ -510,7 +554,10 @@ export async function purgeDeletedFiles(options: PurgeOptions): Promise<number> 
         await options.storage.delete(row.storageKey);
       } catch (err) {
         // The row is gone; log and move on so one bad object never blocks the batch.
-        options.log.error({ err, fileId: row.id, key: row.storageKey }, 'file purge: object delete failed');
+        options.log.error(
+          { err, fileId: row.id, key: row.storageKey },
+          'file purge: object delete failed',
+        );
       }
     }
     purged += 1;

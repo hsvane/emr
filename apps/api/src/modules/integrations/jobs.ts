@@ -10,9 +10,22 @@ import { eq, and } from 'drizzle-orm';
 
 import { decrypt, aad } from '@mjolnir/crypto';
 import { newId } from '@mjolnir/db';
-import { channels, conversations, contacts, contactIdentities, messages, messageAttachments } from '@mjolnir/db/schema/tenant';
+import {
+  channels,
+  conversations,
+  contacts,
+  contactIdentities,
+  messages,
+  messageAttachments,
+} from '@mjolnir/db/schema/tenant';
 import { emailMessage } from '@mjolnir/email-templates';
-import { MetaGraphClient, WhatsAppMessagingConnector, MessengerMessagingConnector, InstagramMessagingConnector, ProviderError } from '@mjolnir/integrations';
+import {
+  MetaGraphClient,
+  WhatsAppMessagingConnector,
+  MessengerMessagingConnector,
+  InstagramMessagingConnector,
+  ProviderError,
+} from '@mjolnir/integrations';
 
 import { getChannelById } from './repository.js';
 import { handleDeauthorize, handleDataDeletion } from './service.js';
@@ -73,7 +86,11 @@ export const webhooksMeta = defineJob<WebhooksMetaPayload>({
     // dropped deliveries (plan §"Suspended tenants: acknowledged and dropped with a counter").
     if (ctx.tenant.status === 'suspended') {
       const dropped = ((await ctx.cache.get<number>(SUSPENDED_WEBHOOK_DROP_CACHE_KEY)) ?? 0) + 1;
-      await ctx.cache.set(SUSPENDED_WEBHOOK_DROP_CACHE_KEY, dropped, SUSPENDED_WEBHOOK_DROP_TTL_SECONDS);
+      await ctx.cache.set(
+        SUSPENDED_WEBHOOK_DROP_CACHE_KEY,
+        dropped,
+        SUSPENDED_WEBHOOK_DROP_TTL_SECONDS,
+      );
       ctx.log.warn(
         { tenantId: ctx.tenant.id, channelId: channel.id, dropped },
         'Webhook received for suspended tenant; acking without processing',
@@ -90,7 +107,8 @@ export const webhooksMeta = defineJob<WebhooksMetaPayload>({
       fetch: (url, init) => safeFetch(url, init),
     });
 
-    let connector: WhatsAppMessagingConnector | MessengerMessagingConnector | InstagramMessagingConnector;
+    let connector:
+      WhatsAppMessagingConnector | MessengerMessagingConnector | InstagramMessagingConnector;
     switch (channel.type) {
       case 'whatsapp':
         connector = new WhatsAppMessagingConnector({ graphClient, keys: job.services.data.keys });
@@ -111,7 +129,12 @@ export const webhooksMeta = defineJob<WebhooksMetaPayload>({
     // Process each inbound message/status in a transaction
     for (const inbound of inbounds) {
       try {
-        if (inbound.type === 'message' && inbound.contactId && inbound.messageId && inbound.timestamp) {
+        if (
+          inbound.type === 'message' &&
+          inbound.contactId &&
+          inbound.messageId &&
+          inbound.timestamp
+        ) {
           const contactIdFromInbound = inbound.contactId; // Already type-guarded as non-undefined
           // The language of the text, when confidently detected (spec §15.4): it becomes the
           // message's source locale and the contact's locale. Detected before the transaction,
@@ -280,17 +303,25 @@ export const webhooksMeta = defineJob<WebhooksMetaPayload>({
                     ...(attachment.headers ? { headers: attachment.headers } : {}),
                   });
                   if (!response.ok) {
-                    ctx.log.warn({ url: attachment.url, status: response.status }, 'Failed to download attachment');
+                    ctx.log.warn(
+                      { url: attachment.url, status: response.status },
+                      'Failed to download attachment',
+                    );
                     continue;
                   }
 
                   const buffer = await response.arrayBuffer();
                   const storageKey = `inbox/${ctx.tenant.id}/${channel.id}/${inbound.messageId}/${newId()}`;
-                  await ctx.storage.put(storageKey, Buffer.from(buffer), { contentType: attachment.type });
+                  await ctx.storage.put(storageKey, Buffer.from(buffer), {
+                    contentType: attachment.type,
+                  });
 
-                  const signedUrl = ctx.storage.kind === 's3'
-                    ? (await ctx.storage.signedUrl(storageKey, { expiresIn: 7 * 24 * 60 * 60 })) || `/files/${storageKey}`
-                    : `/files/${storageKey}`;
+                  const signedUrl =
+                    ctx.storage.kind === 's3'
+                      ? (await ctx.storage.signedUrl(storageKey, {
+                          expiresIn: 7 * 24 * 60 * 60,
+                        })) || `/files/${storageKey}`
+                      : `/files/${storageKey}`;
 
                   let attType: 'image' | 'video' | 'audio' | 'document' = 'document';
                   if (attachment.type.startsWith('image/')) attType = 'image';
@@ -308,7 +339,10 @@ export const webhooksMeta = defineJob<WebhooksMetaPayload>({
                   });
                 } catch (error) {
                   ctx.log.warn(
-                    { url: attachment.url, error: error instanceof Error ? error.message : String(error) },
+                    {
+                      url: attachment.url,
+                      error: error instanceof Error ? error.message : String(error),
+                    },
                     'Failed to process attachment',
                   );
                 }
@@ -378,25 +412,39 @@ export const webhooksMeta = defineJob<WebhooksMetaPayload>({
               });
             }
           });
-        } else if (inbound.type === 'status' && inbound.templateStatusName && inbound.templateStatusStatus) {
+        } else if (
+          inbound.type === 'status' &&
+          inbound.templateStatusName &&
+          inbound.templateStatusStatus
+        ) {
           // Template status update (approved/rejected/paused/disabled), e.g. from Meta's
           // `message_template_status_update` webhook field. No `messageId` on this shape, so it
           // never satisfies the message-status branch above and falls through to here instead.
           const templateName = inbound.templateStatusName;
           const rawStatus = inbound.templateStatusStatus.toLowerCase();
-          const status = (['approved', 'rejected', 'pending', 'disabled', 'paused'].includes(rawStatus)
-            ? rawStatus
-            : 'pending') as 'approved' | 'rejected' | 'pending' | 'disabled' | 'paused';
+          const status = (
+            ['approved', 'rejected', 'pending', 'disabled', 'paused'].includes(rawStatus)
+              ? rawStatus
+              : 'pending'
+          ) as 'approved' | 'rejected' | 'pending' | 'disabled' | 'paused';
 
           const templates = inbound.templateStatusLanguage
             ? await (async () => {
-                const tpl = await getWATemplateByName(ctx.db.read, channel.id, templateName, inbound.templateStatusLanguage as string);
+                const tpl = await getWATemplateByName(
+                  ctx.db.read,
+                  channel.id,
+                  templateName,
+                  inbound.templateStatusLanguage as string,
+                );
                 return tpl ? [tpl] : [];
               })()
             : await getWATemplatesByName(ctx.db.read, channel.id, templateName);
 
           if (templates.length === 0) {
-            ctx.log.warn({ templateName, channelId: channel.id }, 'Template status update for unknown template; dropping');
+            ctx.log.warn(
+              { templateName, channelId: channel.id },
+              'Template status update for unknown template; dropping',
+            );
           }
 
           for (const tpl of templates) {
@@ -514,7 +562,12 @@ export const messagingSend = defineJob<MessagingSendPayload>({
     const conv = convRows[0];
     if (!conv) {
       ctx.log.warn({ conversationId: payload.conversationId }, 'Conversation not found');
-      await updateMessageStatus(ctx.db.write, payload.messageId, 'failed', 'conversation_not_found');
+      await updateMessageStatus(
+        ctx.db.write,
+        payload.messageId,
+        'failed',
+        'conversation_not_found',
+      );
       return;
     }
 
@@ -528,7 +581,10 @@ export const messagingSend = defineJob<MessagingSendPayload>({
 
     // Check channel status
     if (channel.status !== 'active') {
-      ctx.log.warn({ channelId: channel.id, status: channel.status }, 'Channel not active; marking message as failed');
+      ctx.log.warn(
+        { channelId: channel.id, status: channel.status },
+        'Channel not active; marking message as failed',
+      );
       await updateMessageStatus(ctx.db.write, payload.messageId, 'failed', 'channel_inactive');
       return;
     }
@@ -548,7 +604,12 @@ export const messagingSend = defineJob<MessagingSendPayload>({
     const identity = identityRows[0];
     if (!identity) {
       ctx.log.warn({ conversationId: conv.id }, 'Contact identity not found');
-      await updateMessageStatus(ctx.db.write, payload.messageId, 'failed', 'contact_identity_not_found');
+      await updateMessageStatus(
+        ctx.db.write,
+        payload.messageId,
+        'failed',
+        'contact_identity_not_found',
+      );
       return;
     }
 
@@ -569,16 +630,23 @@ export const messagingSend = defineJob<MessagingSendPayload>({
         fetch: (url, init) => safeFetch(url, init),
       });
 
-      let connector: WhatsAppMessagingConnector | MessengerMessagingConnector | InstagramMessagingConnector;
+      let connector:
+        WhatsAppMessagingConnector | MessengerMessagingConnector | InstagramMessagingConnector;
       switch (channel.type) {
         case 'whatsapp':
           connector = new WhatsAppMessagingConnector({ graphClient, keys: job.services.data.keys });
           break;
         case 'facebook':
-          connector = new MessengerMessagingConnector({ graphClient, keys: job.services.data.keys });
+          connector = new MessengerMessagingConnector({
+            graphClient,
+            keys: job.services.data.keys,
+          });
           break;
         case 'instagram':
-          connector = new InstagramMessagingConnector({ graphClient, keys: job.services.data.keys });
+          connector = new InstagramMessagingConnector({
+            graphClient,
+            keys: job.services.data.keys,
+          });
           break;
         default:
           throw new Error(`Unknown channel type: ${channel.type}`);
@@ -588,10 +656,22 @@ export const messagingSend = defineJob<MessagingSendPayload>({
       let externalId: string | null = null;
 
       if (msgRow.type === 'text' && msgRow.body) {
-        const sendOpts = msgRow.idempotencyKey ? { idempotencyKey: msgRow.idempotencyKey } : undefined;
-        const result = await connector.sendText(channel, identity.externalContactId, msgRow.body, sendOpts);
+        const sendOpts = msgRow.idempotencyKey
+          ? { idempotencyKey: msgRow.idempotencyKey }
+          : undefined;
+        const result = await connector.sendText(
+          channel,
+          identity.externalContactId,
+          msgRow.body,
+          sendOpts,
+        );
         externalId = result.externalId;
-      } else if (msgRow.type === 'image' || msgRow.type === 'video' || msgRow.type === 'audio' || msgRow.type === 'document') {
+      } else if (
+        msgRow.type === 'image' ||
+        msgRow.type === 'video' ||
+        msgRow.type === 'audio' ||
+        msgRow.type === 'document'
+      ) {
         // Get first attachment URL
         const attachments = await ctx.db.read
           .select()
@@ -608,11 +688,18 @@ export const messagingSend = defineJob<MessagingSendPayload>({
           throw new Error(`Attachment has no URL for ${msgRow.type} message`);
         }
 
-        const sendOpts = msgRow.idempotencyKey ? { idempotencyKey: msgRow.idempotencyKey } : undefined;
-        const result = await connector.sendMedia(channel, identity.externalContactId, {
-          type: msgRow.type,
-          url: attachment.url,
-        }, sendOpts);
+        const sendOpts = msgRow.idempotencyKey
+          ? { idempotencyKey: msgRow.idempotencyKey }
+          : undefined;
+        const result = await connector.sendMedia(
+          channel,
+          identity.externalContactId,
+          {
+            type: msgRow.type,
+            url: attachment.url,
+          },
+          sendOpts,
+        );
         externalId = result.externalId;
       } else if (msgRow.type === 'template') {
         // Template requires template name and parameters from payload
@@ -626,14 +713,25 @@ export const messagingSend = defineJob<MessagingSendPayload>({
         if (!templateName || typeof templateName !== 'string') {
           throw new Error('Template message missing templateName');
         }
-        const languageCode = typeof template?.languageCode === 'string' ? template.languageCode : undefined;
-        const parameters = Array.isArray(template?.parameters) ? (template.parameters as string[]) : [];
+        const languageCode =
+          typeof template?.languageCode === 'string' ? template.languageCode : undefined;
+        const parameters = Array.isArray(template?.parameters)
+          ? (template.parameters as string[])
+          : [];
 
-        const sendOpts = msgRow.idempotencyKey ? { idempotencyKey: msgRow.idempotencyKey } : undefined;
-        const result = await connector.sendTemplate(channel, identity.externalContactId, {
-          name: templateName,
-          ...(languageCode ? { languageCode } : {}),
-        }, parameters, sendOpts);
+        const sendOpts = msgRow.idempotencyKey
+          ? { idempotencyKey: msgRow.idempotencyKey }
+          : undefined;
+        const result = await connector.sendTemplate(
+          channel,
+          identity.externalContactId,
+          {
+            name: templateName,
+            ...(languageCode ? { languageCode } : {}),
+          },
+          parameters,
+          sendOpts,
+        );
         externalId = result.externalId;
       } else {
         throw new Error(`Unsupported message type for sending: ${msgRow.type}`);
@@ -672,20 +770,29 @@ export const messagingSend = defineJob<MessagingSendPayload>({
             after: { status: 'failed', errorMessage: errorKey },
           });
           ctx.log.warn(
-            { messageId: payload.messageId, errorKey, providerCode: error.code, providerMessage: error.message },
+            {
+              messageId: payload.messageId,
+              errorKey,
+              providerCode: error.code,
+              providerMessage: error.message,
+            },
             'Message send failed (non-retryable)',
           );
           return;
         } else {
           // Retryable error: let job queue handle retry
-          ctx.log.warn({ messageId: payload.messageId, error: error.message }, 'Message send failed (retrying)');
+          ctx.log.warn(
+            { messageId: payload.messageId, error: error.message },
+            'Message send failed (retrying)',
+          );
           throw error;
         }
       }
 
       // Other errors: check if it looks like a 4xx
       const errorMsg = error instanceof Error ? error.message : String(error);
-      const isLikelyClientError = errorMsg.includes('4') || errorMsg.includes('invalid') || errorMsg.includes('not found');
+      const isLikelyClientError =
+        errorMsg.includes('4') || errorMsg.includes('invalid') || errorMsg.includes('not found');
 
       if (isLikelyClientError) {
         // Terminal failure. Not a `ProviderError`, so there's no provider code to map — store the
@@ -697,12 +804,18 @@ export const messagingSend = defineJob<MessagingSendPayload>({
           entityId: payload.messageId,
           after: { status: 'failed', errorMessage: 'provider_error' },
         });
-        ctx.log.warn({ messageId: payload.messageId, error: errorMsg }, 'Message send failed (non-retryable)');
+        ctx.log.warn(
+          { messageId: payload.messageId, error: errorMsg },
+          'Message send failed (non-retryable)',
+        );
         return;
       }
 
       // Retryable error
-      ctx.log.warn({ messageId: payload.messageId, error: errorMsg }, 'Message send failed (retrying)');
+      ctx.log.warn(
+        { messageId: payload.messageId, error: errorMsg },
+        'Message send failed (retrying)',
+      );
       throw error;
     }
   },
@@ -719,7 +832,8 @@ export const channelTokenCheck = defineCron({
   schedule: '@daily',
   configurable: true,
   tenantAdjustable: false,
-  description: 'Check WhatsApp and Meta channel token validity, mark needs_reauth if expiring soon.',
+  description:
+    'Check WhatsApp and Meta channel token validity, mark needs_reauth if expiring soon.',
   async handler(ctx, job) {
     ctx.log.info('Channel token check started');
 
@@ -786,7 +900,10 @@ export const channelTokenCheck = defineCron({
             // Notify tenant admins by email, once (spec §13.9): this branch only runs on the
             // active -> needs_reauth transition itself, since the query above only selects
             // channels still `active`, so an already-reauth channel is never re-notified here.
-            const reasonKey = daysUntilExpiry < 0 ? 'channel_reauth.reason_expired' : 'channel_reauth.reason_expiring_soon';
+            const reasonKey =
+              daysUntilExpiry < 0
+                ? 'channel_reauth.reason_expired'
+                : 'channel_reauth.reason_expiring_soon';
             const ownerIds = await listActiveOwnerIds(ctx.db.read);
             for (const ownerId of ownerIds) {
               const owner = await findUserById(ctx.db.read, ownerId);
@@ -820,10 +937,7 @@ export const channelTokenCheck = defineCron({
         }
       }
 
-      ctx.log.info(
-        { checkedCount, needsReauthCount },
-        'Channel token check completed',
-      );
+      ctx.log.info({ checkedCount, needsReauthCount }, 'Channel token check completed');
     } catch (error) {
       ctx.log.error(
         { error: error instanceof Error ? error.message : String(error) },

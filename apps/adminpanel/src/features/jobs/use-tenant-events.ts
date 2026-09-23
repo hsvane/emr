@@ -29,7 +29,10 @@ export function keysFor(kind: string): readonly (readonly string[])[] {
     case 'settings':
       return [['settings']];
     case 'inbox':
-      return [['inbox', 'conversations'], ['inbox', 'conversation']];
+      return [
+        ['inbox', 'conversations'],
+        ['inbox', 'conversation'],
+      ];
     default:
       return [];
   }

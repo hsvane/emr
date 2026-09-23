@@ -59,7 +59,10 @@ export function cronRunsQuery(key: string) {
     queryFn: ({ pageParam }) =>
       request(
         api.GET('/v1/crons/{key}/runs', {
-          params: { path: { key }, query: { limit: 25, ...(pageParam ? { cursor: pageParam } : {}) } },
+          params: {
+            path: { key },
+            query: { limit: 25, ...(pageParam ? { cursor: pageParam } : {}) },
+          },
         }),
       ),
     getNextPageParam: (last) => last.nextCursor ?? undefined,

@@ -29,7 +29,8 @@ export interface StorageConfig {
 
 export function createStorageDriver(config: StorageConfig): StorageDriver {
   if (config.STORAGE_DRIVER === 's3') {
-    if (!config.STORAGE_S3_BUCKET) throw new Error('STORAGE_S3_BUCKET is required for the s3 driver');
+    if (!config.STORAGE_S3_BUCKET)
+      throw new Error('STORAGE_S3_BUCKET is required for the s3 driver');
     return createS3Driver({
       bucket: config.STORAGE_S3_BUCKET,
       region: config.STORAGE_S3_REGION,

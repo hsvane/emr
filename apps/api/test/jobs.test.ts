@@ -45,7 +45,12 @@ describe('jobs', () => {
     it('lists every tenant cron with its effective values', async () => {
       const res = await call(t, acme, { url: '/v1/crons' });
       expect(res.statusCode).toBe(200);
-      const items = res.json() as { key: string; source: string; enabled: boolean; scope: string }[];
+      const items = res.json() as {
+        key: string;
+        source: string;
+        enabled: boolean;
+        scope: string;
+      }[];
       const purge = items.find((item) => item.key === 'files.purge');
       expect(purge).toMatchObject({ enabled: true, source: 'code', scope: 'tenant' });
       // Platform-only crons are not the tenant's business.
@@ -68,7 +73,11 @@ describe('jobs', () => {
         payload: { schedule: 'every day' },
       });
       expect(bad.statusCode).toBe(200);
-      expect(bad.json()).toMatchObject({ valid: false, error: 'invalid_cron_expression', next: [] });
+      expect(bad.json()).toMatchObject({
+        valid: false,
+        error: 'invalid_cron_expression',
+        next: [],
+      });
 
       const tooOften = await call(t, acme, {
         method: 'POST',
@@ -115,7 +124,9 @@ describe('jobs', () => {
       const other = await call(t, admin, { url: '/v1/crons/files.purge' });
       expect(other.json()).toMatchObject({ enabled: true, source: 'code' });
 
-      const audited = await (await acmeDb()).read
+      const audited = await (
+        await acmeDb()
+      ).read
         .select({ action: auditLog.action })
         .from(auditLog)
         .where(eq(auditLog.action, 'cron.override_set'));
@@ -135,7 +146,11 @@ describe('jobs', () => {
       });
       expect(res.statusCode).toBe(200);
       const body = res.json() as { schedule: string; timezone: string; nextRunAt: string | null };
-      expect(body).toMatchObject({ schedule: '0 6 * * 1', timezone: 'America/Bogota', source: 'tenant' });
+      expect(body).toMatchObject({
+        schedule: '0 6 * * 1',
+        timezone: 'America/Bogota',
+        source: 'tenant',
+      });
       expect(body.nextRunAt).not.toBeNull();
       // 06:00 Bogota is 11:00 UTC.
       expect(new Date(body.nextRunAt ?? 0).getUTCHours()).toBe(11);
@@ -151,11 +166,14 @@ describe('jobs', () => {
       // The memory queue ran the job inline: the run finished and left a history row.
       const runs = await call(t, acme, { url: '/v1/crons/files.purge/runs' });
       expect(runs.statusCode).toBe(200);
-      const items = (runs.json() as { items: { id: string; status: string; workerId: string }[] }).items;
+      const items = (runs.json() as { items: { id: string; status: string; workerId: string }[] })
+        .items;
       const mine = items.find((item) => item.id === run.id);
       expect(mine).toMatchObject({ status: 'succeeded', workerId: 'test' });
 
-      const rows = await (await acmeDb()).read
+      const rows = await (
+        await acmeDb()
+      ).read
         .select({ id: cronRuns.id, origin: cronRuns.origin })
         .from(cronRuns)
         .where(and(eq(cronRuns.key, 'files.purge'), eq(cronRuns.id, run.id)));
@@ -164,7 +182,10 @@ describe('jobs', () => {
     });
 
     it('needs a session to run a cron', async () => {
-      const res = await call(t, anonymous('acme'), { method: 'POST', url: '/v1/crons/files.purge/run' });
+      const res = await call(t, anonymous('acme'), {
+        method: 'POST',
+        url: '/v1/crons/files.purge/run',
+      });
       expect(res.statusCode).toBe(401);
     });
   });
@@ -203,7 +224,9 @@ describe('jobs', () => {
       expect(file.url).toContain('/files/');
 
       const listed = await call(t, acme, { url: '/v1/tasks?status=succeeded' });
-      expect((listed.json() as { items: { id: string }[] }).items.some((i) => i.id === task.id)).toBe(true);
+      expect(
+        (listed.json() as { items: { id: string }[] }).items.some((i) => i.id === task.id),
+      ).toBe(true);
     });
 
     it('validates params against the task schema and the type permission', async () => {
@@ -235,7 +258,10 @@ describe('jobs', () => {
         expect(task.status).toBe('queued');
         expect(t.queue.pending().length).toBeGreaterThan(0);
 
-        const cancelled = await call(t, acme, { method: 'POST', url: `/v1/tasks/${task.id}/cancel` });
+        const cancelled = await call(t, acme, {
+          method: 'POST',
+          url: `/v1/tasks/${task.id}/cancel`,
+        });
         expect(cancelled.statusCode).toBe(200);
         expect(cancelled.json()).toMatchObject({ id: task.id, status: 'cancelled' });
         expect(t.queue.pending()).toHaveLength(0);
@@ -252,17 +278,15 @@ describe('jobs', () => {
     it('asks a running task to stop and audits the request', async () => {
       const db = await acmeDb();
       const row = { id: newId() };
-      await db.write
-        .insert(tasks)
-        .values({
-          id: row.id,
-          taskKey: 'audit.export',
-          name: 'long export',
-          params: range,
-          origin: 'manual',
-          status: 'running',
-          startedAt: new Date(),
-        });
+      await db.write.insert(tasks).values({
+        id: row.id,
+        taskKey: 'audit.export',
+        name: 'long export',
+        params: range,
+        origin: 'manual',
+        status: 'running',
+        startedAt: new Date(),
+      });
       const res = await call(t, acme, { method: 'POST', url: `/v1/tasks/${row.id}/cancel` });
       expect(res.statusCode).toBe(200);
       expect(res.json()).toMatchObject({ id: row.id, status: 'running' });
@@ -276,16 +300,14 @@ describe('jobs', () => {
     it('reports 404 for the result of a task without a file', async () => {
       const db = await acmeDb();
       const row = { id: newId() };
-      await db.write
-        .insert(tasks)
-        .values({
-          id: row.id,
-          taskKey: 'audit.export',
-          name: 'x',
-          params: range,
-          origin: 'api',
-          status: 'failed',
-        });
+      await db.write.insert(tasks).values({
+        id: row.id,
+        taskKey: 'audit.export',
+        name: 'x',
+        params: range,
+        origin: 'api',
+        status: 'failed',
+      });
       const res = await call(t, acme, { url: `/v1/tasks/${row.id}/result` });
       expect(res.statusCode).toBe(404);
       expect((res.json() as Problem).code).toBe('task_result_missing');
@@ -318,7 +340,10 @@ describe('jobs', () => {
       expect(routine.timezone).toBe('UTC');
       expect(routine.nextRunAt).not.toBeNull();
 
-      const ran = await call(t, acme, { method: 'POST', url: `/v1/scheduled-tasks/${routine.id}/run` });
+      const ran = await call(t, acme, {
+        method: 'POST',
+        url: `/v1/scheduled-tasks/${routine.id}/run`,
+      });
       expect(ran.statusCode).toBe(202);
       const task = ran.json() as { id: string; origin: string; scheduledTaskId: string | null };
       expect(task).toMatchObject({ origin: 'manual', scheduledTaskId: routine.id });
@@ -327,9 +352,9 @@ describe('jobs', () => {
       expect((after.json() as { status: string }).status).toBe('succeeded');
 
       const listed = await call(t, acme, { url: '/v1/scheduled-tasks' });
-      const item = (listed.json() as { items: { id: string; lastStatus: string | null }[] }).items.find(
-        (i) => i.id === routine.id,
-      );
+      const item = (
+        listed.json() as { items: { id: string; lastStatus: string | null }[] }
+      ).items.find((i) => i.id === routine.id);
       expect(item?.lastStatus).toBe('succeeded');
 
       const patched = await call(t, acme, {
@@ -340,9 +365,15 @@ describe('jobs', () => {
       expect(patched.statusCode).toBe(200);
       expect(patched.json()).toMatchObject({ enabled: false, nextRunAt: null });
 
-      const removed = await call(t, acme, { method: 'DELETE', url: `/v1/scheduled-tasks/${routine.id}` });
+      const removed = await call(t, acme, {
+        method: 'DELETE',
+        url: `/v1/scheduled-tasks/${routine.id}`,
+      });
       expect(removed.statusCode).toBe(204);
-      const gone = await call(t, admin, { url: `/v1/scheduled-tasks/${routine.id}/run`, method: 'POST' });
+      const gone = await call(t, admin, {
+        url: `/v1/scheduled-tasks/${routine.id}/run`,
+        method: 'POST',
+      });
       expect(gone.statusCode).toBe(404);
     });
 
@@ -350,7 +381,12 @@ describe('jobs', () => {
       const tooOften = await call(t, acme, {
         method: 'POST',
         url: '/v1/scheduled-tasks',
-        payload: { name: 'x', taskKey: 'audit.export', params: { from: '2026-01-01T00:00:00.000Z', to: '2026-01-02T00:00:00.000Z' }, schedule: '* * * * *' },
+        payload: {
+          name: 'x',
+          taskKey: 'audit.export',
+          params: { from: '2026-01-01T00:00:00.000Z', to: '2026-01-02T00:00:00.000Z' },
+          schedule: '* * * * *',
+        },
       });
       expect(tooOften.statusCode).toBe(422);
       expect((tooOften.json() as Problem).code).toBe('cron_interval_too_short');
@@ -381,7 +417,10 @@ describe('jobs', () => {
       const res = await call(t, admin, {
         method: 'POST',
         url: '/v1/tasks',
-        payload: { taskKey: 'audit.export', params: { from: '2026-01-01T00:00:00.000Z', to: '2026-01-02T00:00:00.000Z' } },
+        payload: {
+          taskKey: 'audit.export',
+          params: { from: '2026-01-01T00:00:00.000Z', to: '2026-01-02T00:00:00.000Z' },
+        },
       });
       expect(res.statusCode).toBe(202);
       const task = res.json() as { id: string };

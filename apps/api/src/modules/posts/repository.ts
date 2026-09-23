@@ -5,7 +5,20 @@
  * because each tenant has its own database.
  */
 
-import { and, asc, desc, eq, gte, inArray, isNotNull, lt, lte, notInArray, or, sql } from 'drizzle-orm';
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  gte,
+  inArray,
+  isNotNull,
+  lt,
+  lte,
+  notInArray,
+  or,
+  sql,
+} from 'drizzle-orm';
 
 import type { Db } from '@mjolnir/db';
 import { channels, socialPosts, socialPostTargets } from '@mjolnir/db/schema/tenant';
@@ -40,7 +53,11 @@ export interface PostPage {
  * Newest first, keyset-paginated; returns up to `limit + 1` rows so the caller knows whether a
  * next page exists (same shape as `inbox/repository.ts#listConversationsPage`).
  */
-export async function listPostsPage(db: Db, filters: PostFilters, page: PostPage): Promise<PostRow[]> {
+export async function listPostsPage(
+  db: Db,
+  filters: PostFilters,
+  page: PostPage,
+): Promise<PostRow[]> {
   const effectiveDate = sql`coalesce(${socialPosts.scheduledAt}, ${socialPosts.createdAt})`;
   const conditions = [
     filters.status !== undefined ? eq(socialPosts.status, filters.status) : undefined,
@@ -102,7 +119,13 @@ export async function findDuePosts(db: Db, now: Date, limit: number): Promise<Po
   return db
     .select()
     .from(socialPosts)
-    .where(and(eq(socialPosts.status, 'scheduled'), isNotNull(socialPosts.scheduledAt), lte(socialPosts.scheduledAt, now)))
+    .where(
+      and(
+        eq(socialPosts.status, 'scheduled'),
+        isNotNull(socialPosts.scheduledAt),
+        lte(socialPosts.scheduledAt, now),
+      ),
+    )
     .orderBy(asc(socialPosts.scheduledAt), asc(socialPosts.id))
     .limit(limit);
 }
@@ -120,11 +143,18 @@ export async function listTargetsByPost(db: Db, postId: string): Promise<PostTar
     .leftJoin(channels, eq(channels.id, socialPostTargets.channelId))
     .where(eq(socialPostTargets.postId, postId))
     .orderBy(asc(socialPostTargets.createdAt), asc(socialPostTargets.id));
-  return rows.map((r) => ({ ...r.target, channelType: r.channelType ?? null, channelName: r.channelName ?? null }));
+  return rows.map((r) => ({
+    ...r.target,
+    channelType: r.channelType ?? null,
+    channelName: r.channelName ?? null,
+  }));
 }
 
 /** Targets of many posts in one query (list serialization). */
-export async function listTargetsByPosts(db: Db, postIds: string[]): Promise<PostTargetWithChannel[]> {
+export async function listTargetsByPosts(
+  db: Db,
+  postIds: string[],
+): Promise<PostTargetWithChannel[]> {
   if (postIds.length === 0) return [];
   const rows = await db
     .select({
@@ -136,11 +166,19 @@ export async function listTargetsByPosts(db: Db, postIds: string[]): Promise<Pos
     .leftJoin(channels, eq(channels.id, socialPostTargets.channelId))
     .where(inArray(socialPostTargets.postId, postIds))
     .orderBy(asc(socialPostTargets.createdAt), asc(socialPostTargets.id));
-  return rows.map((r) => ({ ...r.target, channelType: r.channelType ?? null, channelName: r.channelName ?? null }));
+  return rows.map((r) => ({
+    ...r.target,
+    channelType: r.channelType ?? null,
+    channelName: r.channelName ?? null,
+  }));
 }
 
 export async function getTargetById(db: Db, id: string): Promise<PostTargetRow | null> {
-  const [row] = await db.select().from(socialPostTargets).where(eq(socialPostTargets.id, id)).limit(1);
+  const [row] = await db
+    .select()
+    .from(socialPostTargets)
+    .where(eq(socialPostTargets.id, id))
+    .limit(1);
   return row ?? null;
 }
 
@@ -149,11 +187,17 @@ export async function insertTargets(
   rows: Array<Pick<PostTargetRow, 'id' | 'postId' | 'channelId'>>,
 ): Promise<void> {
   if (rows.length === 0) return;
-  await db.insert(socialPostTargets).values(rows.map((r) => ({ ...r, status: 'pending' as const })));
+  await db
+    .insert(socialPostTargets)
+    .values(rows.map((r) => ({ ...r, status: 'pending' as const })));
 }
 
 /** Removes the post's targets on channels not in `keepChannelIds`. */
-export async function deleteTargetsNotIn(db: Db, postId: string, keepChannelIds: string[]): Promise<void> {
+export async function deleteTargetsNotIn(
+  db: Db,
+  postId: string,
+  keepChannelIds: string[],
+): Promise<void> {
   const own = eq(socialPostTargets.postId, postId);
   if (keepChannelIds.length === 0) {
     await db.delete(socialPostTargets).where(own);
@@ -167,7 +211,12 @@ export async function deleteTargetsNotIn(db: Db, postId: string, keepChannelIds:
 export async function updateTarget(
   db: Db,
   id: string,
-  patch: Partial<Pick<PostTargetRow, 'status' | 'externalPostId' | 'error' | 'publishedAt' | 'insights' | 'insightsFetchedAt'>>,
+  patch: Partial<
+    Pick<
+      PostTargetRow,
+      'status' | 'externalPostId' | 'error' | 'publishedAt' | 'insights' | 'insightsFetchedAt'
+    >
+  >,
 ): Promise<void> {
   await db
     .update(socialPostTargets)

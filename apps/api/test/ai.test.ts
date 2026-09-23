@@ -228,7 +228,9 @@ describe('ai (mock provider)', () => {
     // Only the allow-listed task type is offered as a tool.
     expect(request?.body.tools?.map((tool) => tool.function.name)).toEqual(['users__export']);
 
-    const interaction = await call(t, owner, { url: `/v1/ai/interactions/${outcome.interactionId}` });
+    const interaction = await call(t, owner, {
+      url: `/v1/ai/interactions/${outcome.interactionId}`,
+    });
     expect(interaction.statusCode).toBe(200);
     expect(interaction.json()).toMatchObject({
       kind: 'agent',
@@ -250,7 +252,11 @@ describe('ai (mock provider)', () => {
     // The memory queue ran the task inline.
     const task = await call(t, owner, { url: `/v1/tasks/${taskId}` });
     expect(task.statusCode).toBe(200);
-    expect(task.json()).toMatchObject({ id: taskId, taskKey: 'ai.agent_chat', status: 'succeeded' });
+    expect(task.json()).toMatchObject({
+      id: taskId,
+      taskKey: 'ai.agent_chat',
+      status: 'succeeded',
+    });
 
     const list = await call(t, owner, { url: '/v1/ai/interactions?kind=agent' });
     const items = (list.json() as { items: Array<{ id: string; taskId: string | null }> }).items;
@@ -354,7 +360,9 @@ describe('ai (mock provider)', () => {
     expect(JSON.parse(String(correction?.content))).toMatchObject({ error: 'unknown_task_type' });
 
     const tasks = await call(t, owner, { url: '/v1/tasks' });
-    const keys = (tasks.json() as { items: Array<{ taskKey: string }> }).items.map((i) => i.taskKey);
+    const keys = (tasks.json() as { items: Array<{ taskKey: string }> }).items.map(
+      (i) => i.taskKey,
+    );
     expect(keys).not.toContain('ai.learning.export');
   });
 
@@ -418,7 +426,9 @@ describe('ai (mock provider)', () => {
     perf.setThresholds({ ai_slow_ms: 0, ai_max_tokens: 1 });
     try {
       const before = t.logs.lines.length;
-      mock.replies.push(chatReply('A slow and wordy answer', [], { prompt_tokens: 40, completion_tokens: 20 }));
+      mock.replies.push(
+        chatReply('A slow and wordy answer', [], { prompt_tokens: 40, completion_tokens: 20 }),
+      );
       await agentSync('Be slow');
       const events = t.logs.lines.slice(before).map((line) => (line as { event?: string }).event);
       expect(events).toContain('ai.slow');
@@ -458,8 +468,12 @@ describe('ai (mock provider)', () => {
     );
     expect(mine?.status).toBe('succeeded');
 
-    expect((await call(t, owner, { url: `/v1/ai/interactions/${old.interactionId}` })).statusCode).toBe(404);
-    expect((await call(t, owner, { url: `/v1/ai/interactions/${recent.interactionId}` })).statusCode).toBe(200);
+    expect(
+      (await call(t, owner, { url: `/v1/ai/interactions/${old.interactionId}` })).statusCode,
+    ).toBe(404);
+    expect(
+      (await call(t, owner, { url: `/v1/ai/interactions/${recent.interactionId}` })).statusCode,
+    ).toBe(200);
     await setSetting('ai.retention_days', 90);
   });
 
@@ -476,7 +490,10 @@ describe('ai (mock provider)', () => {
       const other = await call(t, acme, {
         method: 'POST',
         url: '/v1/ai/run',
-        payload: { taskKey: 'ai.agent_chat', params: { messages: [{ role: 'user', content: 'Hi' }] } },
+        payload: {
+          taskKey: 'ai.agent_chat',
+          params: { messages: [{ role: 'user', content: 'Hi' }] },
+        },
       });
       expect(other.statusCode, other.body).toBe(200);
       issuedIds.add((other.json() as SyncOutcome).interactionId);

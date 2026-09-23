@@ -132,8 +132,17 @@ export async function update(
     if (Object.keys(patch).length > 0) await updateUser(tx, user.id, patch);
     if (roleIds !== undefined) await replaceUserRoles(tx, user.id, roleIds);
     const updated = (await findUserById(tx, user.id)) ?? user;
-    const result = withRoles(updated, body.roles !== undefined ? [...new Set(body.roles)].sort() : currentRoles);
-    await ctx.audit({ action: 'users.update', entityType: 'user', entityId: user.id, before, after: result });
+    const result = withRoles(
+      updated,
+      body.roles !== undefined ? [...new Set(body.roles)].sort() : currentRoles,
+    );
+    await ctx.audit({
+      action: 'users.update',
+      entityType: 'user',
+      entityId: user.id,
+      before,
+      after: result,
+    });
     return result;
   });
 

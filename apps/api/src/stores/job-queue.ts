@@ -296,7 +296,10 @@ export function createMemoryJobQueue(options: MemoryJobQueueOptions = {}): Memor
         ...(letter.requestId ? { requestId: letter.requestId } : {}),
         ...(letter.actor ? { actor: letter.actor } : {}),
       };
-      await queue.enqueue(letter.queue, envelope, { ...letter.options, maxAttempts: letter.maxAttempts });
+      await queue.enqueue(letter.queue, envelope, {
+        ...letter.options,
+        maxAttempts: letter.maxAttempts,
+      });
       return true;
     },
     async discard(id) {

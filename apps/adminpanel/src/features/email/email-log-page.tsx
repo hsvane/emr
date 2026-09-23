@@ -179,7 +179,6 @@ function EmailRow({ entry }: { entry: EmailLogEntry }) {
   );
 }
 
-
 function TestEmailDialog({ defaultTo, onClose }: { defaultTo: string; onClose: () => void }) {
   const { t } = useTranslation();
   const { run } = useStepUp();
@@ -224,12 +223,7 @@ function TestEmailDialog({ defaultTo, onClose }: { defaultTo: string; onClose: (
             ) : null}
             <Field label={t('email.to')} error={form.formState.errors.to?.message}>
               {(props) => (
-                <Input
-                  {...props}
-                  type="email"
-                  autoComplete="email"
-                  {...form.register('to')}
-                />
+                <Input {...props} type="email" autoComplete="email" {...form.register('to')} />
               )}
             </Field>
           </div>

@@ -11,7 +11,9 @@ import type { AiFetch, AiHttpResponse } from '../src/fetch.js';
 
 let mockAgent: MockAgent;
 const mockAgentFetch: AiFetch = async (url, init) => {
-  const response = await undiciFetch(url, { ...init, dispatcher: mockAgent } as Parameters<typeof undiciFetch>[1]);
+  const response = await undiciFetch(url, { ...init, dispatcher: mockAgent } as Parameters<
+    typeof undiciFetch
+  >[1]);
   return response as unknown as AiHttpResponse;
 };
 
@@ -33,13 +35,11 @@ describe('Anthropic driver', () => {
 
   it('sends chat messages and parses usage', async () => {
     const pool = mockAgent.get('https://api.anthropic.com');
-    pool
-      .intercept({ method: 'POST', path: '/v1/messages' })
-      .reply(200, {
-        model: 'claude-test',
-        content: [{ type: 'text', text: 'Hello back' }],
-        usage: { input_tokens: 12, output_tokens: 4 },
-      });
+    pool.intercept({ method: 'POST', path: '/v1/messages' }).reply(200, {
+      model: 'claude-test',
+      content: [{ type: 'text', text: 'Hello back' }],
+      usage: { input_tokens: 12, output_tokens: 4 },
+    });
 
     const driver = createAnthropicDriver(baseConfig);
     const result = await driver.chat?.({
@@ -54,19 +54,23 @@ describe('Anthropic driver', () => {
 
   it('maps tool_use content blocks to tool calls', async () => {
     const pool = mockAgent.get('https://api.anthropic.com');
-    pool
-      .intercept({ method: 'POST', path: '/v1/messages' })
-      .reply(200, {
-        model: 'claude-test',
-        content: [{ type: 'tool_use', id: 'call-1', name: 'lookup', input: { id: 42 } }],
-        usage: { input_tokens: 1, output_tokens: 1 },
-      });
+    pool.intercept({ method: 'POST', path: '/v1/messages' }).reply(200, {
+      model: 'claude-test',
+      content: [{ type: 'tool_use', id: 'call-1', name: 'lookup', input: { id: 42 } }],
+      usage: { input_tokens: 1, output_tokens: 1 },
+    });
 
     const driver = createAnthropicDriver(baseConfig);
     const result = await driver.chat?.({
       system: 'sys',
       messages: [{ role: 'user', content: 'call the tool' }],
-      tools: [{ name: 'lookup', description: 'look something up', schema: Type.Object({ id: Type.Number() }) }],
+      tools: [
+        {
+          name: 'lookup',
+          description: 'look something up',
+          schema: Type.Object({ id: Type.Number() }),
+        },
+      ],
       signal: new AbortController().signal,
     });
 
@@ -85,13 +89,11 @@ describe('Anthropic driver', () => {
 
   it('analyzes an image with a best-effort JSON parse of the response', async () => {
     const pool = mockAgent.get('https://api.anthropic.com');
-    pool
-      .intercept({ method: 'POST', path: '/v1/messages' })
-      .reply(200, {
-        model: 'claude-test',
-        content: [{ type: 'text', text: '{"label":"dog"}' }],
-        usage: { input_tokens: 30, output_tokens: 6 },
-      });
+    pool.intercept({ method: 'POST', path: '/v1/messages' }).reply(200, {
+      model: 'claude-test',
+      content: [{ type: 'text', text: '{"label":"dog"}' }],
+      usage: { input_tokens: 30, output_tokens: 6 },
+    });
 
     const driver = createAnthropicDriver(baseConfig);
     const result = await driver.analyzeImage?.({
@@ -107,13 +109,11 @@ describe('Anthropic driver', () => {
 
   it('defaults the base URL to api.anthropic.com', async () => {
     const pool = mockAgent.get('https://api.anthropic.com');
-    pool
-      .intercept({ method: 'POST', path: '/v1/messages' })
-      .reply(200, {
-        model: 'claude-test',
-        content: [{ type: 'text', text: 'ok' }],
-        usage: { input_tokens: 1, output_tokens: 1 },
-      });
+    pool.intercept({ method: 'POST', path: '/v1/messages' }).reply(200, {
+      model: 'claude-test',
+      content: [{ type: 'text', text: 'ok' }],
+      usage: { input_tokens: 1, output_tokens: 1 },
+    });
 
     const driver = createAnthropicDriver(baseConfig);
     const result = await driver.chat?.({

@@ -36,7 +36,10 @@ async function knownLocales(ctx: RequestContext, config: MjolnirConfig): Promise
     try {
       extra = await translator.provider.supportedLocales();
     } catch (err) {
-      ctx.log.warn({ err, provider: translator.provider.id }, 'translation provider locales unavailable');
+      ctx.log.warn(
+        { err, provider: translator.provider.id },
+        'translation provider locales unavailable',
+      );
     }
   }
   await ctx.cache.set(PROVIDER_LOCALES_KEY, extra, PROVIDER_LOCALES_TTL_SECONDS);
@@ -73,9 +76,9 @@ export async function afterTranslatableWrite(
   const { translator } = await tenantTranslator(ctx, config, settings);
   if (translator.provider.id === 'none') return 0;
   const source = input.sourceLocale?.toLowerCase().split('-')[0];
-  const targets = [...new Set(settings.targetLocales.map((locale) => targetLocaleOf(config, locale)))].filter(
-    (locale) => locale.toLowerCase().split('-')[0] !== source,
-  );
+  const targets = [
+    ...new Set(settings.targetLocales.map((locale) => targetLocaleOf(config, locale))),
+  ].filter((locale) => locale.toLowerCase().split('-')[0] !== source);
   for (const targetLocale of targets) {
     await ctx.jobs.enqueue(
       TRANSLATE_JOB,

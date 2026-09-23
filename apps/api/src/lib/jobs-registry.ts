@@ -128,7 +128,9 @@ export function defineCron(definition: CronDefinition): CronDefinition {
   return definition;
 }
 
-export function defineTask<P = Record<string, unknown>>(definition: TaskDefinition<P>): TaskDefinition {
+export function defineTask<P = Record<string, unknown>>(
+  definition: TaskDefinition<P>,
+): TaskDefinition {
   return definition as unknown as TaskDefinition;
 }
 

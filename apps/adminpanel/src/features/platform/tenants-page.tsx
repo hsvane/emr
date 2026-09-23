@@ -33,14 +33,13 @@ import {
 } from './api.js';
 import { useAuth } from '../auth/session.js';
 
-const STATUS_VARIANT: Record<TenantStatus, 'default' | 'secondary' | 'destructive' | 'outline'> =
-  {
-    provisioning: 'outline',
-    active: 'secondary',
-    suspended: 'destructive',
-    deleting: 'destructive',
-    deleted: 'outline',
-  };
+const STATUS_VARIANT: Record<TenantStatus, 'default' | 'secondary' | 'destructive' | 'outline'> = {
+  provisioning: 'outline',
+  active: 'secondary',
+  suspended: 'destructive',
+  deleting: 'destructive',
+  deleted: 'outline',
+};
 
 export function TenantStatusBadge({ status }: { status: TenantStatus }) {
   const { t } = useTranslation('platform');
@@ -155,7 +154,10 @@ export function TenantsPage() {
             {tenants.data.map((tenant) => (
               <TableRow key={tenant.id}>
                 <TableCell>
-                  <Link to={`/platform/tenants/${tenant.id}`} className="font-medium hover:underline">
+                  <Link
+                    to={`/platform/tenants/${tenant.id}`}
+                    className="font-medium hover:underline"
+                  >
                     {tenant.name}
                   </Link>
                   <div className="text-xs text-muted-foreground">

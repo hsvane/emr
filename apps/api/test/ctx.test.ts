@@ -51,13 +51,17 @@ async function extend(app: TestApp['app']): Promise<void> {
       const { ctx } = request;
       const row =
         process.env.DB_DRIVER === 'mariadb'
-          ? ((await ctx.db.read.execute(sql`select database() as name`)) as unknown as [
-              { name: string }[],
-              unknown,
-            ])[0][0]
-          : ((await ctx.db.read.execute(sql`select current_database() as name`)) as unknown as {
-              rows: { name: string }[];
-            }).rows[0];
+          ? (
+              (await ctx.db.read.execute(sql`select database() as name`)) as unknown as [
+                { name: string }[],
+                unknown,
+              ]
+            )[0][0]
+          : (
+              (await ctx.db.read.execute(sql`select current_database() as name`)) as unknown as {
+                rows: { name: string }[];
+              }
+            ).rows[0];
       return {
         tenantSlug: ctx.tenant.slug,
         tenantId: ctx.tenant.id,
@@ -279,14 +283,20 @@ describe('request context in multi mode', () => {
       url: '/v1/whoami',
       headers: { referer: 'http://example.test/site/beta/' },
     });
-    expect(byPath.json()).toMatchObject({ tenantSlug: 'beta', database: expectedDb('tenant_beta') });
+    expect(byPath.json()).toMatchObject({
+      tenantSlug: 'beta',
+      database: expectedDb('tenant_beta'),
+    });
 
     const bySubdomain = await t.app.inject({
       method: 'GET',
       url: '/v1/whoami',
       headers: { host: 'beta.example.test' },
     });
-    expect(bySubdomain.json()).toMatchObject({ tenantSlug: 'beta', database: expectedDb('tenant_beta') });
+    expect(bySubdomain.json()).toMatchObject({
+      tenantSlug: 'beta',
+      database: expectedDb('tenant_beta'),
+    });
 
     const admin = await t.app.inject({
       method: 'GET',

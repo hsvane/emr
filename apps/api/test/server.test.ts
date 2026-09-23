@@ -105,7 +105,10 @@ describe('server', () => {
       method: 'POST' as const,
       url: '/auth/login',
       payload: 'not json',
-      headers: { 'content-type': 'application/json', [REQUESTED_WITH_HEADER]: REQUESTED_WITH_VALUE },
+      headers: {
+        'content-type': 'application/json',
+        [REQUESTED_WITH_HEADER]: REQUESTED_WITH_VALUE,
+      },
     };
 
     it('accepts a same-origin request (matching Origin, no Sec-Fetch-Site)', async () => {
@@ -129,7 +132,11 @@ describe('server', () => {
     it('rejects a request marked Sec-Fetch-Site: cross-site regardless of Origin', async () => {
       const res = await server.app.inject({
         ...base,
-        headers: { ...base.headers, origin: 'http://localhost:5173', 'sec-fetch-site': 'cross-site' },
+        headers: {
+          ...base.headers,
+          origin: 'http://localhost:5173',
+          'sec-fetch-site': 'cross-site',
+        },
       });
       expect(res.statusCode).toBe(403);
       expect(res.json().code).toBe('csrf_rejected');
@@ -224,7 +231,13 @@ describe('server', () => {
         method: 'POST',
         url,
         headers: { [REQUESTED_WITH_HEADER]: REQUESTED_WITH_VALUE },
-        payload: { message: 'boom', url: '/site/home', page: 'home', phase: 'render', durationMs: 1 },
+        payload: {
+          message: 'boom',
+          url: '/site/home',
+          page: 'home',
+          phase: 'render',
+          durationMs: 1,
+        },
       });
       expect(res.statusCode, url).toBe(401);
       expect(res.json().code).toBe('unauthorized');

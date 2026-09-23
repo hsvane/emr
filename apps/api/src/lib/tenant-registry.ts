@@ -27,10 +27,13 @@ export interface TenantRegistryEvent {
 
 /** `active` tenants for fan-outs (scheduler, platform cron runs); cached 60 s. */
 export async function listActiveTenants(deps: TenantRegistryDeps): Promise<TenantRecord[]> {
-  return deps.stores.cache.getOrSet(ACTIVE_TENANTS_CACHE_KEY, ACTIVE_TENANTS_TTL_SECONDS, async () =>
-    (await listTenants(deps.data.system.read))
-      .map(toTenantRecord)
-      .filter((tenant) => tenant.status === 'active'),
+  return deps.stores.cache.getOrSet(
+    ACTIVE_TENANTS_CACHE_KEY,
+    ACTIVE_TENANTS_TTL_SECONDS,
+    async () =>
+      (await listTenants(deps.data.system.read))
+        .map(toTenantRecord)
+        .filter((tenant) => tenant.status === 'active'),
   );
 }
 

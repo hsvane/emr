@@ -15,7 +15,13 @@ import {
 } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 
-import { assertKey, ObjectExistsError, ObjectNotFoundError, type StorageDriver, type StoredObject } from './types.js';
+import {
+  assertKey,
+  ObjectExistsError,
+  ObjectNotFoundError,
+  type StorageDriver,
+  type StoredObject,
+} from './types.js';
 
 export interface S3DriverOptions {
   bucket: string;
@@ -29,7 +35,9 @@ export interface S3DriverOptions {
 function isNotFound(error: unknown): boolean {
   return (
     error instanceof S3ServiceException &&
-    (error.name === 'NoSuchKey' || error.name === 'NotFound' || error.$metadata.httpStatusCode === 404)
+    (error.name === 'NoSuchKey' ||
+      error.name === 'NotFound' ||
+      error.$metadata.httpStatusCode === 404)
   );
 }
 
@@ -66,7 +74,9 @@ export function createS3Driver(options: S3DriverOptions): StorageDriver {
           }),
         );
       } catch (error) {
-        if ((error as { $metadata?: { httpStatusCode?: number } }).$metadata?.httpStatusCode === 412) {
+        if (
+          (error as { $metadata?: { httpStatusCode?: number } }).$metadata?.httpStatusCode === 412
+        ) {
           throw new ObjectExistsError(key);
         }
         throw error;

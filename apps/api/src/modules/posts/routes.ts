@@ -71,7 +71,9 @@ function serializePost({ post, targets }: PostWithTargets) {
       ...(target.error ? { error: target.error } : {}),
       ...(target.publishedAt ? { publishedAt: target.publishedAt.toISOString() } : {}),
       ...(target.insights ? { insights: target.insights } : {}),
-      ...(target.insightsFetchedAt ? { insightsFetchedAt: target.insightsFetchedAt.toISOString() } : {}),
+      ...(target.insightsFetchedAt
+        ? { insightsFetchedAt: target.insightsFetchedAt.toISOString() }
+        : {}),
     })),
   };
 }
@@ -151,7 +153,8 @@ const postsRoutes: FastifyPluginAsyncTypebox = async (app) => {
         response: { 200: ref(Post), ...errorResponses },
       },
     },
-    async (request) => serializePost(await updatePost(request.ctx, request.params.id, request.body)),
+    async (request) =>
+      serializePost(await updatePost(request.ctx, request.params.id, request.body)),
   );
 
   app.delete(
@@ -223,7 +226,8 @@ const postsRoutes: FastifyPluginAsyncTypebox = async (app) => {
         response: { 200: ref(Post), ...errorResponses },
       },
     },
-    async (request) => serializePost(await schedulePost(request.ctx, request.params.id, request.body.scheduledAt)),
+    async (request) =>
+      serializePost(await schedulePost(request.ctx, request.params.id, request.body.scheduledAt)),
   );
 
   app.post(

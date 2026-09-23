@@ -81,7 +81,9 @@ export function createMysqlEventBus(options: MysqlEventBusOptions): MysqlEventBu
       // The first read only records what already exists: history is never delivered.
       const priming = watermark === null;
       if (watermark === null) {
-        const [[now]] = await getPool().query<mysql.RowDataPacket[]>('SELECT UTC_TIMESTAMP(3) AS now');
+        const [[now]] = await getPool().query<mysql.RowDataPacket[]>(
+          'SELECT UTC_TIMESTAMP(3) AS now',
+        );
         watermark = (now as { now: Date }).now.getTime();
       }
       const since = new Date(watermark - OVERLAP_MS);

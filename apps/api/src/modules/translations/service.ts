@@ -79,7 +79,8 @@ export function supportedLocales(config: MjolnirConfig): string[] {
 
 export function entryOr404(entityType: string, field: string): TranslatableEntry {
   const entry = translatableEntry(entityType, field);
-  if (!entry) throw new AppError({ status: 404, code: 'not_found', detail: `${entityType}.${field}` });
+  if (!entry)
+    throw new AppError({ status: 404, code: 'not_found', detail: `${entityType}.${field}` });
   return entry;
 }
 
@@ -115,12 +116,20 @@ export async function translateField(
   // up first so an entity that does not exist here is a 404 whatever the tenant's settings.
   const [source] = await loadTranslatableSources(ctx.db.write, entry, [input.entityId]);
   if (!source) return { kind: 'skipped', reason: 'missing' };
-  const { settings, resolved, translator } = await tenantTranslator(ctx, deps.config, input.settings);
+  const { settings, resolved, translator } = await tenantTranslator(
+    ctx,
+    deps.config,
+    input.settings,
+  );
   if (settings.mode === 'off' || translator.provider.id === 'none') {
     throw new AppError({ status: 409, code: 'translation_disabled' });
   }
   if (!isEntityAllowed(settings, entry.entityType)) {
-    throw new AppError({ status: 403, code: 'translation_entity_not_allowed', detail: entry.entityType });
+    throw new AppError({
+      status: 403,
+      code: 'translation_entity_not_allowed',
+      detail: entry.entityType,
+    });
   }
   const text = source.text ?? '';
   if (text.trim().length === 0) return { kind: 'skipped', reason: 'empty' };
@@ -129,7 +138,12 @@ export async function translateField(
   if (sameLanguage(sourceLocale, targetLocale)) return { kind: 'skipped', reason: 'same_locale' };
 
   const hash = sourceHash(text);
-  const key = { entityType: entry.entityType, entityId: input.entityId, field: entry.field, targetLocale };
+  const key = {
+    entityType: entry.entityType,
+    entityId: input.entityId,
+    field: entry.field,
+    targetLocale,
+  };
   const existing = await findTranslation(ctx.db.write, key);
   const audit = () =>
     ctx.audit({
@@ -207,7 +221,11 @@ export function toTranslation(row: TranslationRow, currentHash: string | null): 
 function problemFor(err: unknown): never {
   if (err instanceof TranslationRateLimited) {
     const seconds = Math.max(1, Math.ceil((err.resetAt.getTime() - Date.now()) / 1000));
-    throw new AppError({ status: 429, code: 'rate_limited', headers: { 'retry-after': String(seconds) } });
+    throw new AppError({
+      status: 429,
+      code: 'rate_limited',
+      headers: { 'retry-after': String(seconds) },
+    });
   }
   if (err instanceof TranslationError) {
     throw new AppError({ status: 502, code: 'translation_failed', detail: err.code, cause: err });
@@ -257,7 +275,12 @@ export async function reviewTranslation(
   const [source] = await loadTranslatableSources(ctx.db.write, entry, [params.entityId]);
   if (!source || !source.text) throw new AppError({ status: 404, code: 'not_found' });
   const targetLocale = targetLocaleOf(deps.config, body.targetLocale);
-  const key = { entityType: entry.entityType, entityId: params.entityId, field: entry.field, targetLocale };
+  const key = {
+    entityType: entry.entityType,
+    entityId: params.entityId,
+    field: entry.field,
+    targetLocale,
+  };
   const reviewer = ctx.principal.kind === 'user' ? ctx.principal.id : null;
   const hash = sourceHash(source.text);
   const at = new Date();
@@ -393,7 +416,9 @@ export async function reviewQueue(
   for (let page = 0; page < scanPages && items.length < limit; page += 1) {
     const rows = await listTranslations(ctx.db.read, {
       limit,
-      ...(query.status === 'machine' || query.status === 'reviewed' ? { status: query.status } : {}),
+      ...(query.status === 'machine' || query.status === 'reviewed'
+        ? { status: query.status }
+        : {}),
       ...(query.targetLocale ? { targetLocale: query.targetLocale } : {}),
       ...(query.entityType ? { entityType: query.entityType } : {}),
       ...(after ? { after } : {}),
@@ -447,7 +472,11 @@ export async function previewTranslation(
     throw new AppError({ status: 409, code: 'translation_disabled' });
   }
   if (!isEntityAllowed(settings, input.entityType)) {
-    throw new AppError({ status: 403, code: 'translation_entity_not_allowed', detail: input.entityType });
+    throw new AppError({
+      status: 403,
+      code: 'translation_entity_not_allowed',
+      detail: input.entityType,
+    });
   }
   const targetLocale = targetLocaleOf(deps.config, input.targetLocale);
   if (sameLanguage(input.sourceLocale, targetLocale)) {
@@ -475,7 +504,12 @@ export async function previewTranslation(
       action: 'translation.requested',
       entityType: input.audit.entityType,
       entityId: input.audit.entityId,
-      after: { preview: true, sourceLocale: input.sourceLocale, targetLocale, provider: resolved.provider },
+      after: {
+        preview: true,
+        sourceLocale: input.sourceLocale,
+        targetLocale,
+        provider: resolved.provider,
+      },
     }),
   );
   return { text, sourceLocale: input.sourceLocale, targetLocale };

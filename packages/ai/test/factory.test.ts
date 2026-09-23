@@ -12,7 +12,13 @@ describe('createAiDriver', () => {
   it('returns the none driver with every capability unsupported', () => {
     const driver = createAiDriver({ driver: 'none', fetch: unusedFetch });
     expect(driver.name).toBe('none');
-    expect(driver.supports).toEqual({ chat: false, vision: false, stt: false, tts: false, tools: false });
+    expect(driver.supports).toEqual({
+      chat: false,
+      vision: false,
+      stt: false,
+      tts: false,
+      tools: false,
+    });
     expect(driver.chat).toBeUndefined();
   });
 
@@ -24,7 +30,13 @@ describe('createAiDriver', () => {
       fetch: unusedFetch,
     });
     expect(driver.name).toBe('openai-compatible');
-    expect(driver.supports).toEqual({ chat: true, vision: true, stt: true, tts: true, tools: true });
+    expect(driver.supports).toEqual({
+      chat: true,
+      vision: true,
+      stt: true,
+      tts: true,
+      tools: true,
+    });
   });
 
   it('returns an anthropic driver with chat and vision but not stt/tts', () => {
@@ -35,14 +47,22 @@ describe('createAiDriver', () => {
       fetch: unusedFetch,
     });
     expect(driver.name).toBe('anthropic');
-    expect(driver.supports).toEqual({ chat: true, vision: true, stt: false, tts: false, tools: true });
+    expect(driver.supports).toEqual({
+      chat: true,
+      vision: true,
+      stt: false,
+      tts: false,
+      tools: true,
+    });
   });
 });
 
 describe('createAiProviders', () => {
   let mockAgent: MockAgent;
   const mockAgentFetch: AiFetch = async (url, init) => {
-    const response = await undiciFetch(url, { ...init, dispatcher: mockAgent } as Parameters<typeof undiciFetch>[1]);
+    const response = await undiciFetch(url, { ...init, dispatcher: mockAgent } as Parameters<
+      typeof undiciFetch
+    >[1]);
     return response as unknown as AiHttpResponse;
   };
 
@@ -67,11 +87,17 @@ describe('createAiProviders', () => {
     expect(driver.name).toBe('openai-compatible');
 
     const pool = mockAgent.get('https://platform.example');
-    pool
-      .intercept({ method: 'POST', path: '/chat/completions' })
-      .reply(200, { model: 'platform-model', choices: [{ message: { content: 'ok' } }], usage: {} });
+    pool.intercept({ method: 'POST', path: '/chat/completions' }).reply(200, {
+      model: 'platform-model',
+      choices: [{ message: { content: 'ok' } }],
+      usage: {},
+    });
 
-    const result = await driver.chat?.({ system: 'sys', messages: [], signal: new AbortController().signal });
+    const result = await driver.chat?.({
+      system: 'sys',
+      messages: [],
+      signal: new AbortController().signal,
+    });
     expect(result?.model).toBe('platform-model');
   });
 
@@ -92,15 +118,17 @@ describe('createAiProviders', () => {
     );
 
     const pool = mockAgent.get('https://tenant.example');
-    pool
-      .intercept({ method: 'POST', path: '/chat/completions' })
-      .reply(200, (opts) => {
-        const body = JSON.parse(opts.body as string) as { model: string };
-        expect(body.model).toBe('tenant-model');
-        return { model: 'tenant-model', choices: [{ message: { content: 'ok' } }], usage: {} };
-      });
+    pool.intercept({ method: 'POST', path: '/chat/completions' }).reply(200, (opts) => {
+      const body = JSON.parse(opts.body as string) as { model: string };
+      expect(body.model).toBe('tenant-model');
+      return { model: 'tenant-model', choices: [{ message: { content: 'ok' } }], usage: {} };
+    });
 
-    const result = await driver.chat?.({ system: 'sys', messages: [], signal: new AbortController().signal });
+    const result = await driver.chat?.({
+      system: 'sys',
+      messages: [],
+      signal: new AbortController().signal,
+    });
     expect(result?.model).toBe('tenant-model');
   });
 });

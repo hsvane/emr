@@ -36,9 +36,10 @@ type Query = NonNullable<NonNullable<paths['/v1/audit']['get']['parameters']['qu
 
 /** Drops unset filters so `exactOptionalPropertyTypes` accepts the query. */
 function defined(filters: AuditFilters): Omit<Query, 'limit' | 'cursor'> {
-  return Object.fromEntries(
-    Object.entries(filters).filter(([, v]) => v !== undefined),
-  ) as Omit<Query, 'limit' | 'cursor'>;
+  return Object.fromEntries(Object.entries(filters).filter(([, v]) => v !== undefined)) as Omit<
+    Query,
+    'limit' | 'cursor'
+  >;
 }
 
 export function auditListQuery(filters: AuditFilters) {

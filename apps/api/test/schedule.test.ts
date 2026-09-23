@@ -111,7 +111,12 @@ describe('missed runs', () => {
       '2026-01-01T03:00:00.000Z',
     ]);
     expect(
-      missedRuns('0 * * * *', 'UTC', at('2026-01-01T00:30:00.000Z'), at('2026-01-01T00:40:00.000Z')),
+      missedRuns(
+        '0 * * * *',
+        'UTC',
+        at('2026-01-01T00:30:00.000Z'),
+        at('2026-01-01T00:40:00.000Z'),
+      ),
     ).toEqual([]);
   });
 });
@@ -164,7 +169,12 @@ describe('effectiveCron', () => {
   });
 
   it('applies the platform layer and reports it as the source', () => {
-    const effective = effectiveCron(definition, platformRow({ schedule: '0 3 * * *' }), null, 'UTC');
+    const effective = effectiveCron(
+      definition,
+      platformRow({ schedule: '0 3 * * *' }),
+      null,
+      'UTC',
+    );
     expect(effective).toMatchObject({ schedule: '0 3 * * *', source: 'platform' });
     expect(effective.defaults.schedule).toBe('0 3 * * *');
     // A platform row that matches the code exactly is not "applied".
@@ -212,7 +222,11 @@ describe('effectiveCron', () => {
       overrideRow({ schedule: '0 6 * * 1' }),
       'UTC',
     );
-    expect(locked).toMatchObject({ schedule: '0 4 * * *', source: 'code', tenantAdjustable: false });
+    expect(locked).toMatchObject({
+      schedule: '0 4 * * *',
+      source: 'code',
+      tenantAdjustable: false,
+    });
   });
 
   it('ignores overrides on platform crons and non-adjustable definitions', () => {

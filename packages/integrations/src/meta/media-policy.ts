@@ -6,7 +6,12 @@
  * and is reported to the author before any Graph API call is made (acceptance criterion 3).
  */
 
-import type { MediaAsset, MediaPolicy, MediaPolicyViolation, PublishingTargetType } from '../core/index.js';
+import type {
+  MediaAsset,
+  MediaPolicy,
+  MediaPolicyViolation,
+  PublishingTargetType,
+} from '../core/index.js';
 import { MediaPolicyError } from '../core/index.js';
 
 const MB = 1024 * 1024;
@@ -126,7 +131,10 @@ export class DefaultMetaMediaPolicy implements MediaPolicy {
         }
       }
     } else {
-      violations.push({ code: 'media.unsupported_format', params: { mimeType: asset.mimeType, target: targetType } });
+      violations.push({
+        code: 'media.unsupported_format',
+        params: { mimeType: asset.mimeType, target: targetType },
+      });
     }
 
     if (asset.width !== undefined && asset.height !== undefined && asset.height > 0) {

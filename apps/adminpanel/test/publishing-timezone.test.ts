@@ -18,7 +18,9 @@ describe('publishing timezone helpers', () => {
     expect(fromLocalInput('2026-03-01T20:00', 'America/New_York')?.toISOString()).toBe(
       '2026-03-02T01:00:00.000Z',
     );
-    expect(fromLocalInput('2026-03-01T20:00', 'UTC')?.toISOString()).toBe('2026-03-01T20:00:00.000Z');
+    expect(fromLocalInput('2026-03-01T20:00', 'UTC')?.toISOString()).toBe(
+      '2026-03-01T20:00:00.000Z',
+    );
     expect(offsetAt(new Date('2026-03-01T20:00:00Z'), 'UTC')).toBe(0);
   });
 

@@ -79,11 +79,7 @@ export function recordHttpSpan(fields: {
   );
 }
 
-export function recordDbSpan(fields: {
-  pool: string;
-  durationMs: number;
-  error?: boolean;
-}): void {
+export function recordDbSpan(fields: { pool: string; durationMs: number; error?: boolean }): void {
   const { pool, durationMs, error } = fields;
   const tenantId = pool.startsWith('tenant:') ? pool.slice('tenant:'.length) : undefined;
   recordSpan(
@@ -105,5 +101,9 @@ export function recordJobSpan(fields: {
   requestId: string;
 }): void {
   const { name, status, durationMs, tenantId, requestId } = fields;
-  recordSpan('job.run', { 'job.name': name, 'job.status': status, tenantId, requestId }, durationMs);
+  recordSpan(
+    'job.run',
+    { 'job.name': name, 'job.status': status, tenantId, requestId },
+    durationMs,
+  );
 }

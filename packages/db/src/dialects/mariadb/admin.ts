@@ -49,7 +49,10 @@ function quoteLiteral(value: string): string {
   return `'${value.replace(/'/g, "''")}'`;
 }
 
-async function withAdmin<T>(options: AdminOptions, fn: (connection: mysql.Connection) => Promise<T>): Promise<T> {
+async function withAdmin<T>(
+  options: AdminOptions,
+  fn: (connection: mysql.Connection) => Promise<T>,
+): Promise<T> {
   const url = new URL(options.adminUrl);
   const host = url.hostname;
   const port = url.port ? parseInt(url.port, 10) : 3306;
@@ -74,7 +77,12 @@ async function withAdmin<T>(options: AdminOptions, fn: (connection: mysql.Connec
 }
 
 /** Builds the tenant DSN from the admin DSN: same host, port and options, new credentials and database. */
-export function tenantUrlFrom(adminUrl: string, user: string, password: string, database: string): string {
+export function tenantUrlFrom(
+  adminUrl: string,
+  user: string,
+  password: string,
+  database: string,
+): string {
   const url = new URL(adminUrl);
   url.username = encodeURIComponent(user);
   url.password = encodeURIComponent(password);
@@ -107,7 +115,9 @@ export async function createManagedDatabase(
 
     if (!userExists) {
       // Create the user with access to the database
-      await connection.query(`CREATE USER ${quoteIdentifier(user)}@'%' IDENTIFIED BY ${quoteLiteral(password)}`);
+      await connection.query(
+        `CREATE USER ${quoteIdentifier(user)}@'%' IDENTIFIED BY ${quoteLiteral(password)}`,
+      );
       userCreated = true;
     }
 
@@ -122,7 +132,9 @@ export async function createManagedDatabase(
 
     if (!dbExists) {
       // Create the database
-      await connection.query(`CREATE DATABASE ${quoteIdentifier(database)} CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci`);
+      await connection.query(
+        `CREATE DATABASE ${quoteIdentifier(database)} CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci`,
+      );
       dbCreated = true;
     }
 
@@ -151,7 +163,9 @@ export async function resetManagedPassword(
   const password = randomBytes(24).toString('base64url');
 
   await withAdmin(options, async (connection) => {
-    await connection.query(`ALTER USER ${quoteIdentifier(user)}@'%' IDENTIFIED BY ${quoteLiteral(password)}`);
+    await connection.query(
+      `ALTER USER ${quoteIdentifier(user)}@'%' IDENTIFIED BY ${quoteLiteral(password)}`,
+    );
     await connection.query('FLUSH PRIVILEGES');
   });
 
@@ -255,7 +269,8 @@ export async function validateExternalDsn(
 
   try {
     // Get server version
-    const versionQueryResult = await connection.query<mysql.RowDataPacket[]>('SELECT VERSION() as v');
+    const versionQueryResult =
+      await connection.query<mysql.RowDataPacket[]>('SELECT VERSION() as v');
     const versionRows = versionQueryResult[0] as unknown as { v: string }[];
     const serverVersion = versionRows[0]?.v ?? null;
 
@@ -293,7 +308,11 @@ export async function validateExternalDsn(
       schemaVersion,
       canCreate,
       serverVersion,
-      error: ok ? null : content === 'foreign' ? 'database is not empty' : 'insufficient privileges',
+      error: ok
+        ? null
+        : content === 'foreign'
+          ? 'database is not empty'
+          : 'insufficient privileges',
     };
   } catch (err) {
     return failed(err instanceof Error ? err.message : String(err));

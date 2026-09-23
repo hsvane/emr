@@ -77,8 +77,9 @@ function storeClass(store: RateLimitStore) {
       // runtime it's the merged rate-limit params with the real route nested under
       // `.routeInfo` (see the library's own RedisStore.child()) — the declared type doesn't
       // have `.routeInfo`, so this has to go through `unknown`.
-      const info = (routeOptions as unknown as { routeInfo?: { method?: string | string[]; url?: string } })
-        .routeInfo;
+      const info = (
+        routeOptions as unknown as { routeInfo?: { method?: string | string[]; url?: string } }
+      ).routeInfo;
       const method = Array.isArray(info?.method) ? info.method.join(',') : (info?.method ?? '');
       return new Store({}, `${method} ${info?.url ?? ''}`);
     }

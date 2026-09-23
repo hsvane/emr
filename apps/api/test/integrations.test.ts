@@ -12,7 +12,11 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vites
 import { aad, encrypt, envKeyProvider } from '@mjolnir/crypto';
 import { newId, type DbRouter } from '@mjolnir/db';
 import { webhookEvents } from '@mjolnir/db/schema/platform';
-import { conversations, messageAttachments, messages as messagesTable } from '@mjolnir/db/schema/tenant';
+import {
+  conversations,
+  messageAttachments,
+  messages as messagesTable,
+} from '@mjolnir/db/schema/tenant';
 import { MetaGraphClient, WhatsAppMessagingConnector } from '@mjolnir/integrations';
 
 import { startTestApp, TEST_KEY, TEST_STATE_SECRET, type TestApp } from './support/app.js';
@@ -247,7 +251,10 @@ describe('Webhook delivery: valid signatures and replay dedup', () => {
 
   it('rejects a webhook whose signature was computed over a different body than the one sent', async () => {
     const { externalId } = await seedRoute();
-    const signedBody = JSON.stringify({ object: 'whatsapp_business_account', entry: [{ id: externalId }] });
+    const signedBody = JSON.stringify({
+      object: 'whatsapp_business_account',
+      entry: [{ id: externalId }],
+    });
     const sentBody = JSON.stringify({
       object: 'whatsapp_business_account',
       entry: [{ id: externalId, tampered: true }],
@@ -277,9 +284,19 @@ describe('Webhook delivery: valid signatures and replay dedup', () => {
     });
     const headers = { 'content-type': 'application/json', 'x-hub-signature-256': sign(body) };
 
-    const first = await call(t, anonymous(), { method: 'POST', url: '/webhooks/meta', headers, payload: body });
+    const first = await call(t, anonymous(), {
+      method: 'POST',
+      url: '/webhooks/meta',
+      headers,
+      payload: body,
+    });
     expect(first.statusCode).toBe(200);
-    const second = await call(t, anonymous(), { method: 'POST', url: '/webhooks/meta', headers, payload: body });
+    const second = await call(t, anonymous(), {
+      method: 'POST',
+      url: '/webhooks/meta',
+      headers,
+      payload: body,
+    });
     expect(second.statusCode).toBe(200);
 
     const rows = await t.data.system.read
@@ -338,7 +355,11 @@ describe('Channel token check: active to needs_reauth transition', () => {
     const db = await t.data.tenants.routerFor(tenant);
     const channelId = newId();
     const keys = envKeyProvider(new Map([['k1', TEST_KEY]]), 'k1');
-    const accessTokenEnc = encrypt(keys, 'fake-access-token', aad('channels', 'access_token_enc', channelId));
+    const accessTokenEnc = encrypt(
+      keys,
+      'fake-access-token',
+      aad('channels', 'access_token_enc', channelId),
+    );
     await insertChannel(db.write, {
       id: channelId,
       type: 'whatsapp',
@@ -412,7 +433,7 @@ describe('Webhook delivery: cross-tenant routing', () => {
     return `sha256=${createHmac('sha256', appSecret).update(body, 'utf-8').digest('hex')}`;
   }
 
-  it('routes an inbound message to the owning tenant only, never touching the other tenant\'s database', async () => {
+  it("routes an inbound message to the owning tenant only, never touching the other tenant's database", async () => {
     const acmeTenant = await t.data.tenants.resolve({ slug: 'acme' });
     const betaTenant = await t.data.tenants.resolve({ slug: 'beta' });
     if (!acmeTenant || !betaTenant) throw new Error('tenants missing');
@@ -597,16 +618,20 @@ describe('Inbox conversations: signed cursor pagination and message search', () 
 
     const lower = await call(t, acme, { url: '/v1/inbox?search=widget' });
     expect(lower.statusCode).toBe(200);
-    expect((lower.json() as { items: { id: string }[] }).items.map((c) => c.id)).toEqual([matching]);
+    expect((lower.json() as { items: { id: string }[] }).items.map((c) => c.id)).toEqual([
+      matching,
+    ]);
 
     const upper = await call(t, acme, { url: '/v1/inbox?search=WIDGET' });
-    expect((upper.json() as { items: { id: string }[] }).items.map((c) => c.id)).toEqual([matching]);
+    expect((upper.json() as { items: { id: string }[] }).items.map((c) => c.id)).toEqual([
+      matching,
+    ]);
 
     const none = await call(t, acme, { url: '/v1/inbox?search=nonexistentterm' });
     expect((none.json() as { items: { id: string }[] }).items).toEqual([]);
   });
 
-  it('never matches another tenant\'s message bodies', async () => {
+  it("never matches another tenant's message bodies", async () => {
     const acmeTenant = await t.data.tenants.resolve({ slug: 'acme' });
     const betaTenant = await t.data.tenants.resolve({ slug: 'beta' });
     if (!acmeTenant || !betaTenant) throw new Error('tenants missing');
@@ -615,7 +640,10 @@ describe('Inbox conversations: signed cursor pagination and message search', () 
     const betaChannelId = await seedChannel(betaDb);
     const now = new Date();
 
-    const betaConversation = await seedConversation(betaDb, { channelId: betaChannelId, createdAt: now });
+    const betaConversation = await seedConversation(betaDb, {
+      channelId: betaChannelId,
+      createdAt: now,
+    });
     await insertMessage(betaDb.write, {
       id: newId(),
       conversationId: betaConversation,
@@ -667,7 +695,11 @@ describe('Inbox conversations: unread filter and mark-read', () => {
     const now = new Date();
 
     const unread = await seedConversation(db, { channelId, createdAt: now, unreadCount: 3 });
-    await seedConversation(db, { channelId, createdAt: new Date(now.getTime() - 1000), unreadCount: 0 });
+    await seedConversation(db, {
+      channelId,
+      createdAt: new Date(now.getTime() - 1000),
+      unreadCount: 0,
+    });
 
     const res = await call(t, acme, { url: '/v1/inbox?unread=true' });
     expect(res.statusCode).toBe(200);
@@ -686,7 +718,11 @@ describe('Inbox conversations: unread filter and mark-read', () => {
     const channelId = await seedChannel(db);
     const now = new Date();
 
-    const conversationId = await seedConversation(db, { channelId, createdAt: now, unreadCount: 2 });
+    const conversationId = await seedConversation(db, {
+      channelId,
+      createdAt: now,
+      unreadCount: 2,
+    });
     const inboundId = newId();
     await insertMessage(db.write, {
       id: inboundId,
@@ -710,7 +746,10 @@ describe('Inbox conversations: unread filter and mark-read', () => {
 
     const detail = await call(t, acme, { url: `/v1/inbox/${conversationId}` });
     expect(detail.statusCode).toBe(200);
-    const body = detail.json() as { unreadCount: number; messages: { id: string; status: string }[] };
+    const body = detail.json() as {
+      unreadCount: number;
+      messages: { id: string; status: string }[];
+    };
     expect(body.unreadCount).toBe(0);
     expect(body.messages.find((m) => m.id === inboundId)?.status).toBe('read');
   });
@@ -961,7 +1000,11 @@ describe('Outbound messages: job delivers text, template and media sends (spec Â
   ) {
     const channelId = newId();
     const keys = envKeyProvider(new Map([['k1', TEST_KEY]]), 'k1');
-    const accessTokenEnc = encrypt(keys, 'fake-access-token', aad('channels', 'access_token_enc', channelId));
+    const accessTokenEnc = encrypt(
+      keys,
+      'fake-access-token',
+      aad('channels', 'access_token_enc', channelId),
+    );
     await insertChannel(db.write, {
       id: channelId,
       type: 'whatsapp',
@@ -1031,7 +1074,11 @@ describe('Outbound messages: job delivers text, template and media sends (spec Â
     expect(template).toEqual({ name: 'shipping_update', languageCode: 'es' });
     expect(parameters).toEqual(['order #42']);
 
-    const [row] = await db.read.select().from(messagesTable).where(eq(messagesTable.id, messageId)).limit(1);
+    const [row] = await db.read
+      .select()
+      .from(messagesTable)
+      .where(eq(messagesTable.id, messageId))
+      .limit(1);
     expect(row?.status).toBe('sent');
     expect(row?.externalId).toBe('wamid.tmpl');
   });
@@ -1058,7 +1105,11 @@ describe('Outbound messages: job delivers text, template and media sends (spec Â
     const [, , media] = sendMedia.mock.calls[0] ?? [];
     expect(media).toEqual({ type: 'image', url: 'https://cdn.example.com/receipt.jpg' });
 
-    const [row] = await db.read.select().from(messagesTable).where(eq(messagesTable.id, messageId)).limit(1);
+    const [row] = await db.read
+      .select()
+      .from(messagesTable)
+      .where(eq(messagesTable.id, messageId))
+      .limit(1);
     expect(row?.type).toBe('image');
     expect(row?.status).toBe('sent');
     expect(row?.externalId).toBe('wamid.media');
@@ -1091,7 +1142,11 @@ describe('Outbound messages: job delivers text, template and media sends (spec Â
     const [, , body] = sendText.mock.calls[0] ?? [];
     expect(body).toBe('Hello from the deliverable suite');
 
-    const [row] = await db.read.select().from(messagesTable).where(eq(messagesTable.id, messageId)).limit(1);
+    const [row] = await db.read
+      .select()
+      .from(messagesTable)
+      .where(eq(messagesTable.id, messageId))
+      .limit(1);
     expect(row?.status).toBe('sent');
     expect(row?.externalId).toBe('wamid.text');
   });

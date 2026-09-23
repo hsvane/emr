@@ -166,7 +166,8 @@ export function createRedisSessionStore(redis: Redis, prefix: string): SessionSt
   const userKey = (tenantId: string, userId: string) => `${ns}user:${tenantId}:${userId}`;
   const tenantKey = (tenantId: string) => `${ns}tenant:${tenantId}`;
 
-  const ttlMs = (session: Session) => Math.max(1000, session.absoluteExpiresAt.getTime() - Date.now());
+  const ttlMs = (session: Session) =>
+    Math.max(1000, session.absoluteExpiresAt.getTime() - Date.now());
 
   const load = async (id: string): Promise<Session | null> => {
     const raw = await redis.get(keyOf(id));
@@ -207,7 +208,12 @@ export function createRedisSessionStore(redis: Redis, prefix: string): SessionSt
     },
     async create(input) {
       const now = new Date();
-      const session: Session = { ...input, id: input.id ?? newId(), createdAt: now, lastSeenAt: now };
+      const session: Session = {
+        ...input,
+        id: input.id ?? newId(),
+        createdAt: now,
+        lastSeenAt: now,
+      };
       const px = ttlMs(session);
       const multi = redis
         .multi()

@@ -109,7 +109,13 @@ export async function listConversationsPage(
                 filters.searchLocale !== undefined
                   ? inArray(
                       messages.id,
-                      entityIdsMatching(db, 'message', 'body', filters.searchLocale, filters.search),
+                      entityIdsMatching(
+                        db,
+                        'message',
+                        'body',
+                        filters.searchLocale,
+                        filters.search,
+                      ),
                     )
                   : undefined,
               ),
@@ -119,7 +125,10 @@ export async function listConversationsPage(
     page.after !== undefined
       ? or(
           lt(conversations.createdAt, page.after.createdAt),
-          and(eq(conversations.createdAt, page.after.createdAt), lt(conversations.id, page.after.id)),
+          and(
+            eq(conversations.createdAt, page.after.createdAt),
+            lt(conversations.id, page.after.id),
+          ),
         )
       : undefined,
   ];
@@ -135,15 +144,8 @@ export async function listConversationsPage(
  * Get a conversation by ID.
  * Tenant scoping is implicit: each tenant has its own database.
  */
-export async function getConversationById(
-  db: Db,
-  id: string,
-): Promise<ConversationRow | null> {
-  const [row] = await db
-    .select()
-    .from(conversations)
-    .where(eq(conversations.id, id))
-    .limit(1);
+export async function getConversationById(db: Db, id: string): Promise<ConversationRow | null> {
+  const [row] = await db.select().from(conversations).where(eq(conversations.id, id)).limit(1);
   return row ?? null;
 }
 
@@ -151,15 +153,8 @@ export async function getConversationById(
  * Get a contact by ID.
  * Tenant scoping is implicit: each tenant has its own database.
  */
-export async function getContactById(
-  db: Db,
-  id: string,
-): Promise<ContactRow | null> {
-  const [row] = await db
-    .select()
-    .from(contacts)
-    .where(eq(contacts.id, id))
-    .limit(1);
+export async function getContactById(db: Db, id: string): Promise<ContactRow | null> {
+  const [row] = await db.select().from(contacts).where(eq(contacts.id, id)).limit(1);
   return row ?? null;
 }
 
@@ -203,10 +198,7 @@ export async function getMessageAttachments(
   db: Db,
   messageId: string,
 ): Promise<MessageAttachmentRow[]> {
-  return db
-    .select()
-    .from(messageAttachments)
-    .where(eq(messageAttachments.messageId, messageId));
+  return db.select().from(messageAttachments).where(eq(messageAttachments.messageId, messageId));
 }
 
 /**
@@ -265,7 +257,7 @@ export async function upsertContactIdentity(
 
   // Create new
   const row: ContactIdentityRow = {
-    id: '',  // Will be assigned by caller (typically newId())
+    id: '', // Will be assigned by caller (typically newId())
     contactId,
     channelId,
     externalContactId,
@@ -354,10 +346,7 @@ export async function insertWATemplate(db: Db, row: WATemplateRow): Promise<WATe
  * Get WhatsApp templates for a channel.
  * Tenant scoping is implicit: each tenant has its own database.
  */
-export async function getWATemplates(
-  db: Db,
-  channelId: string,
-): Promise<WATemplateRow[]> {
+export async function getWATemplates(db: Db, channelId: string): Promise<WATemplateRow[]> {
   return db
     .select()
     .from(waTemplates)

@@ -71,7 +71,9 @@ export function TranslatableText({
   const original = asTranslatable(value, locale);
   if (!original) return null;
   if (!feature.enabled) {
-    return <p className={cn('whitespace-pre-wrap break-words text-sm', className)}>{original.text}</p>;
+    return (
+      <p className={cn('whitespace-pre-wrap break-words text-sm', className)}>{original.text}</p>
+    );
   }
 
   const merged: TranslatableValue = local
@@ -95,7 +97,8 @@ export function TranslatableText({
     ? { text: original.text, origin: 'original' as const, stale: false, locale: original.locale }
     : displayed;
   const canTranslate =
-    foreign && (displayed.origin === 'original' || (displayed.origin === 'machine' && displayed.stale));
+    foreign &&
+    (displayed.origin === 'original' || (displayed.origin === 'machine' && displayed.stale));
   const canEdit = can('translations.review') && foreign;
 
   return (

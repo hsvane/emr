@@ -240,7 +240,10 @@ describe('audit log', () => {
     const first = await exportExpiredAudit({ db, storage, log, retentionDays: 365, batch: 2 });
     expect(first.exported).toBe(3);
     expect(first.objects.sort()).toEqual(['audit/2020-01.jsonl', 'audit/2020-02.jsonl']);
-    const remaining = await db.read.select().from(auditLog).where(eq(auditLog.action, 'retention.old'));
+    const remaining = await db.read
+      .select()
+      .from(auditLog)
+      .where(eq(auditLog.action, 'retention.old'));
     expect(remaining).toHaveLength(0);
     // Every other entry is untouched and the run itself is audited.
     const after = await db.read.select({ id: auditLog.id, action: auditLog.action }).from(auditLog);
@@ -253,25 +256,42 @@ describe('audit log', () => {
       for await (const chunk of object.stream) chunks.push(Buffer.from(chunk as Buffer));
       return Buffer.concat(chunks).toString('utf8');
     };
-    const jan = (await read('audit/2020-01.jsonl')).trim().split('\n').map((line) => JSON.parse(line) as { entityId: string; after: unknown });
+    const jan = (await read('audit/2020-01.jsonl'))
+      .trim()
+      .split('\n')
+      .map((line) => JSON.parse(line) as { entityId: string; after: unknown });
     expect(jan).toHaveLength(1);
     expect(jan[0]).toMatchObject({ entityId: 'jan', after: { ok: true } });
-    const feb = (await read('audit/2020-02.jsonl')).trim().split('\n').map((line) => JSON.parse(line) as { entityId: string });
+    const feb = (await read('audit/2020-02.jsonl'))
+      .trim()
+      .split('\n')
+      .map((line) => JSON.parse(line) as { entityId: string });
     expect(feb.map((e) => e.entityId)).toEqual(['feb', 'feb2']);
 
     // A second run appends to the month file instead of overwriting it.
     await record(t, { action: 'retention.old', entityType: 'thing', entityId: 'jan2' }, 'beta');
-    const [late] = await db.read.select().from(auditLog).where(eq(auditLog.action, 'retention.old'));
-    await db.write.update(auditLog).set({ createdAt: new Date('2020-01-31T23:59:59Z') }).where(eq(auditLog.id, late?.id ?? ''));
+    const [late] = await db.read
+      .select()
+      .from(auditLog)
+      .where(eq(auditLog.action, 'retention.old'));
+    await db.write
+      .update(auditLog)
+      .set({ createdAt: new Date('2020-01-31T23:59:59Z') })
+      .where(eq(auditLog.id, late?.id ?? ''));
     const second = await exportExpiredAudit({ db, storage, log, retentionDays: 365 });
     expect(second).toEqual({ exported: 1, objects: ['audit/2020-01.jsonl'] });
     expect((await read('audit/2020-01.jsonl')).trim().split('\n')).toHaveLength(2);
     // Nothing to do: no run entry either.
-    expect(await exportExpiredAudit({ db, storage, log, retentionDays: 365 })).toEqual({ exported: 0, objects: [] });
+    expect(await exportExpiredAudit({ db, storage, log, retentionDays: 365 })).toEqual({
+      exported: 0,
+      objects: [],
+    });
     // The other tenant never sees beta's exported objects.
     expect(await t.storage.exists(storage.keyFor('audit/2020-01.jsonl'))).toBe(true);
     const acme = await t.data.tenants.resolve({ slug: 'acme' });
-    expect(await createTenantStorage(t.storage, acme?.id ?? '').exists('audit/2020-01.jsonl')).toBe(false);
+    expect(await createTenantStorage(t.storage, acme?.id ?? '').exists('audit/2020-01.jsonl')).toBe(
+      false,
+    );
   });
 
   it('answers 503 service_unavailable on a server without a data layer', async () => {

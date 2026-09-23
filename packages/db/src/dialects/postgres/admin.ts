@@ -47,7 +47,10 @@ function quoteLiteral(value: string): string {
   return `'${value.replace(/'/g, "''")}'`;
 }
 
-async function withAdmin<T>(options: AdminOptions, fn: (client: pg.Client) => Promise<T>): Promise<T> {
+async function withAdmin<T>(
+  options: AdminOptions,
+  fn: (client: pg.Client) => Promise<T>,
+): Promise<T> {
   const client = new pg.Client({
     connectionString: options.adminUrl,
     ssl: options.ssl ? { rejectUnauthorized: true } : false,
@@ -63,7 +66,12 @@ async function withAdmin<T>(options: AdminOptions, fn: (client: pg.Client) => Pr
 }
 
 /** Builds the tenant DSN from the admin DSN: same host, port and options, new credentials and database. */
-export function tenantUrlFrom(adminUrl: string, role: string, password: string, database: string): string {
+export function tenantUrlFrom(
+  adminUrl: string,
+  role: string,
+  password: string,
+  database: string,
+): string {
   const url = new URL(adminUrl);
   url.username = encodeURIComponent(role);
   url.password = encodeURIComponent(password);
@@ -223,7 +231,11 @@ export async function validateExternalDsn(
       schemaVersion,
       canCreate,
       serverVersion: version.rows[0]?.v ?? null,
-      error: ok ? null : content === 'foreign' ? 'database is not empty' : 'role cannot create tables',
+      error: ok
+        ? null
+        : content === 'foreign'
+          ? 'database is not empty'
+          : 'role cannot create tables',
     };
   } catch (err) {
     return failed(err instanceof Error ? err.message : String(err));

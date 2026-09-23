@@ -63,7 +63,7 @@ describe('findUnusedKeys', () => {
 describe('findUndefinedKeys', () => {
   it('resolves panel and API literals against the source catalogs', () => {
     const catalogs = {
-      common: { 'home.title': 'x', 'items_one': 'i', 'items_other': 'j' },
+      common: { 'home.title': 'x', items_one: 'i', items_other: 'j' },
       auth: { 'login.title': 'l' },
       errors: { not_found: 'n' },
     };

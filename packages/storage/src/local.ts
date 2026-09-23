@@ -64,7 +64,10 @@ export function createLocalDriver(options: LocalDriverOptions): StorageDriver {
       await mkdir(path.dirname(target), { recursive: true });
       const source = Buffer.isBuffer(body) ? Readable.from(body) : body;
       try {
-        await pipeline(source, createWriteStream(target, { flags: options.overwrite ? 'w' : 'wx' }));
+        await pipeline(
+          source,
+          createWriteStream(target, { flags: options.overwrite ? 'w' : 'wx' }),
+        );
       } catch (error) {
         if ((error as NodeJS.ErrnoException).code === 'EEXIST') throw new ObjectExistsError(key);
         throw error;

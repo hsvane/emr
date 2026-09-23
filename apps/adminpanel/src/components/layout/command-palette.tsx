@@ -29,10 +29,7 @@ interface Command {
 
 /** Accent-insensitive substring match so `configuracion` finds "Configuración". */
 function normalize(value: string): string {
-  return value
-    .normalize('NFD')
-    .replace(/\p{M}/gu, '')
-    .toLowerCase();
+  return value.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 }
 
 export function CommandPalette({ onLocaleChange }: { onLocaleChange?: (locale: Locale) => void }) {

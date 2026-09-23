@@ -27,7 +27,9 @@ function escapeRegExp(value: string): string {
 
 /** Whether `origin` (e.g. `https://app.example.com`) matches one of the CORS-allowed origins. */
 export function originAllowed(origin: string, allowed: (string | RegExp)[]): boolean {
-  return allowed.some((entry) => (typeof entry === 'string' ? entry === origin : entry.test(origin)));
+  return allowed.some((entry) =>
+    typeof entry === 'string' ? entry === origin : entry.test(origin),
+  );
 }
 
 /** Origins allowed by CORS: the panel origin, the extra origins and, in multi mode with a subdomain topology, every tenant subdomain. */

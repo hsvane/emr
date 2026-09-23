@@ -123,7 +123,11 @@ async function tenantDb(t: TestApp, slug: string): Promise<DbRouter> {
 }
 
 async function setSetting(t: TestApp, agent: Agent, key: string, value: unknown): Promise<void> {
-  const res = await call(t, agent, { method: 'PUT', url: `/v1/settings/${key}`, payload: { value } });
+  const res = await call(t, agent, {
+    method: 'PUT',
+    url: `/v1/settings/${key}`,
+    payload: { value },
+  });
   expect(res.statusCode, `${key}: ${res.body}`).toBe(200);
 }
 
@@ -181,7 +185,10 @@ async function seedConversation(
 }
 
 async function rowsFor(db: DbRouter, entityId: string) {
-  return db.write.select().from(contentTranslations).where(eq(contentTranslations.entityId, entityId));
+  return db.write
+    .select()
+    .from(contentTranslations)
+    .where(eq(contentTranslations.entityId, entityId));
 }
 
 // --- the suite ---------------------------------------------------------------------------------
@@ -264,7 +271,10 @@ describe('content translation (spec §15.4)', () => {
               field: 'messages',
               value: {
                 messaging_product: 'whatsapp',
-                metadata: { display_phone_number: '15550009999', phone_number_id: `wa-${channelId}` },
+                metadata: {
+                  display_phone_number: '15550009999',
+                  phone_number_id: `wa-${channelId}`,
+                },
                 contacts: [{ profile: { name: 'Lucía' }, wa_id: from }],
                 messages: [
                   {
@@ -299,16 +309,19 @@ describe('content translation (spec §15.4)', () => {
       .from(conversations)
       .where(eq(conversations.id, message.conversationId));
     if (!conversation) throw new Error('conversation missing');
-    const [contact] = await db.write.select().from(contacts).where(eq(contacts.id, conversation.contactId));
+    const [contact] = await db.write
+      .select()
+      .from(contacts)
+      .where(eq(contacts.id, conversation.contactId));
     expect(contact?.sourceLocale).toBe('es');
     // `on_demand`: nothing was translated yet.
     expect(provider.translations()).toHaveLength(0);
 
     const before = await call(t, owner, { url: `/v1/inbox/${conversation.id}?translate=en` });
     expect(before.statusCode, before.body).toBe(200);
-    const beforeMessage = (before.json() as { messages: { id: string; body: unknown }[] }).messages.find(
-      (m) => m.id === message.id,
-    );
+    const beforeMessage = (
+      before.json() as { messages: { id: string; body: unknown }[] }
+    ).messages.find((m) => m.id === message.id);
     expect(beforeMessage?.body).toEqual({ text, locale: 'es', translations: {} });
 
     const translated = await call(t, owner, {
@@ -338,9 +351,9 @@ describe('content translation (spec §15.4)', () => {
     expect(provider.translations()).toHaveLength(1);
 
     const after = await call(t, reviewer, { url: `/v1/inbox/${conversation.id}?translate=en` });
-    const afterMessage = (after.json() as { messages: { id: string; body: unknown }[] }).messages.find(
-      (m) => m.id === message.id,
-    );
+    const afterMessage = (
+      after.json() as { messages: { id: string; body: unknown }[] }
+    ).messages.find((m) => m.id === message.id);
     expect(afterMessage?.body).toMatchObject({
       text,
       locale: 'es',
@@ -359,7 +372,14 @@ describe('content translation (spec §15.4)', () => {
     // Acceptance 7 (privacy): no tenant, user or entity identifier ever reached the provider.
     const tenant = await t.data.tenants.resolve({ slug: 'acme' });
     const wire = JSON.stringify(provider.requests);
-    for (const id of [tenant?.id, message.id, conversation.id, contact?.id, reviewerId, channelId]) {
+    for (const id of [
+      tenant?.id,
+      message.id,
+      conversation.id,
+      contact?.id,
+      reviewerId,
+      channelId,
+    ]) {
       expect(wire).not.toContain(String(id));
     }
   });
@@ -387,7 +407,11 @@ describe('content translation (spec §15.4)', () => {
 
     // Editing the note replaces the machine translation.
     const second = 'Cliente preferente, prefiere llamadas por la mañana';
-    await call(t, owner, { method: 'PATCH', url: `/v1/contacts/${contactId}`, payload: { notes: second } });
+    await call(t, owner, {
+      method: 'PATCH',
+      url: `/v1/contacts/${contactId}`,
+      payload: { notes: second },
+    });
     rows = await rowsFor(db, contactId);
     expect(rows).toHaveLength(1);
     expect(rows[0]?.status).toBe('machine');
@@ -401,7 +425,11 @@ describe('content translation (spec §15.4)', () => {
       payload: { targetLocale: 'en', text: reviewedText },
     });
     expect(review.statusCode, review.body).toBe(200);
-    expect(review.json()).toMatchObject({ status: 'reviewed', stale: false, reviewedBy: reviewerId });
+    expect(review.json()).toMatchObject({
+      status: 'reviewed',
+      stale: false,
+      reviewedBy: reviewerId,
+    });
     // …and the original is byte-identical to what was written.
     const [stored] = await db.write.select().from(contacts).where(eq(contacts.id, contactId));
     expect(stored?.notes).toBe(second);
@@ -409,19 +437,28 @@ describe('content translation (spec §15.4)', () => {
     // Editing the source again does not overwrite the reviewed row: it becomes stale.
     const callsBefore = provider.translations().length;
     const third = 'Cliente preferente, prefiere llamadas por la tarde y no los lunes';
-    await call(t, owner, { method: 'PATCH', url: `/v1/contacts/${contactId}`, payload: { notes: third } });
+    await call(t, owner, {
+      method: 'PATCH',
+      url: `/v1/contacts/${contactId}`,
+      payload: { notes: third },
+    });
     rows = await rowsFor(db, contactId);
     expect(rows[0]).toMatchObject({ status: 'reviewed', text: reviewedText });
     expect(provider.translations().length).toBe(callsBefore);
     const viewed = await call(t, owner, { url: `/v1/contacts/${contactId}?translate=en` });
     expect(viewed.json()).toMatchObject({
-      notes: { text: third, translations: { en: { status: 'reviewed', stale: true, text: reviewedText } } },
+      notes: {
+        text: third,
+        translations: { en: { status: 'reviewed', stale: true, text: reviewedText } },
+      },
     });
 
     // The review queue lists it with the current original next to it.
     const queue = await call(t, reviewer, { url: '/v1/translations/review-queue?status=stale' });
     expect(queue.statusCode, queue.body).toBe(200);
-    const items = (queue.json() as { items: { translation: { entityId: string }; original: unknown }[] }).items;
+    const items = (
+      queue.json() as { items: { translation: { entityId: string }; original: unknown }[] }
+    ).items;
     expect(items.find((item) => item.translation.entityId === contactId)?.original).toEqual({
       text: third,
       locale: 'es',
@@ -589,7 +626,10 @@ describe('content translation (spec §15.4)', () => {
       payload: { key: 'no_inbox', name: 'No inbox', permissions: ['users.read'] },
     });
     expect(role.statusCode, role.body).toBe(201);
-    const viewer = await inviteAndAccept(t, owner, { email: 'viewer@acme.example.com', roleKey: 'no_inbox' });
+    const viewer = await inviteAndAccept(t, owner, {
+      email: 'viewer@acme.example.com',
+      roleKey: 'no_inbox',
+    });
     const agent = await asOwner(t, 'acme', viewer);
     const res = await call(t, agent, {
       method: 'POST',

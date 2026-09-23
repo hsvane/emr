@@ -152,19 +152,21 @@ export const messages = t.table(
     /** Direction: 'inbound' or 'outbound'. */
     direction: t.enum('direction', ['inbound', 'outbound']).notNull(),
     /** Message type: 'text', 'image', 'video', 'audio', 'document', 'sticker', 'location', 'template', 'interactive', 'reaction', 'unsupported'. */
-    type: t.enum('type', [
-      'text',
-      'image',
-      'video',
-      'audio',
-      'document',
-      'sticker',
-      'location',
-      'template',
-      'interactive',
-      'reaction',
-      'unsupported',
-    ]).notNull(),
+    type: t
+      .enum('type', [
+        'text',
+        'image',
+        'video',
+        'audio',
+        'document',
+        'sticker',
+        'location',
+        'template',
+        'interactive',
+        'reaction',
+        'unsupported',
+      ])
+      .notNull(),
     /** Message text (for text messages), with its source locale (`body_locale`, spec §15.4). */
     ...translatable('body', 'body'),
     /** Normalized provider payload (type-specific data). */
@@ -172,7 +174,10 @@ export const messages = t.table(
     /** External message ID from the provider (for tracking delivery). */
     externalId: t.text('external_id', { length: 256 }),
     /** Status: 'queued', 'sent', 'delivered', 'read', or 'failed'. */
-    status: t.enum('status', ['queued', 'sent', 'delivered', 'read', 'failed']).notNull().default('queued'),
+    status: t
+      .enum('status', ['queued', 'sent', 'delivered', 'read', 'failed'])
+      .notNull()
+      .default('queued'),
     /** Error message if status is 'failed'. */
     errorMessage: t.text('error_message', { length: 1024 }),
     /** Idempotency key to prevent duplicate sends. */
@@ -233,7 +238,10 @@ export const waTemplates = t.table(
     /** Language code (e.g., 'en_US'). */
     languageCode: t.text('language_code', { length: 5 }).notNull().default('en'),
     /** Status: 'approved', 'rejected', 'pending', 'disabled', 'paused'. */
-    status: t.enum('status', ['approved', 'rejected', 'pending', 'disabled', 'paused']).notNull().default('pending'),
+    status: t
+      .enum('status', ['approved', 'rejected', 'pending', 'disabled', 'paused'])
+      .notNull()
+      .default('pending'),
     /** Category: 'MARKETING', 'AUTHENTICATION', 'UTILITY'. */
     category: t.text('category', { length: 64 }),
     /** Number of parameters in the template. */
@@ -244,7 +252,9 @@ export const waTemplates = t.table(
     updatedAt: t.timestamp('updated_at').notNull().defaultNow(),
   },
   (cols) => [
-    t.unique('wa_templates_channel_name_language_uq').on(cols.channelId, cols.name, cols.languageCode),
+    t
+      .unique('wa_templates_channel_name_language_uq')
+      .on(cols.channelId, cols.name, cols.languageCode),
     t.index('wa_templates_status_idx').on(cols.status),
   ],
 );

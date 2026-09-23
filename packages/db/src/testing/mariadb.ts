@@ -72,7 +72,8 @@ export async function startTestMariadb(): Promise<TestMariadb> {
       return urlFor(name);
     },
     async dropByPrefix(prefix) {
-      if (!/^[a-z0-9_]{6,}$/.test(prefix)) throw new Error(`refusing to drop by prefix "${prefix}"`);
+      if (!/^[a-z0-9_]{6,}$/.test(prefix))
+        throw new Error(`refusing to drop by prefix "${prefix}"`);
       const connection = await mysql.createConnection({
         host: parsed.hostname,
         port: parsed.port ? Number(parsed.port) : 3306,

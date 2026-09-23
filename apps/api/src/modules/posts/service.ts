@@ -103,7 +103,10 @@ export function mediaKind(mime: string): 'image' | 'video' | 'other' {
  * Which Meta target type each media item is validated (and published) as, given the channel and
  * the whole media set: Instagram single video → Reel, 2-10 items → carousel, else feed.
  */
-export function targetTypeFor(channelType: ChannelRow['type'], files: FileRow[]): PublishingTargetType {
+export function targetTypeFor(
+  channelType: ChannelRow['type'],
+  files: FileRow[],
+): PublishingTargetType {
   if (channelType === 'facebook') return 'facebook_feed';
   if (files.length > 1) return 'instagram_carousel_item';
   const only = files[0];
@@ -147,7 +150,8 @@ export async function listPosts(
   if (filters.from !== undefined) repoFilters.from = new Date(filters.from);
   if (filters.to !== undefined) repoFilters.to = new Date(filters.to);
 
-  const after = filters.cursor !== undefined ? codec.decode(filters.cursor, isPostCursor) : undefined;
+  const after =
+    filters.cursor !== undefined ? codec.decode(filters.cursor, isPostCursor) : undefined;
   const rows = await listPostsPage(db, repoFilters, {
     limit,
     ...(after ? { after: { createdAt: new Date(after.createdAt), id: after.id } } : {}),
@@ -156,7 +160,9 @@ export async function listPosts(
   const page = rows.slice(0, limit);
   const last = page[page.length - 1];
   const nextCursor =
-    rows.length > limit && last ? codec.encode({ createdAt: last.createdAt.toISOString(), id: last.id }) : null;
+    rows.length > limit && last
+      ? codec.encode({ createdAt: last.createdAt.toISOString(), id: last.id })
+      : null;
 
   const targets = await listTargetsByPosts(
     db,
@@ -171,7 +177,11 @@ export async function listPosts(
   return { items: page.map((post) => ({ post, targets: byPost.get(post.id) ?? [] })), nextCursor };
 }
 
-export async function getPost(ctx: RequestContext, id: string, db: Db = ctx.db.read): Promise<PostWithTargets> {
+export async function getPost(
+  ctx: RequestContext,
+  id: string,
+  db: Db = ctx.db.read,
+): Promise<PostWithTargets> {
   const post = await getPostById(db, id);
   if (!post) throw new AppError({ status: 404, code: 'not_found', detail: `post ${id}` });
   const targets = await listTargetsByPost(db, id);
@@ -181,19 +191,25 @@ export async function getPost(ctx: RequestContext, id: string, db: Db = ctx.db.r
 // --- Validation ------------------------------------------------------------
 
 /** Streams an image out of storage and reads its dimensions; `undefined` when it cannot be probed. */
-async function probeImage(ctx: RequestContext, file: FileRow): Promise<{ width: number; height: number } | undefined> {
+async function probeImage(
+  ctx: RequestContext,
+  file: FileRow,
+): Promise<{ width: number; height: number } | undefined> {
   if (mediaKind(file.mime) !== 'image' || file.size > DIMENSION_PROBE_MAX_BYTES) return undefined;
   const key = relativeKey(ctx.tenant.id, file.storageKey);
   if (key === null) return undefined;
   try {
     const object = await ctx.storage.get(key);
     const chunks: Buffer[] = [];
-    for await (const chunk of object.stream) chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
+    for await (const chunk of object.stream)
+      chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
     const meta = await sharp(Buffer.concat(chunks)).metadata();
     if (meta.width && meta.height) {
       // Orientation 5-8 swap width and height once EXIF rotation is applied.
       const swapped = (meta.orientation ?? 1) >= 5;
-      return swapped ? { width: meta.height, height: meta.width } : { width: meta.width, height: meta.height };
+      return swapped
+        ? { width: meta.height, height: meta.width }
+        : { width: meta.width, height: meta.height };
     }
   } catch (error) {
     ctx.log.warn({ err: error, fileId: file.id }, 'could not probe image dimensions');
@@ -242,7 +258,9 @@ export async function validatePost(
       continue;
     }
     if (mediaKind(file.mime) === 'other') {
-      issues.push(issue(ctx, 'media.unsupported_format', { mimeType: file.mime, target: 'post' }, { fileId }));
+      issues.push(
+        issue(ctx, 'media.unsupported_format', { mimeType: file.mime, target: 'post' }, { fileId }),
+      );
       continue;
     }
     files.push(file);
@@ -276,7 +294,8 @@ export async function validatePost(
 
     if (channel.type === 'facebook') {
       if (videos.length > 1) issues.push(issue(ctx, 'post.too_many_videos', undefined, where));
-      else if (videos.length === 1 && files.length > 1) issues.push(issue(ctx, 'post.mixed_media', undefined, where));
+      else if (videos.length === 1 && files.length > 1)
+        issues.push(issue(ctx, 'post.mixed_media', undefined, where));
     } else {
       if (files.length === 0) issues.push(issue(ctx, 'post.media_required', undefined, where));
       if (files.length > INSTAGRAM_MAX_ITEMS) {
@@ -289,7 +308,8 @@ export async function validatePost(
       const asset = assets.get(file.id);
       if (!asset) continue;
       const violations: MediaPolicyViolation[] = defaultMetaMediaPolicy.validate(targetType, asset);
-      for (const v of violations) issues.push(issue(ctx, v.code, v.params, { ...where, fileId: file.id }));
+      for (const v of violations)
+        issues.push(issue(ctx, v.code, v.params, { ...where, fileId: file.id }));
     }
   }
 
@@ -335,7 +355,10 @@ export interface CreatePostInput {
   targets?: string[];
 }
 
-export async function createPost(ctx: RequestContext, input: CreatePostInput): Promise<PostWithTargets> {
+export async function createPost(
+  ctx: RequestContext,
+  input: CreatePostInput,
+): Promise<PostWithTargets> {
   const id = newId();
   const media = uniq(input.media ?? []);
   const targetChannels = uniq(input.targets ?? []);
@@ -359,7 +382,12 @@ export async function createPost(ctx: RequestContext, input: CreatePostInput): P
       action: 'post.create',
       entityType: 'post',
       entityId: id,
-      after: { body, media, scheduledAt: scheduledAt?.toISOString() ?? null, targets: targetChannels },
+      after: {
+        body,
+        media,
+        scheduledAt: scheduledAt?.toISOString() ?? null,
+        targets: targetChannels,
+      },
     });
   });
   return getPost(ctx, id, ctx.db.write);
@@ -377,7 +405,11 @@ export interface UpdatePostInput {
  * scheduled) and `failed` (goes back to `draft`). Targets, when given, replace the current set;
  * rows on channels that stay keep their id.
  */
-export async function updatePost(ctx: RequestContext, id: string, input: UpdatePostInput): Promise<PostWithTargets> {
+export async function updatePost(
+  ctx: RequestContext,
+  id: string,
+  input: UpdatePostInput,
+): Promise<PostWithTargets> {
   return ctx.db.transaction(async (tx) => {
     const { post, targets } = await getPost(ctx, id, tx);
     assertStatus(post, ['draft', 'scheduled', 'failed']);
@@ -399,7 +431,9 @@ export async function updatePost(ctx: RequestContext, id: string, input: UpdateP
       await deleteTargetsNotIn(tx, id, keep);
       await insertTargets(
         tx,
-        keep.filter((c) => !existing.has(c)).map((channelId) => ({ id: newId(), postId: id, channelId })),
+        keep
+          .filter((c) => !existing.has(c))
+          .map((channelId) => ({ id: newId(), postId: id, channelId })),
       );
       nextTargets = keep.map((channelId) => ({ channelId }));
     }
@@ -503,7 +537,11 @@ export async function publishNow(ctx: RequestContext, id: string): Promise<PostW
   });
 }
 
-export async function schedulePost(ctx: RequestContext, id: string, scheduledAtIso: string): Promise<PostWithTargets> {
+export async function schedulePost(
+  ctx: RequestContext,
+  id: string,
+  scheduledAtIso: string,
+): Promise<PostWithTargets> {
   const scheduledAt = new Date(scheduledAtIso);
   assertFuture(scheduledAt);
   return ctx.db.transaction(async (tx) => {
@@ -547,7 +585,11 @@ export async function retryPost(ctx: RequestContext, id: string): Promise<PostWi
     assertStatus(post, ['failed', 'partially_failed']);
     const failed = targets.filter((row) => row.status === 'failed');
     if (failed.length === 0) {
-      throw new AppError({ status: 409, code: 'post_status_conflict', detailKey: 'post_no_failed_targets' });
+      throw new AppError({
+        status: 409,
+        code: 'post_status_conflict',
+        detailKey: 'post_no_failed_targets',
+      });
     }
     await assertValid(ctx, post, failed, tx);
     await startPublishing(
@@ -571,8 +613,10 @@ export async function finalizePostStatus(db: Db, postId: string): Promise<PostSt
   if (!post) return null;
   const targets = await listTargetsByPost(db, postId);
   let next: PostStatus;
-  if (targets.some((row) => row.status === 'pending' || row.status === 'publishing')) next = 'publishing';
-  else if (targets.length > 0 && targets.every((row) => row.status === 'published')) next = 'published';
+  if (targets.some((row) => row.status === 'pending' || row.status === 'publishing'))
+    next = 'publishing';
+  else if (targets.length > 0 && targets.every((row) => row.status === 'published'))
+    next = 'published';
   else if (targets.every((row) => row.status === 'failed')) next = 'failed';
   else next = 'partially_failed';
   if (next !== post.status) await updatePostRow(db, postId, { status: next });

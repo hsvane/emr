@@ -37,9 +37,7 @@ function flags(argv: string[]): { tenant?: string; concurrency?: number } {
 async function main(argv: string[]): Promise<number> {
   const command = argv[0];
   if (!isCommand(command)) {
-    console.error(
-      `usage: db <${COMMANDS.join('|')}> [--tenant <slug>] [--concurrency <n>]`,
-    );
+    console.error(`usage: db <${COMMANDS.join('|')}> [--tenant <slug>] [--concurrency <n>]`);
     return 2;
   }
   const options = flags(argv.slice(1));

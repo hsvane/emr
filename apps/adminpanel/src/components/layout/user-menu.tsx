@@ -29,9 +29,7 @@ export function UserMenu() {
       <DropdownMenuTrigger asChild>
         <Button variant="ghost" size="sm" aria-label={t('nav.user_menu')}>
           <UserRound />
-          <span className="hidden max-w-40 truncate sm:inline">
-            {label}
-          </span>
+          <span className="hidden max-w-40 truncate sm:inline">{label}</span>
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-56">
@@ -45,7 +43,7 @@ export function UserMenu() {
         {me.user ? (
           <DropdownMenuItem asChild>
             <Link to="/profile">
-            <UserRound />
+              <UserRound />
               {t('nav.profile')}
             </Link>
           </DropdownMenuItem>

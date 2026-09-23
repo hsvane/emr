@@ -146,7 +146,10 @@ export async function seedRoles(
 export async function seedSettings(
   db: Db,
   log: Logger,
-  { includePlatform, overrides = {} }: { includePlatform: boolean; overrides?: Record<string, unknown> },
+  {
+    includePlatform,
+    overrides = {},
+  }: { includePlatform: boolean; overrides?: Record<string, unknown> },
 ): Promise<string[]> {
   const wanted = allSettings().filter(
     (setting) =>
@@ -171,14 +174,12 @@ export async function seedSettings(
   );
   const missing = wanted.filter((setting) => !existing.has(setting.key));
   if (missing.length > 0) {
-    await db
-      .insert(settings)
-      .values(
-        missing.map((setting) => ({
-          key: setting.key,
-          value: setting.key in overrides ? overrides[setting.key] : setting.default,
-        })),
-      );
+    await db.insert(settings).values(
+      missing.map((setting) => ({
+        key: setting.key,
+        value: setting.key in overrides ? overrides[setting.key] : setting.default,
+      })),
+    );
     log.info({ count: missing.length }, 'settings defaults stored');
   }
   return missing.map((setting) => setting.key);
@@ -237,7 +238,11 @@ export async function seedTenantDatabase(
     overrides: { 'general.default_locale': options.locale },
   });
   const ownerCreated = options.ownerEmail
-    ? await seedFirstOwner(db, { email: options.ownerEmail, locale: options.locale, log: options.log })
+    ? await seedFirstOwner(db, {
+        email: options.ownerEmail,
+        locale: options.locale,
+        log: options.log,
+      })
     : null;
   return { rolesCreated, settingsCreated, ownerCreated };
 }

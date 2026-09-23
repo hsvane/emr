@@ -60,7 +60,10 @@ export function createMemoryLockProvider(now: () => number = Date.now): LockProv
  * update wins only when the stored lease has expired (`rowCount` 1). Both are single
  * statements, so two processes cannot both succeed.
  */
-export function createSqlLockProvider(system: RequestDb, now: () => number = Date.now): LockProvider {
+export function createSqlLockProvider(
+  system: RequestDb,
+  now: () => number = Date.now,
+): LockProvider {
   const write = (): Db => system.write;
 
   return provider(async (name, ttlMs, owner) => {

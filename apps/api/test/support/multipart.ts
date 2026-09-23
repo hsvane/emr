@@ -8,7 +8,10 @@ export interface MultipartPart {
   contentType?: string;
 }
 
-export function multipartBody(parts: MultipartPart[]): { payload: Buffer; headers: Record<string, string> } {
+export function multipartBody(parts: MultipartPart[]): {
+  payload: Buffer;
+  headers: Record<string, string>;
+} {
   const boundary = `----mjolnir${Date.now().toString(36)}`;
   const chunks: Buffer[] = [];
   for (const part of parts) {
@@ -46,7 +49,7 @@ function crc32(buf: Buffer): number {
       crc = (crc >>> 1) ^ (0xedb88320 & -(crc & 1));
     }
   }
-  return (~crc) >>> 0;
+  return ~crc >>> 0;
 }
 
 /**

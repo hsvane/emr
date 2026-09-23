@@ -58,7 +58,11 @@ export class InstagramPublishingConnector implements PublishingConnector {
 
   /** Decrypts the channel's access token. Never logged (CLAUDE.md rule 7). */
   private getToken(channel: ChannelRecord): string {
-    return decrypt(this.config.keys, channel.accessTokenEnc, aad('channels', 'access_token_enc', channel.id)) as string;
+    return decrypt(
+      this.config.keys,
+      channel.accessTokenEnc,
+      aad('channels', 'access_token_enc', channel.id),
+    ) as string;
   }
 
   async publish(channel: ChannelRecord, rawPost: Record<string, unknown>): Promise<PublishResult> {
@@ -67,10 +71,18 @@ export class InstagramPublishingConnector implements PublishingConnector {
     const media = post.media ?? [];
 
     if (media.length === 0) {
-      throw new ProviderError('Instagram posts require at least one media item', 'invalid_payload', false);
+      throw new ProviderError(
+        'Instagram posts require at least one media item',
+        'invalid_payload',
+        false,
+      );
     }
     if (media.length > 10) {
-      throw new ProviderError('Instagram carousels support at most 10 items', 'too_many_items', false);
+      throw new ProviderError(
+        'Instagram carousels support at most 10 items',
+        'too_many_items',
+        false,
+      );
     }
 
     if (media.length === 1) {
@@ -114,7 +126,8 @@ export class InstagramPublishingConnector implements PublishingConnector {
       body,
     });
     throwOnError(response);
-    if (!response.data?.id) throw new Error('Instagram media container creation failed: no ID returned');
+    if (!response.data?.id)
+      throw new Error('Instagram media container creation failed: no ID returned');
     return response.data.id;
   }
 
@@ -134,7 +147,8 @@ export class InstagramPublishingConnector implements PublishingConnector {
       body,
     });
     throwOnError(response);
-    if (!response.data?.id) throw new Error('Instagram carousel container creation failed: no ID returned');
+    if (!response.data?.id)
+      throw new Error('Instagram carousel container creation failed: no ID returned');
     return response.data.id;
   }
 
@@ -156,16 +170,28 @@ export class InstagramPublishingConnector implements PublishingConnector {
 
       if (status === 'FINISHED') return;
       if (status === 'ERROR' || status === 'EXPIRED') {
-        throw new ProviderError(`Instagram media container failed to process: ${status}`, 'container_failed', false);
+        throw new ProviderError(
+          `Instagram media container failed to process: ${status}`,
+          'container_failed',
+          false,
+        );
       }
       if (Date.now() >= deadline) {
-        throw new ProviderError('Instagram media container did not finish processing in time', 'container_timeout', true);
+        throw new ProviderError(
+          'Instagram media container did not finish processing in time',
+          'container_timeout',
+          true,
+        );
       }
       await new Promise((resolve) => setTimeout(resolve, pollIntervalMs));
     }
   }
 
-  private async publishContainer(channel: ChannelRecord, token: string, containerId: string): Promise<PublishResult> {
+  private async publishContainer(
+    channel: ChannelRecord,
+    token: string,
+    containerId: string,
+  ): Promise<PublishResult> {
     const response = await this.config.graphClient.request<{ id: string }>({
       method: 'POST',
       path: `/${channel.externalId}/media_publish`,
@@ -191,7 +217,11 @@ export class InstagramPublishingConnector implements PublishingConnector {
   async insights(channel: ChannelRecord, externalId: string): Promise<Insights> {
     const token = this.getToken(channel);
     const response = await this.config.graphClient.request<{
-      data: Array<{ name: string; values?: Array<{ value: number }>; total_value?: { value: number } }>;
+      data: Array<{
+        name: string;
+        values?: Array<{ value: number }>;
+        total_value?: { value: number };
+      }>;
     }>({
       method: 'GET',
       path: `/${externalId}/insights`,

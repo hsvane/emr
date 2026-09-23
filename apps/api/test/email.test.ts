@@ -23,7 +23,11 @@ interface TestResult {
 }
 
 async function put(t: TestApp, agent: Agent, key: string, value: unknown) {
-  const res = await call(t, agent, { method: 'PUT', url: `/v1/settings/${key}`, payload: { value } });
+  const res = await call(t, agent, {
+    method: 'PUT',
+    url: `/v1/settings/${key}`,
+    payload: { value },
+  });
   if (res.statusCode !== 200) throw new Error(`put ${key} failed: ${res.body}`);
 }
 
@@ -119,7 +123,11 @@ describe('email', () => {
     expect((cold.json() as { code: string }).code).toBe('step_up_required');
     const none = await sendTest(t, acmeStepped);
     expect(none.statusCode).toBe(200);
-    expect(none.json()).toMatchObject({ status: 'failed', error: 'email_not_configured', verifiedAt: null });
+    expect(none.json()).toMatchObject({
+      status: 'failed',
+      error: 'email_not_configured',
+      verifiedAt: null,
+    });
     expect(t.mailers.platformMailer.sent).toHaveLength(0);
   });
 

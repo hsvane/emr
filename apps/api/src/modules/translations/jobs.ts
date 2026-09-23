@@ -11,11 +11,7 @@
  */
 import { Type } from '@sinclair/typebox';
 
-import {
-  listTranslatableSources,
-  translatableEntries,
-  type TranslatableEntry,
-} from '@mjolnir/db';
+import { listTranslatableSources, translatableEntries, type TranslatableEntry } from '@mjolnir/db';
 
 import { isEntityAllowed, readTranslationSettings, tenantTranslator } from './engine.js';
 import { TRANSLATE_JOB } from './hooks.js';
@@ -26,7 +22,12 @@ import {
   type TranslationDeps,
 } from './service.js';
 import type { RequestContext } from '../../lib/context.js';
-import { defineJob, defineTask, type JobRunInfo, type TaskContext } from '../../lib/jobs-registry.js';
+import {
+  defineJob,
+  defineTask,
+  type JobRunInfo,
+  type TaskContext,
+} from '../../lib/jobs-registry.js';
 import { AppError } from '../../lib/problem.js';
 
 export interface TranslateJobPayload extends Record<string, unknown> {
@@ -56,7 +57,12 @@ export const translateJob = defineJob<TranslateJobPayload>({
         signal: job.signal,
       });
       ctx.log.debug(
-        { entityType: payload.entityType, field: payload.field, targetLocale: payload.targetLocale, outcome: outcome.kind },
+        {
+          entityType: payload.entityType,
+          field: payload.field,
+          targetLocale: payload.targetLocale,
+          outcome: outcome.kind,
+        },
         'translation job done',
       );
     } catch (err) {
@@ -80,8 +86,12 @@ export interface BackfillParams extends Record<string, unknown> {
 }
 
 const BackfillParamsSchema = Type.Object({
-  entityTypes: Type.Optional(Type.Array(Type.String({ minLength: 1, maxLength: 64 }), { maxItems: 20 })),
-  targetLocales: Type.Optional(Type.Array(Type.String({ minLength: 2, maxLength: 10 }), { maxItems: 20 })),
+  entityTypes: Type.Optional(
+    Type.Array(Type.String({ minLength: 1, maxLength: 64 }), { maxItems: 20 }),
+  ),
+  targetLocales: Type.Optional(
+    Type.Array(Type.String({ minLength: 2, maxLength: 10 }), { maxItems: 20 }),
+  ),
   since: Type.Optional(Type.String({ format: 'date-time' })),
 });
 
@@ -91,7 +101,9 @@ const MAX_CONSECUTIVE_FAILURES = 10;
 
 async function waitUntil(resetAt: Date, signal: AbortSignal): Promise<void> {
   while (!signal.aborted && Date.now() < resetAt.getTime()) {
-    await new Promise((resolve) => setTimeout(resolve, Math.min(1000, resetAt.getTime() - Date.now())));
+    await new Promise((resolve) =>
+      setTimeout(resolve, Math.min(1000, resetAt.getTime() - Date.now())),
+    );
   }
 }
 
@@ -103,7 +115,9 @@ async function backfill(ctx: RequestContext, params: BackfillParams, task: TaskC
     throw new AppError({ status: 409, code: 'translation_disabled' });
   }
   const targets = [
-    ...new Set((params.targetLocales ?? settings.targetLocales).map((l) => targetLocaleOf(deps.config, l))),
+    ...new Set(
+      (params.targetLocales ?? settings.targetLocales).map((l) => targetLocaleOf(deps.config, l)),
+    ),
   ];
   if (targets.length === 0) {
     throw new AppError({ status: 422, code: 'invalid_task_params', detail: 'no target locales' });
@@ -157,7 +171,10 @@ async function backfill(ctx: RequestContext, params: BackfillParams, task: TaskC
               }
               totals.failed += 1;
               consecutiveFailures += 1;
-              task.log.warn({ err, entityType: entry.entityType, targetLocale }, 'backfill item failed');
+              task.log.warn(
+                { err, entityType: entry.entityType, targetLocale },
+                'backfill item failed',
+              );
               if (consecutiveFailures >= MAX_CONSECUTIVE_FAILURES) throw err;
               break;
             }

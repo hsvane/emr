@@ -121,7 +121,12 @@ export async function upsertSetting(
 }
 
 /** Writes back a rotated value for an existing row without touching `updatedBy` (§14.4). */
-export async function updateSettingValue(db: Db, key: string, encoded: unknown, at: Date): Promise<void> {
+export async function updateSettingValue(
+  db: Db,
+  key: string,
+  encoded: unknown,
+  at: Date,
+): Promise<void> {
   await db.update(settings).set({ value: encoded, updatedAt: at }).where(eq(settings.key, key));
 }
 
@@ -137,7 +142,11 @@ export async function deleteSetting(db: Db, key: string): Promise<void> {
  * from the registry, which `readAllSettings` would otherwise skip. Returns `null` when the row
  * isn't an encrypted value or is already on the active key.
  */
-export function rotateStoredValue(keys: KeyProvider, key: string, stored: unknown): EncryptedValue | null {
+export function rotateStoredValue(
+  keys: KeyProvider,
+  key: string,
+  stored: unknown,
+): EncryptedValue | null {
   if (!isEncrypted(stored) || isCurrent(keys, stored.$encrypted)) return null;
   const plaintext = decrypt(keys, stored.$encrypted, aad(SETTINGS_TABLE, SETTINGS_COLUMN, key));
   return { $encrypted: encrypt(keys, plaintext, aad(SETTINGS_TABLE, SETTINGS_COLUMN, key)) };
@@ -250,7 +259,9 @@ function unionOptions(schema: TSchema): string | undefined {
   const branches = (schema as { anyOf?: TSchema[] }).anyOf;
   if (!branches) return undefined;
   const options = branches.map((branch) => (branch as { const?: unknown }).const);
-  return options.every((option) => option !== undefined) ? options.map(String).join(', ') : undefined;
+  return options.every((option) => option !== undefined)
+    ? options.map(String).join(', ')
+    : undefined;
 }
 
 export function validateSettingValue(

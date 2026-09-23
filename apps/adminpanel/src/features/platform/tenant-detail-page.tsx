@@ -120,7 +120,10 @@ function TenantDetailView({ detail }: { detail: TenantDetail }) {
     { key: 'abort', show: canProvision && tenant.status === 'provisioning' && !running },
     {
       key: 'remove',
-      show: canDelete && (tenant.status === 'active' || tenant.status === 'suspended') && !tenant.isSystem,
+      show:
+        canDelete &&
+        (tenant.status === 'active' || tenant.status === 'suspended') &&
+        !tenant.isSystem,
       variant: 'destructive',
     },
   ];
@@ -169,7 +172,9 @@ function TenantDetailView({ detail }: { detail: TenantDetail }) {
       ) : null}
       {tenant.status === 'deleted' ? (
         <Alert>
-          <AlertDescription>{t('detail.deleted', { when: formatters.dateTime(tenant.deletedAt) })}</AlertDescription>
+          <AlertDescription>
+            {t('detail.deleted', { when: formatters.dateTime(tenant.deletedAt) })}
+          </AlertDescription>
         </Alert>
       ) : null}
 
@@ -334,7 +339,10 @@ function EditCard({ detail }: { detail: TenantDetail }) {
           <Field label={t('tenants.name')} error={form.formState.errors.name?.message}>
             {(props) => <Input {...props} {...form.register('name')} />}
           </Field>
-          <Field label={t('wizard.default_locale')} error={form.formState.errors.defaultLocale?.message}>
+          <Field
+            label={t('wizard.default_locale')}
+            error={form.formState.errors.defaultLocale?.message}
+          >
             {(props) => (
               <Select {...props} {...form.register('defaultLocale')}>
                 {env.locales.supported.map((locale) => (
@@ -347,7 +355,9 @@ function EditCard({ detail }: { detail: TenantDetail }) {
           </Field>
           <DsnField
             label={t('wizard.readonly_dsn')}
-            hint={detail.hasReadonlyDsn ? t('detail.readonly_dsn_keep') : t('wizard.readonly_dsn_hint')}
+            hint={
+              detail.hasReadonlyDsn ? t('detail.readonly_dsn_keep') : t('wizard.readonly_dsn_hint')
+            }
             error={form.formState.errors.readonlyDsn?.message}
             register={form.register('readonlyDsn')}
             value={() => {
@@ -367,7 +377,9 @@ function EditCard({ detail }: { detail: TenantDetail }) {
           ) : null}
           <div className="flex items-center gap-3">
             <SubmitButton busy={save.isPending}>{t('common:actions.save')}</SubmitButton>
-            {saved ? <span className="text-sm text-muted-foreground">{t('common:state.saved')}</span> : null}
+            {saved ? (
+              <span className="text-sm text-muted-foreground">{t('common:state.saved')}</span>
+            ) : null}
           </div>
         </form>
       </CardContent>

@@ -43,12 +43,16 @@ export default function () {
   const res = http.post(
     `${BASE_URL}/auth/login`,
     JSON.stringify({ email: EMAIL, password: PASSWORD }),
-    { headers: { 'Content-Type': 'application/json', ...CSRF_HEADERS }, tags: { name: 'auth_login' } },
+    {
+      headers: { 'Content-Type': 'application/json', ...CSRF_HEADERS },
+      tags: { name: 'auth_login' },
+    },
   );
   loginDuration.add(res.timings.duration);
   check(res, {
     'status is 200': (r) => r.status === 200,
-    'not rate-limited (raise K6_EMAIL/PASSWORD VUs or lower rate if this fails)': (r) => r.status !== 429,
+    'not rate-limited (raise K6_EMAIL/PASSWORD VUs or lower rate if this fails)': (r) =>
+      r.status !== 429,
   });
   sleep(1);
 }

@@ -38,7 +38,6 @@ export interface EmailLogPage {
   limit: number;
 }
 
-
 /** Returns up to `limit + 1` rows so the caller knows whether a next page exists. */
 export async function listEmailLog(
   db: Db,

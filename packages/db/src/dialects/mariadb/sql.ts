@@ -53,7 +53,9 @@ export function upsert<TBuilder extends { onDuplicateKeyUpdate(config: never): u
   // Drizzle types `set` per table; the clause is validated by the caller's column references.
   // For MariaDB, we only need the `set` part of the config.
   const builder = insert as unknown as { onDuplicateKeyUpdate(config: UpsertConfig): unknown };
-  return builder.onDuplicateKeyUpdate({ set: clause.set }) as ReturnType<TBuilder['onDuplicateKeyUpdate']>;
+  return builder.onDuplicateKeyUpdate({ set: clause.set }) as ReturnType<
+    TBuilder['onDuplicateKeyUpdate']
+  >;
 }
 
 interface UpsertConfig {

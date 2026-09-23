@@ -79,8 +79,6 @@ export function useConfirm() {
     resolver.current = null;
     setState(null);
   }, []);
-  const dialog = state ? (
-    <ConfirmDialog open options={state} onResolve={onResolve} />
-  ) : null;
+  const dialog = state ? <ConfirmDialog open options={state} onResolve={onResolve} /> : null;
   return { confirm, dialog };
 }

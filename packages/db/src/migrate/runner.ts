@@ -67,7 +67,10 @@ export async function currentVersion(
 ): Promise<number> {
   try {
     const applied = await appliedMigrations(executor, group);
-    return versionFromApplied(applied.map((row) => row.idx), files);
+    return versionFromApplied(
+      applied.map((row) => row.idx),
+      files,
+    );
   } catch {
     return 0;
   }

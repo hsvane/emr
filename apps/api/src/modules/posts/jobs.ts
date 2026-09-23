@@ -26,9 +26,20 @@ import {
   listTargetsByPost,
   updateTarget,
 } from './repository.js';
-import { extractLink, finalizePostStatus, mediaKind, startPublishing, targetTypeFor } from './service.js';
+import {
+  extractLink,
+  finalizePostStatus,
+  mediaKind,
+  startPublishing,
+  targetTypeFor,
+} from './service.js';
 import type { RequestContext } from '../../lib/context.js';
-import { defineCron, defineJob, type CronRunInfo, type JobRunInfo } from '../../lib/jobs-registry.js';
+import {
+  defineCron,
+  defineJob,
+  type CronRunInfo,
+  type JobRunInfo,
+} from '../../lib/jobs-registry.js';
 import { safeFetch } from '../../lib/safe-fetch.js';
 import { findFileById, type FileRow } from '../files/repository.js';
 import { PUBLISHING_MEDIA_URL_TTL_SECONDS, fileTokenCodec, urlFor } from '../files/service.js';
@@ -72,7 +83,10 @@ function mapProviderErrorCode(code: string | number): string {
   return KNOWN_PROVIDER_ERROR_CODES.has(key) ? key : 'provider_error';
 }
 
-function graphClientFor(ctx: RequestContext, services: JobRunInfo['services'] | CronRunInfo['services']) {
+function graphClientFor(
+  ctx: RequestContext,
+  services: JobRunInfo['services'] | CronRunInfo['services'],
+) {
   return new MetaGraphClient({
     appId: services.config.META_APP_ID,
     appSecret: services.config.META_APP_SECRET,
@@ -101,11 +115,21 @@ function connectorFor(
 }
 
 function channelRecord(channel: ChannelRow): ChannelRecord {
-  return { id: channel.id, externalId: channel.externalId, type: channel.type, accessTokenEnc: channel.accessTokenEnc };
+  return {
+    id: channel.id,
+    externalId: channel.externalId,
+    type: channel.type,
+    accessTokenEnc: channel.accessTokenEnc,
+  };
 }
 
 /** Marks a target failed with a catalog key and re-derives the post status, in one transaction. */
-async function failTarget(ctx: RequestContext, postId: string, targetId: string, errorKey: string): Promise<void> {
+async function failTarget(
+  ctx: RequestContext,
+  postId: string,
+  targetId: string,
+  errorKey: string,
+): Promise<void> {
   await ctx.db.transaction(async (tx) => {
     await updateTarget(tx, targetId, { status: 'failed', error: errorKey });
     await ctx.audit({
@@ -134,7 +158,11 @@ export const publishingPublish = defineJob<PublishingPublishPayload>({
     if (target.externalPostId) {
       await ctx.db.transaction(async (tx) => {
         if (target.status !== 'published') {
-          await updateTarget(tx, target.id, { status: 'published', error: null, publishedAt: target.publishedAt ?? new Date() });
+          await updateTarget(tx, target.id, {
+            status: 'published',
+            error: null,
+            publishedAt: target.publishedAt ?? new Date(),
+          });
         }
         await finalizePostStatus(tx, target.postId);
       });
@@ -180,7 +208,10 @@ export const publishingPublish = defineJob<PublishingPublishPayload>({
       }
 
       // Temporary public media URLs, minted per attempt with a short TTL and never persisted (§13.7).
-      const deps = { config: job.services.config, tokens: fileTokenCodec(job.services.config.SECURITY_STATE_SECRET) };
+      const deps = {
+        config: job.services.config,
+        tokens: fileTokenCodec(job.services.config.SECURITY_STATE_SECRET),
+      };
       const media: Array<{ type: 'image' | 'video'; url: string }> = [];
       for (const file of files) {
         const kind = mediaKind(file.mime);
@@ -188,7 +219,9 @@ export const publishingPublish = defineJob<PublishingPublishPayload>({
           await failTarget(ctx, post.id, target.id, 'invalid_media_type');
           return;
         }
-        const { url } = await urlFor(ctx, deps, file.id, undefined, { ttlSecondsOverride: PUBLISHING_MEDIA_URL_TTL_SECONDS });
+        const { url } = await urlFor(ctx, deps, file.id, undefined, {
+          ttlSecondsOverride: PUBLISHING_MEDIA_URL_TTL_SECONDS,
+        });
         media.push({ type: kind, url });
       }
 
@@ -197,7 +230,11 @@ export const publishingPublish = defineJob<PublishingPublishPayload>({
       const payloadForProvider: Record<string, unknown> =
         channel.type === 'facebook'
           ? { ...(message ? { message } : {}), ...(link ? { link } : {}), media }
-          : { ...(message ? { message } : {}), media, reel: targetTypeFor(channel.type, files) === 'instagram_reel' };
+          : {
+              ...(message ? { message } : {}),
+              media,
+              reel: targetTypeFor(channel.type, files) === 'instagram_reel',
+            };
 
       const result = await connector.publish(channelRecord(channel), payloadForProvider);
 
@@ -217,14 +254,23 @@ export const publishingPublish = defineJob<PublishingPublishPayload>({
         });
         await finalizePostStatus(tx, post.id);
       });
-      ctx.log.info({ postId: post.id, targetId: target.id, channelId: channel.id }, 'Post target published');
+      ctx.log.info(
+        { postId: post.id, targetId: target.id, channelId: channel.id },
+        'Post target published',
+      );
     } catch (error) {
       const lastAttempt = job.attempt >= job.maxAttempts;
       if (error instanceof ProviderError && !error.retryable) {
         const errorKey = mapProviderErrorCode(error.code);
         await failTarget(ctx, post.id, target.id, errorKey);
         ctx.log.warn(
-          { postId: post.id, targetId: target.id, errorKey, providerCode: error.code, providerMessage: error.message },
+          {
+            postId: post.id,
+            targetId: target.id,
+            errorKey,
+            providerCode: error.code,
+            providerMessage: error.message,
+          },
           'Post target publish failed (non-retryable)',
         );
         return;
@@ -234,12 +280,18 @@ export const publishingPublish = defineJob<PublishingPublishPayload>({
         // Out of attempts: settle the target so the post never stays `publishing` forever, then
         // rethrow so the queue records the failure (CLAUDE.md hard rule 13).
         await failTarget(ctx, post.id, target.id, 'provider_error');
-        ctx.log.error({ postId: post.id, targetId: target.id, error: errorMsg }, 'Post target publish failed (attempts exhausted)');
+        ctx.log.error(
+          { postId: post.id, targetId: target.id, error: errorMsg },
+          'Post target publish failed (attempts exhausted)',
+        );
         throw error;
       }
       // Back to `pending` so a resumed attempt is distinguishable from an in-flight one.
       await updateTarget(ctx.db.write, target.id, { status: 'pending' });
-      ctx.log.warn({ postId: post.id, targetId: target.id, attempt: job.attempt, error: errorMsg }, 'Post target publish failed (retrying)');
+      ctx.log.warn(
+        { postId: post.id, targetId: target.id, attempt: job.attempt, error: errorMsg },
+        'Post target publish failed (retrying)',
+      );
       throw error;
     }
   },
@@ -253,18 +305,29 @@ export const publishingDelete = defineJob<PublishingDeletePayload>({
   async handler(ctx, payload, job) {
     const channel = await getChannelById(ctx.db.read, payload.channelId);
     if (!channel || channel.status !== 'active') {
-      ctx.log.warn({ channelId: payload.channelId, externalPostId: payload.externalPostId }, 'Cannot delete remote post: channel unavailable');
+      ctx.log.warn(
+        { channelId: payload.channelId, externalPostId: payload.externalPostId },
+        'Cannot delete remote post: channel unavailable',
+      );
       return;
     }
     const connector = connectorFor(ctx, job.services, channel.type);
     if (!connector) return;
     try {
       await connector.delete(channelRecord(channel), payload.externalPostId);
-      ctx.log.info({ channelId: channel.id, externalPostId: payload.externalPostId }, 'Remote post deleted');
+      ctx.log.info(
+        { channelId: channel.id, externalPostId: payload.externalPostId },
+        'Remote post deleted',
+      );
     } catch (error) {
       if (error instanceof ProviderError && !error.retryable) {
         ctx.log.warn(
-          { channelId: channel.id, externalPostId: payload.externalPostId, providerCode: error.code, providerMessage: error.message },
+          {
+            channelId: channel.id,
+            externalPostId: payload.externalPostId,
+            providerCode: error.code,
+            providerMessage: error.message,
+          },
           'Remote post deletion rejected by provider',
         );
         return;
@@ -298,10 +361,17 @@ export const publishingScheduler = defineCron({
         const fresh = await getPostById(tx, post.id);
         if (!fresh || fresh.status !== 'scheduled') return;
         const targets = await listTargetsByPost(tx, post.id);
-        await startPublishing(ctx, tx, fresh, targets.map((row) => row.id), 'post.scheduled_publish');
+        await startPublishing(
+          ctx,
+          tx,
+          fresh,
+          targets.map((row) => row.id),
+          'post.scheduled_publish',
+        );
       });
     }
-    if (due.length > 0) ctx.log.info({ count: due.length }, 'Scheduled posts enqueued for publishing');
+    if (due.length > 0)
+      ctx.log.info({ count: due.length }, 'Scheduled posts enqueued for publishing');
   },
 });
 
@@ -327,7 +397,10 @@ export const publishingInsights = defineCron({
       return at - bt;
     });
 
-    const connectors = new Map<string, { channel: ChannelRow; connector: PublishingConnector } | null>();
+    const connectors = new Map<
+      string,
+      { channel: ChannelRow; connector: PublishingConnector } | null
+    >();
     let refreshed = 0;
     for (const target of targets) {
       if (run.signal.aborted) return;
@@ -336,19 +409,28 @@ export const publishingInsights = defineCron({
       let entry = connectors.get(target.channelId);
       if (entry === undefined) {
         const channel = await getChannelById(ctx.db.read, target.channelId);
-        const connector = channel && channel.status === 'active' ? connectorFor(ctx, run.services, channel.type) : null;
+        const connector =
+          channel && channel.status === 'active'
+            ? connectorFor(ctx, run.services, channel.type)
+            : null;
         entry = channel && connector ? { channel, connector } : null;
         connectors.set(target.channelId, entry);
       }
       if (!entry || !entry.connector.insights) continue;
 
       try {
-        const insights = await entry.connector.insights(channelRecord(entry.channel), target.externalPostId);
+        const insights = await entry.connector.insights(
+          channelRecord(entry.channel),
+          target.externalPostId,
+        );
         const values: Record<string, number> = {};
         for (const [key, value] of Object.entries(insights)) {
           if (typeof value === 'number') values[key] = value;
         }
-        await updateTarget(ctx.db.write, target.id, { insights: values, insightsFetchedAt: new Date() });
+        await updateTarget(ctx.db.write, target.id, {
+          insights: values,
+          insightsFetchedAt: new Date(),
+        });
         refreshed++;
       } catch (error) {
         if (error instanceof ProviderError && error.retryable) {
@@ -359,7 +441,10 @@ export const publishingInsights = defineCron({
           return;
         }
         const errorMsg = error instanceof Error ? error.message : String(error);
-        ctx.log.warn({ targetId: target.id, channelId: target.channelId, error: errorMsg }, 'Insights refresh failed for target');
+        ctx.log.warn(
+          { targetId: target.id, channelId: target.channelId, error: errorMsg },
+          'Insights refresh failed for target',
+        );
       }
     }
     ctx.log.info({ refreshed, total: targets.length }, 'Insights refresh finished');

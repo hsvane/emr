@@ -119,11 +119,22 @@ export function createSqlJobQueue(options: SqlJobQueueOptions): JobQueue {
       .set(
         exhausted
           ? { lastError, leaseUntil: null, runAt: DEAD_LETTER_RUN_AT }
-          : { attempt: nextAttempt, lastError, leaseUntil: null, runAt: calculateNextRunAt(nextAttempt) },
+          : {
+              attempt: nextAttempt,
+              lastError,
+              leaseUntil: null,
+              runAt: calculateNextRunAt(nextAttempt),
+            },
       )
       .where(eq(jobs.id, row.id));
     log.warn(
-      { err, queue: row.queue, attempt: row.attempt, maxAttempts: row.maxAttempts, deadLetter: exhausted },
+      {
+        err,
+        queue: row.queue,
+        attempt: row.attempt,
+        maxAttempts: row.maxAttempts,
+        deadLetter: exhausted,
+      },
       'job failed',
     );
   };
@@ -154,7 +165,9 @@ export function createSqlJobQueue(options: SqlJobQueueOptions): JobQueue {
     while (polling && worker.abortControllers.size < worker.concurrency) {
       const row = await claimOne(queue);
       if (!row) break;
-      void run(queue, worker, row).catch((err) => log.error({ err, queue }, 'job settlement failed'));
+      void run(queue, worker, row).catch((err) =>
+        log.error({ err, queue }, 'job settlement failed'),
+      );
     }
   };
 
@@ -187,7 +200,10 @@ export function createSqlJobQueue(options: SqlJobQueueOptions): JobQueue {
   };
 
   const count = async (where: SQL | undefined): Promise<number> => {
-    const [row] = await db.read.select({ n: sql<number>`count(*)` }).from(jobs).where(where);
+    const [row] = await db.read
+      .select({ n: sql<number>`count(*)` })
+      .from(jobs)
+      .where(where);
     return Number(row?.n ?? 0);
   };
 
@@ -267,7 +283,14 @@ export function createSqlJobQueue(options: SqlJobQueueOptions): JobQueue {
           count(and(eq(jobs.queue, queue), lte(jobs.runAt, now), idle)),
           count(and(eq(jobs.queue, queue), gt(jobs.leaseUntil, now))),
           count(and(eq(jobs.queue, queue), gte(jobs.runAt, DEAD_LETTER_RUN_AT))),
-          count(and(eq(jobs.queue, queue), gt(jobs.runAt, now), lt(jobs.runAt, DEAD_LETTER_RUN_AT), idle)),
+          count(
+            and(
+              eq(jobs.queue, queue),
+              gt(jobs.runAt, now),
+              lt(jobs.runAt, DEAD_LETTER_RUN_AT),
+              idle,
+            ),
+          ),
         ]);
         stats.push({ queue, queued, active, failed, scheduled });
       }
@@ -279,7 +302,11 @@ export function createSqlJobQueue(options: SqlJobQueueOptions): JobQueue {
         gte(jobs.runAt, DEAD_LETTER_RUN_AT),
         query.tenantId ? eq(jsonGet(jobs.data, ['tenantId']), query.tenantId) : undefined,
       );
-      const base = db.read.select().from(jobs).where(where).orderBy(desc(jobs.createdAt), desc(jobs.id));
+      const base = db.read
+        .select()
+        .from(jobs)
+        .where(where)
+        .orderBy(desc(jobs.createdAt), desc(jobs.id));
       const rows = query.limit ? await base.limit(query.limit) : await base;
       return rows.map((row) => ({
         ...envelopeOf(row),

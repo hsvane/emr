@@ -10,7 +10,11 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vites
 
 import { aad, encrypt, envKeyProvider } from '@mjolnir/crypto';
 import { newId } from '@mjolnir/db';
-import { FacebookPublishingConnector, InstagramPublishingConnector, ProviderError } from '@mjolnir/integrations';
+import {
+  FacebookPublishingConnector,
+  InstagramPublishingConnector,
+  ProviderError,
+} from '@mjolnir/integrations';
 
 import { startTestApp, TEST_KEY, type TestApp } from './support/app.js';
 import { anonymous, asOwner, call, type Agent } from './support/auth.js';
@@ -97,7 +101,10 @@ describe('Publishing: posts, jobs and crons (spec §13.7, §13.8)', () => {
   // --- Helpers ---------------------------------------------------------------
 
   /** An active channel with a real (encrypted) token, since the connector decrypts it before publishing. */
-  async function seedChannel(type: 'facebook' | 'instagram' | 'whatsapp', status: 'active' | 'needs_reauth' = 'active') {
+  async function seedChannel(
+    type: 'facebook' | 'instagram' | 'whatsapp',
+    status: 'active' | 'needs_reauth' = 'active',
+  ) {
     const id = newId();
     const keys = envKeyProvider(new Map([['k1', TEST_KEY]]), 'k1');
     await insertChannel(db.write, {
@@ -124,13 +131,20 @@ describe('Publishing: posts, jobs and crons (spec §13.7, §13.8)', () => {
     const res = await call(t, owner, {
       method: 'POST',
       url: '/v1/files',
-      ...multipartBody([{ name: 'file', value: body, filename: 'pic.png', contentType: 'image/png' }]),
+      ...multipartBody([
+        { name: 'file', value: body, filename: 'pic.png', contentType: 'image/png' },
+      ]),
     });
     expect(res.statusCode).toBe(201);
     return (res.json() as { id: string }).id;
   }
 
-  async function createPost(input: { body?: string; media?: string[]; targets?: string[]; scheduledAt?: string }) {
+  async function createPost(input: {
+    body?: string;
+    media?: string[];
+    targets?: string[];
+    scheduledAt?: string;
+  }) {
     const res = await call(t, owner, { method: 'POST', url: '/v1/posts', payload: input });
     expect(res.statusCode).toBe(201);
     return res.json() as PostView;
@@ -148,7 +162,9 @@ describe('Publishing: posts, jobs and crons (spec §13.7, §13.8)', () => {
     const { id } = res.json() as { id: string };
     const runs = await call(t, owner, { url: `/v1/crons/${key}/runs` });
     expect(runs.statusCode).toBe(200);
-    const mine = (runs.json() as { items: { id: string; status: string }[] }).items.find((r) => r.id === id);
+    const mine = (runs.json() as { items: { id: string; status: string }[] }).items.find(
+      (r) => r.id === id,
+    );
     expect(mine?.status).toBe('succeeded');
   }
 
@@ -157,7 +173,9 @@ describe('Publishing: posts, jobs and crons (spec §13.7, §13.8)', () => {
   it('requires a session on every posts route', async () => {
     const anon = anonymous();
     expect((await call(t, anon, { url: '/v1/posts' })).statusCode).toBe(401);
-    expect((await call(t, anon, { method: 'POST', url: '/v1/posts', payload: {} })).statusCode).toBe(401);
+    expect(
+      (await call(t, anon, { method: 'POST', url: '/v1/posts', payload: {} })).statusCode,
+    ).toBe(401);
   });
 
   it('creates a draft and reports validation issues to the author', async () => {
@@ -165,7 +183,11 @@ describe('Publishing: posts, jobs and crons (spec §13.7, §13.8)', () => {
     const post = await createPost({ body: 'Hello world', targets: [channel] });
     expect(post.status).toBe('draft');
     expect(post.targets).toHaveLength(1);
-    expect(post.targets[0]).toMatchObject({ channelId: channel, channelType: 'facebook', status: 'pending' });
+    expect(post.targets[0]).toMatchObject({
+      channelId: channel,
+      channelType: 'facebook',
+      status: 'pending',
+    });
 
     const ok = await call(t, owner, { method: 'POST', url: `/v1/posts/${post.id}/validate` });
     expect(ok.statusCode).toBe(200);
@@ -174,9 +196,14 @@ describe('Publishing: posts, jobs and crons (spec §13.7, §13.8)', () => {
     const empty = await createPost({ body: '', targets: [] });
     const invalid = await call(t, owner, { method: 'POST', url: `/v1/posts/${empty.id}/validate` });
     expect(invalid.statusCode).toBe(200);
-    const validation = invalid.json() as { valid: boolean; issues: { code: string; message: string }[] };
+    const validation = invalid.json() as {
+      valid: boolean;
+      issues: { code: string; message: string }[];
+    };
     expect(validation.valid).toBe(false);
-    expect(validation.issues.map((i) => i.code)).toEqual(expect.arrayContaining(['post.no_targets', 'post.empty']));
+    expect(validation.issues.map((i) => i.code)).toEqual(
+      expect.arrayContaining(['post.no_targets', 'post.empty']),
+    );
     for (const issue of validation.issues) expect(issue.message.length).toBeGreaterThan(0);
   });
 
@@ -185,10 +212,22 @@ describe('Publishing: posts, jobs and crons (spec §13.7, §13.8)', () => {
     const png = await uploadPng();
     const post = await createPost({ body: 'PNG on Instagram', media: [png], targets: [instagram] });
 
-    const validation = await call(t, owner, { method: 'POST', url: `/v1/posts/${post.id}/validate` });
-    const issues = (validation.json() as { valid: boolean; issues: { channelId?: string; fileId?: string; code: string }[] }).issues;
+    const validation = await call(t, owner, {
+      method: 'POST',
+      url: `/v1/posts/${post.id}/validate`,
+    });
+    const issues = (
+      validation.json() as {
+        valid: boolean;
+        issues: { channelId?: string; fileId?: string; code: string }[];
+      }
+    ).issues;
     expect(issues).toContainEqual(
-      expect.objectContaining({ channelId: instagram, fileId: png, code: 'media.unsupported_format' }),
+      expect.objectContaining({
+        channelId: instagram,
+        fileId: png,
+        code: 'media.unsupported_format',
+      }),
     );
 
     const publish = await call(t, owner, { method: 'POST', url: `/v1/posts/${post.id}/publish` });
@@ -196,7 +235,10 @@ describe('Publishing: posts, jobs and crons (spec §13.7, §13.8)', () => {
     const problem = publish.json() as Problem;
     expect(problem.code).toBe('post_invalid');
     expect(problem.errors).toContainEqual(
-      expect.objectContaining({ path: `targets.${instagram}.${png}`, code: 'media.unsupported_format' }),
+      expect.objectContaining({
+        path: `targets.${instagram}.${png}`,
+        code: 'media.unsupported_format',
+      }),
     );
     expect(igPublish).not.toHaveBeenCalled();
     expect((await getPost(post.id)).status).toBe('draft');
@@ -206,10 +248,17 @@ describe('Publishing: posts, jobs and crons (spec §13.7, §13.8)', () => {
     const stale = await seedChannel('facebook', 'needs_reauth');
     const whatsapp = await seedChannel('whatsapp');
     const post = await createPost({ body: 'nope', targets: [stale, whatsapp] });
-    const validation = await call(t, owner, { method: 'POST', url: `/v1/posts/${post.id}/validate` });
+    const validation = await call(t, owner, {
+      method: 'POST',
+      url: `/v1/posts/${post.id}/validate`,
+    });
     const issues = (validation.json() as { issues: { channelId?: string; code: string }[] }).issues;
-    expect(issues).toContainEqual(expect.objectContaining({ channelId: stale, code: 'post.channel_inactive' }));
-    expect(issues).toContainEqual(expect.objectContaining({ channelId: whatsapp, code: 'post.channel_unsupported' }));
+    expect(issues).toContainEqual(
+      expect.objectContaining({ channelId: stale, code: 'post.channel_inactive' }),
+    );
+    expect(issues).toContainEqual(
+      expect.objectContaining({ channelId: whatsapp, code: 'post.channel_unsupported' }),
+    );
   });
 
   // --- Publish now ---------------------------------------------------------------
@@ -217,7 +266,11 @@ describe('Publishing: posts, jobs and crons (spec §13.7, §13.8)', () => {
   it('publishes now: text, link and an image reach the Facebook connector and the target records the remote id', async () => {
     const channel = await seedChannel('facebook');
     const png = await uploadPng();
-    const post = await createPost({ body: 'Read this https://example.com/article now', media: [png], targets: [channel] });
+    const post = await createPost({
+      body: 'Read this https://example.com/article now',
+      media: [png],
+      targets: [channel],
+    });
     expect(post.link).toBe('https://example.com/article');
 
     const res = await call(t, owner, { method: 'POST', url: `/v1/posts/${post.id}/publish` });
@@ -240,7 +293,11 @@ describe('Publishing: posts, jobs and crons (spec §13.7, §13.8)', () => {
     expect(payload.media[0]?.url).toMatch(/^https?:\/\//);
 
     // Published posts are read-only and show up in the status filter.
-    const patch = await call(t, owner, { method: 'PATCH', url: `/v1/posts/${post.id}`, payload: { body: 'edited' } });
+    const patch = await call(t, owner, {
+      method: 'PATCH',
+      url: `/v1/posts/${post.id}`,
+      payload: { body: 'edited' },
+    });
     expect(patch.statusCode).toBe(409);
     const list = await call(t, owner, { url: '/v1/posts?status=published' });
     expect(list.statusCode).toBe(200);
@@ -251,7 +308,8 @@ describe('Publishing: posts, jobs and crons (spec §13.7, §13.8)', () => {
     const good = await seedChannel('facebook');
     const bad = await seedChannel('facebook');
     fbPublish.mockImplementation(async (channel: { id: string }) => {
-      if (channel.id === bad) throw new ProviderError('Graph said no', 'invalid_payload', false, 400);
+      if (channel.id === bad)
+        throw new ProviderError('Graph said no', 'invalid_payload', false, 400);
       return { externalId: 'fb_good' };
     });
     const post = await createPost({ body: 'two pages', targets: [good, bad] });
@@ -280,7 +338,9 @@ describe('Publishing: posts, jobs and crons (spec §13.7, §13.8)', () => {
       status: 'published',
       externalPostId: 'fb_retry',
     });
-    expect(fixed.targets.find((target) => target.channelId === good)?.externalPostId).toBe('fb_good');
+    expect(fixed.targets.find((target) => target.channelId === good)?.externalPostId).toBe(
+      'fb_good',
+    );
 
     const again = await call(t, owner, { method: 'POST', url: `/v1/posts/${post.id}/retry` });
     expect(again.statusCode).toBe(409);
@@ -299,7 +359,9 @@ describe('Publishing: posts, jobs and crons (spec §13.7, §13.8)', () => {
     expect(fbPublish).toHaveBeenCalledTimes(5);
 
     const dead = await t.queue.deadLetters({ tenantId });
-    expect(dead.some((letter) => letter.name === 'publishing.publish' && letter.queue === 'publishing')).toBe(true);
+    expect(
+      dead.some((letter) => letter.name === 'publishing.publish' && letter.queue === 'publishing'),
+    ).toBe(true);
 
     fbPublish.mockReset().mockResolvedValue({ externalId: 'fb_recovered' });
     const retry = await call(t, owner, { method: 'POST', url: `/v1/posts/${post.id}/retry` });
@@ -319,7 +381,10 @@ describe('Publishing: posts, jobs and crons (spec §13.7, §13.8)', () => {
     const res = await call(t, owner, { method: 'POST', url: `/v1/posts/${post.id}/publish` });
     expect(res.statusCode).toBe(200);
     expect(res.json()).toMatchObject({ status: 'published' });
-    expect((res.json() as PostView).targets[0]).toMatchObject({ status: 'published', externalPostId: 'fb_already_there' });
+    expect((res.json() as PostView).targets[0]).toMatchObject({
+      status: 'published',
+      externalPostId: 'fb_already_there',
+    });
     expect(fbPublish).not.toHaveBeenCalled();
 
     // The same job delivered again (at-least-once queue) is a no-op as well.
@@ -327,13 +392,20 @@ describe('Publishing: posts, jobs and crons (spec §13.7, §13.8)', () => {
     await updatePostRow(db.write, post.id, { status: 'publishing' });
     await t.queue.enqueue(
       'publishing',
-      { name: 'publishing.publish', tenantId, payload: { tenantId, postId: post.id, targetId: target.id } },
+      {
+        name: 'publishing.publish',
+        tenantId,
+        payload: { tenantId, postId: post.id, targetId: target.id },
+      },
       { maxAttempts: 5 },
     );
     expect(fbPublish).not.toHaveBeenCalled();
     const after = await getPost(post.id);
     expect(after.status).toBe('published');
-    expect(after.targets[0]).toMatchObject({ status: 'published', externalPostId: 'fb_already_there' });
+    expect(after.targets[0]).toMatchObject({
+      status: 'published',
+      externalPostId: 'fb_already_there',
+    });
   });
 
   // --- Scheduling ------------------------------------------------------------------
@@ -381,7 +453,11 @@ describe('Publishing: posts, jobs and crons (spec §13.7, §13.8)', () => {
     const channel = await seedChannel('facebook');
     const post = await createPost({ body: 'maybe', targets: [channel] });
     const future = new Date(Date.now() + 60 * 60 * 1000).toISOString();
-    await call(t, owner, { method: 'POST', url: `/v1/posts/${post.id}/schedule`, payload: { scheduledAt: future } });
+    await call(t, owner, {
+      method: 'POST',
+      url: `/v1/posts/${post.id}/schedule`,
+      payload: { scheduledAt: future },
+    });
 
     const cancel = await call(t, owner, { method: 'POST', url: `/v1/posts/${post.id}/cancel` });
     expect(cancel.statusCode).toBe(200);
@@ -404,7 +480,11 @@ describe('Publishing: posts, jobs and crons (spec §13.7, §13.8)', () => {
     const channel = await seedChannel('facebook');
     const post = await createPost({ body: 'edit me', targets: [channel] });
     const future = new Date(Date.now() + 60 * 60 * 1000).toISOString();
-    await call(t, owner, { method: 'POST', url: `/v1/posts/${post.id}/schedule`, payload: { scheduledAt: future } });
+    await call(t, owner, {
+      method: 'POST',
+      url: `/v1/posts/${post.id}/schedule`,
+      payload: { scheduledAt: future },
+    });
 
     const invalid = await call(t, owner, {
       method: 'PATCH',

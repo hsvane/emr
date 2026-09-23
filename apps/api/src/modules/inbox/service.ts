@@ -55,7 +55,9 @@ const IDEMPOTENCY_TTL_SECONDS = 24 * 60 * 60;
 const OUTBOUND_RATE_LIMIT_WINDOW_MS = 1000;
 
 const outboundRateLimitSetting = (channelType: 'whatsapp' | 'facebook' | 'instagram') =>
-  channelType === 'whatsapp' ? 'messaging.outbound_rate_limit_whatsapp' : 'messaging.outbound_rate_limit_messenger';
+  channelType === 'whatsapp'
+    ? 'messaging.outbound_rate_limit_whatsapp'
+    : 'messaging.outbound_rate_limit_messenger';
 
 interface ConversationCursor extends CursorPayload {
   createdAt: string;
@@ -108,7 +110,8 @@ export async function listConversations(
     repoFilters.searchLocale = filters.searchLocale;
   }
 
-  const after = filters.cursor !== undefined ? codec.decode(filters.cursor, isConversationCursor) : undefined;
+  const after =
+    filters.cursor !== undefined ? codec.decode(filters.cursor, isConversationCursor) : undefined;
 
   const rows = await listConversationsPage(db, repoFilters, {
     limit,
@@ -118,7 +121,9 @@ export async function listConversations(
   const page = rows.slice(0, limit);
   const last = page[page.length - 1];
   const nextCursor =
-    rows.length > limit && last ? codec.encode({ createdAt: last.createdAt.toISOString(), id: last.id }) : null;
+    rows.length > limit && last
+      ? codec.encode({ createdAt: last.createdAt.toISOString(), id: last.id })
+      : null;
   if (filters.search === undefined) return { items: page, nextCursor };
   const originals = await conversationsMatchingOriginal(
     db,
@@ -131,7 +136,6 @@ export async function listConversations(
   }));
   return { items, nextCursor };
 }
-
 
 /**
  * Get conversation details with full message history.
@@ -250,9 +254,12 @@ export async function sendMessage(
   },
   opts: { rateLimitStore: RateLimitStore; config: MjolnirConfig; idempotencyKey?: string },
 ) {
-  const idempotencyCacheKey = opts.idempotencyKey ? `messaging:idempotency:${opts.idempotencyKey}` : null;
+  const idempotencyCacheKey = opts.idempotencyKey
+    ? `messaging:idempotency:${opts.idempotencyKey}`
+    : null;
   if (idempotencyCacheKey) {
-    const replayed = await ctx.cache.get<ReturnType<typeof serializeSentMessage>>(idempotencyCacheKey);
+    const replayed =
+      await ctx.cache.get<ReturnType<typeof serializeSentMessage>>(idempotencyCacheKey);
     if (replayed) return replayed;
   }
 
@@ -336,7 +343,9 @@ export async function sendMessage(
   const attachments = message.attachments ?? [];
   const firstAttachment = attachments[0];
   const msgType =
-    message.type === 'text' && firstAttachment ? attachmentCategory(firstAttachment.type) : message.type;
+    message.type === 'text' && firstAttachment
+      ? attachmentCategory(firstAttachment.type)
+      : message.type;
 
   // A translated reply is in the contact's locale; otherwise the agent's, unless detection disagrees.
   const contact = message.original ? await getContactById(ctx.db.read, conv.contactId) : null;
@@ -682,9 +691,7 @@ export async function markConversationRead(ctx: RequestContext, conversationId: 
     await tx
       .update(messages)
       .set({ status: 'read', updatedAt: new Date() })
-      .where(
-        and(eq(messages.conversationId, conversationId), eq(messages.direction, 'inbound')),
-      );
+      .where(and(eq(messages.conversationId, conversationId), eq(messages.direction, 'inbound')));
 
     await ctx.audit({
       action: 'conversation.mark_read',
@@ -759,11 +766,16 @@ export async function translateReply(
   text: string,
 ) {
   const conv = await getConversationById(ctx.db.read, conversationId);
-  if (!conv) throw new AppError({ status: 404, code: 'not_found', detail: 'Conversation not found' });
+  if (!conv)
+    throw new AppError({ status: 404, code: 'not_found', detail: 'Conversation not found' });
   const contact = await getContactById(ctx.db.read, conv.contactId);
   if (!contact) throw new AppError({ status: 404, code: 'not_found', detail: 'Contact not found' });
   if (!contact.sourceLocale) {
-    throw new AppError({ status: 422, code: 'translation_not_needed', detail: 'contact_locale_unknown' });
+    throw new AppError({
+      status: 422,
+      code: 'translation_not_needed',
+      detail: 'contact_locale_unknown',
+    });
   }
   const source = await detectSourceLocale(ctx, deps.config, text);
   return previewTranslation(ctx, deps, {

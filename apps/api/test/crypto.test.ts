@@ -13,14 +13,25 @@ import { channels, mfaMethods, users } from '@mjolnir/db/schema/tenant';
 
 import { startTestApp, TEST_KEY, type TestApp } from './support/app.js';
 import { asOwner, call, stepUp, type Agent } from './support/auth.js';
-import { definitionOf, encodeStoredValue, readSetting, upsertSetting } from '../src/lib/settings.js';
+import {
+  definitionOf,
+  encodeStoredValue,
+  readSetting,
+  upsertSetting,
+} from '../src/lib/settings.js';
 import { encryptTotpSecret } from '../src/modules/auth/mfa.js';
 import { insertMfaMethod } from '../src/modules/auth/repository.js';
 import { insertChannel } from '../src/modules/integrations/repository.js';
 
 const NEW_KEY = Buffer.alloc(32, 9).toString('base64');
 const oldKeys = envKeyProvider(new Map([['k1', TEST_KEY]]), 'k1');
-const newKeys = envKeyProvider(new Map([['k1', TEST_KEY], ['k2', NEW_KEY]]), 'k2');
+const newKeys = envKeyProvider(
+  new Map([
+    ['k1', TEST_KEY],
+    ['k2', NEW_KEY],
+  ]),
+  'k2',
+);
 
 describe('crypto.rotate', () => {
   let t: TestApp;
@@ -85,7 +96,11 @@ describe('crypto.rotate', () => {
       externalPlatformId: 'acme-waba-id',
       name: 'Acme WhatsApp',
       picture: null,
-      accessTokenEnc: encrypt(oldKeys, 'acme-access-token', aad('channels', 'access_token_enc', channelId)),
+      accessTokenEnc: encrypt(
+        oldKeys,
+        'acme-access-token',
+        aad('channels', 'access_token_enc', channelId),
+      ),
       status: 'active',
       mfaSender: false,
       createdAt: new Date(),
@@ -175,7 +190,9 @@ describe('crypto.rotate', () => {
     expect(method?.secretEnc).not.toBeNull();
     expect(isCurrent(newKeys, method?.secretEnc as string)).toBe(true);
 
-    const [channel] = await acmeRouter.read.select({ accessTokenEnc: channels.accessTokenEnc }).from(channels);
+    const [channel] = await acmeRouter.read
+      .select({ accessTokenEnc: channels.accessTokenEnc })
+      .from(channels);
     expect(channel).toBeDefined();
     expect(isCurrent(newKeys, channel?.accessTokenEnc as string)).toBe(true);
 
@@ -198,7 +215,10 @@ describe('crypto.rotate', () => {
     const done = await call(t, owner, { url: `/v1/tasks/${task.id}` });
     const body = done.json() as {
       status: string;
-      result: { dsnRotated: number; systemTenant: { settings: number; mfaMethods: number; channels: number } };
+      result: {
+        dsnRotated: number;
+        systemTenant: { settings: number; mfaMethods: number; channels: number };
+      };
     };
     expect(body.status).toBe('succeeded');
     expect(body.result.dsnRotated).toBe(0);

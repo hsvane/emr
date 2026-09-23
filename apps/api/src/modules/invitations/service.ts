@@ -96,7 +96,8 @@ export async function revokeInvitation(request: FastifyRequest, id: string): Pro
   const ctx = request.ctx;
   const row = await findInvitationById(ctx.db.read, id);
   if (!row) throw new AppError({ status: 404, code: 'not_found' });
-  if (row.acceptedAt) throw new AppError({ status: 409, code: 'conflict', detail: 'already accepted' });
+  if (row.acceptedAt)
+    throw new AppError({ status: 409, code: 'conflict', detail: 'already accepted' });
   await ctx.db.transaction(async (tx) => {
     await deleteInvitation(tx, row.id);
     await ctx.audit({
@@ -115,7 +116,10 @@ export async function acceptInvitation(
   body: AcceptInvitationBody,
 ): Promise<void> {
   const ctx = request.ctx;
-  const parsed = invitationLinks(deps.config.SECURITY_STATE_SECRET).parse(body.token, ctx.tenant.id);
+  const parsed = invitationLinks(deps.config.SECURITY_STATE_SECRET).parse(
+    body.token,
+    ctx.tenant.id,
+  );
   if (!parsed) throw new AppError({ status: 401, code: 'invalid_token' });
   const now = new Date();
   const invitation = await findUsableInvitation(ctx.db.write, sha256(parsed.secret), now);

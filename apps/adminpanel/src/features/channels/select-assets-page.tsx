@@ -56,7 +56,10 @@ export function SelectAssetsPage() {
 
       // eslint-disable-next-line react-hooks/purity
       if (Date.now() > data.expiresAt) {
-        return { sessionData: null, decodeError: 'Session expired. Please start the connection process again.' };
+        return {
+          sessionData: null,
+          decodeError: 'Session expired. Please start the connection process again.',
+        };
       }
 
       return { sessionData: data, decodeError: null };
@@ -123,10 +126,7 @@ export function SelectAssetsPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        title={t('title')}
-        description="Select which accounts to connect as channels"
-      />
+      <PageHeader title={t('title')} description="Select which accounts to connect as channels" />
 
       <ErrorAlert error={submit.error} />
 
@@ -175,7 +175,9 @@ export function SelectAssetsPage() {
                   <label htmlFor={asset.externalId} className="font-medium cursor-pointer block">
                     {asset.name}
                   </label>
-                  <p className="text-sm text-muted-foreground">{t(getAssetTypeLabel(asset.type))}</p>
+                  <p className="text-sm text-muted-foreground">
+                    {t(getAssetTypeLabel(asset.type))}
+                  </p>
                 </div>
               </div>
             ))}

@@ -14,7 +14,11 @@ import type { MjolnirConfig } from '@mjolnir/config';
 import type { KeyProvider } from '@mjolnir/crypto';
 import type { DbRouter, RequestDb } from '@mjolnir/db';
 import { channels } from '@mjolnir/db/schema/tenant';
-import { MetaGraphClient, WhatsAppMessagingConnector, type ChannelRecord } from '@mjolnir/integrations';
+import {
+  MetaGraphClient,
+  WhatsAppMessagingConnector,
+  type ChannelRecord,
+} from '@mjolnir/integrations';
 
 import type { RequestContext } from './context.js';
 import { safeFetch } from './safe-fetch.js';
@@ -110,7 +114,12 @@ export class WhatsAppMfaSender implements MfaSender {
       .limit(1);
     const row = rows[0];
     if (!row) return null;
-    return { id: row.id, externalId: row.externalId, type: row.type, accessTokenEnc: row.accessTokenEnc };
+    return {
+      id: row.id,
+      externalId: row.externalId,
+      type: row.type,
+      accessTokenEnc: row.accessTokenEnc,
+    };
   }
 
   /**
@@ -135,7 +144,8 @@ export class WhatsAppMfaSender implements MfaSender {
       // spec §9.4: the platform channel may only be used for a non-system tenant when its own
       // `security.mfa_whatsapp_fallback_to_platform` setting allows it (default true).
       const fallbackAllowed =
-        ctx.tenant.isSystem || (await ctx.settings.get<boolean>('security.mfa_whatsapp_fallback_to_platform'));
+        ctx.tenant.isSystem ||
+        (await ctx.settings.get<boolean>('security.mfa_whatsapp_fallback_to_platform'));
       if (fallbackAllowed) {
         try {
           channel = await this.findMfaChannel(this.platformDb);
@@ -176,8 +186,14 @@ export class WhatsAppMfaSender implements MfaSender {
       throw new MfaSenderNotConfiguredError();
     }
 
-    const connector = new WhatsAppMessagingConnector({ graphClient: this.graphClient, keys: this.keys });
-    this.logger.debug({ channelId: channel.id, tenantId, locale: ctx.locale }, 'Sending MFA code via WhatsApp');
+    const connector = new WhatsAppMessagingConnector({
+      graphClient: this.graphClient,
+      keys: this.keys,
+    });
+    this.logger.debug(
+      { channelId: channel.id, tenantId, locale: ctx.locale },
+      'Sending MFA code via WhatsApp',
+    );
     // `code` is the sole body parameter of the approved `otp_code` authentication template
     // (copy-code button); the template's own language defaults to `en_US` (spec §13.6), matching
     // the convention already used for outbound template sends in the messaging module.

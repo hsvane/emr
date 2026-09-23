@@ -142,7 +142,11 @@ async function resolveTenant(
       // Platform calls without a hint belong to the system tenant (spec §6.3); every other
       // scoped route needs one.
       if (!isPlatform) {
-        throw new AppError({ status: 404, code: 'tenant_not_found', detail: 'tenant hint missing' });
+        throw new AppError({
+          status: 404,
+          code: 'tenant_not_found',
+          detail: 'tenant hint missing',
+        });
       }
       tenant = system;
     } else {

@@ -66,10 +66,20 @@ export type { MysqlEventBus, MysqlEventBusOptions } from './dialects/mariadb/eve
 const adminDriver = process.env.DB_DRIVER || 'postgres';
 const adminImpl = adminDriver === 'mariadb' ? mariadbAdmin : postgresAdmin;
 
-export const createManagedDatabase = adminImpl.createManagedDatabase as typeof postgresAdmin.createManagedDatabase;
-export const dropManagedDatabase = adminImpl.dropManagedDatabase as typeof postgresAdmin.dropManagedDatabase;
-export const managedDatabaseName = adminImpl.managedDatabaseName as typeof postgresAdmin.managedDatabaseName;
-export const resetManagedPassword = adminImpl.resetManagedPassword as typeof postgresAdmin.resetManagedPassword;
+export const createManagedDatabase =
+  adminImpl.createManagedDatabase as typeof postgresAdmin.createManagedDatabase;
+export const dropManagedDatabase =
+  adminImpl.dropManagedDatabase as typeof postgresAdmin.dropManagedDatabase;
+export const managedDatabaseName =
+  adminImpl.managedDatabaseName as typeof postgresAdmin.managedDatabaseName;
+export const resetManagedPassword =
+  adminImpl.resetManagedPassword as typeof postgresAdmin.resetManagedPassword;
 export const tenantUrlFrom = adminImpl.tenantUrlFrom as typeof postgresAdmin.tenantUrlFrom;
-export const validateExternalDsn = adminImpl.validateExternalDsn as typeof postgresAdmin.validateExternalDsn;
-export type { AdminOptions, DsnCheck, ManagedDatabase, ManagedDatabaseSpec } from './dialects/postgres/admin.js';
+export const validateExternalDsn =
+  adminImpl.validateExternalDsn as typeof postgresAdmin.validateExternalDsn;
+export type {
+  AdminOptions,
+  DsnCheck,
+  ManagedDatabase,
+  ManagedDatabaseSpec,
+} from './dialects/postgres/admin.js';

@@ -146,7 +146,13 @@ export async function update(
 
   const stored = await ctx.db.transaction(async (tx) => {
     const before = await readSetting(tx, key, keys);
-    await upsertSetting(tx, definition, encodeStoredValue(definition, body.value, keys), actorId, at);
+    await upsertSetting(
+      tx,
+      definition,
+      encodeStoredValue(definition, body.value, keys),
+      actorId,
+      at,
+    );
     // A changed SMTP setting is unverified until the next test email succeeds (spec §11.6).
     if (key.startsWith('email.smtp.') && before !== body.value) {
       await deleteSetting(tx, SMTP_VERIFIED_AT);

@@ -8,7 +8,12 @@ import { and, desc, eq, inArray, isNull, lt, or, sql } from 'drizzle-orm';
 
 import { type Db, newId } from '@mjolnir/db';
 import { impersonationSessions, tenantMigrationRuns, tenants } from '@mjolnir/db/schema/platform';
-import type { ImpersonationSession, Tenant, TenantMigrationRun, TenantStatus } from '@mjolnir/schemas';
+import type {
+  ImpersonationSession,
+  Tenant,
+  TenantMigrationRun,
+  TenantStatus,
+} from '@mjolnir/schemas';
 
 import { iso, isoOrNull } from '../../lib/schemas.js';
 
@@ -100,7 +105,14 @@ export async function insertTenantRow(
   db: Db,
   row: Pick<
     TenantRow,
-    'id' | 'slug' | 'name' | 'dbMode' | 'defaultLocale' | 'dbUrlEnc' | 'dbReadonlyUrlEnc' | 'ownerEmail'
+    | 'id'
+    | 'slug'
+    | 'name'
+    | 'dbMode'
+    | 'defaultLocale'
+    | 'dbUrlEnc'
+    | 'dbReadonlyUrlEnc'
+    | 'ownerEmail'
   >,
 ): Promise<TenantRow> {
   const full: TenantRow = {
@@ -158,15 +170,17 @@ export async function listMigrationRuns(
   tenantId: string,
   limit = 20,
 ): Promise<MigrationRunRow[]> {
-  return db
-    .select()
-    .from(tenantMigrationRuns)
-    .where(eq(tenantMigrationRuns.tenantId, tenantId))
-    // `id` is a UUIDv7, monotonic with `startedAt`; it breaks ties deterministically when two
-    // runs start within the same millisecond (observed: Postgres and MariaDB order such ties
-    // differently on `startedAt` alone).
-    .orderBy(desc(tenantMigrationRuns.startedAt), desc(tenantMigrationRuns.id))
-    .limit(limit);
+  return (
+    db
+      .select()
+      .from(tenantMigrationRuns)
+      .where(eq(tenantMigrationRuns.tenantId, tenantId))
+      // `id` is a UUIDv7, monotonic with `startedAt`; it breaks ties deterministically when two
+      // runs start within the same millisecond (observed: Postgres and MariaDB order such ties
+      // differently on `startedAt` alone).
+      .orderBy(desc(tenantMigrationRuns.startedAt), desc(tenantMigrationRuns.id))
+      .limit(limit)
+  );
 }
 
 export async function latestRunOfKind(
@@ -239,7 +253,10 @@ export async function insertImpersonationRow(
   return full;
 }
 
-export async function listOpenImpersonations(db: Db, tenantId?: string): Promise<ImpersonationRow[]> {
+export async function listOpenImpersonations(
+  db: Db,
+  tenantId?: string,
+): Promise<ImpersonationRow[]> {
   const conditions = [isNull(impersonationSessions.endedAt)];
   if (tenantId) conditions.push(eq(impersonationSessions.tenantId, tenantId));
   return db

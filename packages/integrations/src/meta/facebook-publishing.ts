@@ -54,7 +54,11 @@ export class FacebookPublishingConnector implements PublishingConnector {
 
   /** Decrypts the channel's access token. Never logged (CLAUDE.md rule 7). */
   private getToken(channel: ChannelRecord): string {
-    return decrypt(this.config.keys, channel.accessTokenEnc, aad('channels', 'access_token_enc', channel.id)) as string;
+    return decrypt(
+      this.config.keys,
+      channel.accessTokenEnc,
+      aad('channels', 'access_token_enc', channel.id),
+    ) as string;
   }
 
   async publish(channel: ChannelRecord, rawPost: Record<string, unknown>): Promise<PublishResult> {
@@ -69,7 +73,11 @@ export class FacebookPublishingConnector implements PublishingConnector {
     const video = media.find((m) => m.type === 'video');
     if (video) {
       if (media.length > 1) {
-        throw new ProviderError('Facebook Page posts support only one video per post', 'too_many_videos', false);
+        throw new ProviderError(
+          'Facebook Page posts support only one video per post',
+          'too_many_videos',
+          false,
+        );
       }
       return this.publishVideo(channel, token, video.url, post.message);
     }
@@ -83,7 +91,12 @@ export class FacebookPublishingConnector implements PublishingConnector {
     return this.publishMultiPhoto(channel, token, media, post.message);
   }
 
-  private async publishFeed(channel: ChannelRecord, token: string, message?: string, link?: string): Promise<PublishResult> {
+  private async publishFeed(
+    channel: ChannelRecord,
+    token: string,
+    message?: string,
+    link?: string,
+  ): Promise<PublishResult> {
     const body: Record<string, unknown> = {};
     if (message) body.message = message;
     if (link) body.link = link;
@@ -99,7 +112,12 @@ export class FacebookPublishingConnector implements PublishingConnector {
     return { externalId: response.data.id, url: `https://www.facebook.com/${response.data.id}` };
   }
 
-  private async publishSinglePhoto(channel: ChannelRecord, token: string, url: string, message?: string): Promise<PublishResult> {
+  private async publishSinglePhoto(
+    channel: ChannelRecord,
+    token: string,
+    url: string,
+    message?: string,
+  ): Promise<PublishResult> {
     const body: Record<string, unknown> = { url, published: true };
     if (message) body.caption = message;
 
@@ -124,7 +142,11 @@ export class FacebookPublishingConnector implements PublishingConnector {
     const attachedMedia: Array<{ media_fbid: string }> = [];
     for (const item of media) {
       if (item.type !== 'image') {
-        throw new ProviderError('Facebook multi-photo posts support images only', 'invalid_media_type', false);
+        throw new ProviderError(
+          'Facebook multi-photo posts support images only',
+          'invalid_media_type',
+          false,
+        );
       }
       const response = await this.config.graphClient.request<{ id: string }>({
         method: 'POST',
@@ -133,7 +155,8 @@ export class FacebookPublishingConnector implements PublishingConnector {
         body: { url: item.url, published: false },
       });
       throwOnError(response);
-      if (!response.data?.id) throw new Error('Facebook unpublished photo upload failed: no ID returned');
+      if (!response.data?.id)
+        throw new Error('Facebook unpublished photo upload failed: no ID returned');
       attachedMedia.push({ media_fbid: response.data.id });
     }
 
@@ -151,11 +174,17 @@ export class FacebookPublishingConnector implements PublishingConnector {
       body: feedBody,
     });
     throwOnError(response);
-    if (!response.data?.id) throw new Error('Facebook multi-photo publish failed: no post ID returned');
+    if (!response.data?.id)
+      throw new Error('Facebook multi-photo publish failed: no post ID returned');
     return { externalId: response.data.id, url: `https://www.facebook.com/${response.data.id}` };
   }
 
-  private async publishVideo(channel: ChannelRecord, token: string, fileUrl: string, message?: string): Promise<PublishResult> {
+  private async publishVideo(
+    channel: ChannelRecord,
+    token: string,
+    fileUrl: string,
+    message?: string,
+  ): Promise<PublishResult> {
     const body: Record<string, unknown> = { file_url: fileUrl };
     if (message) body.description = message;
 

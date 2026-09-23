@@ -165,7 +165,10 @@ const filesRoutes: FastifyPluginAsyncTypebox = async (app) => {
       reply
         .header('content-type', served.row.mime)
         .header('content-length', String(served.row.size))
-        .header('content-disposition', contentDisposition(served.disposition, served.row.originalName))
+        .header(
+          'content-disposition',
+          contentDisposition(served.disposition, served.row.originalName),
+        )
         .header('x-content-type-options', 'nosniff')
         .header('cache-control', served.cacheControl);
       // SVG is served as an attachment already; the CSP makes anything inline inert too.

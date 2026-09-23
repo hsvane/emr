@@ -5,11 +5,7 @@
 import { createApiClient, type ApiClient, type Problem } from '@mjolnir/api-client';
 
 import { env } from './env.js';
-import {
-  resolveTenantLocation,
-  type TenantLocation,
-  type TenantLocationInput,
-} from './tenancy.js';
+import { resolveTenantLocation, type TenantLocation, type TenantLocationInput } from './tenancy.js';
 
 export const tenantLocationInput: TenantLocationInput = {
   ...env.tenancy,

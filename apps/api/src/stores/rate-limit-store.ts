@@ -64,7 +64,10 @@ export function createMemoryRateLimitStore(now: () => number = Date.now): RateLi
  * or increments the current one, followed by a read of the row; both on the primary because
  * the counter must be exact within the window.
  */
-export function createSqlRateLimitStore(system: RequestDb, now: () => number = Date.now): RateLimitStore {
+export function createSqlRateLimitStore(
+  system: RequestDb,
+  now: () => number = Date.now,
+): RateLimitStore {
   const write = (): Db => system.write;
   return {
     async hit(key, windowMs, max) {

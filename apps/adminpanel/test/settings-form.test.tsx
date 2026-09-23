@@ -39,7 +39,12 @@ describe('controlOf', () => {
       max: 9,
     });
     expect(
-      controlOf({ anyOf: [{ const: 'a', type: 'string' }, { const: 'b', type: 'string' }] }),
+      controlOf({
+        anyOf: [
+          { const: 'a', type: 'string' },
+          { const: 'b', type: 'string' },
+        ],
+      }),
     ).toEqual({ kind: 'enum', options: ['a', 'b'] });
     expect(controlOf({ anyOf: [{ type: 'string' }, { type: 'null' }] })).toMatchObject({
       kind: 'string',
@@ -123,7 +128,12 @@ describe('SettingsForm', () => {
       wrap(
         <SettingsForm
           settings={[
-            setting({ key: 'general.name', schema: { type: 'string' }, value: 'x', canWrite: false }),
+            setting({
+              key: 'general.name',
+              schema: { type: 'string' },
+              value: 'x',
+              canWrite: false,
+            }),
             setting({
               key: 'email.smtp.verified_at',
               schema: { anyOf: [{ type: 'string' }, { type: 'null' }] },
@@ -137,9 +147,17 @@ describe('SettingsForm', () => {
         />,
       ),
     );
-    expect(document.querySelector('[data-setting="general.name"] input')).toHaveProperty('disabled', true);
-    expect(document.querySelector('[data-setting="email.smtp.verified_at"] input')).toHaveProperty('disabled', true);
-    expect(document.querySelector('[data-setting="general.name"] button[type="submit"]')).toBeNull();
+    expect(document.querySelector('[data-setting="general.name"] input')).toHaveProperty(
+      'disabled',
+      true,
+    );
+    expect(document.querySelector('[data-setting="email.smtp.verified_at"] input')).toHaveProperty(
+      'disabled',
+      true,
+    );
+    expect(
+      document.querySelector('[data-setting="general.name"] button[type="submit"]'),
+    ).toBeNull();
     const checkbox = document.querySelector('[data-setting="inbox.auto_assign"] [role="checkbox"]');
     expect(checkbox?.getAttribute('aria-checked')).toBe('true');
   });

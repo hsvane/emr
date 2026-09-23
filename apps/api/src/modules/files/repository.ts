@@ -45,7 +45,6 @@ export interface FilePage {
   limit: number;
 }
 
-
 /** Returns up to `limit + 1` rows so the caller knows whether a next page exists. */
 export async function listFiles(db: Db, filters: FileFilters, page: FilePage): Promise<FileRow[]> {
   const conditions = [
@@ -126,7 +125,11 @@ export async function listPurgeable(db: Db, before: Date, limit: number): Promis
 }
 
 /** Whether another row (any state) still points at the object; purging must keep it then. */
-export async function isStorageKeyShared(db: Db, storageKey: string, exceptId: string): Promise<boolean> {
+export async function isStorageKeyShared(
+  db: Db,
+  storageKey: string,
+  exceptId: string,
+): Promise<boolean> {
   const [row] = await db
     .select({ count: sql<number>`count(*)` })
     .from(files)

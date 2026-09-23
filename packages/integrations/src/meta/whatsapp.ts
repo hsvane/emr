@@ -11,7 +11,15 @@
 import { aad, decrypt, type KeyProvider } from '@mjolnir/crypto';
 
 import type { MetaGraphClient } from './graph.js';
-import type { MessagingConnector, ChannelRecord, NormalizedInbound, SendResult, TemplateRef, SendOpts, WATemplate } from '../core/index.js';
+import type {
+  MessagingConnector,
+  ChannelRecord,
+  NormalizedInbound,
+  SendResult,
+  TemplateRef,
+  SendOpts,
+  WATemplate,
+} from '../core/index.js';
 import { ProviderError } from '../core/index.js';
 
 export interface WhatsAppConnectorConfig {
@@ -43,7 +51,12 @@ export class WhatsAppMessagingConnector implements MessagingConnector {
   /**
    * Send a text message to a WhatsApp contact.
    */
-  async sendText(channel: ChannelRecord, to: string, text: string, opts?: SendOpts): Promise<SendResult> {
+  async sendText(
+    channel: ChannelRecord,
+    to: string,
+    text: string,
+    opts?: SendOpts,
+  ): Promise<SendResult> {
     const token = this.getToken(channel);
 
     const response = await this.config.graphClient.request<{ messages: Array<{ id: string }> }>({
@@ -211,13 +224,17 @@ export class WhatsAppMessagingConnector implements MessagingConnector {
    * omitted, media messages are still normalized but without `attachments` (the caller should
    * always pass it — `webhooks.meta` always has the channel in scope).
    */
-  async parseInbound(entry: Record<string, unknown>, channel?: ChannelRecord): Promise<NormalizedInbound[]> {
+  async parseInbound(
+    entry: Record<string, unknown>,
+    channel?: ChannelRecord,
+  ): Promise<NormalizedInbound[]> {
     const results: NormalizedInbound[] = [];
 
     // WhatsApp webhook entry structure:
     // { changes: [{ field: 'messages', value: { messages: [...], contacts: [...], metadata: {...} } }] }
 
-    const changes = entry.changes as Array<{ field: string; value: Record<string, unknown> }> | undefined;
+    const changes = entry.changes as
+      Array<{ field: string; value: Record<string, unknown> }> | undefined;
     if (!changes) return results;
 
     for (const change of changes) {
@@ -244,7 +261,8 @@ export class WhatsAppMessagingConnector implements MessagingConnector {
         }
       } else if (change.field === 'message_template_status_update') {
         const value = change.value as Record<string, unknown>;
-        const statuses = value.message_template_status_update as Array<Record<string, unknown>> | undefined;
+        const statuses = value.message_template_status_update as
+          Array<Record<string, unknown>> | undefined;
 
         if (statuses) {
           for (const status of statuses) {
@@ -261,7 +279,10 @@ export class WhatsAppMessagingConnector implements MessagingConnector {
   /**
    * Normalize a single inbound WhatsApp message.
    */
-  private async normalizeMessage(msg: Record<string, unknown>, channel?: ChannelRecord): Promise<NormalizedInbound | null> {
+  private async normalizeMessage(
+    msg: Record<string, unknown>,
+    channel?: ChannelRecord,
+  ): Promise<NormalizedInbound | null> {
     const id = msg.id as string;
     const from = msg.from as string | undefined;
     const timestamp = msg.timestamp as string | number | undefined;
@@ -269,7 +290,10 @@ export class WhatsAppMessagingConnector implements MessagingConnector {
 
     if (!from || !timestamp || !type) return null;
 
-    const ts = typeof timestamp === 'string' ? new Date(parseInt(timestamp) * 1000) : new Date(timestamp as number * 1000);
+    const ts =
+      typeof timestamp === 'string'
+        ? new Date(parseInt(timestamp) * 1000)
+        : new Date((timestamp as number) * 1000);
 
     const inbound: NormalizedInbound = {
       type: 'message',
@@ -315,7 +339,9 @@ export class WhatsAppMessagingConnector implements MessagingConnector {
                 {
                   url: mediaResp.data.url,
                   type: mediaResp.data.mime_type || mimeType,
-                  ...(mediaResp.data.file_size !== undefined ? { size: mediaResp.data.file_size } : {}),
+                  ...(mediaResp.data.file_size !== undefined
+                    ? { size: mediaResp.data.file_size }
+                    : {}),
                   headers: { Authorization: `Bearer ${token}` },
                 },
               ];
@@ -369,7 +395,9 @@ export class WhatsAppMessagingConnector implements MessagingConnector {
   /**
    * Normalize a template status update (from message_template_status_update).
    */
-  private async normalizeTemplateStatus(status: Record<string, unknown>): Promise<NormalizedInbound | null> {
+  private async normalizeTemplateStatus(
+    status: Record<string, unknown>,
+  ): Promise<NormalizedInbound | null> {
     const event = status.event as string | undefined;
     const templateName = status.message_template_name as string | undefined;
     const templateStatus = status.message_template_status as string | undefined;
@@ -400,7 +428,12 @@ export class WhatsAppMessagingConnector implements MessagingConnector {
     const messageId = status.id as string | undefined;
     const statusValue = status.status as string | undefined;
     if (!messageId || !statusValue) return null;
-    if (statusValue !== 'sent' && statusValue !== 'delivered' && statusValue !== 'read' && statusValue !== 'failed') {
+    if (
+      statusValue !== 'sent' &&
+      statusValue !== 'delivered' &&
+      statusValue !== 'read' &&
+      statusValue !== 'failed'
+    ) {
       return null;
     }
 
@@ -454,7 +487,9 @@ export class WhatsAppMessagingConnector implements MessagingConnector {
     if (response.data?.data) {
       for (const tpl of response.data.data) {
         const statusStr = (tpl.status?.toLowerCase() || 'pending') as string;
-        const validStatus = ['approved', 'rejected', 'pending', 'disabled', 'paused'].includes(statusStr)
+        const validStatus = ['approved', 'rejected', 'pending', 'disabled', 'paused'].includes(
+          statusStr,
+        )
           ? (statusStr as 'approved' | 'rejected' | 'pending' | 'disabled' | 'paused')
           : 'pending';
         templates.push({
@@ -477,7 +512,8 @@ export class WhatsAppMessagingConnector implements MessagingConnector {
     if (mimeType.startsWith('image/')) return 'image';
     if (mimeType.startsWith('video/')) return 'video';
     if (mimeType.startsWith('audio/')) return 'audio';
-    if (mimeType.includes('pdf') || mimeType.includes('word') || mimeType.includes('sheet')) return 'document';
+    if (mimeType.includes('pdf') || mimeType.includes('word') || mimeType.includes('sheet'))
+      return 'document';
     return null;
   }
 }

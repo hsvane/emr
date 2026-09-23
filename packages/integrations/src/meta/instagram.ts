@@ -11,7 +11,13 @@
 import { aad, decrypt, type KeyProvider } from '@mjolnir/crypto';
 
 import type { MetaGraphClient } from './graph.js';
-import type { MessagingConnector, ChannelRecord, NormalizedInbound, SendResult, SendOpts } from '../core/index.js';
+import type {
+  MessagingConnector,
+  ChannelRecord,
+  NormalizedInbound,
+  SendResult,
+  SendOpts,
+} from '../core/index.js';
 import { ProviderError } from '../core/index.js';
 
 export interface InstagramConnectorConfig {
@@ -43,7 +49,12 @@ export class InstagramMessagingConnector implements MessagingConnector {
   /**
    * Send a text DM to an Instagram user.
    */
-  async sendText(channel: ChannelRecord, to: string, text: string, opts?: SendOpts): Promise<SendResult> {
+  async sendText(
+    channel: ChannelRecord,
+    to: string,
+    text: string,
+    opts?: SendOpts,
+  ): Promise<SendResult> {
     const token = this.getToken(channel);
 
     const body: Record<string, unknown> = {
@@ -144,7 +155,10 @@ export class InstagramMessagingConnector implements MessagingConnector {
   /**
    * Parse webhook entries from Instagram into normalized inbounds.
    */
-  async parseInbound(entry: Record<string, unknown>, _channel?: ChannelRecord): Promise<NormalizedInbound[]> {
+  async parseInbound(
+    entry: Record<string, unknown>,
+    _channel?: ChannelRecord,
+  ): Promise<NormalizedInbound[]> {
     const results: NormalizedInbound[] = [];
 
     // Instagram DM webhook entry structure:
@@ -154,7 +168,8 @@ export class InstagramMessagingConnector implements MessagingConnector {
     if (!messaging) return results;
 
     for (const event of messaging) {
-      const sender = (event.sender as Record<string, unknown> | undefined)?.id as string | undefined;
+      const sender = (event.sender as Record<string, unknown> | undefined)?.id as
+        string | undefined;
       const timestamp = event.timestamp as number | undefined;
 
       if (!sender || !timestamp) continue;
@@ -174,7 +189,10 @@ export class InstagramMessagingConnector implements MessagingConnector {
           inbound.messageType = 'text';
           inbound.messageText = msg.text as string;
         } else if (msg.attachments) {
-          const attachments = msg.attachments as Array<{ type: string; media?: Record<string, unknown> }>;
+          const attachments = msg.attachments as Array<{
+            type: string;
+            media?: Record<string, unknown>;
+          }>;
           if (attachments.length > 0) {
             const att = attachments[0];
             if (att) {

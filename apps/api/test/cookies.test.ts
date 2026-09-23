@@ -36,8 +36,16 @@ describe('cookies (spec §9.1)', () => {
 
   it('clears the cookie with the same attributes it was set with', () => {
     const secure = cookiePolicy({ APP_API_URL: 'https://api.example.com' } as never);
-    expect(clearedCookieOptions(secure)).toMatchObject({ httpOnly: true, secure: true, sameSite: 'lax' });
+    expect(clearedCookieOptions(secure)).toMatchObject({
+      httpOnly: true,
+      secure: true,
+      sameSite: 'lax',
+    });
     const insecure = cookiePolicy({ APP_API_URL: 'http://localhost:4000' } as never);
-    expect(clearedCookieOptions(insecure)).toMatchObject({ httpOnly: true, secure: false, sameSite: 'lax' });
+    expect(clearedCookieOptions(insecure)).toMatchObject({
+      httpOnly: true,
+      secure: false,
+      sameSite: 'lax',
+    });
   });
 });

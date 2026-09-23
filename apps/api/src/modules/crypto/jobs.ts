@@ -14,7 +14,13 @@
 import { Type } from '@sinclair/typebox';
 
 import { type KeyProvider } from '@mjolnir/crypto';
-import { type Db, listTenants, rotateDbUrls, TenantUnavailableError, type TenantRow } from '@mjolnir/db';
+import {
+  type Db,
+  listTenants,
+  rotateDbUrls,
+  TenantUnavailableError,
+  type TenantRow,
+} from '@mjolnir/db';
 
 import { ensureEncryptionKeyRow, listRetirableKeys, retireEncryptionKey } from './repository.js';
 import { auditActor } from '../../lib/context.js';
@@ -157,7 +163,10 @@ export const cryptoRotate = defineTask({
         task.log.warn({ tenantId: tenant.id, reason: err.reason }, 'crypto.rotate: tenant skipped');
       }
       processed += 1;
-      await task.progress(30 + Math.round((processed / Math.max(activeTenants.length, 1)) * 60), `tenant ${tenant.slug} rotated`);
+      await task.progress(
+        30 + Math.round((processed / Math.max(activeTenants.length, 1)) * 60),
+        `tenant ${tenant.slug} rotated`,
+      );
     }
 
     const nonSystemTenants = allTenantRows.filter(

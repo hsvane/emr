@@ -23,7 +23,14 @@ export const socialPosts = t.table(
     scheduledAt: t.timestamp('scheduled_at'),
     /** 'draft', 'scheduled', 'publishing', 'published', 'partially_failed', 'failed'. */
     status: t
-      .enum('status', ['draft', 'scheduled', 'publishing', 'published', 'partially_failed', 'failed'])
+      .enum('status', [
+        'draft',
+        'scheduled',
+        'publishing',
+        'published',
+        'partially_failed',
+        'failed',
+      ])
       .notNull()
       .default('draft'),
     createdAt: t.timestamp('created_at').notNull().defaultNow(),
@@ -55,7 +62,10 @@ export const socialPostTargets = t.table(
     /** Set once the provider accepts the post; checked before any provider call on retry. */
     externalPostId: t.text('external_post_id', { length: 256 }),
     /** 'pending', 'publishing', 'published', 'failed'. */
-    status: t.enum('status', ['pending', 'publishing', 'published', 'failed']).notNull().default('pending'),
+    status: t
+      .enum('status', ['pending', 'publishing', 'published', 'failed'])
+      .notNull()
+      .default('pending'),
     error: t.text('error', { length: 1024 }),
     publishedAt: t.timestamp('published_at'),
     /** Impressions, reach, engagement (Pages) or likes/comments/saves (Instagram); spec §13.8. */

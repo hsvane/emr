@@ -37,7 +37,12 @@ export function pickDisplayed(value: TranslatableValue, viewerLocale: string): D
       ([locale]) => baseLanguage(locale) === baseLanguage(viewerLocale),
     )?.[1];
   if (variant && baseLanguage(value.locale) !== baseLanguage(viewerLocale)) {
-    return { text: variant.text, origin: variant.status, stale: variant.stale, locale: viewerLocale };
+    return {
+      text: variant.text,
+      origin: variant.status,
+      stale: variant.stale,
+      locale: viewerLocale,
+    };
   }
   return { text: value.text, origin: 'original', stale: false, locale: value.locale };
 }

@@ -61,7 +61,12 @@ export interface TestServer {
 
 export async function testServer(overrides: Partial<MjolnirConfig> = {}): Promise<TestServer> {
   // No REDIS_URL from the developer's mjolnir.config: see `startTestApp`.
-  const config = exampleConfig({ APP_ENV: 'test', LOG_LEVEL: 'debug', REDIS_URL: '', ...overrides });
+  const config = exampleConfig({
+    APP_ENV: 'test',
+    LOG_LEVEL: 'debug',
+    REDIS_URL: '',
+    ...overrides,
+  });
   const logs = captureStream();
   const loggers = await createLoggers({
     service: 'api',

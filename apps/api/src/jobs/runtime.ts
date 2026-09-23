@@ -392,7 +392,12 @@ export function createJobRuntime(services: JobServices): JobRuntime {
           .where(eq(scheduledTasks.id, row.scheduledTaskId));
       }
       const durationMs = finishedAt.getTime() - startedAt.getTime();
-      perf.record('task.slow', { durationMs, taskKey: row.taskKey, taskId, tenantId: ctx.tenant.id });
+      perf.record('task.slow', {
+        durationMs,
+        taskKey: row.taskKey,
+        taskId,
+        tenantId: ctx.tenant.id,
+      });
       recordJob({ name: `task:${row.taskKey}`, status, durationMs });
       recordJobSpan({
         name: `task:${row.taskKey}`,

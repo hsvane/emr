@@ -80,7 +80,10 @@ export function findUnusedKeys(
     const dynamic = dynamicNamespaces.includes(namespace);
     for (const key of Object.keys(keys)) {
       if (isKeyUsed(text, namespace, key) || isKeyUsed(text, namespace, pluralBase(key))) continue;
-      if (dynamic && (!key.includes('.') || isKeyUsed(text, namespace, key.split('.')[0] as string)))
+      if (
+        dynamic &&
+        (!key.includes('.') || isKeyUsed(text, namespace, key.split('.')[0] as string))
+      )
         continue;
       unused.push(`${namespace}.${key}`);
     }

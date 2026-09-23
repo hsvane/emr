@@ -42,7 +42,11 @@ export function validatePermissions(ctx: RequestContext, permissions: string[]):
     if (!isPermission(permission)) {
       errors.push({ path: `/body/permissions/${index}`, code: 'unknown', message: permission });
     } else if (!ctx.tenant.isSystem && isPlatformPermission(permission)) {
-      errors.push({ path: `/body/permissions/${index}`, code: 'platform_only', message: permission });
+      errors.push({
+        path: `/body/permissions/${index}`,
+        code: 'platform_only',
+        message: permission,
+      });
     }
   });
   if (errors.length > 0) {
@@ -77,7 +81,11 @@ export async function create(request: FastifyRequest, body: CreateRoleBody): Pro
   const ctx = request.ctx;
   const permissions = validatePermissions(ctx, body.permissions);
   if (await findRoleByKey(ctx.db.write, body.key)) {
-    throw new AppError({ status: 409, code: 'conflict', detail: `role ${body.key} already exists` });
+    throw new AppError({
+      status: 409,
+      code: 'conflict',
+      detail: `role ${body.key} already exists`,
+    });
   }
   return ctx.db.transaction(async (tx) => {
     const row = await insertRole(tx, {
@@ -105,7 +113,9 @@ export async function update(
     throw new AppError({ status: 409, code: 'role_protected' });
   }
   const permissions =
-    body.permissions === undefined ? before.permissions : validatePermissions(ctx, body.permissions);
+    body.permissions === undefined
+      ? before.permissions
+      : validatePermissions(ctx, body.permissions);
   const after = await ctx.db.transaction(async (tx) => {
     if (editsMetadata) {
       await updateRole(tx, row.id, {
@@ -116,7 +126,13 @@ export async function update(
     if (body.permissions !== undefined) await replaceRolePermissions(tx, row.id, permissions);
     const updated = (await findRoleById(tx, row.id)) ?? row;
     const role = toRole(updated, permissions);
-    await ctx.audit({ action: 'roles.update', entityType: 'role', entityId: row.id, before, after: role });
+    await ctx.audit({
+      action: 'roles.update',
+      entityType: 'role',
+      entityId: row.id,
+      before,
+      after: role,
+    });
     return role;
   });
   await invalidatePermissions(ctx.cache, ctx.tenant.id);

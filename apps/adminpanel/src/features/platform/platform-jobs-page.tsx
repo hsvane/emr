@@ -39,7 +39,13 @@ import { useFormatters } from '@/lib/format';
 import { typeboxResolver } from '@/lib/forms';
 import { cn } from '@/lib/utils';
 
-import { platformApi, platformCronsQuery, platformJobsQuery, platformKeys, tenantsQuery } from './api.js';
+import {
+  platformApi,
+  platformCronsQuery,
+  platformJobsQuery,
+  platformKeys,
+  tenantsQuery,
+} from './api.js';
 import { CronPreviewList } from '../jobs/crons-tab.js';
 import { POLL_MS } from '../jobs/jobs-page.js';
 
@@ -242,7 +248,10 @@ function PlatformCronDialog({
               />
               {t('jobs:cron.enabled')}
             </label>
-            <Field label={t('jobs:cron.expression')} error={form.formState.errors.schedule?.message}>
+            <Field
+              label={t('jobs:cron.expression')}
+              error={form.formState.errors.schedule?.message}
+            >
               {(props) => <Input {...props} {...form.register('schedule')} disabled={!enabled} />}
             </Field>
             <Field label={t('jobs:cron.timezone')} error={form.formState.errors.timezone?.message}>
@@ -272,7 +281,10 @@ function RunCronDialog({
   onQueued: (count: number) => void;
 }) {
   const { t } = useTranslation('platform');
-  const tenants = useQuery({ ...tenantsQuery({ status: 'active' }), enabled: cron.scope === 'tenant' });
+  const tenants = useQuery({
+    ...tenantsQuery({ status: 'active' }),
+    enabled: cron.scope === 'tenant',
+  });
   const [tenantId, setTenantId] = useState('');
   const run = useMutation({
     mutationFn: () => platformApi.runPlatformCron(cron.key, tenantId || undefined),
@@ -284,7 +296,9 @@ function RunCronDialog({
         <DialogHeader>
           <DialogTitle>{t('jobs.run_title', { key: cron.key })}</DialogTitle>
           <DialogDescription>
-            {cron.scope === 'tenant' ? t('jobs.run_tenant_description') : t('jobs.run_platform_description')}
+            {cron.scope === 'tenant'
+              ? t('jobs.run_tenant_description')
+              : t('jobs.run_platform_description')}
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-4 py-2">
@@ -416,7 +430,12 @@ function PlatformQueuesTab() {
                   </TableCell>
                   <TableCell className="text-right">
                     <div className="flex justify-end gap-1">
-                      <Button variant="outline" size="sm" disabled={busy} onClick={() => retry.mutate(letter.id)}>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        disabled={busy}
+                        onClick={() => retry.mutate(letter.id)}
+                      >
                         {t('common:actions.retry')}
                       </Button>
                       <Button

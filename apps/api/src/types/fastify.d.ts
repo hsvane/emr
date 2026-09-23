@@ -13,7 +13,6 @@ import type { Stores } from '../stores/index.js';
 import type { RateLimitStore } from '../stores/rate-limit-store.js';
 import type { SessionStore } from '../stores/session-store.js';
 
-
 declare module 'fastify' {
   interface FastifyInstance {
     apiConfig: ApiConfig;

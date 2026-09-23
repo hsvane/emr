@@ -11,7 +11,16 @@ import { tenantCronState, tenantMigrationRuns, tenants } from '@mjolnir/db/schem
 import { scheduledTasks } from '@mjolnir/db/schema/tenant';
 
 import { startTestApp, type TestApp } from './support/app.js';
-import { type Agent, anonymous, asOwner, call, cookieOf, linkIn, login, stepUp } from './support/auth.js';
+import {
+  type Agent,
+  anonymous,
+  asOwner,
+  call,
+  cookieOf,
+  linkIn,
+  login,
+  stepUp,
+} from './support/auth.js';
 import { createScheduler, type Scheduler } from '../src/jobs/scheduler.js';
 import { sessionCookieName } from '../src/lib/cookies.js';
 import { TASK_JOB } from '../src/lib/jobs-registry.js';
@@ -59,7 +68,11 @@ describe('tenants (multi mode)', () => {
     if (granted.statusCode !== 200) throw new Error(`grant failed: ${granted.body}`);
     owner = await asOwner(t, 'admin');
     admin = await stepUp(t, owner, t.owner.password);
-    scheduler = createScheduler({ services: t.runtime.services, runtime: t.runtime, now: () => clock });
+    scheduler = createScheduler({
+      services: t.runtime.services,
+      runtime: t.runtime,
+      now: () => clock,
+    });
   }, 180_000);
 
   afterAll(async () => {
@@ -76,7 +89,12 @@ describe('tenants (multi mode)', () => {
     const res = await platform({
       method: 'POST',
       url: '/platform/tenants',
-      payload: { name: body.slug, ownerEmail: `owner@${String(body.slug)}.example.com`, dbMode: 'managed', ...body },
+      payload: {
+        name: body.slug,
+        ownerEmail: `owner@${String(body.slug)}.example.com`,
+        dbMode: 'managed',
+        ...body,
+      },
     });
     return res;
   };
@@ -139,9 +157,18 @@ describe('tenants (multi mode)', () => {
 
     it('checks an external DSN before accepting it', async () => {
       const empty = await t.testDb.createDatabase('external_empty');
-      const ok = await platform({ method: 'POST', url: '/platform/tenants/test-dsn', payload: { dsn: empty } });
+      const ok = await platform({
+        method: 'POST',
+        url: '/platform/tenants/test-dsn',
+        payload: { dsn: empty },
+      });
       expect(ok.statusCode).toBe(200);
-      expect(ok.json()).toMatchObject({ ok: true, content: 'empty', schemaVersion: 0, canCreate: true });
+      expect(ok.json()).toMatchObject({
+        ok: true,
+        content: 'empty',
+        schemaVersion: 0,
+        canCreate: true,
+      });
 
       const system = await platform({
         method: 'POST',
@@ -169,7 +196,11 @@ describe('tenants (multi mode)', () => {
         url: '/platform/tenants/test-dsn',
         payload: { dsn: foreign },
       });
-      expect(rejected.json()).toMatchObject({ ok: false, content: 'foreign', error: 'database is not empty' });
+      expect(rejected.json()).toMatchObject({
+        ok: false,
+        content: 'foreign',
+        error: 'database is not empty',
+      });
 
       const unreachable = await platform({
         method: 'POST',
@@ -209,7 +240,9 @@ describe('tenants (multi mode)', () => {
       expect((await tenantRow(started.tenant.id)).ownerEmail).toBeNull();
 
       // The owner was invited, not created: the invitation email went out over the platform SMTP.
-      const invitation = t.mailer.sent.slice(before).find((mail) => mail.to === 'owner@nova.example.com');
+      const invitation = t.mailer.sent
+        .slice(before)
+        .find((mail) => mail.to === 'owner@nova.example.com');
       if (!invitation) throw new Error('owner invitation not sent');
       const token = new URL(linkIn(invitation.text)).searchParams.get('token');
       if (!token) throw new Error('invitation carries no token');
@@ -219,7 +252,11 @@ describe('tenants (multi mode)', () => {
         payload: { token, name: 'Nova Owner', password: 'Str0ng-nova-owner-pass' },
       });
       expect(accepted.statusCode).toBe(204);
-      const owner = await login(t, { email: 'owner@nova.example.com', password: 'Str0ng-nova-owner-pass' }, 'nova');
+      const owner = await login(
+        t,
+        { email: 'owner@nova.example.com', password: 'Str0ng-nova-owner-pass' },
+        'nova',
+      );
       const me = (await call(t, owner, { url: '/auth/me' })).json() as {
         tenant: { slug: string };
         roles: string[];
@@ -229,7 +266,9 @@ describe('tenants (multi mode)', () => {
       expect(me.roles).toContain('owner');
       expect(me.locale).toBe('es');
 
-      const listed = (await platform({ url: '/platform/tenants?status=active' })).json() as { slug: string }[];
+      const listed = (await platform({ url: '/platform/tenants?status=active' })).json() as {
+        slug: string;
+      }[];
       expect(listed.map((tenant) => tenant.slug)).toEqual(expect.arrayContaining(['acme', 'nova']));
       expect(listed.map((tenant) => tenant.slug)).not.toContain('admin');
     });
@@ -241,7 +280,11 @@ describe('tenants (multi mode)', () => {
       const failed = await detail(id);
       expect(failed.tenant.status).toBe('provisioning');
       expect(failed.failedStep).toBe('create_db');
-      expect(failed.runs[0]).toMatchObject({ kind: 'provision', status: 'failed', step: 'create_db' });
+      expect(failed.runs[0]).toMatchObject({
+        kind: 'provision',
+        status: 'failed',
+        step: 'create_db',
+      });
 
       // A non-admin session cannot reach the failed tenant, it is not served yet.
       const gated = await call(t, anonymous('broken'), { url: '/auth/me' });
@@ -283,7 +326,10 @@ describe('tenants (multi mode)', () => {
     });
 
     it('purges soft-deleted tenants 30 days later through tenants.maintenance', async () => {
-      const [broken] = await t.data.system.read.select().from(tenants).where(eq(tenants.slug, 'broken'));
+      const [broken] = await t.data.system.read
+        .select()
+        .from(tenants)
+        .where(eq(tenants.slug, 'broken'));
       if (!broken) throw new Error('broken tenant missing');
       // Delete needs a fresh step-up; it soft-deletes and keeps the database for 30 days.
       admin = await stepUp(t, admin, t.owner.password);
@@ -292,7 +338,11 @@ describe('tenants (multi mode)', () => {
       expect((deleted.json() as DetailBody).tenant.status).toBe('deleting');
       expect(await databaseExists(`${t.config.TENANCY_DB_NAME_PREFIX}broken`)).toBe(true);
 
-      const sweep = await platform({ method: 'POST', url: '/platform/crons/tenants.maintenance/run', payload: {} });
+      const sweep = await platform({
+        method: 'POST',
+        url: '/platform/crons/tenants.maintenance/run',
+        payload: {},
+      });
       expect(sweep.statusCode).toBe(202);
       expect((await detail(broken.id)).tenant.status).toBe('deleting');
 
@@ -300,7 +350,11 @@ describe('tenants (multi mode)', () => {
         .update(tenants)
         .set({ deletedAt: new Date(Date.now() - 31 * 86_400_000) })
         .where(eq(tenants.id, broken.id));
-      const purge = await platform({ method: 'POST', url: '/platform/crons/tenants.maintenance/run', payload: {} });
+      const purge = await platform({
+        method: 'POST',
+        url: '/platform/crons/tenants.maintenance/run',
+        payload: {},
+      });
       expect(purge.statusCode).toBe(202);
       expect((await tenantRow(broken.id)).status).toBe('deleted');
       expect(await databaseExists(`${t.config.TENANCY_DB_NAME_PREFIX}broken`)).toBe(false);
@@ -327,7 +381,10 @@ describe('tenants (multi mode)', () => {
       expect(routine.statusCode).toBe(201);
       routineId = (routine.json() as { id: string }).id;
 
-      const suspended = await platform({ method: 'POST', url: `/platform/tenants/${acmeId()}/suspend` });
+      const suspended = await platform({
+        method: 'POST',
+        url: `/platform/tenants/${acmeId()}/suspend`,
+      });
       expect(suspended.statusCode).toBe(200);
       expect((suspended.json() as DetailBody).tenant.status).toBe('suspended');
       const refused = await call(t, acmeOwner, { url: '/auth/me' });
@@ -339,7 +396,10 @@ describe('tenants (multi mode)', () => {
         payload: t.owners['acme'],
       });
       expect(loginRefused.statusCode).toBe(423);
-      const twice = await platform({ method: 'POST', url: `/platform/tenants/${acmeId()}/suspend` });
+      const twice = await platform({
+        method: 'POST',
+        url: `/platform/tenants/${acmeId()}/suspend`,
+      });
       expect(twice.statusCode).toBe(409);
 
       // A tick far in the future finds every routine due, but the suspended tenant is skipped.
@@ -347,7 +407,9 @@ describe('tenants (multi mode)', () => {
       try {
         clock = new Date(Date.now() + 7 * 86_400_000);
         await scheduler.tick();
-        const acmeJobs = t.queue.pending().filter((job) => job.name === TASK_JOB && job.tenantId === acmeId());
+        const acmeJobs = t.queue
+          .pending()
+          .filter((job) => job.name === TASK_JOB && job.tenantId === acmeId());
         expect(acmeJobs).toHaveLength(0);
       } finally {
         for (const job of t.queue.pending()) await t.queue.cancel(job.id);
@@ -366,17 +428,25 @@ describe('tenants (multi mode)', () => {
         .set({ nextRunAt: new Date(Date.now() - 3 * 3_600_000) })
         .where(eq(scheduledTasks.id, routineId));
 
-      const restored = await platform({ method: 'POST', url: `/platform/tenants/${acmeId()}/restore` });
+      const restored = await platform({
+        method: 'POST',
+        url: `/platform/tenants/${acmeId()}/restore`,
+      });
       expect(restored.statusCode).toBe(200);
       expect((restored.json() as DetailBody).tenant.status).toBe('active');
-      const [row] = await acmeDb.read.select().from(scheduledTasks).where(eq(scheduledTasks.id, routineId));
+      const [row] = await acmeDb.read
+        .select()
+        .from(scheduledTasks)
+        .where(eq(scheduledTasks.id, routineId));
       expect(row?.nextRunAt?.getTime()).toBeGreaterThan(Date.now());
 
       t.queue.hold = true;
       try {
         clock = new Date();
         await scheduler.tick();
-        const acmeJobs = t.queue.pending().filter((job) => job.name === TASK_JOB && job.tenantId === acmeId());
+        const acmeJobs = t.queue
+          .pending()
+          .filter((job) => job.name === TASK_JOB && job.tenantId === acmeId());
         expect(acmeJobs).toHaveLength(0);
       } finally {
         for (const job of t.queue.pending()) await t.queue.cancel(job.id);
@@ -418,10 +488,18 @@ describe('tenants (multi mode)', () => {
       admin = await stepUp(t, aged, t.owner.password);
       const started = await impersonate();
       expect(started.statusCode).toBe(201);
-      const body = started.json() as { id: string; tenantId: string; roleKey: string; expiresAt: string; panelUrl: string };
+      const body = started.json() as {
+        id: string;
+        tenantId: string;
+        roleKey: string;
+        expiresAt: string;
+        panelUrl: string;
+      };
       expect(body).toMatchObject({ tenantId: acmeId(), roleKey: 'admin' });
       expect(body.panelUrl).toContain('/acme');
-      const cookie = started.cookies.find((c) => c.name === sessionCookieName(t.app.cookies, 'acme'));
+      const cookie = started.cookies.find(
+        (c) => c.name === sessionCookieName(t.app.cookies, 'acme'),
+      );
       expect(cookie?.value).toBeTruthy();
 
       const support = asSupport(started);
@@ -446,13 +524,24 @@ describe('tenants (multi mode)', () => {
       const viaAcme = await call(t, support, { url: '/platform/tenants' });
       expect(viaAcme.statusCode).toBe(403);
       expect(viaAcme.json()).toMatchObject({ code: 'tenant_mismatch' });
-      const renamed = support.cookie.replace(sessionCookieName(t.app.cookies, 'acme'), sessionCookieName(t.app.cookies, 'admin'));
-      const viaAdmin = await call(t, { slug: 'admin', cookie: renamed }, { url: '/platform/tenants' });
+      const renamed = support.cookie.replace(
+        sessionCookieName(t.app.cookies, 'acme'),
+        sessionCookieName(t.app.cookies, 'admin'),
+      );
+      const viaAdmin = await call(
+        t,
+        { slug: 'admin', cookie: renamed },
+        { url: '/platform/tenants' },
+      );
       expect(viaAdmin.statusCode).toBe(403);
       expect(viaAdmin.json()).toMatchObject({ code: 'tenant_mismatch' });
 
       // Step-up actions are out of reach: impersonation cannot re-authenticate.
-      const reauth = await call(t, support, { method: 'POST', url: '/auth/reauth', payload: { password: 'x' } });
+      const reauth = await call(t, support, {
+        method: 'POST',
+        url: '/auth/reauth',
+        payload: { password: 'x' },
+      });
       expect(reauth.statusCode).toBe(403);
 
       // Logout closes the record in both audit logs and kills the session.
@@ -544,7 +633,11 @@ describe('tenants (multi mode)', () => {
         tenants: { slug: string; database: string; status: string; schemaBehind: boolean }[];
       };
       const bySlug = new Map(body.tenants.map((row) => [row.slug, row]));
-      expect(bySlug.get('acme')).toMatchObject({ database: 'ok', status: 'active', schemaBehind: false });
+      expect(bySlug.get('acme')).toMatchObject({
+        database: 'ok',
+        status: 'active',
+        schemaBehind: false,
+      });
       expect(bySlug.get('nova')).toMatchObject({ database: 'ok', status: 'active' });
       // Deleted tenants are gone from the platform listing.
       expect(bySlug.has('doomed')).toBe(false);
@@ -552,16 +645,22 @@ describe('tenants (multi mode)', () => {
     });
 
     it('refuses TENANCY_MODE=single while non-system tenants are active', async () => {
-      await expect(assertModeSwitchAllowed({ TENANCY_MODE: 'single' }, t.data.system.write)).rejects.toThrow(
-        /non-system tenant\(s\) are active/,
-      );
-      await expect(assertModeSwitchAllowed({ TENANCY_MODE: 'multi' }, t.data.system.write)).resolves.toBeUndefined();
-      const active = (await platform({ url: '/platform/tenants?status=active' })).json() as { id: string }[];
+      await expect(
+        assertModeSwitchAllowed({ TENANCY_MODE: 'single' }, t.data.system.write),
+      ).rejects.toThrow(/non-system tenant\(s\) are active/);
+      await expect(
+        assertModeSwitchAllowed({ TENANCY_MODE: 'multi' }, t.data.system.write),
+      ).resolves.toBeUndefined();
+      const active = (await platform({ url: '/platform/tenants?status=active' })).json() as {
+        id: string;
+      }[];
       for (const tenant of active) {
         await platform({ method: 'POST', url: `/platform/tenants/${tenant.id}/suspend` });
       }
       try {
-        await expect(assertModeSwitchAllowed({ TENANCY_MODE: 'single' }, t.data.system.write)).resolves.toBeUndefined();
+        await expect(
+          assertModeSwitchAllowed({ TENANCY_MODE: 'single' }, t.data.system.write),
+        ).resolves.toBeUndefined();
       } finally {
         for (const tenant of active) {
           await platform({ method: 'POST', url: `/platform/tenants/${tenant.id}/restore` });
@@ -574,7 +673,10 @@ describe('tenants (multi mode)', () => {
       const none = await t.app.inject({ url: '/auth/me' });
       expect(none.statusCode).toBe(404);
       expect(none.json()).toMatchObject({ code: 'tenant_not_found' });
-      const platformNoHint = await t.app.inject({ url: '/platform/tenants', headers: { cookie: admin.cookie } });
+      const platformNoHint = await t.app.inject({
+        url: '/platform/tenants',
+        headers: { cookie: admin.cookie },
+      });
       expect(platformNoHint.statusCode).toBe(200);
       // Referer under the path prefix carries the slug (panel same-origin call).
       const viaPath = await t.app.inject({
@@ -583,12 +685,18 @@ describe('tenants (multi mode)', () => {
       });
       expect(viaPath.statusCode).toBe(401);
       // The subdomain is ignored under path resolution.
-      const viaSubdomain = await t.app.inject({ url: '/auth/me', headers: { host: 'acme.localhost' } });
+      const viaSubdomain = await t.app.inject({
+        url: '/auth/me',
+        headers: { host: 'acme.localhost' },
+      });
       expect(viaSubdomain.statusCode).toBe(404);
       // Unknown or malformed slugs are not found; a platform call hinted at a tenant is a mismatch.
       const unknown = await t.app.inject({ url: '/auth/me', headers: { 'x-tenant': 'nope' } });
       expect(unknown.statusCode).toBe(404);
-      const malformed = await t.app.inject({ url: '/auth/me', headers: { 'x-tenant': 'NOT VALID!' } });
+      const malformed = await t.app.inject({
+        url: '/auth/me',
+        headers: { 'x-tenant': 'NOT VALID!' },
+      });
       expect(malformed.statusCode).toBe(404);
       const hinted = await t.app.inject({
         url: '/platform/tenants',
@@ -619,7 +727,11 @@ describe('tenantHint (resolution matrix)', () => {
 
     it('takes the API key slug first, then X-Tenant', () => {
       expect(
-        hint(resolution, { authorization: `Bearer ${key}`, 'x-tenant': 'other', host: 'beta.example.com' }),
+        hint(resolution, {
+          authorization: `Bearer ${key}`,
+          'x-tenant': 'other',
+          host: 'beta.example.com',
+        }),
       ).toEqual({ slug: 'acme', source: 'api_key' });
       expect(hint(resolution, { 'x-tenant': ' Acme ', host: 'beta.example.com' })).toEqual({
         slug: 'acme',
@@ -637,9 +749,9 @@ describe('tenantHint (resolution matrix)', () => {
     });
 
     it(`${subdomain ? 'reads' : 'ignores'} the subdomain of Origin or Host`, () => {
-      expect(hint(resolution, { origin: 'https://acme.example.com', host: 'api.example.com' })).toEqual(
-        subdomain ? { slug: 'acme', source: 'subdomain' } : null,
-      );
+      expect(
+        hint(resolution, { origin: 'https://acme.example.com', host: 'api.example.com' }),
+      ).toEqual(subdomain ? { slug: 'acme', source: 'subdomain' } : null);
       expect(hint(resolution, { host: 'acme.example.com:8443' })).toEqual(
         subdomain ? { slug: 'acme', source: 'subdomain' } : null,
       );

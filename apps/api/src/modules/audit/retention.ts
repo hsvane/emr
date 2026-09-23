@@ -48,9 +48,16 @@ async function readObject(storage: TenantStorage, key: string): Promise<Buffer> 
 }
 
 /** Object stores cannot append, so the month file is read, extended and written back whole. */
-async function appendLines(storage: TenantStorage, key: string, entries: AuditEntry[]): Promise<void> {
+async function appendLines(
+  storage: TenantStorage,
+  key: string,
+  entries: AuditEntry[],
+): Promise<void> {
   const existing = await readObject(storage, key);
-  const lines = Buffer.from(entries.map((entry) => JSON.stringify(entry)).join('\n') + '\n', 'utf8');
+  const lines = Buffer.from(
+    entries.map((entry) => JSON.stringify(entry)).join('\n') + '\n',
+    'utf8',
+  );
   const body = Buffer.concat([existing, lines]);
   await storage.put(key, body, {
     contentType: 'application/x-ndjson',

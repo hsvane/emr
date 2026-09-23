@@ -90,7 +90,10 @@ export function keywordOf(error: ValueError): Pick<FieldError, 'code' | 'params'
       if (error.value === '' || error.value === undefined || error.value === null) {
         return { code: 'required', params: {} };
       }
-      return { code: 'type', params: { type: typeof schema.type === 'string' ? schema.type : 'value' } };
+      return {
+        code: 'type',
+        params: { type: typeof schema.type === 'string' ? schema.type : 'value' },
+      };
   }
 }
 
@@ -152,7 +155,10 @@ export function typeboxResolver<TFieldValues extends FieldValues>(
     if (errors.length === 0) return { values: cleaned, errors: {} };
     const fieldErrors: Record<string, { type: string; message: string }> = {};
     for (const error of errors) {
-      fieldErrors[error.field] = { type: error.code, message: validationMessage(error.code, error.params) };
+      fieldErrors[error.field] = {
+        type: error.code,
+        message: validationMessage(error.code, error.params),
+      };
     }
     return { values: {}, errors: fieldErrors as unknown as FieldErrors<TFieldValues> };
   };

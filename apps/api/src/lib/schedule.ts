@@ -6,7 +6,8 @@
  */
 import { CronExpressionParser } from 'cron-parser';
 
-export type ScheduleError = 'invalid_cron_expression' | 'invalid_timezone' | 'cron_interval_too_short';
+export type ScheduleError =
+  'invalid_cron_expression' | 'invalid_timezone' | 'cron_interval_too_short';
 
 export class ScheduleValidationError extends Error {
   constructor(readonly code: ScheduleError) {
@@ -32,7 +33,11 @@ function parse(schedule: string, timezone: string, from: Date) {
     throw new ScheduleValidationError('invalid_cron_expression');
   }
   try {
-    return CronExpressionParser.parse(expression, { currentDate: from, tz: timezone, strict: false });
+    return CronExpressionParser.parse(expression, {
+      currentDate: from,
+      tz: timezone,
+      strict: false,
+    });
   } catch {
     throw new ScheduleValidationError('invalid_cron_expression');
   }
@@ -83,7 +88,13 @@ export function assertTenantSchedule(schedule: string, timezone: string, minMinu
 }
 
 /** Occurrences missed between `since` and `now`; the scheduler runs at most one of them (catch-up once). */
-export function missedRuns(schedule: string, timezone: string, since: Date, now: Date, limit = 100): Date[] {
+export function missedRuns(
+  schedule: string,
+  timezone: string,
+  since: Date,
+  now: Date,
+  limit = 100,
+): Date[] {
   const it = parse(schedule, timezone, since);
   const out: Date[] = [];
   while (out.length < limit && it.hasNext()) {

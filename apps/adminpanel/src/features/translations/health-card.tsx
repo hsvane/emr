@@ -24,7 +24,12 @@ export function TranslationHealthCard() {
         <CardDescription>{t('health.description')}</CardDescription>
       </CardHeader>
       <CardContent className="flex flex-wrap items-center gap-3">
-        <Button size="sm" variant="outline" onClick={() => check.mutate()} disabled={check.isPending}>
+        <Button
+          size="sm"
+          variant="outline"
+          onClick={() => check.mutate()}
+          disabled={check.isPending}
+        >
           {t('health.test')}
         </Button>
         {result ? (

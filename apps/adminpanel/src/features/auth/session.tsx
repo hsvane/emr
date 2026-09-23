@@ -18,7 +18,6 @@ import { setTimezone } from '@/lib/format';
 import { queryClient } from '@/lib/query-client';
 import { errorKey, isApiError } from '@/lib/request';
 
-
 import { authApi, authKeys, meQuery, type Me } from './api.js';
 
 export const LOGIN_PATH = '/login';

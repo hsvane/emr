@@ -33,7 +33,11 @@ export function recordHttpRequest(fields: {
   status: number;
   durationMs: number;
 }): void {
-  httpRequestsTotal.inc({ route: fields.route, method: fields.method, status: String(fields.status) });
+  httpRequestsTotal.inc({
+    route: fields.route,
+    method: fields.method,
+    status: String(fields.status),
+  });
   httpRequestDurationSeconds.observe(
     { route: fields.route, method: fields.method },
     fields.durationMs / 1000,

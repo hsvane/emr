@@ -24,7 +24,10 @@ export function ImpersonationBanner() {
       <span className="font-medium">
         {t('impersonation.banner', { tenant: me.tenant.name, role: me.impersonation.roleKey })}
       </span>
-      <span className="text-muted-foreground min-w-0 flex-1 truncate" title={me.impersonation.reason}>
+      <span
+        className="text-muted-foreground min-w-0 flex-1 truncate"
+        title={me.impersonation.reason}
+      >
         {t('impersonation.reason', { reason: me.impersonation.reason })}
       </span>
       <span title={formatters.dateTime(me.impersonation.expiresAt)}>

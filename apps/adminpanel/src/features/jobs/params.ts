@@ -1,7 +1,5 @@
 /** Parsing of the task parameters JSON typed in the panel (see `params-editor.tsx`). */
-export type ParseResult =
-  | { ok: true; value: Record<string, unknown> }
-  | { ok: false };
+export type ParseResult = { ok: true; value: Record<string, unknown> } | { ok: false };
 
 /** Parses the textarea contents; an empty string means "no params". */
 export function parseParams(text: string): ParseResult {

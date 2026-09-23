@@ -97,7 +97,11 @@ export async function recomputeForward(db: Db, now: Date): Promise<void> {
   for (const override of await repo.listCronOverrides(db)) {
     if (!override.schedule || !override.enabled) continue;
     const timezone = override.timezone ?? DEFAULT_TIMEZONE;
-    await repo.updateCronOverrideNextRun(db, override.key, nextRun(override.schedule, timezone, now));
+    await repo.updateCronOverrideNextRun(
+      db,
+      override.key,
+      nextRun(override.schedule, timezone, now),
+    );
   }
   for (const routine of await repo.listScheduledTasks(db)) {
     if (!routine.enabled) continue;
@@ -146,7 +150,9 @@ export function createScheduler(options: SchedulerOptions): Scheduler {
 
   const reconcile: Scheduler['reconcile'] = async () => {
     const at = now();
-    const rows = new Map((await repo.listCronSchedules(data.system.read)).map((row) => [row.key, row]));
+    const rows = new Map(
+      (await repo.listCronSchedules(data.system.read)).map((row) => [row.key, row]),
+    );
     for (const definition of registry.crons.values()) {
       const row = rows.get(definition.key);
       const timezone = codeTimezone(definition);
@@ -189,7 +195,10 @@ export function createScheduler(options: SchedulerOptions): Scheduler {
     }
     for (const row of rows.values()) {
       if (!registry.crons.has(row.key) && !row.orphaned) {
-        await repo.updateCronSchedule(data.system.write, row.key, { orphaned: true, updatedAt: at });
+        await repo.updateCronSchedule(data.system.write, row.key, {
+          orphaned: true,
+          updatedAt: at,
+        });
         log.warn({ key: row.key }, 'cron no longer registered; marked orphaned');
       }
     }
@@ -237,7 +246,8 @@ export function createScheduler(options: SchedulerOptions): Scheduler {
       requestId: `scheduler:${newId()}`,
     });
     counters.opened += 1;
-    const tenantTz = (await ctx.settings.get<string | null>('general.timezone')) ?? DEFAULT_TIMEZONE;
+    const tenantTz =
+      (await ctx.settings.get<string | null>('general.timezone')) ?? DEFAULT_TIMEZONE;
     const excluded: string[] = [];
     const custom: TenantSchedulerSummary['custom'] = [];
     for (const override of await repo.listCronOverrides(ctx.db.read)) {
@@ -269,17 +279,24 @@ export function createScheduler(options: SchedulerOptions): Scheduler {
       if (nextRunAt && nextRunAt.getTime() <= at.getTime()) {
         counters.due += 1;
         if (registry.task(routine.taskKey)) {
-          await enqueueTask(ctx, { registry, stores }, {
-            taskKey: routine.taskKey,
-            name: routine.name,
-            params: routine.params,
-            origin: 'schedule',
-            scheduledTaskId: routine.id,
-            requestedBy: null,
-          });
+          await enqueueTask(
+            ctx,
+            { registry, stores },
+            {
+              taskKey: routine.taskKey,
+              name: routine.name,
+              params: routine.params,
+              origin: 'schedule',
+              scheduledTaskId: routine.id,
+              requestedBy: null,
+            },
+          );
           counters.enqueued += 1;
         } else {
-          ctx.log.warn({ scheduledTaskId: routine.id, taskKey: routine.taskKey }, 'routine skipped: task type not registered');
+          ctx.log.warn(
+            { scheduledTaskId: routine.id, taskKey: routine.taskKey },
+            'routine skipped: task type not registered',
+          );
         }
         nextRunAt = null;
       }

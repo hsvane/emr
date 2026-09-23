@@ -13,7 +13,12 @@ function describeSchema(schema: unknown): string {
   const required = new Set((schema as { required?: string[] }).required ?? []);
   return Object.entries(properties)
     .map(([name, definition]) => {
-      const def = definition as { type?: string; format?: string; enum?: unknown[]; default?: unknown };
+      const def = definition as {
+        type?: string;
+        format?: string;
+        enum?: unknown[];
+        default?: unknown;
+      };
       const type = def.enum ? def.enum.map(String).join('|') : (def.format ?? def.type ?? 'any');
       const suffix = required.has(name) ? '' : '?';
       const fallback = def.default !== undefined ? ` = ${JSON.stringify(def.default)}` : '';

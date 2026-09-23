@@ -12,7 +12,12 @@ import { cronOverrides, cronRuns, scheduledTasks, tasks } from '@mjolnir/db/sche
 
 import { startTestApp, type TestApp } from './support/app.js';
 import { type Agent, asOwner, call } from './support/auth.js';
-import { SCHEDULER_LOCK, createScheduler, recomputeForward, type Scheduler } from '../src/jobs/scheduler.js';
+import {
+  SCHEDULER_LOCK,
+  createScheduler,
+  recomputeForward,
+  type Scheduler,
+} from '../src/jobs/scheduler.js';
 import { CRON_JOB, TASK_JOB } from '../src/lib/jobs-registry.js';
 
 describe('scheduler', () => {
@@ -29,7 +34,11 @@ describe('scheduler', () => {
       tenants: [{ slug: 'acme' }, { slug: 'frozen', status: 'suspended' }],
     });
     acme = await asOwner(t, 'acme');
-    scheduler = createScheduler({ services: t.runtime.services, runtime: t.runtime, now: () => clock });
+    scheduler = createScheduler({
+      services: t.runtime.services,
+      runtime: t.runtime,
+      now: () => clock,
+    });
     // Jobs stay queued so the tests inspect what a tick handed to the queue.
     t.queue.hold = true;
   }, 120_000);
@@ -199,7 +208,11 @@ describe('scheduler', () => {
     await clearPending();
     clock = new Date('2027-01-11T11:30:00.000Z');
     await scheduler.tick();
-    expect(keysFor('acme')).toEqual(['audit.retention', 'publishing.insights', 'publishing.scheduler']);
+    expect(keysFor('acme')).toEqual([
+      'audit.retention',
+      'publishing.insights',
+      'publishing.scheduler',
+    ]);
     expect(
       crons().find(
         (job) => job.tenantId === tenantId('acme') && job.payload.key === 'audit.retention',
@@ -230,12 +243,12 @@ describe('scheduler', () => {
     const runs = crons(TASK_JOB).filter((job) => job.tenantId === tenantId('acme'));
     expect(runs).toHaveLength(1);
     const db = await acmeDb();
-    const [task] = await db.read
-      .select()
-      .from(tasks)
-      .where(eq(tasks.scheduledTaskId, routine.id));
+    const [task] = await db.read.select().from(tasks).where(eq(tasks.scheduledTaskId, routine.id));
     expect(task).toMatchObject({ origin: 'schedule', status: 'queued', taskKey: 'audit.export' });
-    const [row] = await db.read.select().from(scheduledTasks).where(eq(scheduledTasks.id, routine.id));
+    const [row] = await db.read
+      .select()
+      .from(scheduledTasks)
+      .where(eq(scheduledTasks.id, routine.id));
     expect(row?.lastStatus).toBe('queued');
     expect(row?.nextRunAt?.toISOString()).toBe('2027-01-13T06:00:00.000Z');
 

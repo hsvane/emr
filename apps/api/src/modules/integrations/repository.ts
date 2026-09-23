@@ -37,15 +37,8 @@ export async function getChannelByExternalId(
  * Get a channel by ID.
  * Tenant scoping is implicit: each tenant has its own database.
  */
-export async function getChannelById(
-  db: Db,
-  id: string,
-): Promise<ChannelRow | null> {
-  const [row] = await db
-    .select()
-    .from(channels)
-    .where(eq(channels.id, id))
-    .limit(1);
+export async function getChannelById(db: Db, id: string): Promise<ChannelRow | null> {
+  const [row] = await db.select().from(channels).where(eq(channels.id, id)).limit(1);
   return row ?? null;
 }
 
@@ -86,7 +79,10 @@ export async function updateChannelStatus(
   channelId: string,
   status: 'active' | 'needs_reauth' | 'disabled',
 ): Promise<void> {
-  await db.update(channels).set({ status, updatedAt: new Date() }).where(eq(channels.id, channelId));
+  await db
+    .update(channels)
+    .set({ status, updatedAt: new Date() })
+    .where(eq(channels.id, channelId));
 }
 
 /**
@@ -113,7 +109,10 @@ export async function rotateChannelAccessToken(
   channelId: string,
   accessTokenEnc: string,
 ): Promise<void> {
-  await db.update(channels).set({ accessTokenEnc, updatedAt: new Date() }).where(eq(channels.id, channelId));
+  await db
+    .update(channels)
+    .set({ accessTokenEnc, updatedAt: new Date() })
+    .where(eq(channels.id, channelId));
 }
 
 /**
@@ -173,7 +172,12 @@ export async function getChannelRouteByExternalId(
  */
 export async function upsertChannelRoute(
   db: Db,
-  row: { tenantId: string; externalId: string; externalPlatformId: string; tenantChannelId: string },
+  row: {
+    tenantId: string;
+    externalId: string;
+    externalPlatformId: string;
+    tenantChannelId: string;
+  },
 ): Promise<void> {
   const existing = await getChannelRouteByExternalId(db, row.externalId);
   if (existing) {
@@ -221,7 +225,9 @@ export async function webhookEventExists(
   const [row] = await db
     .select({ id: webhookEvents.id })
     .from(webhookEvents)
-    .where(and(eq(webhookEvents.provider, provider), eq(webhookEvents.externalEventId, externalEventId)))
+    .where(
+      and(eq(webhookEvents.provider, provider), eq(webhookEvents.externalEventId, externalEventId)),
+    )
     .limit(1);
   return row !== undefined;
 }

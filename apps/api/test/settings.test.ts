@@ -66,7 +66,12 @@ describe('settings', () => {
     expect(system.some((s) => s.scope === 'platform')).toBe(true);
     expect(acme.some((s) => s.scope === 'platform')).toBe(false);
     const name = acme.find((s) => s.key === 'general.name');
-    expect(name).toMatchObject({ isDefault: true, value: 'Mjolnir', canWrite: true, readonly: false });
+    expect(name).toMatchObject({
+      isDefault: true,
+      value: 'Mjolnir',
+      canWrite: true,
+      readonly: false,
+    });
     const verified = acme.find((s) => s.key === 'email.smtp.verified_at');
     expect(verified).toMatchObject({ readonly: true, canWrite: false });
   });
@@ -96,8 +101,9 @@ describe('settings', () => {
       'Mjolnir',
     );
     const audit = await call(t, acmeOwner, { url: '/v1/audit?action=settings.update' });
-    const items = (audit.json() as { items: { entityId: string; before: unknown; after: unknown }[] })
-      .items;
+    const items = (
+      audit.json() as { items: { entityId: string; before: unknown; after: unknown }[] }
+    ).items;
     expect(items[0]).toMatchObject({
       entityId: 'general.name',
       before: { value: 'Acme Inc' },
@@ -124,9 +130,14 @@ describe('settings', () => {
     expect(stored.$encrypted).toMatch(/^v1\./);
     expect(JSON.stringify(row)).not.toContain('hunter2');
 
-    const audit = await call(t, stepped, { url: '/v1/audit?entityType=setting&entityId=email.smtp.password' });
+    const audit = await call(t, stepped, {
+      url: '/v1/audit?entityType=setting&entityId=email.smtp.password',
+    });
     const items = (audit.json() as { items: { before: unknown; after: unknown }[] }).items;
-    expect(items[0]).toMatchObject({ before: { value: '[redacted]' }, after: { value: '[redacted]' } });
+    expect(items[0]).toMatchObject({
+      before: { value: '[redacted]' },
+      after: { value: '[redacted]' },
+    });
     expect(JSON.stringify(items)).not.toContain('hunter2');
     expect(t.logs.raw.join('\n')).not.toContain('hunter2');
   });

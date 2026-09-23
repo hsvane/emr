@@ -24,7 +24,9 @@ export const PostTarget = Type.Object(
   {
     id: Type.String({ format: 'uuid' }),
     channelId: Type.String({ format: 'uuid' }),
-    channelType: Type.Optional(Type.Enum({ facebook: 'facebook', instagram: 'instagram', whatsapp: 'whatsapp' })),
+    channelType: Type.Optional(
+      Type.Enum({ facebook: 'facebook', instagram: 'instagram', whatsapp: 'whatsapp' }),
+    ),
     channelName: Type.Optional(Type.String()),
     status: TargetStatus,
     externalPostId: Type.Optional(Type.String()),

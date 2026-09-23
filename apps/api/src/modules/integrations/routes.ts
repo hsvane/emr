@@ -218,7 +218,11 @@ function registerChannelRoutes(app: Parameters<FastifyPluginAsyncTypebox>[0]) {
 
       const config = app.apiConfig.config;
       if (!config.META_ENABLED || !config.META_APP_ID || !config.META_APP_SECRET) {
-        throw new AppError({ status: 503, code: 'service_unavailable', detail: 'Meta integration not configured' });
+        throw new AppError({
+          status: 503,
+          code: 'service_unavailable',
+          detail: 'Meta integration not configured',
+        });
       }
       if (!app.data) {
         throw new AppError({ status: 503, code: 'service_unavailable' });
@@ -240,7 +244,12 @@ function registerChannelRoutes(app: Parameters<FastifyPluginAsyncTypebox>[0]) {
 
       let synced = 0;
       for (const tpl of templates) {
-        const existing = await getWATemplateByName(request.ctx.db.read, channel.id, tpl.name, tpl.languageCode);
+        const existing = await getWATemplateByName(
+          request.ctx.db.read,
+          channel.id,
+          tpl.name,
+          tpl.languageCode,
+        );
         if (existing) {
           await updateWATemplate(request.ctx.db.write, existing.id, {
             status: tpl.status,
@@ -293,11 +302,8 @@ const integrationsRoutes: FastifyPluginAsyncTypebox = async (app) => {
   }
 
   // Import Meta connectors from integrations package
-  const {
-    MetaGraphClient,
-    MetaOAuthConnector,
-    MetaWebhookVerifier,
-  } = await import('@mjolnir/integrations');
+  const { MetaGraphClient, MetaOAuthConnector, MetaWebhookVerifier } =
+    await import('@mjolnir/integrations');
 
   // Initialize Meta connectors
   const graphClient = new MetaGraphClient({
@@ -395,7 +401,11 @@ const integrationsRoutes: FastifyPluginAsyncTypebox = async (app) => {
       }
 
       // Validate state and extract tenant context
-      const stateData = await validateOAuthState(state, config.SECURITY_STATE_SECRET, app.stores.cache);
+      const stateData = await validateOAuthState(
+        state,
+        config.SECURITY_STATE_SECRET,
+        app.stores.cache,
+      );
       const redirectUri = `${config.APP_API_URL}/v1/integrations/meta/callback`;
 
       // Exchange code for token and assets

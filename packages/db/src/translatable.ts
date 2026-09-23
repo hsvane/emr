@@ -66,12 +66,16 @@ const keyOf = (entityType: string, field: string) => `${entityType}.${field}`;
 export function registerTranslatable(entry: TranslatableEntry): TranslatableEntry {
   const key = keyOf(entry.entityType, entry.field);
   const existing = registry.get(key);
-  if (existing && existing !== entry) throw new Error(`translatable field "${key}" is registered twice`);
+  if (existing && existing !== entry)
+    throw new Error(`translatable field "${key}" is registered twice`);
   registry.set(key, entry);
   return entry;
 }
 
-export function translatableEntry(entityType: string, field: string): TranslatableEntry | undefined {
+export function translatableEntry(
+  entityType: string,
+  field: string,
+): TranslatableEntry | undefined {
   return registry.get(keyOf(entityType, field));
 }
 
