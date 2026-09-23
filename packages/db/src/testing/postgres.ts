@@ -4,7 +4,8 @@
  * `createDatabase()` call. Nothing here reads `process.env`; the binaries come from the
  * `embedded-postgres` optional dependency for the current platform.
  */
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync } from 'node:fs';
+import { rm } from 'node:fs/promises';
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -47,7 +48,9 @@ export async function startTestPostgres(): Promise<TestPostgres> {
     user: TEST_USER,
     password: TEST_PASSWORD,
     port,
-    persistent: false,
+    // `stop()` below removes the directory itself: the library's own removal has no retries and
+    // throws EBUSY on Windows, where it force-kills the server (`taskkill /f /t`).
+    persistent: true,
   });
   await server.initialise();
   await server.start();
@@ -69,8 +72,16 @@ export async function startTestPostgres(): Promise<TestPostgres> {
     },
     async stop() {
       await server.stop();
-      // Windows keeps the data files locked briefly after the postmaster exits (EBUSY).
-      rmSync(databaseDir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
+      // Windows keeps the data files locked after the postmaster exits (EBUSY), for longer than
+      // any sane retry window when the machine is busy (a full suite boots one server per file).
+      // A leftover directory under the OS temp dir is harmless, so a lock that outlives the
+      // retries leaves it behind instead of failing a file whose tests all passed.
+      try {
+        await rm(databaseDir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
+      } catch (error) {
+        const code = (error as NodeJS.ErrnoException).code;
+        if (process.platform !== 'win32' || (code !== 'EBUSY' && code !== 'EPERM')) throw error;
+      }
     },
   };
 }

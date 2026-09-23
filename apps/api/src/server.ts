@@ -141,7 +141,7 @@ export async function buildServer({
     trustProxy: trustProxyOption(config.SECURITY_TRUST_PROXY),
     bodyLimit: BODY_LIMIT_BYTES,
     // Signed tokens travel in path params (`/files/<token>`); the default of 100 is too short.
-    maxParamLength: 1024,
+    routerOptions: { maxParamLength: 1024 },
     // TypeBox schemas are plain JSON Schema, so Fastify's Ajv validates them: it resolves the
     // shared `$id` schemas, coerces query/params and reports the failing keyword as the field
     // error `code` (spec §10.3).

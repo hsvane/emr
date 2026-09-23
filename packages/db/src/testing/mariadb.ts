@@ -16,6 +16,13 @@ export interface TestMariadb {
   /** Connection string for `name` (created on demand, dropped on `stop`). */
   createDatabase(name?: string): Promise<string>;
   url(name: string): string;
+  /**
+   * Drops every database and user whose name starts with `prefix`: the managed tenant databases
+   * (and their restricted users) that provisioning created under a per-app
+   * `TENANCY_DB_NAME_PREFIX`. The server is shared by every file and every run, so a leftover
+   * `mj_t_<slug>` would otherwise be adopted by the next run's provisioning.
+   */
+  dropByPrefix(prefix: string): Promise<void>;
   stop(): Promise<void>;
 }
 
@@ -63,6 +70,35 @@ export async function startTestMariadb(): Promise<TestMariadb> {
       }
       databases.push(name);
       return urlFor(name);
+    },
+    async dropByPrefix(prefix) {
+      if (!/^[a-z0-9_]{6,}$/.test(prefix)) throw new Error(`refusing to drop by prefix "${prefix}"`);
+      const connection = await mysql.createConnection({
+        host: parsed.hostname,
+        port: parsed.port ? Number(parsed.port) : 3306,
+        user: decodeURIComponent(parsed.username),
+        password: decodeURIComponent(parsed.password),
+        timezone: 'Z',
+      });
+      try {
+        const like = `${prefix.replace(/_/g, '\\_')}%`;
+        const [dbs] = await connection.query<mysql.RowDataPacket[]>(
+          'SELECT schema_name AS name FROM information_schema.schemata WHERE schema_name LIKE ?',
+          [like],
+        );
+        for (const { name } of dbs as { name: string }[]) {
+          await connection.query(`DROP DATABASE IF EXISTS \`${name}\``);
+        }
+        const [users] = await connection.query<mysql.RowDataPacket[]>(
+          'SELECT User AS user, Host AS host FROM mysql.user WHERE User LIKE ?',
+          [like],
+        );
+        for (const { user, host } of users as { user: string; host: string }[]) {
+          await connection.query('DROP USER IF EXISTS ?@?', [user, host]);
+        }
+      } finally {
+        await connection.end();
+      }
     },
     async stop() {
       const connection = await mysql.createConnection({

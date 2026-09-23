@@ -110,10 +110,12 @@ export async function startTestApp(options: TestAppOptions = {}): Promise<TestAp
   const dialect: 'postgres' | 'mariadb' = process.env.DB_DRIVER === 'mariadb' ? 'mariadb' : 'postgres';
   let testDb: TestDb;
   let adminUrl: string;
+  let dropByPrefix: ((prefix: string) => Promise<void>) | null = null;
   if (dialect === 'mariadb') {
     const mariadb = await startTestMariadb();
     testDb = mariadb;
     adminUrl = mariadb.adminUrl;
+    dropByPrefix = mariadb.dropByPrefix;
   } else {
     const postgres = await startTestPostgres();
     testDb = postgres;
@@ -138,6 +140,9 @@ export async function startTestApp(options: TestAppOptions = {}): Promise<TestAp
     // every test file share one set of rate-limit buckets (and keep them across runs), so the
     // stores stay on SQL unless a test opts in.
     REDIS_URL: '',
+    // Managed tenant databases live on the shared MariaDB server too: a per-app prefix keeps
+    // files and runs apart, and `close()` drops them. The embedded Postgres is already per-file.
+    ...(dialect === 'mariadb' ? { TENANCY_DB_NAME_PREFIX: `mjt_${newId().slice(-8)}_` } : {}),
     ...options.config,
   });
   const keys = envKeyProvider(new Map([['k1', TEST_KEY]]), 'k1');
@@ -255,6 +260,7 @@ export async function startTestApp(options: TestAppOptions = {}): Promise<TestAp
       await stores.close();
       await data.close();
       await loggers.close();
+      await dropByPrefix?.(config.TENANCY_DB_NAME_PREFIX);
       await testDb.stop();
       await rm(storageRoot, { recursive: true, force: true });
     },
