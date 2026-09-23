@@ -128,6 +128,8 @@ Verified end to end: two tenants provisioned in multi mode (a `tenant.provision`
 stuck in Redis's `wait` list forever to `active` with a migrated schema within seconds of the fix.
 See `plan/09-observability-hardening.md`'s chaos-check section for the full trace.
 
+**Addendum — 2026-09-23.** The Redis-gated suites of `stores.test.ts` now run against Redis 7 in Docker (`REDIS_URL`). The `JobQueue` tests are one parity suite shared by pg-boss, the SQL queue and BullMQ. BullMQ passes it, with the dead-letter, retry, discard, singleton and `runAt` cases. The Mailpit check of criterion 2 was run against the dev stack: a password reset and an invitation go through `email.send` on the BullMQ worker and arrive in Mailpit.
+
 Decisions recorded in `spec.md` during the stage: the worker runtime and scheduler live in
 `apps/api/src/jobs/` (§4.2, §12.6); `createStores` in `apps/api/src/stores/index.ts` is shared by
 the server and the worker and a DB-less server reports `stores.backend = memory` (§12.1); `JobQueue`

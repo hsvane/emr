@@ -97,9 +97,6 @@ Real-time translation of the UI catalogs (those are static), speech and image un
 
 The skill `.claude/skills/make-field-translatable/` packages `docs/translation.md` §3.
 
-**MariaDB.** Running this suite against a real MariaDB 11 exposed a Stage 10 bug. Unbounded `text` was `varchar(65535)`, which strict mode rejects, so no MariaDB database could be migrated. This is fixed in commit "Stage 10 fix: MariaDB unbounded text is mediumtext". After the fix, the full API suite on MariaDB still has 22 failures in 9 files, all in pre-Stage-11 code or test helpers:
-- invitation acceptance answers `invalid_token`
-- tests use the Postgres-only `.returning()`
-- reauth, roles list and job/store assertions fail
+**MariaDB.** Running this suite against a real MariaDB 11 exposed a Stage 10 bug. Unbounded `text` was `varchar(65535)`, which strict mode rejects, so no MariaDB database could be migrated. This is fixed in commit "Stage 10 fix: MariaDB unbounded text is mediumtext". After the fix, the full API suite on MariaDB still had 22 failures in 9 files, all in pre-Stage-11 code or test helpers. They were fixed on 2026-09-23 (see `10-mariadb.md` Status). `translation.test.ts` now passes on MariaDB with the rest of the suite.
 
-Stage 11's own MariaDB run fails only at its setup step (`inviteAndAccept`). Stage 10's acceptance criterion 2 is therefore not met yet.
+Criterion 1 was retried against the real `libretranslate` container on 2026-09-23 and did not complete. The container's model download failed twice with `IncompleteRead` from the upstream model server, a network problem. The mock-server evidence above still stands.

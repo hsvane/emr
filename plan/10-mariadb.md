@@ -56,6 +56,36 @@ Stages 5 and 6. Can run in parallel with 7 and 8.
 4. Provisioning a managed tenant on MariaDB creates `mj_t_<slug>` with a restricted user; the isolation suite passes in multi mode on MariaDB.
 5. Two workers on MariaDB share the SQL queue without double processing, and the scheduler under the `LockProvider` lock runs each due cron once per schedule (one `cron_runs` row per tenant and occurrence); a routine creates its `tasks` row at the scheduled time.
 
+## Status
+
+**Acceptance met — 2026-09-23**, on a real MariaDB 11.8 in Docker (`TEST_MARIADB_ADMIN_URL`), with
+Redis 7 for the Redis-gated suites. The checklist was ticked on 2026-09-21. The acceptance run later
+found defects that the checklist had hidden:
+
+- Seven repositories and stores read Postgres' `rowCount`, which is always 0 on mysql2. Invitation
+  acceptance answered `invalid_token`; revocations, deletes and cleanups misreported. They now
+  use `affectedRows()`.
+- The SQL `JobQueue` and the polling `EventBus` were listed as passing the parity suite, but
+  neither had a test. On a real server:
+  - The queue could run one job on two workers.
+  - Dead letters never showed up.
+  - `retry`/`discard` touched live jobs.
+  - Long errors overflowed `last_error`.
+  - The bus created its own `events` table, clashing with the migrated one, so every publish
+    failed.
+  - The bus would replay 24 h of events on boot.
+
+  Both are fixed and run in the shared parity suite of `stores.test.ts`.
+- The test harness now drops managed tenant databases and users from the shared server.
+
+| # | Result |
+|---|---|
+| 1 | Covered by the integration suite on MariaDB, not by hand. Login, MFA, settings, files, email, jobs and inbox pass. The `reconfigure.sh` + `service.sh` run with `DB_DRIVER=mariadb` is the `mariadb` leg of the CI matrix; it was not run on this workstation, whose dev stack is on Postgres. |
+| 2 | Pass. `DB_DRIVER=mariadb` API suite: 27 files / 511 tests, 0 failures, including `test/isolation` (180) and the Redis/BullMQ suites. The Postgres run passes too. CI runs both dialects (`.github/workflows/ci.yml` matrix). |
+| 3 | Pass. The latest versions match: tenant 8 and system 5 in both `migrations/*/…/schema-version.json`. `pnpm db:status` on the Postgres dev database prints `tenant schema v8/8, system schema v5/5`. |
+| 4 | Pass. `provisions a managed tenant end to end and invites its owner` creates `<prefix>nova` with its restricted user on MariaDB. The isolation suite passes in multi mode. |
+| 5 | Pass. `JobQueue (sql) with two workers` runs 40 jobs on two workers with concurrency 4; each runs exactly once. `scheduler.test.ts` (crons once per tenant and occurrence, routines) passes on MariaDB. |
+
 ## Out of scope
 
 MySQL 8 certification (should work, not tested), Galera-specific behaviour, cross-dialect migration of an existing installation.
