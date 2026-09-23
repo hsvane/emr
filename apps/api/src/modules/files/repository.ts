@@ -6,7 +6,7 @@ import { and, desc, eq, isNotNull, isNull, like, lt, lte, ne, or, sql } from 'dr
 
 import type { Db } from '@mjolnir/db';
 import { files } from '@mjolnir/db/schema/tenant';
-import { ilike } from '@mjolnir/db/sql';
+import { affectedRows, ilike } from '@mjolnir/db/sql';
 import type { FileRecord } from '@mjolnir/schemas';
 
 import { iso, isoOrNull } from '../../lib/schemas.js';
@@ -112,7 +112,7 @@ export async function softDeleteFile(db: Db, id: string, now: Date): Promise<boo
     .update(files)
     .set({ deletedAt: now })
     .where(and(eq(files.id, id), isNull(files.deletedAt)));
-  return ((result as { rowCount?: number | null }).rowCount ?? 0) > 0;
+  return affectedRows(result) > 0;
 }
 
 /** Soft-deleted rows older than `before`, oldest first, bounded so the purge runs in batches. */

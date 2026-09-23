@@ -13,6 +13,7 @@ import {
   passwordResets,
   users,
 } from '@mjolnir/db/schema/tenant';
+import { affectedRows } from '@mjolnir/db/sql';
 import type { MfaMethod, MfaMethodType, User } from '@mjolnir/schemas';
 
 import { iso, isoOrNull } from '../../lib/schemas.js';
@@ -267,7 +268,7 @@ export async function consumeRecoveryCode(
     .update(mfaRecoveryCodes)
     .set({ usedAt: now })
     .where(and(eq(mfaRecoveryCodes.id, row.id), isNull(mfaRecoveryCodes.usedAt)));
-  return ((result as { rowCount?: number | null }).rowCount ?? 0) > 0;
+  return affectedRows(result) > 0;
 }
 
 // --- password resets ------------------------------------------------------------------------
@@ -304,5 +305,5 @@ export async function consumePasswordReset(db: Db, id: string, now: Date): Promi
     .update(passwordResets)
     .set({ usedAt: now })
     .where(and(eq(passwordResets.id, id), isNull(passwordResets.usedAt)));
-  return ((result as { rowCount?: number | null }).rowCount ?? 0) > 0;
+  return affectedRows(result) > 0;
 }

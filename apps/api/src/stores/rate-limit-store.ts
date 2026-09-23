@@ -8,7 +8,7 @@ import type { Redis } from 'ioredis';
 
 import type { Db, RequestDb } from '@mjolnir/db';
 import { rateLimits } from '@mjolnir/db/schema/platform';
-import { upsert } from '@mjolnir/db/sql';
+import { affectedRows, upsert } from '@mjolnir/db/sql';
 
 export interface RateLimitResult {
   allowed: boolean;
@@ -95,8 +95,7 @@ export function createSqlRateLimitStore(system: RequestDb, now: () => number = D
 /** Removes windows that ended before `olderThan`; the `cache.cleanup` cron runs it. */
 export async function cleanupExpiredRateLimits(db: Db, olderThan: Date): Promise<number> {
   const result = await db.delete(rateLimits).where(lt(rateLimits.windowStart, olderThan));
-  const count = (result as { rowCount?: number | null }).rowCount;
-  return typeof count === 'number' ? count : 0;
+  return affectedRows(result);
 }
 
 /** `redis` implementation: `INCR` and set the expiry on the first hit of the window. */

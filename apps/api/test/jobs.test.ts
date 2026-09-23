@@ -251,43 +251,42 @@ describe('jobs', () => {
 
     it('asks a running task to stop and audits the request', async () => {
       const db = await acmeDb();
-      const [row] = await db.write
+      const row = { id: newId() };
+      await db.write
         .insert(tasks)
         .values({
-          id: newId(),
+          id: row.id,
           taskKey: 'audit.export',
           name: 'long export',
           params: range,
           origin: 'manual',
           status: 'running',
           startedAt: new Date(),
-        })
-        .returning({ id: tasks.id });
-      expect(row).toBeDefined();
-      const res = await call(t, acme, { method: 'POST', url: `/v1/tasks/${row?.id}/cancel` });
+        });
+      const res = await call(t, acme, { method: 'POST', url: `/v1/tasks/${row.id}/cancel` });
       expect(res.statusCode).toBe(200);
-      expect(res.json()).toMatchObject({ id: row?.id, status: 'running' });
+      expect(res.json()).toMatchObject({ id: row.id, status: 'running' });
       const audited = await db.read
         .select({ action: auditLog.action })
         .from(auditLog)
-        .where(and(eq(auditLog.action, 'task.cancel_requested'), eq(auditLog.entityId, row?.id ?? '')));
+        .where(and(eq(auditLog.action, 'task.cancel_requested'), eq(auditLog.entityId, row.id)));
       expect(audited).toHaveLength(1);
     });
 
     it('reports 404 for the result of a task without a file', async () => {
       const db = await acmeDb();
-      const [row] = await db.write
+      const row = { id: newId() };
+      await db.write
         .insert(tasks)
         .values({
-          id: newId(),
+          id: row.id,
           taskKey: 'audit.export',
           name: 'x',
           params: range,
           origin: 'api',
           status: 'failed',
-        })
-        .returning({ id: tasks.id });
-      const res = await call(t, acme, { url: `/v1/tasks/${row?.id}/result` });
+        });
+      const res = await call(t, acme, { url: `/v1/tasks/${row.id}/result` });
       expect(res.statusCode).toBe(404);
       expect((res.json() as Problem).code).toBe('task_result_missing');
     });

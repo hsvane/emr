@@ -6,6 +6,7 @@ import { and, desc, eq, isNull } from 'drizzle-orm';
 
 import { newId, type Db } from '@mjolnir/db';
 import { apiKeys } from '@mjolnir/db/schema/tenant';
+import { affectedRows } from '@mjolnir/db/sql';
 import type { ApiKey } from '@mjolnir/schemas';
 
 import { iso, isoOrNull } from '../../lib/schemas.js';
@@ -56,5 +57,5 @@ export async function revokeApiKey(db: Db, id: string, now: Date): Promise<boole
     .update(apiKeys)
     .set({ revokedAt: now })
     .where(and(eq(apiKeys.id, id), isNull(apiKeys.revokedAt)));
-  return ((result as { rowCount?: number | null }).rowCount ?? 0) > 0;
+  return affectedRows(result) > 0;
 }

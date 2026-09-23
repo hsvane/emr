@@ -8,7 +8,7 @@ import type { Redis } from 'ioredis';
 
 import type { Db, RequestDb } from '@mjolnir/db';
 import { cacheEntries } from '@mjolnir/db/schema/platform';
-import { upsert } from '@mjolnir/db/sql';
+import { affectedRows, upsert } from '@mjolnir/db/sql';
 
 export interface CacheStore {
   get<T>(key: string): Promise<T | null>;
@@ -144,8 +144,7 @@ export function createSqlCacheStore(system: RequestDb, now: () => number = Date.
 /** Removes expired rows; the platform cron `cache.cleanup` runs it hourly on the `sql` backend. */
 export async function cleanupExpiredCache(db: Db, now = new Date()): Promise<number> {
   const result = await db.delete(cacheEntries).where(lt(cacheEntries.expiresAt, now));
-  const count = (result as { rowCount?: number | null }).rowCount;
-  return typeof count === 'number' ? count : 0;
+  return affectedRows(result);
 }
 
 /** Escapes the glob metacharacters of `SCAN MATCH` so a prefix matches literally. */

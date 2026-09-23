@@ -5,6 +5,7 @@ import { and, desc, eq, gt, isNull } from 'drizzle-orm';
 
 import { newId, type Db } from '@mjolnir/db';
 import { invitations } from '@mjolnir/db/schema/tenant';
+import { affectedRows } from '@mjolnir/db/sql';
 import type { Invitation } from '@mjolnir/schemas';
 
 import { iso, isoOrNull } from '../../lib/schemas.js';
@@ -82,7 +83,7 @@ export async function acceptInvitationRow(db: Db, id: string, now: Date): Promis
     .update(invitations)
     .set({ acceptedAt: now })
     .where(and(eq(invitations.id, id), isNull(invitations.acceptedAt)));
-  return ((result as { rowCount?: number | null }).rowCount ?? 0) > 0;
+  return affectedRows(result) > 0;
 }
 
 export async function deleteInvitation(db: Db, id: string): Promise<void> {
