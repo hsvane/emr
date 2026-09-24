@@ -12,8 +12,9 @@
  * - PUT    /v1/ai/lessons/:id              Edit a lesson (enable a proposal, fix its wording)
  * - DELETE /v1/ai/lessons/:id              Delete a lesson
  *
- * The module is mounted only when `AI_ENABLED` is on (server.ts), so an install without AI has no
- * AI surface at all — not even a `403`.
+ * While the platform switch `platform.ai.enabled` is off every route answers `404`, so an install
+ * without AI has no AI surface at all — not even a `403`. The module is always mounted because
+ * the switch is a live setting (spec §5.3).
  */
 
 import type { FastifyPluginAsyncTypebox } from '@fastify/type-provider-typebox';
@@ -49,6 +50,7 @@ import {
   runAi,
   updateAiLesson,
 } from './service.js';
+import { AppError } from '../../lib/problem.js';
 import { errorResponses, ref } from '../../lib/schemas.js';
 
 const IdParams = Type.Object({ id: Id });
@@ -61,6 +63,10 @@ const RUN_RATE_LIMIT = { max: 60, timeWindow: 60_000 };
 const TEST_RATE_LIMIT = { max: 10, timeWindow: 60_000 };
 
 const aiRoutes: FastifyPluginAsyncTypebox = async (app) => {
+  const { config } = app.apiConfig;
+  app.addHook('onRequest', async () => {
+    if (!config.AI_ENABLED) throw new AppError({ status: 404, code: 'not_found' });
+  });
   app.addSchema(AiUsageDto);
   app.addSchema(AiInteraction);
   app.addSchema(AiLesson);

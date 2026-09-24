@@ -25,7 +25,7 @@ Stage 2.
 - [x] `POST /auth/login`, `POST /auth/logout`, `GET /auth/me`, `POST /auth/reauth`.
 
 ### Invitations and password reset (§9.3)
-- [x] `invitations` flow: `POST /v1/invitations` (`users.write`), signed link with tenant id, `POST /auth/invitations/accept`, expiry 7 days, single use.
+- [x] `invitations` flow: `POST /v1/invitations` (`users.write`), signed link with tenant id, `POST /auth/invitations/inspect` (read-only validity check so the panel hides the form for a used or expired link), `POST /auth/invitations/accept`, expiry 7 days, single use.
 - [x] `POST /auth/password/forgot` (always 202) and `POST /auth/password/reset`; reset revokes all sessions.
 - [x] Minimal `Mailer` (Nodemailer, platform `SMTP_*`) with plain-text templates for invitation, reset and OTP; `email_log` rows written.
 

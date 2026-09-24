@@ -5,9 +5,10 @@ settings per tenant. The design is in `spec.md` §11.7. This page covers operati
 
 ## 1. Turning it on
 
-1. Platform: set `AI_ENABLED=true`, `AI_DRIVER` and the provider keys in `mjolnir.config`, then
-   run `./script/reconfigure.sh`. With `AI_ENABLED=false`, no `/v1/ai/*` route is mounted and the
-   panel shows no *AI* section.
+1. Platform: in the system tenant, open *Settings › AI*, turn on `platform.ai.enabled` and set
+   `platform.ai.driver` and the provider settings (formerly `AI_*` keys in `mjolnir.config`).
+   Changes apply live, with no restart. With `platform.ai.enabled` off, every `/v1/ai/*` route
+   answers 404 and the panel shows no *AI* section.
 2. Tenant: in *AI › Settings*, turn on `ai.enabled` and pick the capabilities in `ai.features`
    (`vision`, `stt`, `tts`, `agent`). Chat is always on once the tenant enables AI.
 3. Press **Test connection** for each capability. Each test records a `kind = test` interaction
@@ -25,45 +26,51 @@ A tenant can override the provider (`ai.provider`, `ai.provider_base_url`,
 | `anthropic` | ✓ | ✓ | — | — | ✓ |
 | `none` | — | — | — | — | — |
 
-The `openai-compatible` driver calls `{AI_BASE_URL}/chat/completions`,
-`{AI_SPEECH_BASE_URL}/audio/transcriptions` and `{AI_SPEECH_BASE_URL}/audio/speech`. So the base
+The `openai-compatible` driver calls `{platform.ai.base_url}/chat/completions`,
+`{platform.ai.speech_base_url}/audio/transcriptions` and `{platform.ai.speech_base_url}/audio/speech`. So the base
 URL must include the API prefix, usually `/v1`. The integration suite
 (`apps/api/test/ai.test.ts`) runs against a local mock of this protocol. The servers below speak
 the same protocol:
 
-| Server | `AI_BASE_URL` (default port) | Notes |
+| Server | `platform.ai.base_url` (default port) | Notes |
 |---|---|---|
 | OpenAI | `https://api.openai.com/v1` | all four capabilities |
 | Azure OpenAI | your deployment's OpenAI-compatible endpoint | model names are deployment names |
-| Ollama | `http://localhost:11434/v1` | chat, vision (with a vision model such as `llava` or `llama3.2-vision`) and tools. It has no audio endpoints: point `AI_SPEECH_BASE_URL` at a whisper/TTS server |
+| Ollama | `http://localhost:11434/v1` | chat, vision (with a vision model such as `llava` or `llama3.2-vision`) and tools. It has no audio endpoints: point `platform.ai.speech_base_url` at a whisper/TTS server |
 | vLLM | `http://localhost:8000/v1` | chat and vision; the agent needs tool calling enabled when the server starts (`--enable-auto-tool-choice` and a `--tool-call-parser` for the model) |
 | LM Studio | `http://localhost:1234/v1` | chat, vision and tools, depending on the loaded model |
 | LocalAI | `http://localhost:8080/v1` | chat, vision, whisper STT and TTS on one server |
 
-`anthropic` uses `https://api.anthropic.com` unless `AI_BASE_URL` overrides it. It needs
-`AI_API_KEY`.
+`anthropic` uses `https://api.anthropic.com` unless `platform.ai.base_url` overrides it. It needs
+`platform.ai.api_key` (stored encrypted; changing it needs a recent step-up).
 
 **Self-hosted servers need `AI_ALLOW_HOSTS`.** Every provider call goes through `safeFetch`, which
-blocks private and loopback addresses. List the host name of your model server, without scheme or
+blocks private and loopback addresses. `AI_ALLOW_HOSTS` stays in `mjolnir.config` (run
+`./script/reconfigure.sh` after changing it). List the host name of your model server, without scheme or
 port, for example `AI_ALLOW_HOSTS=localhost,ollama.internal`. Only AI calls to those hosts skip the
 guard, and no tenant setting can widen the list. If `AI_ALLOW_HOSTS` is missing, a call to
 `localhost` fails before it leaves the process.
 
 Example, all on one machine (Ollama for chat and vision, LocalAI for speech):
 
+| Setting (*Settings › AI*, system tenant) | Value |
+|---|---|
+| `platform.ai.enabled` | on |
+| `platform.ai.driver` | `openai-compatible` |
+| `platform.ai.base_url` | `http://localhost:11434/v1` |
+| `platform.ai.speech_base_url` | `http://localhost:8080/v1` |
+| `platform.ai.chat_model` | `llama3.1` |
+| `platform.ai.vision_model` | `llama3.2-vision` |
+| `platform.ai.stt_model` | `whisper-1` |
+| `platform.ai.tts_model` | `tts-1` |
+
+and in `mjolnir.config`:
+
 ```
-AI_ENABLED=true
-AI_DRIVER=openai-compatible
-AI_BASE_URL=http://localhost:11434/v1
-AI_SPEECH_BASE_URL=http://localhost:8080/v1
-AI_CHAT_MODEL=llama3.1
-AI_VISION_MODEL=llama3.2-vision
-AI_STT_MODEL=whisper-1
-AI_TTS_MODEL=tts-1
 AI_ALLOW_HOSTS=localhost
 ```
 
-`AI_TIMEOUT_MS` bounds each provider call. `ai.sync_timeout_ms` bounds a synchronous run
+`platform.ai.timeout_ms` bounds each provider call. `ai.sync_timeout_ms` bounds a synchronous run
 (`504 ai_timeout` when it expires). Local models on CPU are slow, so use `mode: 'async'` (*run in
 background* in the playground) for anything long.
 

@@ -4,6 +4,15 @@
   "scope": {
     "platform": "Platform"
   },
+  "tabs": {
+    "general": "General",
+    "security": "Security",
+    "email": "Email",
+    "messaging": "Messaging",
+    "translation": "Translation",
+    "ai": "AI",
+    "system": "System"
+  },
   "groups": {
     "general": "General",
     "security": "Security",
@@ -15,7 +24,15 @@
     "publishing": "Publishing",
     "performance": "Performance",
     "jobs": "Jobs",
-    "ai": "AI"
+    "ai": "AI",
+    "platform_general": "Platform",
+    "platform_security": "Platform security",
+    "platform_storage": "File storage",
+    "platform_email": "Platform email",
+    "platform_meta": "Meta app",
+    "platform_translation": "Translation providers",
+    "platform_ai": "AI providers",
+    "platform_logging": "Panel error reports"
   },
   "badges": {
     "default": "Default",
@@ -55,6 +72,14 @@
       "timezone": {
         "label": "Time zone",
         "help": "IANA name, e.g. Europe/Madrid. Used for scheduled tasks and reports."
+      },
+      "date_format": {
+        "label": "Date format",
+        "help": "How dates are written across the panel. “Language default” follows each reader’s language."
+      },
+      "time_format": {
+        "label": "Time format",
+        "help": "24-hour or 12-hour clock for every date with a time. “Language default” follows each reader’s language."
       }
     },
     "security": {
@@ -298,6 +323,232 @@
         "few_shot_examples": {
           "label": "Examples per prompt",
           "help": "How many well-rated answers travel with the next prompt as examples."
+        }
+      }
+    },
+    "platform": {
+      "name": {
+        "label": "Product name",
+        "help": "Shown in the panel before sign-in, in emails and in the API documentation."
+      },
+      "security": {
+        "session_idle_minutes": {
+          "label": "Session idle timeout (minutes)",
+          "help": "A session without activity for this long ends."
+        },
+        "session_absolute_hours": {
+          "label": "Session lifetime (hours)",
+          "help": "A session ends after this long even if it is in use."
+        },
+        "login_max_attempts": {
+          "label": "Failed sign-ins before lock",
+          "help": "Wrong passwords allowed before the account is locked for a while."
+        },
+        "login_lock_minutes": {
+          "label": "Lock duration (minutes)",
+          "help": "How long an account stays locked after too many failed sign-ins."
+        }
+      },
+      "tenancy": {
+        "impersonation_enabled": {
+          "label": "Allow support sessions",
+          "help": "Platform operators may open time-limited support sessions in workspaces that allow it."
+        },
+        "impersonation_max_minutes": {
+          "label": "Support session limit (minutes)",
+          "help": "Upper bound of any support session; a workspace may set a lower one."
+        },
+        "reserved_slugs": {
+          "label": "Reserved workspace slugs",
+          "help": "Comma-separated slugs no workspace may use."
+        }
+      },
+      "storage": {
+        "driver": {
+          "label": "Storage driver",
+          "help": "Where uploaded files are kept. Changing it needs a restart and does not move existing files."
+        },
+        "local_root": {
+          "label": "Local storage folder",
+          "help": "Folder of the local driver, relative to the repository root."
+        },
+        "s3_endpoint": {
+          "label": "S3 endpoint",
+          "help": "URL of the S3-compatible server; empty means AWS."
+        },
+        "s3_region": {
+          "label": "S3 region",
+          "help": "Region of the bucket."
+        },
+        "s3_bucket": {
+          "label": "S3 bucket",
+          "help": "Bucket that holds the files."
+        },
+        "s3_access_key": {
+          "label": "S3 access key",
+          "help": "Access key id of the storage account."
+        },
+        "s3_secret_key": {
+          "label": "S3 secret key",
+          "help": "Stored encrypted; it is never shown again."
+        },
+        "s3_force_path_style": {
+          "label": "Path-style S3 URLs",
+          "help": "Needed by MinIO and most non-AWS servers."
+        },
+        "max_upload_mb": {
+          "label": "Upload limit (MB)",
+          "help": "Largest file anyone can upload; each workspace may set a lower limit."
+        },
+        "signed_url_ttl_seconds": {
+          "label": "Download link lifetime (seconds)",
+          "help": "How long a signed download link stays valid."
+        }
+      },
+      "smtp": {
+        "host": {
+          "label": "Platform SMTP host",
+          "help": "Mail server of platform emails and of workspaces without their own."
+        },
+        "port": {
+          "label": "Platform SMTP port",
+          "help": "Usually 587 (STARTTLS) or 465 (TLS); 1025 for Mailpit in development."
+        },
+        "secure": {
+          "label": "Use TLS",
+          "help": "Enable for port 465; STARTTLS is negotiated automatically otherwise."
+        },
+        "user": {
+          "label": "SMTP user",
+          "help": "Empty means no authentication."
+        },
+        "password": {
+          "label": "SMTP password",
+          "help": "Stored encrypted; it is never shown again."
+        },
+        "from_email": {
+          "label": "Sender address",
+          "help": "Address platform emails are sent from."
+        },
+        "from_name": {
+          "label": "Sender name",
+          "help": "Display name of platform emails."
+        },
+        "tenant_fallback": {
+          "label": "Workspaces may use the platform SMTP",
+          "help": "Workspaces without their own mail server send through this one."
+        }
+      },
+      "meta": {
+        "enabled": {
+          "label": "Enable Meta integrations",
+          "help": "Facebook, Instagram and WhatsApp. Needs the app id and secret below."
+        },
+        "app_id": {
+          "label": "Meta app id",
+          "help": "From the Meta developer dashboard."
+        },
+        "app_secret": {
+          "label": "Meta app secret",
+          "help": "Stored encrypted; it is never shown again."
+        },
+        "login_config_id": {
+          "label": "Facebook Login configuration id",
+          "help": "Facebook Login for Business configuration used to connect pages."
+        },
+        "wa_embedded_signup_config_id": {
+          "label": "WhatsApp embedded signup id",
+          "help": "Configuration of the WhatsApp embedded signup (optional)."
+        },
+        "webhook_verify_token": {
+          "label": "Webhook verify token",
+          "help": "A random value you choose; enter the same value in the Meta app dashboard."
+        },
+        "graph_version": {
+          "label": "Graph API version",
+          "help": "For example v23.0."
+        }
+      },
+      "translation": {
+        "default_provider": {
+          "label": "Default translation provider",
+          "help": "Used by workspaces whose provider is \"Platform default\"."
+        },
+        "libretranslate_url": {
+          "label": "LibreTranslate URL",
+          "help": "Server of the LibreTranslate provider."
+        },
+        "libretranslate_api_key": {
+          "label": "LibreTranslate API key",
+          "help": "Optional; stored encrypted."
+        },
+        "deepl_api_key": {
+          "label": "DeepL API key",
+          "help": "Stored encrypted; it is never shown again."
+        },
+        "llm_base_url": {
+          "label": "Language model URL",
+          "help": "OpenAI-compatible server used by the language model provider."
+        },
+        "llm_api_key": {
+          "label": "Language model API key",
+          "help": "Stored encrypted; it is never shown again."
+        },
+        "llm_model": {
+          "label": "Language model",
+          "help": "Model name used for translations."
+        }
+      },
+      "ai": {
+        "enabled": {
+          "label": "Enable AI capabilities",
+          "help": "Master switch; while off every AI route answers \"not found\" and the AI section is hidden."
+        },
+        "driver": {
+          "label": "AI provider",
+          "help": "Provider used by workspaces that inherit the platform one."
+        },
+        "base_url": {
+          "label": "AI server URL",
+          "help": "OpenAI-compatible server (OpenAI, Ollama, vLLM...); empty uses the Anthropic API for that driver."
+        },
+        "api_key": {
+          "label": "AI API key",
+          "help": "Stored encrypted; optional for local servers."
+        },
+        "speech_base_url": {
+          "label": "Speech server URL",
+          "help": "Separate OpenAI-compatible server for speech; empty uses the AI server."
+        },
+        "speech_api_key": {
+          "label": "Speech API key",
+          "help": "Stored encrypted; empty uses the AI API key."
+        },
+        "chat_model": {
+          "label": "Chat model",
+          "help": "Required when a provider is selected."
+        },
+        "vision_model": {
+          "label": "Vision model",
+          "help": "Empty uses the chat model."
+        },
+        "stt_model": {
+          "label": "Speech-to-text model",
+          "help": "Used for transcriptions."
+        },
+        "tts_model": {
+          "label": "Text-to-speech model",
+          "help": "Used for synthesized audio."
+        },
+        "timeout_ms": {
+          "label": "Provider timeout (ms)",
+          "help": "Maximum time of each provider call."
+        }
+      },
+      "log": {
+        "client_errors_enabled": {
+          "label": "Accept panel error reports",
+          "help": "Browser errors of the panel are written to the panel log."
         }
       }
     }

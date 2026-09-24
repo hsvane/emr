@@ -78,8 +78,8 @@ test coverage, though the files module (§11.5) already defends each case archit
 single choke point for outbound HTTP — it resolves DNS first and rejects private/loopback/link-local
 results, and is already covered by `safe-fetch.test.ts` (`refuses literal private addresses without
 touching the network`, `refuses host names that resolve to private addresses`, redirect/size/timeout
-cases). Storage endpoints are only configurable at the platform level (`STORAGE_S3_ENDPOINT` in
-`mjolnir.config`), operator-trusted like `DB_URL`, with no tenant-writable equivalent — nothing to
+cases). Storage endpoints are only configurable at the platform level (`platform.storage.s3_endpoint`, a
+platform setting of the system tenant that needs step-up to change), operator-trusted like `DB_URL`, with no tenant-writable equivalent — nothing to
 test there.
 
 The fourth path, the tenant-writable `email.smtp.host` setting (§11.4, any admin with
@@ -92,7 +92,7 @@ at `169.254.169.254`, `127.0.0.1`, or any internal host reachable from the API p
 resolved (`dns/promises.lookup`, `{ all: true }`) and every returned address is checked the same
 way; a private/loopback/link-local result is rejected as `validation_failed` / `blocked_host`
 (new i18n key, `en`+`es`). An unresolvable hostname is accepted — it poses no SSRF risk, and the
-test-email flow (§11.6) will surface real connectivity failures. Platform-level `SMTP_HOST` is
+test-email flow (§11.6) will surface real connectivity failures. Platform-level `platform.smtp.host` is
 deliberately left unrestricted (operator-trusted, defaults to `127.0.0.1` for local dev). Covered by
 `settings.test.ts`'s step-up test, extended with a loop over `127.0.0.1`, `169.254.169.254`,
 `10.0.0.5`, `::1`, `localhost` (all rejected) and a public hostname (accepted). See spec §14.5.

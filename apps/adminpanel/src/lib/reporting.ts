@@ -7,7 +7,8 @@ import { env } from './env.js';
 import { PagePerfRecorder, sendClientPerf } from './page-perf.js';
 
 export const clientErrors = createClientErrorReporter({
-  enabled: env.clientErrorsEnabled,
+  // On until `/public/config` says otherwise (`AppShell` applies it); the API drops them anyway.
+  enabled: true,
   release: env.release,
   locale: () => i18n.language ?? env.locales.default,
   send: sendClientError(api),

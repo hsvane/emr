@@ -1,5 +1,6 @@
 /** Layout of every tenant page: sidebar, header and the routed content (spec §16.2). */
 import { useQuery } from '@tanstack/react-query';
+import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Outlet } from 'react-router';
 
@@ -8,7 +9,7 @@ import { usePagePerf } from '@/hooks/use-page-perf';
 import { env } from '@/lib/env';
 import { navigationClock } from '@/lib/navigation-clock';
 import { publicConfigQuery } from '@/lib/queries';
-import { pagePerf } from '@/lib/reporting';
+import { clientErrors, pagePerf } from '@/lib/reporting';
 
 import { Header } from './header.js';
 import { ImpersonationBanner } from './impersonation-banner.js';
@@ -22,6 +23,10 @@ export function AppShell() {
     clock: navigationClock,
     thresholdMs: config.data?.perf.slowPageMs,
   });
+  const reportErrors = config.data?.clientErrors.enabled;
+  useEffect(() => {
+    if (reportErrors !== undefined) clientErrors.setEnabled(reportErrors);
+  }, [reportErrors]);
   const appName = config.data?.tenant.name ?? env.appName;
 
   return (

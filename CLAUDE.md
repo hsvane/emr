@@ -22,7 +22,7 @@ The full design lives in `spec.md`. Section references below are `§N` of that f
 | Meta integrations: OAuth, webhooks, inbox, publishing | §13 |
 | Security controls and threat model | §14 |
 | i18n and user-generated content translation | §15 |
-| Panel structure, forms, client error reporting | §16 |
+| Panel structure, forms, date pickers and formats, settings tabs, client error reporting | §16 |
 | Logging (service, error, performance streams), health, Grafana path | §17 |
 | Testing layers and the mandatory isolation suite | §18 |
 | Local development, commands, runbooks | §19 |
@@ -65,7 +65,7 @@ When delegating work to the Agent tool, pass `model: "haiku"` for simple, mechan
 
 ## Hard rules
 
-1. `mjolnir.config` is the only source of configuration. Never edit a generated file (they carry a `GENERATED` header). A new setting means: add it to `mjolnir.config.example`, to the schema in `packages/config`, and to the generator that feeds the consumer. Then run `./script/reconfigure.sh`.
+1. **Settings first, `.env` last.** A new configuration option is a setting in the registry (`packages/schemas/src/settings.ts`, platform or tenant scope; secrets encrypted, §11.4) by default. It goes into `mjolnir.config` (and so the `.env` files) only when it is essential there: needed before the database is reachable (DB/Redis DSNs, tenancy topology, public URLs), a root secret (encryption keys, state secret), a network/SSRF guard (trust proxy, CORS, `AI_ALLOW_HOSTS`), logger bootstrap, or dev services. If someone asks to put an option in the `.env` that could live in settings, push back: remind them the goal is a short, simple `.env`, and do it only if they confirm with a reason. `mjolnir.config` is the only source of what does stay: never edit a generated file (they carry a `GENERATED` header); a new key means `mjolnir.config.example`, the schema in `packages/config`, the generator that feeds the consumer, §5.3 **and `script/reconfigure.sh`** (prompts, defaults, generated secrets, written keys) in the same change — any add, remove, rename or move of a key updates `reconfigure.sh` too. Then run `./script/reconfigure.sh`.
 2. Never touch tenant data without `ctx`. No global Drizzle instance, no repository function without a `Db` from `ctx.db`.
 3. Never authorize by a tenant id or slug supplied by the client. The session or API key decides the tenant; the hint is only validated against it (§6.3).
 4. Reads use `ctx.db.read`, writes and read-after-write use `ctx.db.write` or `ctx.db.transaction` (§7.3). `ctx.db.primary` needs a justifying comment.
@@ -81,6 +81,8 @@ When delegating work to the Agent tool, pass `model: "haiku"` for simple, mechan
 14. Every job payload carries `tenantId`; handlers are idempotent (§12.5). Outbound HTTP, AI provider calls too, goes through `safeFetch` (§14.5).
 15. New dependencies need a one-line justification in the PR description. Prefer the libraries already chosen in §4.1.
 16. Do not write code that only works in one tenancy mode or one resolution topology; test both when the change touches routing, cookies or URLs.
+17. Every date field in the panel uses `DatePicker` (`components/date-picker.tsx`): `mode="date"` for a day, `mode="datetime"` for a day and time, `kind="birthdate"` for dates far in the past (fast year navigation). Never `<input type="date">`/`datetime-local`. Every printed date goes through `useFormatters()`, which applies the tenant's `general.date_format`/`general.time_format` (§16.5).
+18. New settings go in a tab of the settings page: add their `group` to `SETTINGS_TABS` next to related groups (§16.5).
 
 ## Working on a stage
 

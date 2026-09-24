@@ -20,6 +20,7 @@ export const userKeys = {
   all: ['users'] as const,
   list: (filters: UserFilters) => ['users', 'list', filters] as const,
   detail: (id: string) => ['users', 'detail', id] as const,
+  sessions: (id: string) => ['users', 'sessions', id] as const,
   invitations: ['invitations'] as const,
 };
 
@@ -49,6 +50,13 @@ export function userQuery(id: string) {
   });
 }
 
+export function userSessionsQuery(id: string) {
+  return queryOptions({
+    queryKey: userKeys.sessions(id),
+    queryFn: () => request(api.GET('/v1/users/{id}/sessions', { params: { path: { id } } })),
+  });
+}
+
 export function invitationsQuery() {
   return queryOptions({
     queryKey: userKeys.invitations,
@@ -66,6 +74,12 @@ export const usersApi = {
   update: (id: string, body: UserPatch) =>
     request(api.PATCH('/v1/users/{id}', { params: { path: { id } }, body })),
   logout: (id: string) => request(api.POST('/v1/users/{id}/logout', { params: { path: { id } } })),
+  revokeSession: (id: string, sessionId: string) =>
+    request(
+      api.DELETE('/v1/users/{id}/sessions/{sessionId}', {
+        params: { path: { id, sessionId } },
+      }),
+    ),
   invite: (body: { email: string; roleId: string }) =>
     request(api.POST('/v1/invitations', { body })),
   revokeInvitation: (id: string) =>

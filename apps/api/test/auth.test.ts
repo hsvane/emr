@@ -597,6 +597,14 @@ describe('auth (spec §9)', () => {
     expect(link.pathname).toBe('/accept-invitation');
     const token = link.searchParams.get('token') ?? '';
 
+    const inspected = await call(t, anonymous(), {
+      method: 'POST',
+      url: '/auth/invitations/inspect',
+      payload: { token },
+    });
+    expect(inspected.statusCode).toBe(200);
+    expect(inspected.json()).toEqual({ email: 'ana@example.test' });
+
     const accepted = await call(t, anonymous(), {
       method: 'POST',
       url: '/auth/invitations/accept',
@@ -609,6 +617,12 @@ describe('auth (spec §9)', () => {
       payload: { token, name: 'Ana', password: STRONG },
     });
     expect(twice.statusCode).toBe(401);
+    const reinspected = await call(t, anonymous(), {
+      method: 'POST',
+      url: '/auth/invitations/inspect',
+      payload: { token },
+    });
+    expect(reinspected.statusCode).toBe(401);
 
     const ana = await login(t, { email: 'ana@example.test', password: STRONG });
     const me = await call(t, ana, { url: '/auth/me' });
@@ -679,6 +693,34 @@ describe('auth (spec §9)', () => {
     expect((await call(t, bobSession, { url: '/auth/me' })).json().permissions).toContain(
       'users.write',
     );
+
+    // A second browser: the admin sees both devices and can sign out just one of them.
+    const bobEdge = await login(t, bob);
+    const listed = await call(t, owner, { url: `/v1/users/${bob.id}/sessions` });
+    expect(listed.statusCode).toBe(200);
+    const devices = listed.json() as { id: string; current: boolean; lastSeenAt: string }[];
+    expect(devices).toHaveLength(2);
+    expect(devices.every((d) => !d.current)).toBe(true);
+    const revoked = await call(t, owner, {
+      method: 'DELETE',
+      url: `/v1/users/${bob.id}/sessions/${devices[0]?.id ?? ''}`,
+    });
+    expect(revoked.statusCode).toBe(204);
+    // Exactly one device was signed out; the other keeps working.
+    const statuses = [
+      (await call(t, bobEdge, { url: '/auth/me' })).statusCode,
+      (await call(t, bobSession, { url: '/auth/me' })).statusCode,
+    ].sort();
+    expect(statuses).toEqual([200, 401]);
+    expect(
+      ((await call(t, owner, { url: `/v1/users/${bob.id}/sessions` })).json() as unknown[]).length,
+    ).toBe(1);
+    const mine = (await call(t, owner, { url: '/auth/sessions' })).json() as { id: string }[];
+    const foreign = await call(t, owner, {
+      method: 'DELETE',
+      url: `/v1/users/${bob.id}/sessions/${mine[0]?.id ?? ''}`,
+    });
+    expect(foreign.statusCode).toBe(404);
 
     const forced = await call(t, owner, { method: 'POST', url: `/v1/users/${bob.id}/logout` });
     expect(forced.statusCode).toBe(204);

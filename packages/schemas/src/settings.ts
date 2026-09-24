@@ -94,6 +94,43 @@ defineSetting({
   restartRequired: false,
 });
 
+/**
+ * How the panel prints dates (spec §16.5): `locale` follows the reader's language, the patterns
+ * fix the order of day, month and year for everyone in the tenant.
+ */
+export const DATE_FORMATS = [
+  'locale',
+  'dd/MM/yyyy',
+  'MM/dd/yyyy',
+  'yyyy-MM-dd',
+  'dd.MM.yyyy',
+] as const;
+export const DateFormat = Type.Union(DATE_FORMATS.map((value) => Type.Literal(value)));
+export type DateFormat = Static<typeof DateFormat>;
+
+export const TIME_FORMATS = ['locale', '24h', '12h'] as const;
+export const TimeFormat = Type.Union(TIME_FORMATS.map((value) => Type.Literal(value)));
+export type TimeFormat = Static<typeof TimeFormat>;
+
+defineSetting({
+  key: 'general.date_format',
+  ...tenant(),
+  schema: DateFormat,
+  default: 'locale' as DateFormat,
+  secret: false,
+  group: 'general',
+  restartRequired: false,
+});
+defineSetting({
+  key: 'general.time_format',
+  ...tenant(),
+  schema: TimeFormat,
+  default: 'locale' as TimeFormat,
+  secret: false,
+  group: 'general',
+  restartRequired: false,
+});
+
 // --- security -----------------------------------------------------------------------------
 
 export const MfaPolicy = Type.Union([
@@ -456,6 +493,435 @@ defineSetting({
   group: 'jobs',
   restartRequired: false,
 });
+
+// --- platform runtime configuration (§5.3, §11.4) --------------------------------------------
+//
+// Everything that used to be a `mjolnir.config` key but does not have to be known before the
+// database is reachable. Each entry names the old key (`envKey`): the API exposes the value on
+// `config.<envKey>` through a live snapshot (`apps/api/src/lib/platform-config.ts`), and
+// `reconfigure.sh` imports a value still present in an old `mjolnir.config` once.
+
+export interface RuntimeSettingSpec {
+  envKey: string;
+  key: string;
+  schema: TSchema;
+  default: unknown;
+  secret?: boolean;
+  group: string;
+  restartRequired?: boolean;
+}
+
+const Port = Type.Integer({ minimum: 1, maximum: 65535 });
+const Text = (max = 500) => Type.String({ maxLength: max });
+const literals = (values: readonly string[]) =>
+  Type.Union(values.map((value) => Type.Literal(value)));
+
+export const RUNTIME_SETTINGS: readonly RuntimeSettingSpec[] = [
+  // general
+  {
+    envKey: 'APP_NAME',
+    key: 'platform.name',
+    schema: Type.String({ minLength: 1, maxLength: 120 }),
+    default: 'Mjolnir',
+    group: 'platform_general',
+  },
+  // security policies
+  {
+    envKey: 'SECURITY_SESSION_IDLE_MINUTES',
+    key: 'platform.security.session_idle_minutes',
+    schema: Type.Integer({ minimum: 1, maximum: 10_080 }),
+    default: 60,
+    group: 'platform_security',
+  },
+  {
+    envKey: 'SECURITY_SESSION_ABSOLUTE_HOURS',
+    key: 'platform.security.session_absolute_hours',
+    schema: Type.Integer({ minimum: 1, maximum: 8760 }),
+    default: 12,
+    group: 'platform_security',
+  },
+  {
+    envKey: 'SECURITY_LOGIN_MAX_ATTEMPTS',
+    key: 'platform.security.login_max_attempts',
+    schema: Type.Integer({ minimum: 1, maximum: 100 }),
+    default: 5,
+    group: 'platform_security',
+  },
+  {
+    envKey: 'SECURITY_LOGIN_LOCK_MINUTES',
+    key: 'platform.security.login_lock_minutes',
+    schema: Type.Integer({ minimum: 1, maximum: 10_080 }),
+    default: 15,
+    group: 'platform_security',
+  },
+  {
+    envKey: 'TENANCY_IMPERSONATION_ENABLED',
+    key: 'platform.tenancy.impersonation_enabled',
+    schema: Type.Boolean(),
+    default: true,
+    group: 'platform_security',
+  },
+  {
+    envKey: 'TENANCY_IMPERSONATION_MAX_MINUTES',
+    key: 'platform.tenancy.impersonation_max_minutes',
+    schema: Type.Integer({ minimum: 1, maximum: 1440 }),
+    default: 60,
+    group: 'platform_security',
+  },
+  {
+    envKey: 'TENANCY_RESERVED_SLUGS',
+    key: 'platform.tenancy.reserved_slugs',
+    schema: Text(2000),
+    default: 'admin,api,app,www,mail,platform,system,static,files,health',
+    group: 'platform_security',
+  },
+  // storage: the driver is built at boot, so its connection keys need a restart
+  {
+    envKey: 'STORAGE_DRIVER',
+    key: 'platform.storage.driver',
+    schema: literals(['local', 's3']),
+    default: 'local',
+    group: 'platform_storage',
+    restartRequired: true,
+  },
+  {
+    envKey: 'STORAGE_LOCAL_ROOT',
+    key: 'platform.storage.local_root',
+    schema: Type.String({ minLength: 1, maxLength: 500 }),
+    default: './data/storage',
+    group: 'platform_storage',
+    restartRequired: true,
+  },
+  {
+    envKey: 'STORAGE_S3_ENDPOINT',
+    key: 'platform.storage.s3_endpoint',
+    schema: Text(),
+    default: '',
+    group: 'platform_storage',
+    restartRequired: true,
+  },
+  {
+    envKey: 'STORAGE_S3_REGION',
+    key: 'platform.storage.s3_region',
+    schema: Text(64),
+    default: 'us-east-1',
+    group: 'platform_storage',
+    restartRequired: true,
+  },
+  {
+    envKey: 'STORAGE_S3_BUCKET',
+    key: 'platform.storage.s3_bucket',
+    schema: Text(255),
+    default: '',
+    group: 'platform_storage',
+    restartRequired: true,
+  },
+  {
+    envKey: 'STORAGE_S3_ACCESS_KEY',
+    key: 'platform.storage.s3_access_key',
+    schema: Text(255),
+    default: '',
+    group: 'platform_storage',
+    restartRequired: true,
+  },
+  {
+    envKey: 'STORAGE_S3_SECRET_KEY',
+    key: 'platform.storage.s3_secret_key',
+    schema: Text(),
+    default: '',
+    secret: true,
+    group: 'platform_storage',
+    restartRequired: true,
+  },
+  {
+    envKey: 'STORAGE_S3_FORCE_PATH_STYLE',
+    key: 'platform.storage.s3_force_path_style',
+    schema: Type.Boolean(),
+    default: false,
+    group: 'platform_storage',
+    restartRequired: true,
+  },
+  {
+    envKey: 'STORAGE_MAX_UPLOAD_MB',
+    key: 'platform.storage.max_upload_mb',
+    schema: Type.Integer({ minimum: 1, maximum: 10_240 }),
+    default: 25,
+    group: 'platform_storage',
+  },
+  {
+    envKey: 'STORAGE_SIGNED_URL_TTL_SECONDS',
+    key: 'platform.storage.signed_url_ttl_seconds',
+    schema: Type.Integer({ minimum: 30, maximum: 604_800 }),
+    default: 900,
+    group: 'platform_storage',
+  },
+  // platform SMTP
+  {
+    envKey: 'SMTP_HOST',
+    key: 'platform.smtp.host',
+    schema: Text(255),
+    default: '127.0.0.1',
+    group: 'platform_email',
+  },
+  {
+    envKey: 'SMTP_PORT',
+    key: 'platform.smtp.port',
+    schema: Port,
+    default: 1025,
+    group: 'platform_email',
+  },
+  {
+    envKey: 'SMTP_SECURE',
+    key: 'platform.smtp.secure',
+    schema: Type.Boolean(),
+    default: false,
+    group: 'platform_email',
+  },
+  {
+    envKey: 'SMTP_USER',
+    key: 'platform.smtp.user',
+    schema: Text(255),
+    default: '',
+    group: 'platform_email',
+  },
+  {
+    envKey: 'SMTP_PASSWORD',
+    key: 'platform.smtp.password',
+    schema: Text(),
+    default: '',
+    secret: true,
+    group: 'platform_email',
+  },
+  {
+    envKey: 'SMTP_FROM_EMAIL',
+    key: 'platform.smtp.from_email',
+    schema: Type.String({ minLength: 3, maxLength: 255 }),
+    default: 'no-reply@localhost',
+    group: 'platform_email',
+  },
+  {
+    envKey: 'SMTP_FROM_NAME',
+    key: 'platform.smtp.from_name',
+    schema: Text(120),
+    default: 'Mjolnir',
+    group: 'platform_email',
+  },
+  {
+    envKey: 'SMTP_TENANT_FALLBACK_TO_PLATFORM',
+    key: 'platform.smtp.tenant_fallback',
+    schema: Type.Boolean(),
+    default: true,
+    group: 'platform_email',
+  },
+  // Meta app
+  {
+    envKey: 'META_ENABLED',
+    key: 'platform.meta.enabled',
+    schema: Type.Boolean(),
+    default: false,
+    group: 'platform_meta',
+  },
+  {
+    envKey: 'META_APP_ID',
+    key: 'platform.meta.app_id',
+    schema: Text(64),
+    default: '',
+    group: 'platform_meta',
+  },
+  {
+    envKey: 'META_APP_SECRET',
+    key: 'platform.meta.app_secret',
+    schema: Text(255),
+    default: '',
+    secret: true,
+    group: 'platform_meta',
+  },
+  {
+    envKey: 'META_LOGIN_CONFIG_ID',
+    key: 'platform.meta.login_config_id',
+    schema: Text(64),
+    default: '',
+    group: 'platform_meta',
+  },
+  {
+    envKey: 'META_WA_EMBEDDED_SIGNUP_CONFIG_ID',
+    key: 'platform.meta.wa_embedded_signup_config_id',
+    schema: Text(64),
+    default: '',
+    group: 'platform_meta',
+  },
+  {
+    envKey: 'META_WEBHOOK_VERIFY_TOKEN',
+    key: 'platform.meta.webhook_verify_token',
+    schema: Text(255),
+    default: '',
+    secret: true,
+    group: 'platform_meta',
+  },
+  {
+    envKey: 'META_GRAPH_VERSION',
+    key: 'platform.meta.graph_version',
+    schema: Type.String({ pattern: '^v\\d+\\.\\d+$' }),
+    default: 'v23.0',
+    group: 'platform_meta',
+  },
+  // translation providers
+  {
+    envKey: 'TRANSLATION_DEFAULT_PROVIDER',
+    key: 'platform.translation.default_provider',
+    schema: literals(['none', 'libretranslate', 'deepl', 'llm']),
+    default: 'none',
+    group: 'platform_translation',
+  },
+  {
+    envKey: 'TRANSLATION_LIBRETRANSLATE_URL',
+    key: 'platform.translation.libretranslate_url',
+    schema: Text(),
+    default: 'http://127.0.0.1:5000',
+    group: 'platform_translation',
+  },
+  {
+    envKey: 'TRANSLATION_LIBRETRANSLATE_API_KEY',
+    key: 'platform.translation.libretranslate_api_key',
+    schema: Text(),
+    default: '',
+    secret: true,
+    group: 'platform_translation',
+  },
+  {
+    envKey: 'TRANSLATION_DEEPL_API_KEY',
+    key: 'platform.translation.deepl_api_key',
+    schema: Text(),
+    default: '',
+    secret: true,
+    group: 'platform_translation',
+  },
+  {
+    envKey: 'TRANSLATION_LLM_BASE_URL',
+    key: 'platform.translation.llm_base_url',
+    schema: Text(),
+    default: '',
+    group: 'platform_translation',
+  },
+  {
+    envKey: 'TRANSLATION_LLM_API_KEY',
+    key: 'platform.translation.llm_api_key',
+    schema: Text(),
+    default: '',
+    secret: true,
+    group: 'platform_translation',
+  },
+  {
+    envKey: 'TRANSLATION_LLM_MODEL',
+    key: 'platform.translation.llm_model',
+    schema: Text(200),
+    default: '',
+    group: 'platform_translation',
+  },
+  // AI providers
+  {
+    envKey: 'AI_ENABLED',
+    key: 'platform.ai.enabled',
+    schema: Type.Boolean(),
+    default: false,
+    group: 'platform_ai',
+  },
+  {
+    envKey: 'AI_DRIVER',
+    key: 'platform.ai.driver',
+    schema: literals(['none', 'openai-compatible', 'anthropic']),
+    default: 'none',
+    group: 'platform_ai',
+  },
+  {
+    envKey: 'AI_BASE_URL',
+    key: 'platform.ai.base_url',
+    schema: Text(),
+    default: '',
+    group: 'platform_ai',
+  },
+  {
+    envKey: 'AI_API_KEY',
+    key: 'platform.ai.api_key',
+    schema: Text(),
+    default: '',
+    secret: true,
+    group: 'platform_ai',
+  },
+  {
+    envKey: 'AI_SPEECH_BASE_URL',
+    key: 'platform.ai.speech_base_url',
+    schema: Text(),
+    default: '',
+    group: 'platform_ai',
+  },
+  {
+    envKey: 'AI_SPEECH_API_KEY',
+    key: 'platform.ai.speech_api_key',
+    schema: Text(),
+    default: '',
+    secret: true,
+    group: 'platform_ai',
+  },
+  {
+    envKey: 'AI_CHAT_MODEL',
+    key: 'platform.ai.chat_model',
+    schema: Text(200),
+    default: '',
+    group: 'platform_ai',
+  },
+  {
+    envKey: 'AI_VISION_MODEL',
+    key: 'platform.ai.vision_model',
+    schema: Text(200),
+    default: '',
+    group: 'platform_ai',
+  },
+  {
+    envKey: 'AI_STT_MODEL',
+    key: 'platform.ai.stt_model',
+    schema: Text(200),
+    default: '',
+    group: 'platform_ai',
+  },
+  {
+    envKey: 'AI_TTS_MODEL',
+    key: 'platform.ai.tts_model',
+    schema: Text(200),
+    default: '',
+    group: 'platform_ai',
+  },
+  {
+    envKey: 'AI_TIMEOUT_MS',
+    key: 'platform.ai.timeout_ms',
+    schema: Type.Integer({ minimum: 1000, maximum: 600_000 }),
+    default: 60_000,
+    group: 'platform_ai',
+  },
+  // panel client error reports
+  {
+    envKey: 'LOG_CLIENT_ERRORS_ENABLED',
+    key: 'platform.log.client_errors_enabled',
+    schema: Type.Boolean(),
+    default: true,
+    group: 'platform_logging',
+  },
+];
+
+for (const spec of RUNTIME_SETTINGS) {
+  defineSetting({
+    key: spec.key,
+    ...platform,
+    schema: spec.schema,
+    default: spec.default as never,
+    secret: spec.secret ?? false,
+    group: spec.group,
+    restartRequired: spec.restartRequired ?? false,
+  });
+}
+
+/** The old `mjolnir.config` keys now served by `RUNTIME_SETTINGS`. */
+export const RUNTIME_ENV_KEYS: readonly string[] = RUNTIME_SETTINGS.map((spec) => spec.envKey);
 
 // `platform` is referenced by later stages (`ai.*`); keep the helper exported so the
 // declarations stay uniform.

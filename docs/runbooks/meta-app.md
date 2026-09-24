@@ -13,17 +13,23 @@ This runbook covers setting up a Meta app for Mjolnir, managing permissions, App
 
 ## Configuration
 
-Set these in `mjolnir.config`:
+These are platform settings (formerly `META_*` keys in `mjolnir.config`). Set them in the system
+tenant under *Settings › Messaging*; secrets are stored encrypted and changing them needs a recent
+step-up:
 
-```
-META_ENABLED=true
-META_APP_ID=<your-app-id>
-META_APP_SECRET=<your-app-secret>
-META_GRAPH_VERSION=v23.0
-META_LOGIN_CONFIG_ID=<facebook-login-for-business-config-id>
-META_WA_EMBEDDED_SIGNUP_CONFIG_ID=<whatsapp-embedded-signup-config-id>
-META_WEBHOOK_VERIFY_TOKEN=<generated-by-reconfigure.sh>
-```
+| Setting | Value |
+|---|---|
+| `platform.meta.enabled` | on |
+| `platform.meta.app_id` | your app id |
+| `platform.meta.app_secret` | your app secret |
+| `platform.meta.graph_version` | `v23.0` |
+| `platform.meta.login_config_id` | Facebook Login for Business config id |
+| `platform.meta.wa_embedded_signup_config_id` | WhatsApp Embedded Signup config id |
+| `platform.meta.webhook_verify_token` | a random value you choose; enter the same value in the Meta app dashboard |
+
+The webhook and OAuth routes answer 404 until `platform.meta.enabled` is on and the app id and
+secret are set. The check and the credentials are read on every request, so enabling Meta or
+changing these values applies at once, with no restart.
 
 ## Required Permissions
 
@@ -204,7 +210,7 @@ When limit is hit, messages return `429 Too Many Requests` and are queued for re
 ### Webhook Not Received
 - [ ] Verify webhook URL is publicly accessible: `curl https://<api-url>/health/live`
 - [ ] Check Meta app webhooks subscription list in app settings
-- [ ] Verify `META_WEBHOOK_VERIFY_TOKEN` matches in Meta app
+- [ ] Verify `platform.meta.webhook_verify_token` matches the verify token in the Meta app
 - [ ] Check logs: `tail -f logs/api.jsonl | grep webhooks`
 
 ### Messages Not Sending
@@ -216,7 +222,7 @@ When limit is hit, messages return `429 Too Many Requests` and are queued for re
 
 ### OAuth Failure
 - [ ] Verify redirect URI registered in Meta app (should match `APP_API_URL/v1/integrations/meta/callback`)
-- [ ] Confirm `META_LOGIN_CONFIG_ID` and `META_WA_EMBEDDED_SIGNUP_CONFIG_ID` are correct
+- [ ] Confirm `platform.meta.login_config_id` and `platform.meta.wa_embedded_signup_config_id` are correct
 - [ ] Check logs for state validation errors
 
 ### Missing Messages
@@ -238,7 +244,7 @@ Key metrics to track:
 
 ## Security Considerations
 
-1. **Secrets**: `META_APP_SECRET` and tokens are encrypted at rest (spec §14.4)
+1. **Secrets**: `platform.meta.app_secret`, the webhook verify token and channel tokens are encrypted at rest (spec §14.4)
 2. **Webhook Verification**: All inbound webhooks must have valid signature (spec §14.8)
 3. **SSRF**: Media URLs are downloaded through `safeFetch` with DNS resolution and range checks (spec §14.5)
 4. **Tenant Isolation**: No cross-tenant data leakage via webhook routing (spec §6.7)

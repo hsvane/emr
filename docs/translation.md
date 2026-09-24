@@ -32,12 +32,14 @@ The panel's own labels and emails are not covered here. They come from the stati
 | `eager` | Every new or edited field is queued for translation into each of `translation.target_locales`. |
 
 A tenant whose effective provider is `none` behaves like `off`. Effective provider means the
-platform `TRANSLATION_DEFAULT_PROVIDER`, unless the tenant overrides it.
+platform setting `platform.translation.default_provider`, unless the tenant overrides it.
 
 ## 2. Turning it on
 
-1. **Platform:** set `TRANSLATION_DEFAULT_PROVIDER` and its keys in `mjolnir.config`, then run
-   `./script/reconfigure.sh`. For self-hosted LibreTranslate, choose `libretranslate` there; the
+1. **Platform:** in the system tenant, open *Settings › Translation* and set
+   `platform.translation.default_provider` and its `platform.translation.*` keys (formerly
+   `TRANSLATION_*` in `mjolnir.config`); they apply without a restart. For self-hosted
+   LibreTranslate, choose `libretranslate` there; the
    compose profile `libretranslate` runs it on `SERVICES_LIBRETRANSLATE_PORT`.
 2. **Tenant:** open *Settings › Translation*. Pick the mode and the target languages, and add
    glossary terms. Then press **Test connection**.
@@ -57,7 +59,7 @@ Changing the URL or the credentials needs a recent step-up.
 ### Outbound HTTP and private addresses
 
 Every provider call goes through `safeFetch` (§14.5). Only the hosts of
-`TRANSLATION_LIBRETRANSLATE_URL` and `TRANSLATION_LLM_BASE_URL` may resolve to a private or
+`platform.translation.libretranslate_url` and `platform.translation.llm_base_url` may resolve to a private or
 loopback address, and only while the configuration comes entirely from the platform.
 `safeFetch` allow-lists hosts by name, not port. If tenant URLs were exempt too, a tenant could
 set `http://127.0.0.1:6379` and reach Redis. So a tenant URL that points at a private address

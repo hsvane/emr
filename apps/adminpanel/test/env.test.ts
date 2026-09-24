@@ -16,15 +16,12 @@ describe('parseEnv', () => {
         baseDomain: 'localhost',
       },
       locales: { default: 'en', supported: ['en', 'es'] },
-      maxUploadMb: 25,
-      clientErrorsEnabled: true,
       release: '1.2.3',
     });
   });
 
   it('parses every key', () => {
     const env = parseEnv({
-      VITE_APP_NAME: 'Acme',
       VITE_API_URL: 'https://api.acme.com',
       VITE_TENANCY_MODE: 'multi',
       VITE_TENANCY_RESOLUTION: 'both',
@@ -33,8 +30,6 @@ describe('parseEnv', () => {
       VITE_APP_BASE_DOMAIN: 'acme.com',
       VITE_DEFAULT_LOCALE: 'es',
       VITE_SUPPORTED_LOCALES: 'es, en',
-      VITE_MAX_UPLOAD_MB: '5',
-      VITE_CLIENT_ERRORS_ENABLED: 'false',
     });
     expect(env.tenancy).toEqual({
       mode: 'multi',
@@ -44,8 +39,6 @@ describe('parseEnv', () => {
       baseDomain: 'acme.com',
     });
     expect(env.locales).toEqual({ default: 'es', supported: ['es', 'en'] });
-    expect(env.maxUploadMb).toBe(5);
-    expect(env.clientErrorsEnabled).toBe(false);
   });
 
   it('fails loudly when the generated .env is missing', () => {

@@ -4,6 +4,15 @@
   "scope": {
     "platform": "Plataforma"
   },
+  "tabs": {
+    "general": "General",
+    "security": "Seguridad",
+    "email": "Correo",
+    "messaging": "Mensajería",
+    "translation": "Traducción",
+    "ai": "IA",
+    "system": "Sistema"
+  },
   "groups": {
     "general": "General",
     "security": "Seguridad",
@@ -15,7 +24,15 @@
     "publishing": "Publicación",
     "performance": "Rendimiento",
     "jobs": "Trabajos",
-    "ai": "IA"
+    "ai": "IA",
+    "platform_general": "Plataforma",
+    "platform_security": "Seguridad de la plataforma",
+    "platform_storage": "Almacenamiento de archivos",
+    "platform_email": "Correo de la plataforma",
+    "platform_meta": "App de Meta",
+    "platform_translation": "Proveedores de traducción",
+    "platform_ai": "Proveedores de IA",
+    "platform_logging": "Informes de errores del panel"
   },
   "badges": {
     "default": "Por defecto",
@@ -55,6 +72,14 @@
       "timezone": {
         "label": "Zona horaria",
         "help": "Nombre IANA, p. ej. Europe/Madrid. Se usa en tareas programadas e informes."
+      },
+      "date_format": {
+        "label": "Formato de fecha",
+        "help": "Cómo se escriben las fechas en todo el panel. “Según el idioma” sigue el idioma de cada lector."
+      },
+      "time_format": {
+        "label": "Formato de hora",
+        "help": "Reloj de 24 o de 12 horas en todas las fechas con hora. “Según el idioma” sigue el idioma de cada lector."
       }
     },
     "security": {
@@ -298,6 +323,232 @@
         "few_shot_examples": {
           "label": "Ejemplos por prompt",
           "help": "Cuántas respuestas bien valoradas viajan con el siguiente prompt como ejemplos."
+        }
+      }
+    },
+    "platform": {
+      "name": {
+        "label": "Nombre del producto",
+        "help": "Se muestra en el panel antes de iniciar sesión, en los correos y en la documentación de la API."
+      },
+      "security": {
+        "session_idle_minutes": {
+          "label": "Inactividad máxima de la sesión (minutos)",
+          "help": "Una sesión sin actividad durante este tiempo se cierra."
+        },
+        "session_absolute_hours": {
+          "label": "Duración máxima de la sesión (horas)",
+          "help": "Una sesión se cierra pasado este tiempo aunque esté en uso."
+        },
+        "login_max_attempts": {
+          "label": "Intentos fallidos antes del bloqueo",
+          "help": "Contraseñas incorrectas permitidas antes de bloquear la cuenta un tiempo."
+        },
+        "login_lock_minutes": {
+          "label": "Duración del bloqueo (minutos)",
+          "help": "Cuánto tiempo queda bloqueada una cuenta tras demasiados intentos fallidos."
+        }
+      },
+      "tenancy": {
+        "impersonation_enabled": {
+          "label": "Permitir sesiones de soporte",
+          "help": "Los operadores de la plataforma pueden abrir sesiones de soporte limitadas en los espacios que lo permitan."
+        },
+        "impersonation_max_minutes": {
+          "label": "Límite de la sesión de soporte (minutos)",
+          "help": "Duración máxima de cualquier sesión de soporte; cada espacio puede fijar una menor."
+        },
+        "reserved_slugs": {
+          "label": "Identificadores reservados",
+          "help": "Identificadores separados por comas que ningún espacio puede usar."
+        }
+      },
+      "storage": {
+        "driver": {
+          "label": "Almacenamiento",
+          "help": "Dónde se guardan los archivos subidos. Cambiarlo requiere reiniciar y no mueve los archivos existentes."
+        },
+        "local_root": {
+          "label": "Carpeta de almacenamiento local",
+          "help": "Carpeta del almacenamiento local, relativa a la raíz del repositorio."
+        },
+        "s3_endpoint": {
+          "label": "Endpoint S3",
+          "help": "URL del servidor compatible con S3; vacío significa AWS."
+        },
+        "s3_region": {
+          "label": "Región S3",
+          "help": "Región del bucket."
+        },
+        "s3_bucket": {
+          "label": "Bucket S3",
+          "help": "Bucket donde se guardan los archivos."
+        },
+        "s3_access_key": {
+          "label": "Clave de acceso S3",
+          "help": "Identificador de la clave de acceso de la cuenta."
+        },
+        "s3_secret_key": {
+          "label": "Clave secreta S3",
+          "help": "Se guarda cifrada; no vuelve a mostrarse."
+        },
+        "s3_force_path_style": {
+          "label": "URLs S3 con ruta",
+          "help": "Necesario para MinIO y la mayoría de servidores que no son AWS."
+        },
+        "max_upload_mb": {
+          "label": "Límite de subida (MB)",
+          "help": "Tamaño máximo de archivo que se puede subir; cada espacio puede fijar uno menor."
+        },
+        "signed_url_ttl_seconds": {
+          "label": "Validez de los enlaces de descarga (segundos)",
+          "help": "Tiempo durante el que un enlace de descarga firmado es válido."
+        }
+      },
+      "smtp": {
+        "host": {
+          "label": "Servidor SMTP de la plataforma",
+          "help": "Servidor de correo de la plataforma y de los espacios que no tienen uno propio."
+        },
+        "port": {
+          "label": "Puerto SMTP de la plataforma",
+          "help": "Normalmente 587 (STARTTLS) o 465 (TLS); 1025 para Mailpit en desarrollo."
+        },
+        "secure": {
+          "label": "Usar TLS",
+          "help": "Actívalo para el puerto 465; si no, STARTTLS se negocia automáticamente."
+        },
+        "user": {
+          "label": "Usuario SMTP",
+          "help": "Vacío significa sin autenticación."
+        },
+        "password": {
+          "label": "Contraseña SMTP",
+          "help": "Se guarda cifrada; no vuelve a mostrarse."
+        },
+        "from_email": {
+          "label": "Dirección del remitente",
+          "help": "Dirección desde la que se envían los correos de la plataforma."
+        },
+        "from_name": {
+          "label": "Nombre del remitente",
+          "help": "Nombre que muestran los correos de la plataforma."
+        },
+        "tenant_fallback": {
+          "label": "Los espacios pueden usar el SMTP de la plataforma",
+          "help": "Los espacios sin servidor de correo propio envían a través de este."
+        }
+      },
+      "meta": {
+        "enabled": {
+          "label": "Activar integraciones de Meta",
+          "help": "Facebook, Instagram y WhatsApp. Requiere el id y el secreto de la app."
+        },
+        "app_id": {
+          "label": "Id de la app de Meta",
+          "help": "Del panel de desarrolladores de Meta."
+        },
+        "app_secret": {
+          "label": "Secreto de la app de Meta",
+          "help": "Se guarda cifrado; no vuelve a mostrarse."
+        },
+        "login_config_id": {
+          "label": "Id de configuración de Facebook Login",
+          "help": "Configuración de Facebook Login for Business usada para conectar páginas."
+        },
+        "wa_embedded_signup_config_id": {
+          "label": "Id de alta integrada de WhatsApp",
+          "help": "Configuración del alta integrada de WhatsApp (opcional)."
+        },
+        "webhook_verify_token": {
+          "label": "Token de verificación del webhook",
+          "help": "Un valor aleatorio que eliges; escribe el mismo en el panel de la app de Meta."
+        },
+        "graph_version": {
+          "label": "Versión de la Graph API",
+          "help": "Por ejemplo v23.0."
+        }
+      },
+      "translation": {
+        "default_provider": {
+          "label": "Proveedor de traducción por defecto",
+          "help": "Lo usan los espacios cuyo proveedor es \"Predeterminado de la plataforma\"."
+        },
+        "libretranslate_url": {
+          "label": "URL de LibreTranslate",
+          "help": "Servidor del proveedor LibreTranslate."
+        },
+        "libretranslate_api_key": {
+          "label": "Clave de API de LibreTranslate",
+          "help": "Opcional; se guarda cifrada."
+        },
+        "deepl_api_key": {
+          "label": "Clave de API de DeepL",
+          "help": "Se guarda cifrada; no vuelve a mostrarse."
+        },
+        "llm_base_url": {
+          "label": "URL del modelo de lenguaje",
+          "help": "Servidor compatible con OpenAI que usa el proveedor de modelo de lenguaje."
+        },
+        "llm_api_key": {
+          "label": "Clave de API del modelo de lenguaje",
+          "help": "Se guarda cifrada; no vuelve a mostrarse."
+        },
+        "llm_model": {
+          "label": "Modelo de lenguaje",
+          "help": "Nombre del modelo usado para traducir."
+        }
+      },
+      "ai": {
+        "enabled": {
+          "label": "Activar funciones de IA",
+          "help": "Interruptor general; apagado, todas las rutas de IA responden \"no encontrado\" y la sección de IA se oculta."
+        },
+        "driver": {
+          "label": "Proveedor de IA",
+          "help": "Proveedor que usan los espacios que heredan el de la plataforma."
+        },
+        "base_url": {
+          "label": "URL del servidor de IA",
+          "help": "Servidor compatible con OpenAI (OpenAI, Ollama, vLLM...); vacío usa la API de Anthropic con ese proveedor."
+        },
+        "api_key": {
+          "label": "Clave de API de IA",
+          "help": "Se guarda cifrada; opcional para servidores locales."
+        },
+        "speech_base_url": {
+          "label": "URL del servidor de voz",
+          "help": "Servidor compatible con OpenAI separado para voz; vacío usa el servidor de IA."
+        },
+        "speech_api_key": {
+          "label": "Clave de API de voz",
+          "help": "Se guarda cifrada; vacío usa la clave de API de IA."
+        },
+        "chat_model": {
+          "label": "Modelo de chat",
+          "help": "Obligatorio cuando hay un proveedor seleccionado."
+        },
+        "vision_model": {
+          "label": "Modelo de visión",
+          "help": "Vacío usa el modelo de chat."
+        },
+        "stt_model": {
+          "label": "Modelo de voz a texto",
+          "help": "Se usa en las transcripciones."
+        },
+        "tts_model": {
+          "label": "Modelo de texto a voz",
+          "help": "Se usa para generar audio."
+        },
+        "timeout_ms": {
+          "label": "Tiempo máximo del proveedor (ms)",
+          "help": "Tiempo máximo de cada llamada al proveedor."
+        }
+      },
+      "log": {
+        "client_errors_enabled": {
+          "label": "Aceptar informes de errores del panel",
+          "help": "Los errores del navegador en el panel se guardan en el registro del panel."
         }
       }
     }

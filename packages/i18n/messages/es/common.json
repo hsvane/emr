@@ -219,7 +219,7 @@
     "edit": "Datos",
     "created_on": "Creado el {{date}}",
     "sessions": "Sesiones",
-    "sessions_description": "Cierra la sesión del usuario en todos los dispositivos.",
+    "sessions_description": "Dispositivos donde el usuario tiene la sesión iniciada. Cierra la sesión en uno o en todos.",
     "logged_out": "Las sesiones del usuario se han cerrado.",
     "force_logout": "Cerrar sesión en todas partes",
     "invitations": "Invitaciones pendientes",
@@ -230,7 +230,9 @@
     "revoke_invitation_title": "¿Revocar la invitación de {{email}}?",
     "revoke_invitation_confirm": "El enlace ya enviado deja de funcionar.",
     "invite_description": "Se enviará un correo con un enlace para crear la cuenta.",
-    "send_invitation": "Enviar la invitación"
+    "send_invitation": "Enviar la invitación",
+    "no_sessions": "El usuario no tiene la sesión iniciada en ningún dispositivo.",
+    "session_signed_in": "Inicio de sesión"
   },
   "api_keys": {
     "title": "Claves de API",
@@ -406,5 +408,25 @@
     "no_changes": "Esta entrada no lleva instantánea de antes/después.",
     "show_unchanged": "Mostrar {{count}} sin cambios",
     "hide_unchanged": "Ocultar sin cambios"
+  },
+  "date_picker": {
+    "pick_date": "Elige una fecha",
+    "pick_datetime": "Elige fecha y hora",
+    "previous_month": "Mes anterior",
+    "next_month": "Mes siguiente",
+    "previous_year": "Año anterior",
+    "next_year": "Año siguiente",
+    "previous_years": "Retroceder {{count}} años",
+    "next_years": "Avanzar {{count}} años",
+    "choose_month": "Elegir el mes",
+    "choose_year": "Elegir el año",
+    "years": "Años",
+    "time": "Hora",
+    "hour": "Hora",
+    "minute": "Minuto",
+    "today": "Hoy",
+    "now": "Ahora",
+    "done": "Listo",
+    "clear": "Borrar la fecha"
   }
 }

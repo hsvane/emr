@@ -47,6 +47,7 @@ A reusable starter: React admin panel + Fastify API + worker, with authenticatio
 | 10 | `10-mariadb.md` | MariaDB dialect, migrations, SQL queue, polling bus, CI matrix | done 2026-09-23 — acceptance run on a real MariaDB 11 (511/511); fixed the SQL queue, polling bus and `rowCount` defects it found |
 | 11 | `11-content-translation.md` | `packages/translation`, providers, detection, `content_translations`, jobs, UI, inbox dogfooding | done 2026-09-22; MariaDB verified 2026-09-23 |
 | 12 | `12-ai.md` | `packages/ai`, providers, AI task types (vision, STT, TTS, agent chat), interactions, feedback, lessons, AI panel | checklist done 2026-09-22; acceptance run not recorded |
+| 13 | `13-runtime-settings.md` | Settings first: platform configuration (SMTP, storage, Meta, translation, AI, policies) moves from `mjolnir.config` to platform settings; live snapshot; legacy import in `reconfigure.sh` | checklist done 2026-09-23; acceptance 3–4 pending a run of `reconfigure.sh` on a real checkout |
 
 ## Dependency graph
 

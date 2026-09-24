@@ -130,8 +130,8 @@ docker build -f apps/adminpanel/Dockerfile -t mjolnir-panel .
 Both are multi-stage, non-root (a dedicated `mjolnir`/`caddy` user, never root) and run correctly
 under `docker run --read-only` — verified by actually running each image that way, not just
 building it. The api/worker image needs two directories mounted writable even under
-`--read-only`: `/app/logs` (`LOG_DIR`) and `/app/data` (local file storage, `STORAGE_LOCAL_ROOT`,
-when `STORAGE_DRIVER=local`; irrelevant with `STORAGE_DRIVER=s3`). The panel image needs
+`--read-only`: `/app/logs` (`LOG_DIR`) and `/app/data` (local file storage, the platform setting
+`platform.storage.local_root`, when `platform.storage.driver` is `local`; irrelevant with `s3`). The panel image needs
 `/config/caddy` and `/data/caddy` (Caddy's own runtime state).
 
 `--frozen-intrinsics` (an earlier draft of this section, before the image was actually run) turned

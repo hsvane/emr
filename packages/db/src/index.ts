@@ -56,6 +56,11 @@ export {
   seedTenantDatabase,
 } from './seed/index.js';
 export type { SeedConfig, SeedOptions, SeedResult, SeedTenantOptions } from './seed/index.js';
+export {
+  importLegacyConfig,
+  importLegacySettings,
+  type LegacyImportResult,
+} from './seed/legacy-config.js';
 export { loadDbEnv, StaleDbEnvError } from './env.js';
 export type { DbEnv } from './env.js';
 export { createPgNotifier } from './dialects/postgres/notify.js';

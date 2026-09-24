@@ -22,6 +22,7 @@
     "migrate:tenants": "tsx src/cli.ts migrate:tenants",
     "status": "tsx src/cli.ts status",
     "seed": "tsx src/cli.ts seed",
+    "settings:import-legacy": "tsx src/cli.ts settings:import-legacy",
     "test": "vitest run",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit"
@@ -31,6 +32,7 @@
     "@mjolnir/crypto": "workspace:*",
     "@mjolnir/i18n": "workspace:*",
     "@mjolnir/schemas": "workspace:*",
+    "@sinclair/typebox": "^0.34.52",
     "drizzle-orm": "^0.45.2",
     "mysql2": "^3.12.0",
     "pg": "^8.23.0",

@@ -9,7 +9,7 @@ import type { Logger } from 'pino';
 import type { MjolnirConfig } from '@mjolnir/config';
 import { type KeyProvider, hashPassword, randomToken } from '@mjolnir/crypto';
 import en from '@mjolnir/i18n/messages/en/common.json' with { type: 'json' };
-import { SEEDED_ROLES, allSettings } from '@mjolnir/schemas';
+import { RUNTIME_SETTINGS, SEEDED_ROLES, allSettings } from '@mjolnir/schemas';
 
 import { createSystemPools } from '../client.js';
 import { newId } from '../ids.js';
@@ -141,7 +141,9 @@ export async function seedRoles(
 /**
  * Stores the registry default of every non-secret setting that has no row yet. A `null`
  * default means "unset": no row is written and readers fall back to the registry. `overrides`
- * replace the registry default of a key on first seed (the tenant locale, spec §15.1).
+ * replace the registry default of a key on first seed (the tenant locale, spec §15.1). The
+ * platform configuration keys (`RUNTIME_SETTINGS`, spec §5.3) are never seeded: without a row the
+ * registry default applies, and a row always means an operator chose the value.
  */
 export async function seedSettings(
   db: Db,
@@ -151,8 +153,10 @@ export async function seedSettings(
     overrides = {},
   }: { includePlatform: boolean; overrides?: Record<string, unknown> },
 ): Promise<string[]> {
+  const runtime = new Set(RUNTIME_SETTINGS.map((spec) => spec.key));
   const wanted = allSettings().filter(
     (setting) =>
+      !runtime.has(setting.key) &&
       !setting.secret &&
       setting.default !== null &&
       setting.default !== undefined &&

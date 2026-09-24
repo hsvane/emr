@@ -18,14 +18,13 @@ const OUTPUT = resolve(REPO_ROOT, 'packages/api-client/openapi.json');
 
 async function emit(): Promise<void> {
   const { config } = loadConfig();
-  // Development-only routes are not part of the public contract; the platform scope and the AI
-  // scope are, so the document is always emitted in multi-tenant mode and with AI on, whatever
-  // the local configuration says.
+  // Development-only routes are not part of the public contract; the platform scope is, so the
+  // document is always emitted in multi-tenant mode whatever the local configuration says. The
+  // AI routes are always mounted (their switch is a live platform setting, spec §5.3).
   const apiConfig = buildApiConfig({
     ...config,
     APP_ENV: 'production',
     TENANCY_MODE: 'multi',
-    AI_ENABLED: true,
   });
   const loggers = await createLoggers({
     service: 'script',

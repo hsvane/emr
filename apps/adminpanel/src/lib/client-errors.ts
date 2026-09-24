@@ -27,6 +27,8 @@ export interface ClientErrorReporterOptions {
 
 export interface ClientErrorReporter {
   report: (error: unknown, context?: { url?: string }) => void;
+  /** Applies `clientErrors.enabled` from `/public/config` (a platform setting, spec §5.3). */
+  setEnabled: (enabled: boolean) => void;
   /** Installs `error` and `unhandledrejection` listeners; returns the uninstaller. */
   install: (target?: Window) => () => void;
 }
@@ -54,9 +56,10 @@ export function createClientErrorReporter(
   const budget = options.budget ?? DEFAULT_BUDGET;
   const seen = new Set<string>();
   let sent = 0;
+  let enabled = options.enabled;
 
   const report: ClientErrorReporter['report'] = (error, context = {}) => {
-    if (!options.enabled || sent >= budget) return;
+    if (!enabled || sent >= budget) return;
     const { message, stack } = describeError(error);
     const key = `${message}\n${stack ?? ''}`;
     if (seen.has(key)) return;
@@ -90,7 +93,10 @@ export function createClientErrorReporter(
     };
   };
 
-  return { report, install };
+  const setEnabled = (next: boolean) => {
+    enabled = next;
+  };
+  return { report, install, setEnabled };
 }
 
 /** `send` implementation over the typed client. */

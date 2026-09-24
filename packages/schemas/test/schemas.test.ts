@@ -73,6 +73,15 @@ describe('settings registry (§11.4)', () => {
     ).toEqual([
       'email.smtp.password',
       'translation.provider_credentials',
+      'platform.storage.s3_secret_key',
+      'platform.smtp.password',
+      'platform.meta.app_secret',
+      'platform.meta.webhook_verify_token',
+      'platform.translation.libretranslate_api_key',
+      'platform.translation.deepl_api_key',
+      'platform.translation.llm_api_key',
+      'platform.ai.api_key',
+      'platform.ai.speech_api_key',
       'ai.provider_credentials',
       'ai.speech_credentials',
     ]);

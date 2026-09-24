@@ -6,7 +6,12 @@
 import type { FastifyRequest } from 'fastify';
 
 import { hashPassword, sha256 } from '@mjolnir/crypto';
-import type { AcceptInvitationBody, CreateInvitationBody, Invitation } from '@mjolnir/schemas';
+import type {
+  AcceptInvitationBody,
+  CreateInvitationBody,
+  InspectInvitationBody,
+  Invitation,
+} from '@mjolnir/schemas';
 
 import {
   acceptInvitationRow,
@@ -107,6 +112,23 @@ export async function revokeInvitation(request: FastifyRequest, id: string): Pro
       before: toInvitation(row),
     });
   });
+}
+
+/** Public: tells the accept page whether the link is still usable, without consuming it. */
+export async function inspectInvitation(
+  deps: AuthDeps,
+  request: FastifyRequest,
+  body: InspectInvitationBody,
+): Promise<{ email: string }> {
+  const ctx = request.ctx;
+  const parsed = invitationLinks(deps.config.SECURITY_STATE_SECRET).parse(
+    body.token,
+    ctx.tenant.id,
+  );
+  if (!parsed) throw new AppError({ status: 401, code: 'invalid_token' });
+  const invitation = await findUsableInvitation(ctx.db.read, sha256(parsed.secret), new Date());
+  if (!invitation) throw new AppError({ status: 401, code: 'invalid_token' });
+  return { email: invitation.email };
 }
 
 /** Public: consumes the link, creates the user and assigns the invited role. */

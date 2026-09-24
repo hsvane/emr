@@ -19,7 +19,6 @@ function withSecrets(overrides: Record<string, string> = {}) {
     ...example,
     SECURITY_ENCRYPTION_KEYS: KEY_A,
     SECURITY_STATE_SECRET: SECRET_32,
-    META_WEBHOOK_VERIFY_TOKEN: 'verify-token',
     ...overrides,
   };
 }
@@ -74,7 +73,11 @@ describe('validateConfig', () => {
     expectProblem(withSecrets({ DB_SSL: 'yes' }), 'DB_SSL', /must be true or false \(got "yes"\)/);
     expectProblem(withSecrets({ DB_POOL_MAX: '10.5' }), 'DB_POOL_MAX', /must be an integer/);
     expectProblem(withSecrets({ DB_POOL_MAX: '0' }), 'DB_POOL_MAX', /must be at least 1/);
-    expectProblem(withSecrets({ SMTP_PORT: '70000' }), 'SMTP_PORT', /must be at most 65535/);
+    expectProblem(
+      withSecrets({ SERVICES_API_PORT: '70000' }),
+      'SERVICES_API_PORT',
+      /must be at most 65535/,
+    );
     expectProblem(
       withSecrets({ TENANCY_MODE: 'dual' }),
       'TENANCY_MODE',
@@ -82,13 +85,13 @@ describe('validateConfig', () => {
     );
     // An empty value means "use the default" for every non-required key.
     const result = validateConfig(
-      withSecrets({ DB_SSL: '', DB_POOL_MAX: '', LOG_LEVEL: '', APP_NAME: '' }),
+      withSecrets({ DB_SSL: '', DB_POOL_MAX: '', LOG_LEVEL: '', REDIS_KEY_PREFIX: '' }),
     );
     expect(result.problems).toEqual([]);
     expect(result.config?.DB_SSL).toBe(false);
     expect(result.config?.DB_POOL_MAX).toBe(10);
     expect(result.config?.LOG_LEVEL).toBe('info');
-    expect(result.config?.APP_NAME).toBe('Mjolnir');
+    expect(result.config?.REDIS_KEY_PREFIX).toBe('mj');
   });
 
   it('reports required keys and unknown keys', () => {
@@ -96,6 +99,18 @@ describe('validateConfig', () => {
     expectProblem(withSecrets({ DB_URL: '' }), 'DB_URL', /^DB_URL: is required$/);
     const result = validateConfig(withSecrets({ NOT_A_KEY: '1' }));
     expect(result.warnings).toEqual([{ key: 'NOT_A_KEY', message: 'unknown key, ignored' }]);
+  });
+
+  it('warns about keys that moved to platform settings and ignores their values', () => {
+    const result = validateConfig(
+      withSecrets({ SMTP_HOST: 'smtp.example.com', AI_ENABLED: 'true' }),
+    );
+    expect(result.problems).toEqual([]);
+    expect(result.warnings.map((w) => w.key)).toEqual(['SMTP_HOST', 'AI_ENABLED']);
+    expect(result.warnings[0]?.message).toMatch(/moved to the platform settings/);
+    // The value is not read from the file: the live settings serve it (spec §5.3).
+    expect(result.config?.SMTP_HOST).toBe('127.0.0.1');
+    expect(result.config?.AI_ENABLED).toBe(false);
   });
 
   it('never echoes the value of a secret key', () => {
@@ -127,29 +142,11 @@ describe('validateConfig', () => {
   });
 
   it('collects every problem instead of stopping at the first one', () => {
-    const problems = problemsOf(withSecrets({ APP_URL: '', DB_SSL: 'x', SMTP_PORT: 'p' }));
+    const problems = problemsOf(withSecrets({ APP_URL: '', DB_SSL: 'x', SERVICES_API_PORT: 'p' }));
     expect(problems).toHaveLength(3);
   });
 
   describe('cross-field rules', () => {
-    it('META_ENABLED requires the Meta app keys', () => {
-      const raw = withSecrets({ META_ENABLED: 'true', META_WEBHOOK_VERIFY_TOKEN: '' });
-      expectProblem(raw, 'META_APP_ID', /is required when META_ENABLED=true/);
-      expectProblem(raw, 'META_APP_SECRET', /is required when META_ENABLED=true/);
-      expectProblem(raw, 'META_LOGIN_CONFIG_ID', /is required when META_ENABLED=true/);
-      expectProblem(raw, 'META_WEBHOOK_VERIFY_TOKEN', /is required when META_ENABLED=true/);
-      expect(
-        problemsOf(
-          withSecrets({
-            META_ENABLED: 'true',
-            META_APP_ID: '1',
-            META_APP_SECRET: 's',
-            META_LOGIN_CONFIG_ID: 'c',
-          }),
-        ),
-      ).toEqual([]);
-    });
-
     it('APP_URL and APP_API_URL must be http(s) URLs', () => {
       expectProblem(withSecrets({ APP_URL: 'ftp://x' }), 'APP_URL', /http\(s\) URL/);
       expectProblem(withSecrets({ APP_API_URL: 'localhost:3000' }), 'APP_API_URL', /valid URL/);
@@ -220,72 +217,6 @@ describe('validateConfig', () => {
       );
       expect(
         problemsOf(withSecrets({ REDIS_REQUIRED: 'true', REDIS_URL: 'redis://h:6379' })),
-      ).toEqual([]);
-    });
-
-    it('the s3 storage driver requires its keys', () => {
-      const s3 = withSecrets({ STORAGE_DRIVER: 's3' });
-      for (const key of ['STORAGE_S3_BUCKET', 'STORAGE_S3_ACCESS_KEY', 'STORAGE_S3_SECRET_KEY']) {
-        expectProblem(s3, key, /required when STORAGE_DRIVER=s3/);
-      }
-    });
-
-    it('SMTP password needs a user; sender must be an email', () => {
-      expectProblem(
-        withSecrets({ SMTP_PASSWORD: 'x' }),
-        'SMTP_USER',
-        /required when SMTP_PASSWORD is set/,
-      );
-      expectProblem(withSecrets({ SMTP_FROM_EMAIL: 'nope' }), 'SMTP_FROM_EMAIL', /email address/);
-    });
-
-    it('translation providers require their keys', () => {
-      expectProblem(
-        withSecrets({ TRANSLATION_DEFAULT_PROVIDER: 'deepl' }),
-        'TRANSLATION_DEEPL_API_KEY',
-        /required when/,
-      );
-      expect(
-        problemsOf(
-          withSecrets({
-            TRANSLATION_DEFAULT_PROVIDER: 'libretranslate',
-            TRANSLATION_LIBRETRANSLATE_URL: '',
-          }),
-        ),
-      ).toEqual([]);
-      const llm = withSecrets({ TRANSLATION_DEFAULT_PROVIDER: 'llm' });
-      for (const key of [
-        'TRANSLATION_LLM_BASE_URL',
-        'TRANSLATION_LLM_API_KEY',
-        'TRANSLATION_LLM_MODEL',
-      ]) {
-        expectProblem(llm, key, /required when TRANSLATION_DEFAULT_PROVIDER=llm/);
-      }
-    });
-
-    it('AI keys depend on the driver', () => {
-      expectProblem(
-        withSecrets({ AI_ENABLED: 'true' }),
-        'AI_DRIVER',
-        /openai-compatible or anthropic/,
-      );
-      const openai = withSecrets({ AI_ENABLED: 'true', AI_DRIVER: 'openai-compatible' });
-      expectProblem(openai, 'AI_BASE_URL', /required when AI_DRIVER=openai-compatible/);
-      expectProblem(openai, 'AI_CHAT_MODEL', /required when AI_DRIVER=openai-compatible/);
-      expectProblem(
-        withSecrets({ AI_DRIVER: 'anthropic' }),
-        'AI_API_KEY',
-        /required when AI_DRIVER=anthropic/,
-      );
-      expect(
-        problemsOf(
-          withSecrets({
-            AI_ENABLED: 'true',
-            AI_DRIVER: 'anthropic',
-            AI_API_KEY: 'k',
-            AI_CHAT_MODEL: 'm',
-          }),
-        ),
       ).toEqual([]);
     });
 

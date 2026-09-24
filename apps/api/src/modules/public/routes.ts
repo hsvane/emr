@@ -1,6 +1,7 @@
 /**
  * `GET /public/config` (spec §16.1): the unauthenticated bootstrap the panel loads before
- * rendering anything. Nothing here is secret and nothing here is tenant data.
+ * rendering anything. Nothing here is secret and nothing here is tenant data. Values that are
+ * platform settings (name, feature switches, upload ceiling) are read live on every call.
  */
 import type { FastifyPluginAsyncTypebox } from '@fastify/type-provider-typebox';
 import { Type } from '@sinclair/typebox';
@@ -30,6 +31,9 @@ export const PublicConfig = Type.Object(
       }),
     }),
     clientErrors: Type.Object({ enabled: Type.Boolean() }),
+    files: Type.Object({
+      maxUploadMb: Type.Integer({ description: 'Platform upload ceiling in megabytes' }),
+    }),
     tenant: Type.Object({
       name: Type.String({
         description: 'Display name of the resolved tenant (the app name until Stage 2)',
@@ -74,6 +78,7 @@ const publicRoutes: FastifyPluginAsyncTypebox = async (app) => {
       ai: { enabled: config.AI_ENABLED },
       perf: { slowPageMs: config.LOG_PERF_ENABLED ? perf.thresholds().slow_page_ms : 0 },
       clientErrors: { enabled: config.LOG_CLIENT_ERRORS_ENABLED },
+      files: { maxUploadMb: config.STORAGE_MAX_UPLOAD_MB },
       tenant: { name: config.APP_NAME },
       tenancy: {
         mode: config.TENANCY_MODE,

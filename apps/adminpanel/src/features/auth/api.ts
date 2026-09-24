@@ -53,6 +53,8 @@ export const authApi = {
     request(api.POST('/auth/password/forgot', { body: { email } })),
   resetPassword: (body: { token: string; password: string }) =>
     request(api.POST('/auth/password/reset', { body })),
+  inspectInvitation: (token: string) =>
+    request(api.POST('/auth/invitations/inspect', { body: { token } })),
   acceptInvitation: (body: { token: string; name: string; password: string }) =>
     request(api.POST('/auth/invitations/accept', { body })),
   challenge: (methodId: string) => request(api.POST('/auth/mfa/challenge', { body: { methodId } })),

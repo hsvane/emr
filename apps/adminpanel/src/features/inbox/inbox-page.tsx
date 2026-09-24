@@ -34,6 +34,7 @@ import { useTenantEvents } from '@/features/jobs/use-tenant-events';
 import { baseLanguage } from '@/features/translations/display';
 import { TranslatableText } from '@/features/translations/translatable-text';
 import { usersQuery } from '@/features/users/api';
+import { useFormatters } from '@/lib/format';
 
 import {
   conversationQuery,
@@ -45,21 +46,6 @@ import {
   type Message,
 } from './api';
 
-function formatTime(dateString: string): string {
-  const date = new Date(dateString);
-  const now = new Date();
-  const diffMs = now.getTime() - date.getTime();
-  const diffMins = Math.floor(diffMs / 60000);
-  const diffHours = Math.floor(diffMs / 3600000);
-  const diffDays = Math.floor(diffMs / 86400000);
-
-  if (diffMins < 1) return 'now';
-  if (diffMins < 60) return `${diffMins}m ago`;
-  if (diffHours < 24) return `${diffHours}h ago`;
-  if (diffDays < 7) return `${diffDays}d ago`;
-  return date.toLocaleDateString();
-}
-
 function ConversationListItem({
   conversation,
   selected,
@@ -70,6 +56,7 @@ function ConversationListItem({
   onClick: () => void;
 }) {
   const { t } = useTranslation('inbox');
+  const formatters = useFormatters();
 
   return (
     <button
@@ -83,7 +70,7 @@ function ConversationListItem({
           <p className="font-medium text-sm truncate">{conversation.id.slice(0, 8)}</p>
           {conversation.lastMessageAt && (
             <p className="text-xs text-muted-foreground">
-              {formatTime(conversation.lastMessageAt)}
+              {formatters.ago(conversation.lastMessageAt)}
             </p>
           )}
         </div>
@@ -411,6 +398,7 @@ function ConversationDetailPane({
   };
   onRefresh: () => void;
 }) {
+  const formatters = useFormatters();
   const { t } = useTranslation('inbox');
   const { can } = useAuth();
   const queryClient = useQueryClient();
@@ -523,7 +511,7 @@ function ConversationDetailPane({
                   entity={{ entityType: 'message', entityId: msg.id, field: 'body' }}
                   onChanged={onRefresh}
                 />
-                <p className="text-xs opacity-70 mt-1">{formatTime(msg.createdAt)}</p>
+                <p className="text-xs opacity-70 mt-1">{formatters.ago(msg.createdAt)}</p>
               </div>
             </div>
           ))

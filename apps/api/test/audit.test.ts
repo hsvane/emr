@@ -169,6 +169,28 @@ describe('audit log', () => {
     expect((await list(t, { actorType: 'robot' }, 'acme')).status).toBe(422);
   });
 
+  it('matches action, entity type and entity id by case-insensitive fragments', async () => {
+    await record(
+      t,
+      { action: 'order.shipped', entityType: 'Order', entityId: 'ord_5f3a9c' },
+      'acme',
+    );
+    await record(
+      t,
+      { action: 'order.cancelled', entityType: 'Order', entityId: 'ord_77b1' },
+      'acme',
+    );
+
+    expect((await list(t, { action: 'ORDER.' }, 'acme')).body.items).toHaveLength(2);
+    expect((await list(t, { action: 'shipp' }, 'acme')).body.items).toHaveLength(1);
+    expect((await list(t, { entityType: 'rde' }, 'acme')).body.items).toHaveLength(2);
+    expect((await list(t, { entityId: '5F3A' }, 'acme')).body.items).toHaveLength(1);
+    // LIKE wildcards typed by the operator are literal characters, not patterns.
+    expect((await list(t, { action: 'order%' }, 'acme')).body.items).toHaveLength(0);
+    expect((await list(t, { entityId: 'ord_' }, 'acme')).body.items).toHaveLength(2);
+    expect((await list(t, { entityId: 'ord__' }, 'acme')).body.items).toHaveLength(0);
+  });
+
   it('pages newest-first with a signed cursor', async () => {
     for (let i = 0; i < 5; i += 1) {
       await record(t, { action: 'page.test', entityType: 'page', entityId: String(i) }, 'beta');

@@ -12,7 +12,6 @@ import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 
 import { aiInteractions } from '@mjolnir/db/schema/tenant';
 
-import { testServer } from './helpers.js';
 import { startTestApp, type TestApp } from './support/app.js';
 import { type Agent, asOwner, call } from './support/auth.js';
 import { multipartBody, PNG_1X1 } from './support/multipart.js';
@@ -502,6 +501,18 @@ describe('ai (mock provider)', () => {
     }
   });
 
+  it('answers 404 on every /v1/ai route while the platform switch is off, live', async () => {
+    // `platform.ai.enabled` is a live platform setting (spec §5.3): no restart either way.
+    t.config.AI_ENABLED = false;
+    try {
+      const off = await call(t, acme, { url: '/v1/ai/interactions' });
+      expect(off.statusCode).toBe(404);
+    } finally {
+      t.config.AI_ENABLED = true;
+    }
+    expect((await call(t, acme, { url: '/v1/ai/interactions' })).statusCode).toBe(200);
+  });
+
   it('never sends tenant, user or entity identifiers to the provider', () => {
     const forbidden = [t.tenantIds.admin, t.tenantIds.acme, ownerId, ...issuedIds].filter(
       (id): id is string => typeof id === 'string' && id.length > 0,
@@ -510,20 +521,6 @@ describe('ai (mock provider)', () => {
     expect(mock.requests.length).toBeGreaterThan(5);
     for (const request of mock.requests) {
       for (const id of forbidden) expect(request.raw).not.toContain(id);
-    }
-  });
-});
-
-describe('ai disabled', () => {
-  it('mounts no /v1/ai routes when AI_ENABLED=false', async () => {
-    const server = await testServer({ AI_ENABLED: false });
-    try {
-      const res = await server.app.inject({ method: 'GET', url: '/v1/ai/interactions' });
-      expect(res.statusCode).toBe(404);
-      const routes = server.app.printRoutes({ commonPrefix: false });
-      expect(routes).not.toContain('/v1/ai/');
-    } finally {
-      await server.close();
     }
   });
 });

@@ -219,7 +219,7 @@
     "edit": "Details",
     "created_on": "Created on {{date}}",
     "sessions": "Sessions",
-    "sessions_description": "Sign the user out of every device.",
+    "sessions_description": "Devices where the user is signed in. Sign out one device or all of them.",
     "logged_out": "The user's sessions have been ended.",
     "force_logout": "Sign out everywhere",
     "invitations": "Pending invitations",
@@ -230,7 +230,9 @@
     "revoke_invitation_title": "Revoke the invitation for {{email}}?",
     "revoke_invitation_confirm": "The link already sent stops working.",
     "invite_description": "An email with a link to create the account will be sent.",
-    "send_invitation": "Send the invitation"
+    "send_invitation": "Send the invitation",
+    "no_sessions": "The user is not signed in on any device.",
+    "session_signed_in": "Signed in"
   },
   "api_keys": {
     "title": "API keys",
@@ -406,5 +408,25 @@
     "no_changes": "This entry carries no before/after snapshot.",
     "show_unchanged": "Show {{count}} unchanged",
     "hide_unchanged": "Hide unchanged"
+  },
+  "date_picker": {
+    "pick_date": "Pick a date",
+    "pick_datetime": "Pick a date and time",
+    "previous_month": "Previous month",
+    "next_month": "Next month",
+    "previous_year": "Previous year",
+    "next_year": "Next year",
+    "previous_years": "Back {{count}} years",
+    "next_years": "Forward {{count}} years",
+    "choose_month": "Choose the month",
+    "choose_year": "Choose the year",
+    "years": "Years",
+    "time": "Time",
+    "hour": "Hour",
+    "minute": "Minute",
+    "today": "Today",
+    "now": "Now",
+    "done": "Done",
+    "clear": "Clear the date"
   }
 }

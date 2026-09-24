@@ -28,6 +28,7 @@ import {
   MfaMethod,
   QueueStatsDto,
   Role,
+  SessionSummary,
   ScheduledTask,
   Task,
   TaskType,
@@ -46,6 +47,7 @@ import { createSmtpMailerFactory, type MailerFactory } from './lib/mailer.js';
 import { bindJobQueue } from './lib/metrics.js';
 import { notConfiguredMfaSender, type MfaSender } from './lib/mfa-sender.js';
 import { startPerfRefresh } from './lib/perf-settings.js';
+import { startPlatformConfig } from './lib/platform-config.js';
 import { Problem, ProblemFieldError } from './lib/problem.js';
 import { subscribeTenantRegistry } from './lib/tenant-registry.js';
 import type { Loggers } from './logging/logger.js';
@@ -128,6 +130,17 @@ export async function buildServer({
   const stores =
     givenStores ??
     (await createStores({ config, log: loggers.logger, service: 'api', data: data ?? null }));
+  // SMTP, storage, Meta, AI, translation and policy values are platform settings (spec §5.3):
+  // load them before anything below reads `config`. `.primary` (CLAUDE.md rule 4): the value
+  // just written by `PUT /v1/settings` must be visible at once, a lagging replica would not.
+  const stopPlatformConfig = data
+    ? await startPlatformConfig({
+        config,
+        db: data.system.primary,
+        keys: data.keys,
+        log: loggers.logger,
+      })
+    : () => undefined;
 
   const app = Fastify({
     loggerInstance: loggers.logger,
@@ -174,6 +187,7 @@ export async function buildServer({
     appEvents.emit('platform:settings', payload as { key: string });
   });
   app.addHook('onClose', async () => {
+    stopPlatformConfig();
     unsubscribe();
     if (!givenStores) await stores.close();
     await app.mailers.close();
@@ -198,6 +212,7 @@ export async function buildServer({
     Invitation,
     ApiKey,
     MfaMethod,
+    SessionSummary,
     FileRecord,
     EmailLogEntry,
     CronSummary,
@@ -244,10 +259,9 @@ export async function buildServer({
   await app.register(postsModule);
   await app.register(jobsModule);
   await app.register(dashboardModule);
-  if (config.AI_ENABLED) {
-    // No AI surface at all when the platform switch is off (spec §11.7), not even a 403.
-    await app.register(aiModule);
-  }
+  // Always mounted: `platform.ai.enabled` is a live setting, so the module itself answers 404
+  // while it is off (spec §11.7) and starts serving as soon as it is switched on.
+  await app.register(aiModule);
   if (config.LOG_METRICS_TOKEN) {
     // Empty token disables the route entirely (spec §5.3), not just its auth check.
     await app.register(metricsModule);

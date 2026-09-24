@@ -28,8 +28,8 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { env } from '@/lib/env';
 import { useFormatters } from '@/lib/format';
+import { publicConfigQuery } from '@/lib/queries';
 import { useDebounced } from '@/lib/use-debounced';
 
 import {
@@ -62,6 +62,7 @@ export function FilesPage() {
   const [visibility, setVisibility] = useState<FileVisibility | ''>('');
   const debouncedQ = useDebounced(q.trim());
   const filters: FileFilters = { q: debouncedQ || undefined, visibility: visibility || undefined };
+  const publicConfig = useQuery(publicConfigQuery());
   const files = useInfiniteQuery(filesQuery(filters));
   const [uploads, setUploads] = useState<UploadState[]>([]);
   const [preview, setPreview] = useState<FileRecord | null>(null);
@@ -115,12 +116,13 @@ export function FilesPage() {
   }
 
   const rows = files.data?.pages.flatMap((page) => page.items) ?? [];
+  const maxUploadMb = publicConfig.data?.files.maxUploadMb;
 
   return (
     <div className="space-y-6">
       <PageHeader
         title={t('files.title')}
-        description={t('files.description', { max: env.maxUploadMb })}
+        description={maxUploadMb ? t('files.description', { max: maxUploadMb }) : undefined}
         actions={canWrite ? <UploadButton onFiles={onFiles} /> : null}
       />
       <ErrorAlert error={files.error ?? toggleVisibility.error ?? remove.error} />

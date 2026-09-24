@@ -66,9 +66,10 @@ docker run --rm -v "$(pwd)/k6:/scripts:ro" --add-host=host.docker.internal:host-
   -e K6_PASSWORD=<seeded password> grafana/k6 run /scripts/list-endpoints.js
 ```
 
-`webhook-ingestion.js` needs `K6_META_APP_SECRET` (`META_APP_SECRET` from `mjolnir.config`) and
-`META_ENABLED=true` — the webhook routes aren't registered at all otherwise (see
-`apps/api/src/modules/integrations/routes.ts`), so this script 404s against a checkout with Meta
+`webhook-ingestion.js` needs `K6_META_APP_SECRET` (the value of the platform setting
+`platform.meta.app_secret`, *Settings › Messaging* of the system tenant) and `platform.meta.enabled`
+on with an app id and secret set — the webhook routes answer 404 otherwise (checked per request,
+see `apps/api/src/modules/integrations/routes.ts`). This script 404s against a checkout with Meta
 disabled by default. `login.js` self-limits its rate to stay under the `auth` rate-limit class
 (60/minute per IP, spec §12.4) — see the comment in that file before raising it.
 

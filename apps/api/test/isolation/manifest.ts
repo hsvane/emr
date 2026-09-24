@@ -11,7 +11,7 @@ import { newId } from '@mjolnir/db';
 import { contacts, contentTranslations } from '@mjolnir/db/schema/tenant';
 
 import type { TestApp } from '../support/app.js';
-import { asOwner, call, inviteAndAccept, stepUp } from '../support/auth.js';
+import { asOwner, call, inviteAndAccept, login, stepUp } from '../support/auth.js';
 import { multipartBody, PNG_1X1 } from '../support/multipart.js';
 
 export interface IsolationEntry {
@@ -75,6 +75,20 @@ async function aUser(t: TestApp, tenant: string): Promise<IsolationFixture> {
     roleKey: 'viewer',
   });
   return { params: { id: user.id }, body: { name: 'renamed' } };
+}
+
+/** A user of tenant A signed in once, so it has a session to list or revoke. */
+async function aUserSession(t: TestApp, tenant: string): Promise<IsolationFixture> {
+  const owner = await asOwner(t, tenant);
+  const user = await inviteAndAccept(t, owner, {
+    email: `iso-s-${Date.now().toString(36)}@example.test`,
+    roleKey: 'viewer',
+  });
+  await login(t, { email: user.email, password: user.password }, tenant);
+  const res = await call(t, owner, { url: `/v1/users/${user.id}/sessions` });
+  const [session] = res.json() as { id: string }[];
+  if (!session) throw new Error(`user session factory failed: ${res.statusCode} ${res.body}`);
+  return { params: { id: user.id, sessionId: session.id } };
 }
 
 async function anInvitation(t: TestApp, tenant: string): Promise<IsolationFixture> {
@@ -229,6 +243,8 @@ export const manifest: IsolationEntry[] = [
   { method: 'GET', url: '/v1/users/:id', factory: aUser },
   { method: 'PATCH', url: '/v1/users/:id', factory: aUser },
   { method: 'POST', url: '/v1/users/:id/logout', factory: aUser },
+  { method: 'GET', url: '/v1/users/:id/sessions', factory: aUserSession },
+  { method: 'DELETE', url: '/v1/users/:id/sessions/:sessionId', factory: aUserSession },
   { method: 'GET', url: '/v1/invitations', factory: null },
   { method: 'POST', url: '/v1/invitations', factory: null },
   { method: 'DELETE', url: '/v1/invitations/:id', factory: anInvitation },

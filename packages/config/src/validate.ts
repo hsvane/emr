@@ -11,6 +11,8 @@ import { splitList } from './parse.js';
 import {
   CONFIG_KEYS,
   ConfigSchema,
+  RUNTIME_KEYS,
+  RuntimeKeysSchema,
   keyMeta,
   keysFor,
   type ConfigKey,
@@ -26,8 +28,8 @@ export interface ConfigProblem {
 
 export interface ValidateOptions {
   /**
-   * Require the `generated` secrets (`SECURITY_ENCRYPTION_KEYS`, `SECURITY_STATE_SECRET`,
-   * `META_WEBHOOK_VERIFY_TOKEN`) to be present. `config:validate` leaves it off so the example
+   * Require the `generated` secrets (`SECURITY_ENCRYPTION_KEYS`, `SECURITY_STATE_SECRET`) to be
+   * present. `config:validate` leaves it off so the example
    * file validates in CI; `config:generate` and the API boot turn it on.
    */
   requireGeneratedSecrets?: boolean;
@@ -69,8 +71,18 @@ export function validateConfig(
   const inScope = options.consumer ? new Set<ConfigKey>(keysFor(options.consumer)) : null;
   const scoped = (key: ConfigKey) => inScope === null || inScope.has(key);
 
+  const runtime = new Set<string>(RUNTIME_KEYS);
   for (const key of Object.keys(raw)) {
-    if (!known.has(key)) warnings.push({ key, message: 'unknown key, ignored' });
+    if (runtime.has(key)) {
+      warnings.push({
+        key,
+        message:
+          'moved to the platform settings (Settings, system tenant); ignored here. ' +
+          './script/reconfigure.sh imports it once and removes it from mjolnir.config',
+      });
+    } else if (!known.has(key)) {
+      warnings.push({ key, message: 'unknown key, ignored' });
+    }
   }
 
   const values: Record<string, unknown> = {};
@@ -85,6 +97,11 @@ export function validateConfig(
     } else {
       values[key] = coerced.value;
     }
+  }
+
+  // Runtime keys are served by platform settings; the defaults only fill the type until then.
+  for (const key of RUNTIME_KEYS) {
+    values[key] = (RuntimeKeysSchema.properties[key] as TSchema)['default'];
   }
 
   const config = values as MjolnirConfig;
@@ -381,55 +398,6 @@ function checkCrossField(config: MjolnirConfig, report: Report, warn: Report): v
     report('REDIS_URL', 'must use the redis:// or rediss:// scheme');
   }
   if (config.REDIS_REQUIRED) requireWhen('REDIS_REQUIRED=true', ['REDIS_URL']);
-
-  // STORAGE
-  if (config.STORAGE_DRIVER === 's3') {
-    requireWhen('STORAGE_DRIVER=s3', [
-      'STORAGE_S3_BUCKET',
-      'STORAGE_S3_ACCESS_KEY',
-      'STORAGE_S3_SECRET_KEY',
-    ]);
-  }
-
-  // SMTP
-  if (config.SMTP_PASSWORD !== '' && config.SMTP_USER === '') {
-    report('SMTP_USER', 'is required when SMTP_PASSWORD is set');
-  }
-
-  // META
-  if (config.META_ENABLED) {
-    requireWhen('META_ENABLED=true', [
-      'META_APP_ID',
-      'META_APP_SECRET',
-      'META_LOGIN_CONFIG_ID',
-      'META_WEBHOOK_VERIFY_TOKEN',
-    ]);
-  }
-
-  // TRANSLATION
-  switch (config.TRANSLATION_DEFAULT_PROVIDER) {
-    case 'deepl':
-      requireWhen('TRANSLATION_DEFAULT_PROVIDER=deepl', ['TRANSLATION_DEEPL_API_KEY']);
-      break;
-    case 'llm':
-      requireWhen('TRANSLATION_DEFAULT_PROVIDER=llm', [
-        'TRANSLATION_LLM_BASE_URL',
-        'TRANSLATION_LLM_API_KEY',
-        'TRANSLATION_LLM_MODEL',
-      ]);
-      break;
-    default:
-      break;
-  }
-
-  // AI
-  if (config.AI_ENABLED && config.AI_DRIVER === 'none') {
-    report('AI_DRIVER', 'must be openai-compatible or anthropic when AI_ENABLED=true');
-  }
-  if (config.AI_DRIVER === 'openai-compatible')
-    requireWhen('AI_DRIVER=openai-compatible', ['AI_BASE_URL']);
-  if (config.AI_DRIVER === 'anthropic') requireWhen('AI_DRIVER=anthropic', ['AI_API_KEY']);
-  if (config.AI_DRIVER !== 'none') requireWhen(`AI_DRIVER=${config.AI_DRIVER}`, ['AI_CHAT_MODEL']);
 
   // SECURITY
   const keys =

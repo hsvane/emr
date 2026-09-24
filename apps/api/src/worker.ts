@@ -18,6 +18,7 @@ import { appEvents } from './lib/events.js';
 import { createSmtpMailerFactory } from './lib/mailer.js';
 import { startPerfRefresh } from './lib/perf-settings.js';
 import { perf } from './lib/perf.js';
+import { startPlatformConfig } from './lib/platform-config.js';
 import { subscribeTenantRegistry } from './lib/tenant-registry.js';
 import { startTracing } from './lib/tracing.js';
 import { installFatalHandlers } from './logging/fatal.js';
@@ -69,6 +70,13 @@ async function main(): Promise<void> {
   // processing a single job — `MemoryJobQueue` (used by the test suite) runs jobs inline on
   // `enqueue()` regardless of `.start()`, which is why no test caught this.
   await stores.queue.start();
+  // Platform settings that used to be `mjolnir.config` keys (spec §5.3); `.primary` as above.
+  const stopPlatformConfig = await startPlatformConfig({
+    config,
+    db: data.system.primary,
+    keys: data.keys,
+    log,
+  });
   const mailers = createSmtpMailerFactory(config);
   const storage = createStorageDriver(config);
   const workerId = workerIdOf(hostname(), process.pid);
@@ -94,6 +102,7 @@ async function main(): Promise<void> {
     await scheduler.stop();
     await runtime.stop(DRAIN_GRACE_MS);
     unsubscribe();
+    stopPlatformConfig();
     stopPerfRefresh();
     stopRegistry();
     await stores.close();

@@ -1,4 +1,4 @@
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { Link, useSearchParams } from 'react-router';
@@ -20,6 +20,13 @@ export function AcceptInvitationPage() {
   const [params] = useSearchParams();
   const token = params.get('token') ?? '';
   const form = useForm<Values>({ defaultValues: { name: '', password: '', confirm: '' } });
+  const inspect = useQuery({
+    queryKey: ['auth', 'invitation', token],
+    queryFn: () => authApi.inspectInvitation(token),
+    enabled: token !== '',
+    retry: false,
+    staleTime: Infinity,
+  });
   const accept = useMutation({
     mutationFn: (values: Values) =>
       authApi.acceptInvitation({ token, name: values.name, password: values.password }),
@@ -35,6 +42,22 @@ export function AcceptInvitationPage() {
       <AuthCard title={t('invitation.title')} footer={footer}>
         <Alert variant="destructive">
           <AlertDescription>{t('invitation.missing_token')}</AlertDescription>
+        </Alert>
+      </AuthCard>
+    );
+  }
+  if (inspect.isPending) {
+    return (
+      <AuthCard title={t('invitation.title')} footer={footer}>
+        <p className="text-sm text-muted-foreground">{t('invitation.checking')}</p>
+      </AuthCard>
+    );
+  }
+  if (inspect.isError && !accept.isSuccess) {
+    return (
+      <AuthCard title={t('invitation.title')} footer={footer}>
+        <Alert variant="destructive">
+          <AlertDescription>{t('invitation.unusable')}</AlertDescription>
         </Alert>
       </AuthCard>
     );

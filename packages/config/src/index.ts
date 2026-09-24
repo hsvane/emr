@@ -3,6 +3,8 @@ export {
   CONFIG_KEYS,
   CONSUMERS,
   ConfigSchema,
+  RUNTIME_KEYS,
+  RuntimeKeysSchema,
   isSecretKey,
   keyMeta,
   keysFor,
@@ -10,6 +12,8 @@ export {
   type Consumer,
   type KeyMeta,
   type MjolnirConfig,
+  type RuntimeKey,
+  type StaticConfig,
   type Semantic,
 } from './schema.js';
 export {

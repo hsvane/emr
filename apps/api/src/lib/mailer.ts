@@ -96,11 +96,28 @@ export function platformSmtpOptions(config: MjolnirConfig): SmtpOptions | null {
   };
 }
 
+/**
+ * The platform SMTP is a platform setting (spec §5.3): the shared transport is rebuilt when its
+ * options change, so an edit in the panel applies to the next email without a restart.
+ */
 export function createSmtpMailerFactory(config: MjolnirConfig): MailerFactory {
-  const options = platformSmtpOptions(config);
-  const platform = options ? createSmtpMailer(options) : null;
+  let signature = '';
+  let platform: Mailer | null = null;
+  const current = (): Mailer | null => {
+    const options = platformSmtpOptions(config);
+    const next = JSON.stringify(options);
+    if (next !== signature) {
+      const previous = platform;
+      signature = next;
+      platform = options ? createSmtpMailer(options) : null;
+      void previous?.close();
+    }
+    return platform;
+  };
   return {
-    platform,
+    get platform() {
+      return current();
+    },
     create: createSmtpMailer,
     async close() {
       await platform?.close();

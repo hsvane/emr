@@ -18,6 +18,7 @@ import {
 } from '@mjolnir/crypto';
 import { newId } from '@mjolnir/db';
 import type {
+  DateFormat,
   EnrollMfaBody,
   EnrollMfaResponse,
   LoginResponse,
@@ -28,6 +29,7 @@ import type {
   MfaVerifyBody,
   MfaVerifyResponse,
   SessionSummary,
+  TimeFormat,
   UpdateProfileBody,
 } from '@mjolnir/schemas';
 
@@ -332,6 +334,7 @@ export async function me(deps: AuthDeps, request: FastifyRequest): Promise<Me> {
     permissions: [...ctx.permissions].sort(),
     roles: principal.roles,
     locale: ctx.locale,
+    display: await displayFormats(ctx),
     session: {
       id: session.id,
       state: session.state,
@@ -344,6 +347,14 @@ export async function me(deps: AuthDeps, request: FastifyRequest): Promise<Me> {
       aiCapabilities: await ctx.ai.capabilities(),
       translation: await translationFeatures(ctx, deps.config),
     },
+  };
+}
+
+/** Every reader of the tenant needs these, not only holders of `settings.read`. */
+async function displayFormats(ctx: RequestContext): Promise<Me['display']> {
+  return {
+    dateFormat: (await ctx.settings.get<DateFormat>('general.date_format')) ?? 'locale',
+    timeFormat: (await ctx.settings.get<TimeFormat>('general.time_format')) ?? 'locale',
   };
 }
 
@@ -367,6 +378,7 @@ async function impersonatedMe(
     permissions: [...ctx.permissions].sort(),
     roles: [principal.roleKey],
     locale: ctx.locale,
+    display: await displayFormats(ctx),
     session: {
       id: session.id,
       state: session.state,

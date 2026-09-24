@@ -2,6 +2,7 @@
  * Reads the JSON Schema each setting carries (spec §11.4) and decides which control renders it,
  * plus the conversions between the control text and the JSON value the API expects.
  */
+import { RUNTIME_SETTINGS } from '@mjolnir/schemas';
 
 export interface JsonSchema {
   type?: string;
@@ -53,6 +54,11 @@ export const ENUM_NAMES: Record<string, string> = {
   'translation.mode': 'translation_mode',
   'ai.provider': 'ai_provider',
   'ai.store_payloads': 'ai_store_payloads',
+  'general.date_format': 'date_format',
+  'platform.storage.driver': 'storage_driver',
+  'platform.translation.default_provider': 'translation_provider',
+  'platform.ai.driver': 'ai_provider',
+  'general.time_format': 'time_format',
 };
 
 /** Text shown in the control for `value`. */
@@ -121,11 +127,49 @@ export function groupSettings<T extends { group: string }>(settings: T[]): [stri
   return [...map.entries()];
 }
 
+/**
+ * Tabs of the settings page (spec §16.5): related registry groups share one tab. A group missing
+ * here lands in `system`, so a new module's settings always show up somewhere.
+ */
+export const SETTINGS_TABS = {
+  general: ['general', 'platform_general'],
+  security: ['security', 'platform_security'],
+  email: ['email', 'platform_email'],
+  messaging: ['inbox', 'publishing', 'platform_meta'],
+  translation: ['translation', 'platform_translation'],
+  ai: ['ai', 'platform_ai'],
+  system: ['files', 'platform_storage', 'audit', 'jobs', 'performance', 'platform_logging'],
+} as const satisfies Record<string, readonly string[]>;
+
+export type SettingsTab = keyof typeof SETTINGS_TABS;
+
+export function tabOfGroup(group: string): SettingsTab {
+  for (const [tab, groups] of Object.entries(SETTINGS_TABS)) {
+    if ((groups as readonly string[]).includes(group)) return tab as SettingsTab;
+  }
+  return 'system';
+}
+
+/** Tabs that hold at least one setting, in `SETTINGS_TABS` order. */
+export function tabsOf<T extends { group: string }>(settings: T[]): SettingsTab[] {
+  const used = new Set(settings.map((setting) => tabOfGroup(setting.group)));
+  return (Object.keys(SETTINGS_TABS) as SettingsTab[]).filter((tab) => used.has(tab));
+}
+
+const PLATFORM_SECRET_KEYS = new Set(
+  RUNTIME_SETTINGS.filter((spec) => spec.secret).map((spec) => spec.key),
+);
+
 /** Keys whose change needs a fresh re-authentication (spec §9.5); mirrors the API's own list. */
 export function needsStepUp(key: string): boolean {
   return (
     key.startsWith('email.smtp.') ||
     key.startsWith('files.') ||
+    // Platform configuration moved out of mjolnir.config (spec §5.3): mail relay, storage and
+    // every provider credential.
+    key.startsWith('platform.smtp.') ||
+    key.startsWith('platform.storage.') ||
+    PLATFORM_SECRET_KEYS.has(key) ||
     key === 'ai.provider_credentials' ||
     key === 'ai.speech_credentials' ||
     key === 'translation.provider_credentials' ||

@@ -9,7 +9,14 @@ import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import { parseMjolnirConfig } from '../src/parse.js';
-import { CONFIG_KEYS, CONSUMERS, keyMeta, type Consumer } from '../src/schema.js';
+import {
+  CONFIG_KEYS,
+  CONSUMERS,
+  RUNTIME_KEYS,
+  RuntimeKeysSchema,
+  keyMeta,
+  type Consumer,
+} from '../src/schema.js';
 
 const ROOT = resolve(import.meta.dirname, '..', '..', '..');
 const spec = readFileSync(resolve(ROOT, 'spec.md'), 'utf8');
@@ -70,12 +77,41 @@ function specConsumers(rendered: string): Set<Consumer> {
   return result;
 }
 
-const rows = parseRows(specSection('5.3', '5.4'));
+const MOVED_HEADING = '#### Moved to platform settings';
+const keySection = specSection('5.3', '5.4');
+const movedStart = keySection.indexOf(MOVED_HEADING);
+const movedEnd = keySection.indexOf('\n#### ', movedStart + 1);
+if (movedStart === -1 || movedEnd === -1)
+  throw new Error('spec.md §5.3 moved-keys table not found');
+// The moved-keys table has the same shape; it is checked against RUNTIME_KEYS below.
+const rows = parseRows(keySection.slice(0, movedStart) + keySection.slice(movedEnd));
+const movedRows = parseRows(keySection.slice(movedStart, movedEnd));
 const specKeys = rows.map((row) => row.key);
 
 describe('spec.md §5.3 vs mjolnir.config.example vs ConfigSchema', () => {
+  it('lists the keys that moved to platform settings, with their defaults', () => {
+    // The table follows the settings registry order, the schema the old file order.
+    expect(movedRows.map((row) => row.key).sort()).toEqual([...RUNTIME_KEYS].sort());
+    for (const row of movedRows) {
+      // Columns: old key | setting | default | tab | notes.
+      const def = (RuntimeKeysSchema.properties as Record<string, { default: unknown }>)[row.key]!
+        .default;
+      const rendered = row.default === '(empty)' ? '' : specDefault(row.default);
+      expect(rendered, row.key).toBe(String(def));
+      expect(example[row.key], `${row.key} must not be in mjolnir.config.example`).toBeUndefined();
+    }
+  });
+
+  it('keeps MOVED_KEYS of script/reconfigure.sh equal to RUNTIME_KEYS', () => {
+    const script = readFileSync(resolve(ROOT, 'script', 'reconfigure.sh'), 'utf8');
+    const block = /\nMOVED_KEYS=\(\r?\n([\s\S]*?)\r?\n\)/.exec(script);
+    expect(block, 'MOVED_KEYS=( ... ) in reconfigure.sh').not.toBeNull();
+    const listed = block![1]!.split(/\s+/).filter(Boolean);
+    expect([...listed].sort()).toEqual([...RUNTIME_KEYS].sort());
+  });
+
   it('lists the same keys in the same order', () => {
-    expect(specKeys.length).toBeGreaterThan(100);
+    expect(specKeys.length).toBeGreaterThan(50);
     expect(Object.keys(example)).toEqual(specKeys);
     expect(CONFIG_KEYS).toEqual(specKeys);
   });

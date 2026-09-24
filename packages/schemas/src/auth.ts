@@ -8,7 +8,7 @@ import { type Static, Type } from '@sinclair/typebox';
 import { AiCapability } from './ai.js';
 import { Id, NullableString, NullableTimestamp, PaginationQuery, Timestamp } from './common.js';
 import { ApiKey, MfaMethod, MfaMethodType, type SESSION_STATES, User, UserStatus } from './dto.js';
-import { MfaPolicy } from './settings.js';
+import { DateFormat, MfaPolicy, TimeFormat } from './settings.js';
 import { TranslationFeatures } from './translation.js';
 
 /** Length rules of spec §14.3; breach and email checks happen server-side. */
@@ -101,6 +101,8 @@ export const Me = Type.Object(
     permissions: Type.Array(Type.String()),
     roles: Type.Array(Type.String()),
     locale: Type.String(),
+    /** Tenant display formats (`general.date_format`, `general.time_format`, spec §16.5). */
+    display: Type.Object({ dateFormat: DateFormat, timeFormat: TimeFormat }),
     session: Type.Object({
       id: Id,
       state: SessionState,
@@ -159,6 +161,13 @@ export const AcceptInvitationBody = Type.Object({
   password: Password,
 });
 export type AcceptInvitationBody = Static<typeof AcceptInvitationBody>;
+
+export const InspectInvitationBody = Type.Object({ token: OpaqueToken });
+export type InspectInvitationBody = Static<typeof InspectInvitationBody>;
+
+/** What the accept page may show before the form: only the invited address. */
+export const InvitationPreview = Type.Object({ email: Email }, { $id: 'InvitationPreview' });
+export type InvitationPreview = Static<typeof InvitationPreview>;
 
 export const ForgotPasswordBody = Type.Object({ email: Email });
 export type ForgotPasswordBody = Static<typeof ForgotPasswordBody>;

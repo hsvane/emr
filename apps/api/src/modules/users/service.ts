@@ -6,13 +6,19 @@
  */
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 
-import type { ListUsersQuery, UpdateUserBody, UserWithRoles } from '@mjolnir/schemas';
+import type {
+  ListUsersQuery,
+  SessionSummary,
+  UpdateUserBody,
+  UserWithRoles,
+} from '@mjolnir/schemas';
 
 import { listActiveOwnerIds, listUsers } from './repository.js';
 import type { RequestContext } from '../../lib/context.js';
 import { cursorCodec, type CursorCodec } from '../../lib/cursor.js';
 import { invalidatePermissions } from '../../lib/permissions.js';
 import { AppError } from '../../lib/problem.js';
+import { iso, isoOrNull } from '../../lib/schemas.js';
 import { findUserById, toUser, updateUser, type UserRow } from '../auth/repository.js';
 import {
   findRolesByKeys,
@@ -167,5 +173,55 @@ export async function forceLogout(
     entityType: 'user',
     entityId: user.id,
     after: { revoked },
+  });
+}
+
+/** Active sessions of the user, newest activity first (spec §11.1); the caller's own is flagged. */
+export async function listUserSessions(
+  app: FastifyInstance,
+  request: FastifyRequest,
+  id: string,
+): Promise<SessionSummary[]> {
+  const ctx = request.ctx;
+  const user = await userOr404(ctx, id);
+  if (!app.sessions) return [];
+  const own = ctx.principal.kind === 'user' ? ctx.principal.sessionId : null;
+  const rows = await app.sessions.listByUser(ctx.tenant.id, user.id);
+  return rows
+    .sort((a, b) => b.lastSeenAt.getTime() - a.lastSeenAt.getTime())
+    .map((row) => ({
+      id: row.id,
+      state: row.state,
+      mfaVerifiedAt: isoOrNull(row.mfaVerifiedAt),
+      createdAt: iso(row.createdAt),
+      lastSeenAt: iso(row.lastSeenAt),
+      idleExpiresAt: iso(row.idleExpiresAt),
+      absoluteExpiresAt: iso(row.absoluteExpiresAt),
+      ip: row.ip,
+      userAgent: row.userAgent,
+      current: row.id === own,
+    }));
+}
+
+/** Signs the user out of one device. A session of another user or tenant is a 404. */
+export async function revokeUserSession(
+  app: FastifyInstance,
+  request: FastifyRequest,
+  id: string,
+  sessionId: string,
+): Promise<void> {
+  const ctx = request.ctx;
+  const user = await userOr404(ctx, id);
+  const store = app.sessions;
+  const session = store ? await store.get(sessionId) : null;
+  if (!store || !session || session.tenantId !== ctx.tenant.id || session.userId !== user.id) {
+    throw new AppError({ status: 404, code: 'not_found' });
+  }
+  await store.delete(session.id);
+  await ctx.audit({
+    action: 'users.session_revoke',
+    entityType: 'user',
+    entityId: user.id,
+    after: { sessionId: session.id },
   });
 }

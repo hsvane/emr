@@ -68,12 +68,12 @@ describe('generateAll', () => {
 
   it('every generated .env round-trips through the parser', () => {
     const files = generateAll(
-      config({ APP_NAME: "Hans' Panel", SMTP_FROM_NAME: 'Team # 1' }),
+      config({ REDIS_KEY_PREFIX: "Hans' Panel", LOG_DIR: 'Team # 1' }),
       OPTIONS,
     );
     const api = parseMjolnirConfig(files[0]!.content);
-    expect(api['APP_NAME']).toBe("Hans' Panel");
-    expect(api['SMTP_FROM_NAME']).toBe('Team # 1');
+    expect(api['REDIS_KEY_PREFIX']).toBe("Hans' Panel");
+    expect(api['LOG_DIR']).toBe('Team # 1');
     expect(api['CONFIG_HASH']).toBe(HASH);
     expect(api['API_PORT']).toBe('3000');
     expect(api['SECURITY_ENCRYPTION_KEYS']).toBe(KEY);

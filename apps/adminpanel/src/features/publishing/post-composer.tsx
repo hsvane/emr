@@ -10,6 +10,7 @@ import { AlertTriangle, CheckCircle2, Film, ImagePlus, Link2, X } from 'lucide-r
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { DatePicker } from '@/components/date-picker';
 import { ErrorAlert, Field, SubmitButton } from '@/components/form';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -22,7 +23,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { Input, Textarea } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import type { Channel } from '@/features/channels/api';
 import { filesQuery } from '@/features/files/api';
@@ -397,11 +398,11 @@ function ComposerForm({
                 }
               >
                 {(props) => (
-                  <Input
+                  <DatePicker
                     {...props}
-                    type="datetime-local"
+                    mode="datetime"
                     value={scheduledLocal}
-                    onChange={(event) => setScheduledLocal(event.target.value)}
+                    onChange={setScheduledLocal}
                     className="max-w-xs"
                   />
                 )}

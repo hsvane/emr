@@ -30,14 +30,19 @@ import { errorResponses, NoContent, ref } from '../../lib/schemas.js';
 
 const IdParams = Type.Object({ id: Id });
 
+/** Maximum of the `platform.storage.max_upload_mb` setting. */
+const MAX_UPLOAD_CEILING_MB = 10_240;
+
 const filesRoutes: FastifyPluginAsyncTypebox = async (app) => {
   app.addSchema(FileUrl);
   const config = app.apiConfig.config;
   const codec = filesCursor(config.SECURITY_STATE_SECRET);
   const tokens = fileTokenCodec(config.SECURITY_STATE_SECRET);
-  // The per-request limit is applied in `upload()`; this is the hard ceiling of the process.
+  // The effective limit (tenant setting bounded by `platform.storage.max_upload_mb`, both live)
+  // is applied per request in `upload()`; this is only the hard ceiling of the process, the
+  // largest value that setting accepts.
   await app.register(multipart, {
-    limits: { fileSize: config.STORAGE_MAX_UPLOAD_MB * 1024 * 1024, files: 1, fields: 8 },
+    limits: { fileSize: MAX_UPLOAD_CEILING_MB * 1024 * 1024, files: 1, fields: 8 },
   });
 
   app.get(

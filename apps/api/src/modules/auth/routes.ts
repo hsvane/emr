@@ -14,6 +14,8 @@ import {
   EnrollMfaBody,
   EnrollMfaResponse,
   ForgotPasswordBody,
+  InspectInvitationBody,
+  InvitationPreview,
   Id,
   LoginBody,
   LoginResponse,
@@ -50,14 +52,14 @@ import {
   verify,
 } from './service.js';
 import { errorResponses, NoContent, ref } from '../../lib/schemas.js';
-import { acceptInvitation } from '../invitations/service.js';
+import { acceptInvitation, inspectInvitation } from '../invitations/service.js';
 
 const IdParams = Type.Object({ id: Id });
 
 const authRoutes: FastifyPluginAsyncTypebox = async (app) => {
   app.addSchema(LoginResponse);
   app.addSchema(Me);
-  app.addSchema(SessionSummary);
+  app.addSchema(InvitationPreview);
 
   // --- login / logout / me ------------------------------------------------------------------
 
@@ -192,6 +194,20 @@ const authRoutes: FastifyPluginAsyncTypebox = async (app) => {
   );
 
   // --- invitations --------------------------------------------------------------------------
+
+  app.post(
+    '/auth/invitations/inspect',
+    {
+      config: { public: true, rateLimit: { max: 30, timeWindow: 60_000 } },
+      schema: {
+        tags: ['auth'],
+        summary: 'Check that an invitation link is still usable, without consuming it',
+        body: InspectInvitationBody,
+        response: { 200: ref(InvitationPreview), ...errorResponses },
+      },
+    },
+    async (request) => inspectInvitation(authDeps(app), request, request.body),
+  );
 
   app.post(
     '/auth/invitations/accept',

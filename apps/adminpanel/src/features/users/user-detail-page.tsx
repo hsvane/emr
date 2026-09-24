@@ -17,6 +17,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useFormatters } from '@/lib/format';
 
 import { userKeys, userQuery, usersApi, type User } from './api.js';
+import { UserSessions } from './user-sessions.js';
 import { useAuth } from '../auth/session.js';
 import { rolesQuery } from '../roles/api.js';
 
@@ -75,7 +76,10 @@ function UserDetail({ user }: { user: User }) {
     },
     onSuccess: invalidate,
   });
-  const logout = useMutation({ mutationFn: () => usersApi.logout(user.id) });
+  const logout = useMutation({
+    mutationFn: () => usersApi.logout(user.id),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: userKeys.sessions(user.id) }),
+  });
 
   return (
     <div className="space-y-6">
@@ -188,6 +192,7 @@ function UserDetail({ user }: { user: User }) {
               <CardDescription>{t('users.sessions_description')}</CardDescription>
             </CardHeader>
             <CardContent className="space-y-3">
+              <UserSessions userId={user.id} />
               <ErrorAlert error={logout.error} />
               {logout.isSuccess ? (
                 <Alert>

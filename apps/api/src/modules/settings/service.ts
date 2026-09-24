@@ -10,11 +10,17 @@ import { isIP } from 'node:net';
 import { Value } from '@sinclair/typebox/value';
 import type { FastifyRequest } from 'fastify';
 
-import { allSettings, getSetting, type SettingDefinition } from '@mjolnir/schemas';
+import {
+  RUNTIME_SETTINGS,
+  allSettings,
+  getSetting,
+  type SettingDefinition,
+} from '@mjolnir/schemas';
 
 import type { SettingView, UpdateSettingBody } from './schemas.js';
 import type { RequestContext } from '../../lib/context.js';
 import { endImpersonation } from '../../lib/impersonation.js';
+import { refreshPlatformConfig } from '../../lib/platform-config.js';
 import { AppError, type FieldError } from '../../lib/problem.js';
 import { isPublicAddress } from '../../lib/safe-fetch.js';
 import { isoOrNull } from '../../lib/schemas.js';
@@ -31,6 +37,10 @@ import {
   type StoredSetting,
 } from '../../lib/settings.js';
 
+const PLATFORM_SECRET_KEYS = new Set(
+  RUNTIME_SETTINGS.filter((spec) => spec.secret).map((spec) => spec.key),
+);
+
 /** Set by the test email (spec §11.6); read-only for the API, written by `writeSystemSetting`. */
 export const SMTP_VERIFIED_AT = 'email.smtp.verified_at';
 
@@ -42,6 +52,11 @@ export function needsStepUp(key: string): boolean {
   return (
     key.startsWith('email.smtp.') ||
     key.startsWith('files.') ||
+    // Platform configuration moved out of mjolnir.config (spec §5.3): mail relay, storage and
+    // every provider credential.
+    key.startsWith('platform.smtp.') ||
+    key.startsWith('platform.storage.') ||
+    PLATFORM_SECRET_KEYS.has(key) ||
     key === 'ai.provider_credentials' ||
     key === 'ai.speech_credentials' ||
     key === 'translation.provider_credentials' ||
@@ -171,7 +186,13 @@ export async function update(
   if (key.startsWith('email.smtp.')) await ctx.settings.invalidate(SMTP_VERIFIED_AT);
   // Every process (API, worker, other API replicas) hears about the change (spec §11.4, §12.7).
   const bus = request.server.stores.bus;
-  if (definition.scope === 'platform') await bus.publish('platform:settings', { key });
+  if (definition.scope === 'platform') {
+    // This process serves the new value before answering; the others refresh from the bus.
+    const { data } = request.server;
+    if (data)
+      await refreshPlatformConfig(request.server.apiConfig.config, data.system.primary, data.keys);
+    await bus.publish('platform:settings', { key });
+  }
   await bus.publish(`tenant:${ctx.tenant.id}:settings`, { tenantId: ctx.tenant.id, key });
   await revokeImpersonationsIfDisabled(request, key, body.value);
   return toView(ctx, definition, stored);

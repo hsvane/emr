@@ -8,6 +8,7 @@ import { useTranslation } from 'react-i18next';
 import { TENANT_PERMISSIONS } from '@mjolnir/schemas';
 
 import { useConfirm } from '@/components/confirm-dialog';
+import { DatePicker } from '@/components/date-picker';
 import { ErrorAlert, Field, PageHeader, SubmitButton } from '@/components/form';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
@@ -32,7 +33,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { useFormatters } from '@/lib/format';
+import { todayIso, useFormatters } from '@/lib/format';
 
 import { apiKeyKeys, apiKeysApi, apiKeysQuery, type CreatedApiKey } from './api.js';
 import { useStepUp } from '../auth/step-up.js';
@@ -249,7 +250,20 @@ function CreateKeyDialog({
             hint={t('api_keys.expires_hint')}
             error={form.formState.errors.expiresAt?.message}
           >
-            {(props) => <Input {...props} type="date" {...form.register('expiresAt')} />}
+            {(props) => (
+              <Controller
+                control={form.control}
+                name="expiresAt"
+                render={({ field }) => (
+                  <DatePicker
+                    {...props}
+                    value={field.value}
+                    onChange={field.onChange}
+                    min={todayIso()}
+                  />
+                )}
+              />
+            )}
           </Field>
           <Controller
             control={form.control}

@@ -65,7 +65,8 @@ export interface ResolvedPrincipal {
 
 const authPlugin: FastifyPluginAsync = async (app) => {
   const { config } = app.apiConfig;
-  const idleMs = config.SECURITY_SESSION_IDLE_MINUTES * 60_000;
+  // A platform setting (spec §5.3): read per request so a change applies without a restart.
+  const idleMs = () => config.SECURITY_SESSION_IDLE_MINUTES * 60_000;
   const supportedLocales = new Set(
     config.APP_SUPPORTED_LOCALES.split(',')
       .map((locale) => locale.trim())
@@ -145,7 +146,7 @@ const authPlugin: FastifyPluginAsync = async (app) => {
     // The user's own locale wins over the negotiated one (spec §15.1 chain).
     if (user.locale && supportedLocales.has(user.locale)) ctx.locale = user.locale;
     if (at.getTime() - session.lastSeenAt.getTime() > TOUCH_INTERVAL_MS) {
-      await sessions.touch(session.id, at, new Date(at.getTime() + idleMs));
+      await sessions.touch(session.id, at, new Date(at.getTime() + idleMs()));
     }
     const grants = await cachedUserGrants(ctx.cache, ctx.db.read, ctx.tenant.id, user.id);
     return {
@@ -186,7 +187,7 @@ const authPlugin: FastifyPluginAsync = async (app) => {
       (permission) => !permission.startsWith('platform.'),
     );
     if (at.getTime() - session.lastSeenAt.getTime() > TOUCH_INTERVAL_MS) {
-      await sessions.touch(session.id, at, new Date(at.getTime() + idleMs));
+      await sessions.touch(session.id, at, new Date(at.getTime() + idleMs()));
     }
     return {
       principal: {

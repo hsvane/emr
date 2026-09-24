@@ -3,8 +3,18 @@
 #
 # Asks for every value, generates the secrets that are empty, writes `mjolnir.config`, creates
 # the runtime directories, installs dependencies, writes every generated file (§5.5), starts
-# the database, migrates and seeds. Idempotent: running it twice without changes rewrites the
-# same files and never deletes data.
+# the database, migrates, seeds and imports legacy settings. Idempotent: running it twice
+# without changes rewrites the same files and never deletes data.
+#
+# Settings first (CLAUDE.md rule 1, spec §5.3): only what must be known before the database is
+# reachable is asked here. SMTP, storage, Meta, translation and AI providers, the app name and
+# the session/login policies are platform settings edited in the panel. Values of those keys
+# still found in an old mjolnir.config (and the defaults implied by the managed dev services:
+# Mailpit, MinIO, LibreTranslate) are imported into the settings once, never over a value set
+# in the panel, and are no longer written to mjolnir.config.
+#
+# Changing the set of mjolnir.config keys (add, remove, rename, move to a setting) means
+# updating this script in the same change: prompts, defaults, generated secrets, MOVED_KEYS.
 #
 # Non-interactive use (CI, tests): when stdin is not a terminal, or MJOLNIR_ASSUME_DEFAULTS=1 is
 # set, every prompt takes its current value (from mjolnir.config) or the example default.
@@ -15,10 +25,38 @@ source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 cd "$MJ_ROOT"
 trap 'rm -f "$MJ_CONFIG.tmp"' EXIT
 
-declare -A DEF=() OLD=() CUR=()
+declare -A DEF=() OLD=() CUR=() LEGACY=()
 HAD_CONFIG=0
 SEED_OUTPUT=''
 DOCKER_COMPOSE=''
+# Written by write_config, read and deleted by import_legacy_settings (holds secrets: 0600).
+LEGACY_FILE='.run/legacy-settings.config'
+
+# Keys that moved from mjolnir.config to platform settings (spec §5.3). A test keeps this list
+# equal to RUNTIME_KEYS in packages/config.
+MOVED_KEYS=(
+  APP_NAME SECURITY_SESSION_IDLE_MINUTES SECURITY_SESSION_ABSOLUTE_HOURS SECURITY_LOGIN_MAX_ATTEMPTS
+  SECURITY_LOGIN_LOCK_MINUTES TENANCY_IMPERSONATION_ENABLED TENANCY_IMPERSONATION_MAX_MINUTES TENANCY_RESERVED_SLUGS
+  STORAGE_DRIVER STORAGE_LOCAL_ROOT STORAGE_S3_ENDPOINT STORAGE_S3_REGION
+  STORAGE_S3_BUCKET STORAGE_S3_ACCESS_KEY STORAGE_S3_SECRET_KEY STORAGE_S3_FORCE_PATH_STYLE
+  STORAGE_MAX_UPLOAD_MB STORAGE_SIGNED_URL_TTL_SECONDS SMTP_HOST SMTP_PORT
+  SMTP_SECURE SMTP_USER SMTP_PASSWORD SMTP_FROM_EMAIL
+  SMTP_FROM_NAME SMTP_TENANT_FALLBACK_TO_PLATFORM META_ENABLED META_APP_ID
+  META_APP_SECRET META_LOGIN_CONFIG_ID META_WA_EMBEDDED_SIGNUP_CONFIG_ID META_WEBHOOK_VERIFY_TOKEN
+  META_GRAPH_VERSION TRANSLATION_DEFAULT_PROVIDER TRANSLATION_LIBRETRANSLATE_URL TRANSLATION_LIBRETRANSLATE_API_KEY
+  TRANSLATION_DEEPL_API_KEY TRANSLATION_LLM_BASE_URL TRANSLATION_LLM_API_KEY TRANSLATION_LLM_MODEL
+  AI_ENABLED AI_DRIVER AI_BASE_URL AI_API_KEY
+  AI_SPEECH_BASE_URL AI_SPEECH_API_KEY AI_CHAT_MODEL AI_VISION_MODEL
+  AI_STT_MODEL AI_TTS_MODEL AI_TIMEOUT_MS LOG_CLIENT_ERRORS_ENABLED
+)
+is_moved_key() {
+  local key
+  for key in "${MOVED_KEYS[@]}"; do [[ "$key" == "$1" ]] && return 0; done
+  return 1
+}
+
+# legacy_default <KEY> <value> — a value the settings import uses unless the old file had one.
+legacy_default() { [[ -n "${LEGACY[$1]-}" ]] || LEGACY[$1]="$2"; }
 
 # ---------------------------------------------------------------------------------------------
 # Helpers
@@ -61,7 +99,7 @@ managed_services_enabled() {
 # ---------------------------------------------------------------------------------------------
 
 preflight() {
-  step 1/12 'Preflight'
+  step 1/13 'Preflight'
   local missing=0
   if ! has_cmd node || (( $(node_major) < 24 )); then
     err "node >= 24 is required (found: $(node --version 2>/dev/null || echo none)). Install it from https://nodejs.org or with nvm/fnm; the version is pinned in .nvmrc."
@@ -112,10 +150,13 @@ load_values() {
   for key in "${!DEF[@]}"; do
     CUR[$key]="${OLD[$key]-${DEF[$key]}}"
   done
+  for key in "${!OLD[@]}"; do
+    if is_moved_key "$key" && [[ -n "${OLD[$key]}" ]]; then LEGACY[$key]="${OLD[$key]}"; fi
+  done
 }
 
 report_values() {
-  step 2/12 'Load current values'
+  step 2/13 'Load current values'
   if (( HAD_CONFIG )); then
     ok "defaults come from mjolnir.config ($(hash_config | cut -c1-12))"
   else
@@ -132,13 +173,11 @@ report_values() {
 
 prompt_application() {
   heading 'Application'
-  ask APP_NAME 'Product name' is_nonempty
   ask APP_ENV 'Environment (development | test | production)' is_enum 'development|test|production'
   ask APP_URL 'Public URL of the panel' is_url
   ask APP_API_URL 'Public URL of the API as seen by browsers' is_url
   ask APP_DEFAULT_LOCALE 'Default locale' is_locale
   ask APP_SUPPORTED_LOCALES 'Supported locales (comma-separated)' is_locale_list
-  ask APP_TIMEZONE 'Server time zone (IANA)' is_nonempty
 }
 
 prompt_tenancy() {
@@ -199,119 +238,47 @@ prompt_redis() {
 }
 
 prompt_storage() {
-  heading 'File storage'
-  ask STORAGE_DRIVER 'Storage driver (local | s3)' is_enum 'local|s3'
-  if [[ "${CUR[STORAGE_DRIVER]}" == local ]]; then
-    ask STORAGE_LOCAL_ROOT 'Local storage root' is_nonempty
-  else
-    ask SERVICES_MINIO_ENABLED 'Run MinIO (S3-compatible) with docker compose' is_bool
-    if [[ "${CUR[SERVICES_MINIO_ENABLED]}" == true ]]; then
-      ask SERVICES_MINIO_PORT 'MinIO API port' is_port
-      ask SERVICES_MINIO_CONSOLE_PORT 'MinIO console port' is_port
-      set_default STORAGE_S3_ENDPOINT "http://127.0.0.1:${CUR[SERVICES_MINIO_PORT]}"
-      set_default STORAGE_S3_BUCKET 'mjolnir'
-      set_default STORAGE_S3_ACCESS_KEY 'minioadmin'
-      set_default STORAGE_S3_SECRET_KEY 'minioadmin'
-      CUR[STORAGE_S3_FORCE_PATH_STYLE]=true
-    fi
-    ask STORAGE_S3_ENDPOINT 'S3 endpoint URL (empty = AWS)' is_url_or_empty
-    ask STORAGE_S3_REGION 'S3 region' is_nonempty
-    ask STORAGE_S3_BUCKET 'S3 bucket' is_nonempty
-    ask STORAGE_S3_ACCESS_KEY 'S3 access key' is_nonempty
-    ask STORAGE_S3_SECRET_KEY 'S3 secret key' is_nonempty --secret
-    ask STORAGE_S3_FORCE_PATH_STYLE 'Force path-style addressing' is_bool
+  heading 'Storage (driver and credentials are platform settings)'
+  ask SERVICES_MINIO_ENABLED 'Run MinIO (S3-compatible) with docker compose' is_bool
+  if [[ "${CUR[SERVICES_MINIO_ENABLED]}" == true ]]; then
+    ask SERVICES_MINIO_PORT 'MinIO API port' is_port
+    ask SERVICES_MINIO_CONSOLE_PORT 'MinIO console port' is_port
+    # Imported into the storage settings unless the panel already has values (spec §5.3).
+    legacy_default STORAGE_DRIVER s3
+    legacy_default STORAGE_S3_ENDPOINT "http://127.0.0.1:${CUR[SERVICES_MINIO_PORT]}"
+    legacy_default STORAGE_S3_BUCKET 'mjolnir'
+    legacy_default STORAGE_S3_ACCESS_KEY 'minioadmin'
+    legacy_default STORAGE_S3_SECRET_KEY 'minioadmin'
+    legacy_default STORAGE_S3_FORCE_PATH_STYLE true
   fi
-  ask STORAGE_MAX_UPLOAD_MB 'Maximum upload size (MB)' is_int
 }
 
 prompt_smtp() {
-  heading 'Platform SMTP'
+  heading 'Mail (the platform SMTP is a platform setting)'
   ask SERVICES_MAILPIT_ENABLED 'Run Mailpit (development mail catcher) with docker compose' is_bool
   if [[ "${CUR[SERVICES_MAILPIT_ENABLED]}" == true ]]; then
     ask SERVICES_MAILPIT_SMTP_PORT 'Mailpit SMTP port' is_port
     ask SERVICES_MAILPIT_UI_PORT 'Mailpit web UI port' is_port
-    # A local SMTP host follows Mailpit's port; a remote server is left alone.
-    case "${CUR[SMTP_HOST]}" in
-      ''|127.0.0.1|localhost)
-        CUR[SMTP_HOST]=127.0.0.1
-        CUR[SMTP_PORT]="${CUR[SERVICES_MAILPIT_SMTP_PORT]}"
-        CUR[SMTP_SECURE]=false
-        ;;
-    esac
-  fi
-  ask SMTP_HOST 'SMTP host' is_nonempty
-  ask SMTP_PORT 'SMTP port' is_port
-  ask SMTP_SECURE 'SMTP over TLS (implicit TLS, usually port 465)' is_bool
-  ask SMTP_USER 'SMTP user (empty = no authentication)'
-  if [[ -n "${CUR[SMTP_USER]}" ]]; then
-    ask SMTP_PASSWORD 'SMTP password' '' '' --secret
-  else
-    CUR[SMTP_PASSWORD]=''
-  fi
-  ask SMTP_FROM_EMAIL 'Sender address' is_email
-  ask SMTP_FROM_NAME 'Sender name' is_nonempty
-}
-
-prompt_meta() {
-  heading 'Meta (Facebook / Instagram / WhatsApp)'
-  ask META_ENABLED 'Enable Meta integrations' is_bool
-  if [[ "${CUR[META_ENABLED]}" == true ]]; then
-    ask META_APP_ID 'Meta app id' is_nonempty
-    ask META_APP_SECRET 'Meta app secret' is_nonempty --secret
-    ask META_LOGIN_CONFIG_ID 'Facebook Login configuration id' is_nonempty
-    ask META_WA_EMBEDDED_SIGNUP_CONFIG_ID 'WhatsApp embedded signup configuration id (optional)'
-    ask META_GRAPH_VERSION 'Graph API version' is_graph_version
+    # The platform SMTP defaults to 127.0.0.1:1025; follow a different Mailpit port.
+    legacy_default SMTP_HOST 127.0.0.1
+    legacy_default SMTP_PORT "${CUR[SERVICES_MAILPIT_SMTP_PORT]}"
   fi
 }
 
 prompt_translation() {
-  heading 'Translation of user content'
-  ask TRANSLATION_DEFAULT_PROVIDER 'Provider (none | libretranslate | deepl | llm)' is_enum 'none|libretranslate|deepl|llm'
-  case "${CUR[TRANSLATION_DEFAULT_PROVIDER]}" in
-    libretranslate)
-      ask SERVICES_LIBRETRANSLATE_ENABLED 'Run LibreTranslate with docker compose' is_bool
-      if [[ "${CUR[SERVICES_LIBRETRANSLATE_ENABLED]}" == true ]]; then
-        ask SERVICES_LIBRETRANSLATE_PORT 'LibreTranslate port' is_port
-        CUR[TRANSLATION_LIBRETRANSLATE_URL]="http://127.0.0.1:${CUR[SERVICES_LIBRETRANSLATE_PORT]}"
-      fi
-      ask TRANSLATION_LIBRETRANSLATE_URL 'LibreTranslate URL' is_url
-      ask TRANSLATION_LIBRETRANSLATE_API_KEY 'LibreTranslate API key (optional)' '' '' --secret
-      ;;
-    deepl)
-      ask TRANSLATION_DEEPL_API_KEY 'DeepL API key' is_nonempty --secret
-      ;;
-    llm)
-      ask TRANSLATION_LLM_BASE_URL 'LLM base URL (OpenAI-compatible)' is_url
-      ask TRANSLATION_LLM_API_KEY 'LLM API key' is_nonempty --secret
-      ask TRANSLATION_LLM_MODEL 'LLM model' is_nonempty
-      ;;
-  esac
+  heading 'Translation (providers are platform settings)'
+  ask SERVICES_LIBRETRANSLATE_ENABLED 'Run LibreTranslate with docker compose' is_bool
+  if [[ "${CUR[SERVICES_LIBRETRANSLATE_ENABLED]}" == true ]]; then
+    ask SERVICES_LIBRETRANSLATE_PORT 'LibreTranslate port' is_port
+    legacy_default TRANSLATION_LIBRETRANSLATE_URL "http://127.0.0.1:${CUR[SERVICES_LIBRETRANSLATE_PORT]}"
+  fi
 }
 
 prompt_ai() {
-  heading 'AI capabilities'
-  ask AI_ENABLED 'Enable AI capabilities' is_bool
-  if [[ "${CUR[AI_ENABLED]}" == true ]]; then
-    [[ "${CUR[AI_DRIVER]}" == none ]] && CUR[AI_DRIVER]='openai-compatible'
-    ask AI_DRIVER 'AI driver (openai-compatible | anthropic)' is_enum 'openai-compatible|anthropic'
-    if [[ "${CUR[AI_DRIVER]}" == openai-compatible ]]; then
-      ask AI_BASE_URL 'AI base URL' is_url
-      ask AI_API_KEY 'AI API key (optional for local servers)' '' '' --secret
-    else
-      ask AI_BASE_URL 'AI base URL (empty = api.anthropic.com)' is_url_or_empty
-      ask AI_API_KEY 'AI API key' is_nonempty --secret
-    fi
-    ask AI_CHAT_MODEL 'Chat model' is_nonempty
-    ask AI_VISION_MODEL 'Vision model (optional)'
-    ask AI_SPEECH_BASE_URL 'Speech base URL (optional, OpenAI-compatible)' is_url_or_empty
-    if [[ -n "${CUR[AI_SPEECH_BASE_URL]}" ]]; then
-      ask AI_SPEECH_API_KEY 'Speech API key (optional)' '' '' --secret
-      ask AI_STT_MODEL 'Speech-to-text model (optional)'
-      ask AI_TTS_MODEL 'Text-to-speech model (optional)'
-    fi
-    # Only these hosts may answer an AI call from a private or loopback address (§14.5).
-    ask AI_ALLOW_HOSTS 'Self-hosted model hosts allowed on private addresses (comma-separated)'
-  fi
+  heading 'AI (providers are platform settings)'
+  # The SSRF guard stays here (spec §14.5): only these hosts may answer an AI call from a
+  # private or loopback address, so a panel user cannot widen it.
+  ask AI_ALLOW_HOSTS 'Self-hosted model hosts allowed on private addresses (comma-separated, optional)'
 }
 
 prompt_logging() {
@@ -320,7 +287,6 @@ prompt_logging() {
   ask LOG_DIR 'Log directory' is_nonempty
   ask LOG_PRETTY 'Pretty-print logs on stdout' is_bool
   ask LOG_PERF_ENABLED 'Write the performance stream (performance.jsonl)' is_bool
-  ask LOG_CLIENT_ERRORS_ENABLED 'Accept client error reports from the panel' is_bool
 }
 
 prompt_security() {
@@ -367,16 +333,10 @@ generate_secrets() {
   else
     ok 'SECURITY_STATE_SECRET kept'
   fi
-  if [[ -z "${CUR[META_WEBHOOK_VERIFY_TOKEN]}" ]]; then
-    CUR[META_WEBHOOK_VERIFY_TOKEN]="$(random_hex 24)"
-    ok 'generated META_WEBHOOK_VERIFY_TOKEN'
-  else
-    ok 'META_WEBHOOK_VERIFY_TOKEN kept'
-  fi
 }
 
 prompts() {
-  step 3/12 'Configuration'
+  step 3/13 'Configuration'
   if prompt_interactive; then
     log '  Edit each value in place and press Enter. Empty answers keep an empty value.'
   fi
@@ -386,7 +346,6 @@ prompts() {
   prompt_redis
   prompt_storage
   prompt_smtp
-  prompt_meta
   prompt_translation
   prompt_ai
   prompt_logging
@@ -400,7 +359,7 @@ prompts() {
 # ---------------------------------------------------------------------------------------------
 
 write_config() {
-  step 4/12 'Write mjolnir.config'
+  step 4/13 'Write mjolnir.config'
   local tmp="$MJ_CONFIG.tmp" line key formatted preamble=1
   local -a unknown=()
   : >"$tmp"
@@ -427,7 +386,7 @@ write_config() {
       fi
     done <"$MJ_EXAMPLE"
     for key in "${!OLD[@]}"; do
-      [[ -v DEF[$key] ]] || unknown+=("$key")
+      [[ -v DEF[$key] ]] || is_moved_key "$key" || unknown+=("$key")
     done
     if (( ${#unknown[@]} > 0 )); then
       printf '\n# Keys unknown to this version of Mjolnir, kept from the previous mjolnir.config.\n'
@@ -440,6 +399,21 @@ write_config() {
   mv -f "$tmp" "$MJ_CONFIG"
   chmod 600 "$MJ_CONFIG" 2>/dev/null || true
   ok "mjolnir.config written ($(hash_config | cut -c1-12), ${#DEF[@]} keys)"
+  write_legacy_file
+}
+
+# The values for the platform settings import (step 12), outside mjolnir.config.
+write_legacy_file() {
+  (( ${#LEGACY[@]} > 0 )) || return 0
+  mkdir -p "$(dirname "$LEGACY_FILE")"
+  local key
+  (
+    umask 077
+    for key in "${!LEGACY[@]}"; do
+      printf '%s=%s\n' "$key" "$(config_format_value "${LEGACY[$key]}")"
+    done | sort >"$LEGACY_FILE"
+  )
+  ok "${#LEGACY[@]} value(s) of moved keys set aside for the platform settings import"
 }
 
 # ---------------------------------------------------------------------------------------------
@@ -447,7 +421,7 @@ write_config() {
 # ---------------------------------------------------------------------------------------------
 
 create_directories() {
-  step 5/12 'Create directories'
+  step 5/13 'Create directories'
   local dir
   for dir in "${CUR[SERVICES_DATA_DIR]}"/{db,storage,mailpit,minio,redis,libretranslate} "${CUR[LOG_DIR]}" .run; do
     if [[ -d "$dir" ]]; then
@@ -457,10 +431,6 @@ create_directories() {
       ok "created $dir"
     fi
   done
-  if [[ "${CUR[STORAGE_DRIVER]}" == local && ! -d "${CUR[STORAGE_LOCAL_ROOT]}" ]]; then
-    mkdir -p "${CUR[STORAGE_LOCAL_ROOT]}"
-    ok "created ${CUR[STORAGE_LOCAL_ROOT]}"
-  fi
 }
 
 # ---------------------------------------------------------------------------------------------
@@ -468,7 +438,7 @@ create_directories() {
 # ---------------------------------------------------------------------------------------------
 
 verify_gitignore() {
-  step 6/12 'Verify .gitignore'
+  step 6/13 'Verify .gitignore'
   local required=(mjolnir.config .env '*.env' '!*.env.example' logs/ data/ .run/ node_modules/ dist/ coverage/ packages/api-client/openapi.json infra/observability/prometheus/prometheus.yml)
   local entry added=0
   [[ -f .gitignore ]] || : >.gitignore
@@ -488,7 +458,7 @@ verify_gitignore() {
 # ---------------------------------------------------------------------------------------------
 
 install_dependencies() {
-  step 7/12 'Install dependencies'
+  step 7/13 'Install dependencies'
   if [[ -f pnpm-lock.yaml ]] && git ls-files --error-unmatch pnpm-lock.yaml >/dev/null 2>&1 && git diff --quiet -- pnpm-lock.yaml; then
     if pnpm install --frozen-lockfile; then
       ok 'pnpm install --frozen-lockfile'
@@ -505,7 +475,7 @@ install_dependencies() {
 # ---------------------------------------------------------------------------------------------
 
 generate_files() {
-  step 8/12 'Generate configuration files'
+  step 8/13 'Generate configuration files'
   pnpm config:generate || die 1 'mjolnir.config has problems; fix them and run ./script/reconfigure.sh again'
 }
 
@@ -514,7 +484,7 @@ generate_files() {
 # ---------------------------------------------------------------------------------------------
 
 start_database() {
-  step 9/12 'Database'
+  step 9/13 'Database'
   if [[ "${CUR[SERVICES_DB_MANAGED]}" == true ]]; then
     if [[ -z "$DOCKER_COMPOSE" ]]; then
       warn 'docker compose is not installed: the managed database was not started'
@@ -542,7 +512,7 @@ start_database() {
 db_stage_available() { [[ -f packages/db/package.json ]]; }
 
 migrate() {
-  step 10/12 'Migrate'
+  step 10/13 'Migrate'
   if ! db_stage_available; then
     skip 'packages/db is missing: nothing to migrate'
     return
@@ -558,7 +528,7 @@ migrate() {
 }
 
 seed() {
-  step 11/12 'Seed'
+  step 11/13 'Seed'
   if ! db_stage_available; then
     skip 'packages/db is missing: nothing to seed'
     return
@@ -571,11 +541,30 @@ seed() {
 }
 
 # ---------------------------------------------------------------------------------------------
-# 12. Summary
+# 12. Import legacy settings (spec §5.3 "Moved to platform settings")
+# ---------------------------------------------------------------------------------------------
+
+import_legacy_settings() {
+  step 12/13 'Import legacy settings'
+  if [[ ! -s "$LEGACY_FILE" ]]; then
+    skip 'nothing to import'
+    return
+  fi
+  if [[ "${CUR[SERVICES_DB_MANAGED]}" == true && -z "$DOCKER_COMPOSE" ]]; then
+    warn "database not running: $LEGACY_FILE kept for the next run"
+    return
+  fi
+  pnpm settings:import-legacy --file "$MJ_ROOT/$LEGACY_FILE" || die 2 'legacy settings import failed'
+  rm -f "$LEGACY_FILE"
+  ok 'moved keys imported into the platform settings (Settings of the system tenant)'
+}
+
+# ---------------------------------------------------------------------------------------------
+# 13. Summary
 # ---------------------------------------------------------------------------------------------
 
 summary() {
-  step 12/12 'Summary'
+  step 13/13 'Summary'
   log "  Panel:        ${CUR[APP_URL]}"
   log "  API:          ${CUR[APP_API_URL]}"
   log "  API docs:     ${CUR[APP_API_URL]%/}/docs"
@@ -606,4 +595,5 @@ generate_files
 start_database
 migrate
 seed
+import_legacy_settings
 summary

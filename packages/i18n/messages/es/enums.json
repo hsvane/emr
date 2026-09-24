@@ -115,5 +115,21 @@
     "failure": "Fallo",
     "feedback": "Valoración",
     "manual": "Manual"
+  },
+  "date_format": {
+    "locale": "Según el idioma",
+    "dd/MM/yyyy": "31/12/2026 (día/mes/año)",
+    "MM/dd/yyyy": "12/31/2026 (mes/día/año)",
+    "yyyy-MM-dd": "2026-12-31 (ISO)",
+    "dd.MM.yyyy": "31.12.2026 (día.mes.año)"
+  },
+  "time_format": {
+    "locale": "Según el idioma",
+    "24h": "24 horas (18:30)",
+    "12h": "12 horas (6:30 p. m.)"
+  },
+  "storage_driver": {
+    "local": "Disco local",
+    "s3": "Compatible con S3"
   }
 }

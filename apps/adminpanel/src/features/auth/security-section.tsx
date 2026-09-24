@@ -26,6 +26,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { useFormatters } from '@/lib/format';
+import { describeUserAgent } from '@/lib/user-agent';
 
 import { authApi, authKeys, mfaMethodsQuery, sessionsQuery } from './api.js';
 import { EnrolMethodForm } from './enrol-method.js';
@@ -193,7 +194,9 @@ function SessionsCard() {
                   <TableCell>
                     <div className="flex items-center gap-2">
                       <span className="max-w-[16rem] truncate" title={session.userAgent ?? ''}>
-                        {session.userAgent ?? t('state.unknown')}
+                        {describeUserAgent(session.userAgent) ??
+                          session.userAgent ??
+                          t('state.unknown')}
                       </span>
                       {session.current ? (
                         <Badge variant="secondary">{t('security.session_current')}</Badge>

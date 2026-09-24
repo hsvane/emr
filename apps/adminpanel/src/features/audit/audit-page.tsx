@@ -6,6 +6,7 @@ import { useInfiniteQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { DatePicker } from '@/components/date-picker';
 import { ErrorAlert, PageHeader } from '@/components/form';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -108,18 +109,20 @@ export function AuditPage() {
           onChange={(event) => setEntityId(event.target.value)}
           aria-label={t('audit.entity_id')}
         />
-        <Input
-          type="date"
-          className="max-w-[11rem]"
+        <DatePicker
+          className="max-w-[12rem]"
           value={from}
-          onChange={(event) => setFrom(event.target.value)}
+          onChange={setFrom}
+          max={to || undefined}
+          placeholder={t('audit.from')}
           aria-label={t('audit.from')}
         />
-        <Input
-          type="date"
-          className="max-w-[11rem]"
+        <DatePicker
+          className="max-w-[12rem]"
           value={to}
-          onChange={(event) => setTo(event.target.value)}
+          onChange={setTo}
+          min={from || undefined}
+          placeholder={t('audit.to')}
           aria-label={t('audit.to')}
         />
       </div>

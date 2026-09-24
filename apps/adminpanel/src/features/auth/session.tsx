@@ -14,7 +14,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { changeLocale, i18n } from '@/i18n';
 import { api } from '@/lib/api';
 import { env } from '@/lib/env';
-import { setTimezone } from '@/lib/format';
+import { setDisplayFormats, setTimezone } from '@/lib/format';
 import { queryClient } from '@/lib/query-client';
 import { errorKey, isApiError } from '@/lib/request';
 
@@ -52,9 +52,14 @@ export function useMe() {
 export function useProfilePreferences(me: Me | undefined): void {
   const locale = me?.user?.locale;
   const timezone = me?.user?.timezone;
+  const dateFormat = me?.display.dateFormat;
+  const timeFormat = me?.display.timeFormat;
   useEffect(() => {
     setTimezone(timezone);
   }, [timezone]);
+  useEffect(() => {
+    setDisplayFormats(dateFormat && timeFormat ? { dateFormat, timeFormat } : undefined);
+  }, [dateFormat, timeFormat]);
   useEffect(() => {
     if (!locale || !isLocale(locale) || !env.locales.supported.includes(locale)) return;
     if (i18n.language !== locale) void changeLocale(locale);
@@ -69,6 +74,7 @@ export function useLogout() {
     onSettled: () => {
       queryClient.clear();
       setTimezone(undefined);
+      setDisplayFormats(undefined);
       navigate(LOGIN_PATH, { replace: true });
     },
   });

@@ -9,7 +9,7 @@ Only in `TENANCY_MODE=multi`, by a platform user with `platform.tenants.provisio
 
 | Field | Notes |
 |---|---|
-| Slug | `[a-z0-9-]`, 3–63 chars, not in `TENANCY_RESERVED_SLUGS`, immutable. Becomes `/site/<slug>` or `<slug>.APP_BASE_DOMAIN`. |
+| Slug | `[a-z0-9-]`, 3–63 chars, not in `platform.tenancy.reserved_slugs` (*Settings › Security*, system tenant), immutable. Becomes `/site/<slug>` or `<slug>.APP_BASE_DOMAIN`. |
 | Name, default locale | Editable later. |
 | Owner email | Receives the owner invitation through the platform SMTP once provisioning succeeds; no user is created before that. |
 | Database | **Managed**: the platform creates `TENANCY_DB_NAME_PREFIX<slug>` and a dedicated role through `DB_ADMIN_URL`. **External**: paste the DSN of an existing database; *Test* reports whether it is empty, already holds a Mjolnir schema (and its version) or foreign tables, and whether the role may create tables. |

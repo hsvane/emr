@@ -20,8 +20,6 @@ export interface PanelEnv {
     baseDomain: string;
   };
   locales: { default: Locale; supported: Locale[] };
-  maxUploadMb: number;
-  clientErrorsEnabled: boolean;
   release: string;
 }
 
@@ -39,11 +37,6 @@ function oneOf<T extends string>(
   if (value === undefined || value === '') return fallback;
   if ((allowed as readonly string[]).includes(value)) return value as T;
   throw new Error(`${key} must be one of ${allowed.join(', ')}, got "${value}"`);
-}
-
-function bool(value: string | undefined, fallback: boolean): boolean {
-  if (value === undefined || value === '') return fallback;
-  return value === 'true' || value === '1';
 }
 
 function trimSlash(path: string): string {
@@ -72,7 +65,8 @@ export function parseEnv(raw: RawEnv, release = '0.0.0'): PanelEnv {
   if (!supportedLocales.includes(defaultLocale)) supportedLocales.unshift(defaultLocale);
 
   return {
-    appName: raw.VITE_APP_NAME || 'Mjolnir',
+    /** Shown only until `/public/config` answers; the name is a platform setting (spec §5.3). */
+    appName: 'Mjolnir',
     apiUrl: apiUrl.replace(/\/+$/, ''),
     tenancy: {
       mode: oneOf('VITE_TENANCY_MODE', raw.VITE_TENANCY_MODE, TENANCY_MODES, 'single'),
@@ -87,8 +81,6 @@ export function parseEnv(raw: RawEnv, release = '0.0.0'): PanelEnv {
       baseDomain: raw.VITE_APP_BASE_DOMAIN || 'localhost',
     },
     locales: { default: defaultLocale, supported: supportedLocales },
-    maxUploadMb: Number(raw.VITE_MAX_UPLOAD_MB) || 25,
-    clientErrorsEnabled: bool(raw.VITE_CLIENT_ERRORS_ENABLED, true),
     release,
   };
 }

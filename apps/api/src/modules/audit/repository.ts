@@ -7,7 +7,12 @@ import { and, desc, eq, gte, inArray, lt, lte, or } from 'drizzle-orm';
 
 import { newId, type Db } from '@mjolnir/db';
 import { auditLog } from '@mjolnir/db/schema/tenant';
+import { ilike } from '@mjolnir/db/sql';
 import type { AuditActorType, AuditEntry } from '@mjolnir/schemas';
+
+import { escapeLike } from '../files/repository.js';
+
+const contains = (value: string) => `%${escapeLike(value)}%`;
 
 export interface AuditRow {
   actorType: AuditActorType;
@@ -72,9 +77,14 @@ export async function listAuditEntries(
   const conditions = [
     filters.actorType !== undefined ? eq(auditLog.actorType, filters.actorType) : undefined,
     filters.actorId !== undefined ? eq(auditLog.actorId, filters.actorId) : undefined,
-    filters.action !== undefined ? eq(auditLog.action, filters.action) : undefined,
-    filters.entityType !== undefined ? eq(auditLog.entityType, filters.entityType) : undefined,
-    filters.entityId !== undefined ? eq(auditLog.entityId, filters.entityId) : undefined,
+    // Partial, case-insensitive matches: operators remember fragments ("login", "01a0c9").
+    filters.action !== undefined ? ilike(auditLog.action, contains(filters.action)) : undefined,
+    filters.entityType !== undefined
+      ? ilike(auditLog.entityType, contains(filters.entityType))
+      : undefined,
+    filters.entityId !== undefined
+      ? ilike(auditLog.entityId, contains(filters.entityId))
+      : undefined,
     filters.from !== undefined ? gte(auditLog.createdAt, filters.from) : undefined,
     filters.to !== undefined ? lte(auditLog.createdAt, filters.to) : undefined,
     page.after !== undefined

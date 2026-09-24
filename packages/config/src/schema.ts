@@ -71,10 +71,6 @@ const apiDb = ['api', 'db'] as const;
 export const ConfigSchema = Type.Object(
   {
     // APP_* — identity and public URLs
-    APP_NAME: str('Mjolnir', {
-      description: 'Product name shown in the panel, emails and API metadata.',
-      consumers: ['api', 'panel', 'db'],
-    }),
     APP_ENV: oneOf(['development', 'test', 'production'], 'development', {
       description: 'Runtime environment.',
       consumers: CONSUMERS,
@@ -106,11 +102,6 @@ export const ConfigSchema = Type.Object(
       consumers: apiPanel,
       semantic: 'locale-list',
     }),
-    APP_TIMEZONE: str('UTC', {
-      description: 'IANA time zone used by the scheduler and by date rendering on the server.',
-      consumers: api,
-      semantic: 'timezone',
-    }),
     APP_OWNER_EMAIL: str('owner@example.com', {
       description: 'Email of the first owner user created by `pnpm seed` when no user exists yet.',
       consumers: ['db'],
@@ -141,10 +132,6 @@ export const ConfigSchema = Type.Object(
       consumers: api,
       semantic: 'label',
     }),
-    TENANCY_RESERVED_SLUGS: str('admin,api,app,www,mail,platform,system,static,files,health', {
-      description: 'Slugs that can never be used by a tenant.',
-      consumers: api,
-    }),
     TENANCY_MAX_TENANT_POOLS: int(50, {
       description: 'Maximum number of tenant connection pools kept open at once.',
       consumers: apiDb,
@@ -154,15 +141,6 @@ export const ConfigSchema = Type.Object(
       description: 'Prefix of the database names created for tenants.',
       consumers: api,
       semantic: 'identifier',
-    }),
-    TENANCY_IMPERSONATION_ENABLED: bool(true, {
-      description: 'Allow platform administrators to impersonate tenant users.',
-      consumers: apiPanel,
-    }),
-    TENANCY_IMPERSONATION_MAX_MINUTES: int(60, {
-      description: 'Maximum lifetime of an impersonation session, in minutes.',
-      consumers: api,
-      minimum: 1,
     }),
 
     // DB_* — primary database
@@ -235,177 +213,7 @@ export const ConfigSchema = Type.Object(
       consumers: api,
     }),
 
-    // STORAGE_* — files and media
-    STORAGE_DRIVER: oneOf(['local', 's3'], 'local', {
-      description: 'Storage driver.',
-      consumers: api,
-    }),
-    STORAGE_LOCAL_ROOT: str('./data/storage', {
-      description: 'Root directory of the local driver.',
-      consumers: ['api', 'scripts'],
-    }),
-    STORAGE_S3_ENDPOINT: str('', {
-      description: 'S3 endpoint URL; empty means AWS.',
-      consumers: api,
-      semantic: 'url',
-    }),
-    STORAGE_S3_REGION: str('us-east-1', { description: 'S3 region.', consumers: api }),
-    STORAGE_S3_BUCKET: str('', { description: 'S3 bucket name.', consumers: api }),
-    STORAGE_S3_ACCESS_KEY: str('', { description: 'S3 access key id.', consumers: api }),
-    STORAGE_S3_SECRET_KEY: str('', {
-      description: 'S3 secret access key.',
-      consumers: api,
-      secret: true,
-    }),
-    STORAGE_S3_FORCE_PATH_STYLE: bool(false, {
-      description: 'Use path-style S3 URLs (MinIO and most non-AWS servers).',
-      consumers: api,
-    }),
-    STORAGE_MAX_UPLOAD_MB: int(25, {
-      description: 'Maximum upload size in megabytes.',
-      consumers: apiPanel,
-      minimum: 1,
-    }),
-    STORAGE_SIGNED_URL_TTL_SECONDS: int(900, {
-      description: 'Lifetime of signed download URLs, in seconds.',
-      consumers: api,
-      minimum: 1,
-    }),
-
-    // SMTP_* — platform SMTP
-    SMTP_HOST: str('127.0.0.1', {
-      description: 'SMTP server hostname.',
-      consumers: api,
-      required: true,
-      semantic: 'hostname',
-    }),
-    SMTP_PORT: int(1025, {
-      description: 'SMTP server port.',
-      consumers: api,
-      required: true,
-      minimum: 1,
-      maximum: 65535,
-    }),
-    SMTP_SECURE: bool(false, { description: 'Implicit TLS (true for port 465).', consumers: api }),
-    SMTP_USER: str('', {
-      description: 'SMTP user name; empty means no authentication.',
-      consumers: api,
-    }),
-    SMTP_PASSWORD: str('', { description: 'SMTP password.', consumers: api, secret: true }),
-    SMTP_FROM_EMAIL: str('no-reply@localhost', {
-      description: 'Sender address of platform emails.',
-      consumers: api,
-      required: true,
-      semantic: 'email',
-    }),
-    SMTP_FROM_NAME: str('Mjolnir', {
-      description: 'Sender display name of platform emails.',
-      consumers: api,
-    }),
-    SMTP_TENANT_FALLBACK_TO_PLATFORM: bool(true, {
-      description: 'Tenants without their own SMTP settings fall back to the platform SMTP.',
-      consumers: api,
-    }),
-
-    // META_* — Meta platform app
-    META_ENABLED: bool(false, {
-      description: 'Enable the Meta integrations (Facebook, Instagram, WhatsApp).',
-      consumers: apiPanel,
-    }),
-    META_APP_ID: str('', { description: 'Meta app id.', consumers: api }),
-    META_APP_SECRET: str('', { description: 'Meta app secret.', consumers: api, secret: true }),
-    META_LOGIN_CONFIG_ID: str('', {
-      description: 'Facebook Login for Business configuration id.',
-      consumers: api,
-    }),
-    META_WA_EMBEDDED_SIGNUP_CONFIG_ID: str('', {
-      description: 'WhatsApp Embedded Signup configuration id.',
-      consumers: api,
-    }),
-    META_WEBHOOK_VERIFY_TOKEN: str('', {
-      description: 'Webhook verify token; generated by reconfigure.sh when empty.',
-      consumers: api,
-      secret: true,
-      generated: true,
-    }),
-    META_GRAPH_VERSION: str('v23.0', {
-      description: 'Graph API version.',
-      consumers: api,
-      semantic: 'graph-version',
-    }),
-
-    // TRANSLATION_* — content translation providers
-    TRANSLATION_DEFAULT_PROVIDER: oneOf(['none', 'libretranslate', 'deepl', 'llm'], 'none', {
-      description: 'Default content translation provider.',
-      consumers: api,
-    }),
-    TRANSLATION_LIBRETRANSLATE_URL: str('http://127.0.0.1:5000', {
-      description: 'LibreTranslate server URL.',
-      consumers: api,
-      semantic: 'url',
-    }),
-    TRANSLATION_LIBRETRANSLATE_API_KEY: str('', {
-      description: 'LibreTranslate API key.',
-      consumers: api,
-      secret: true,
-    }),
-    TRANSLATION_DEEPL_API_KEY: str('', {
-      description: 'DeepL API key.',
-      consumers: api,
-      secret: true,
-    }),
-    TRANSLATION_LLM_BASE_URL: str('', {
-      description: 'OpenAI-compatible base URL used by the llm provider.',
-      consumers: api,
-      semantic: 'url',
-    }),
-    TRANSLATION_LLM_API_KEY: str('', {
-      description: 'API key of the llm provider.',
-      consumers: api,
-      secret: true,
-    }),
-    TRANSLATION_LLM_MODEL: str('', {
-      description: 'Model name used by the llm provider.',
-      consumers: api,
-    }),
-
-    // AI_* — AI providers (§11.7)
-    AI_ENABLED: bool(false, {
-      description: 'Master switch; false mounts no /v1/ai/* routes and hides the AI section.',
-      consumers: api,
-    }),
-    AI_DRIVER: oneOf(['none', 'openai-compatible', 'anthropic'], 'none', {
-      description: 'AI provider driver.',
-      consumers: api,
-    }),
-    AI_BASE_URL: str('', {
-      description: 'URL of the OpenAI-compatible server.',
-      consumers: api,
-      semantic: 'url',
-    }),
-    AI_API_KEY: str('', { description: 'Provider API key.', consumers: api, secret: true }),
-    AI_SPEECH_BASE_URL: str('', {
-      description: 'Separate OpenAI-compatible speech server; empty uses AI_BASE_URL.',
-      consumers: api,
-      semantic: 'url',
-    }),
-    AI_SPEECH_API_KEY: str('', {
-      description: 'API key of the speech server; empty uses AI_API_KEY.',
-      consumers: api,
-      secret: true,
-    }),
-    AI_CHAT_MODEL: str('', { description: 'Chat model.', consumers: api }),
-    AI_VISION_MODEL: str('', {
-      description: 'Vision model; empty uses AI_CHAT_MODEL.',
-      consumers: api,
-    }),
-    AI_STT_MODEL: str('', { description: 'Speech-to-text model.', consumers: api }),
-    AI_TTS_MODEL: str('', { description: 'Text-to-speech model.', consumers: api }),
-    AI_TIMEOUT_MS: int(60000, {
-      description: 'Timeout of each provider call, in milliseconds.',
-      consumers: api,
-      minimum: 1,
-    }),
+    // AI_* — SSRF guard of AI provider calls (§11.7, §14.5); the providers are platform settings
     AI_ALLOW_HOSTS: str('', {
       description:
         'Hosts AI calls may reach on private or loopback addresses (self-hosted models).',
@@ -435,10 +243,6 @@ export const ConfigSchema = Type.Object(
       description: 'Number of rotated files kept per stream.',
       consumers: api,
       minimum: 1,
-    }),
-    LOG_CLIENT_ERRORS_ENABLED: bool(true, {
-      description: 'Accept client error reports from the panel.',
-      consumers: apiPanel,
     }),
     LOG_PERF_ENABLED: bool(true, {
       description: 'Enable the performance log stream and page timing reports (§17.5).',
@@ -478,26 +282,6 @@ export const ConfigSchema = Type.Object(
       required: true,
       generated: true,
       semantic: 'base64-32',
-    }),
-    SECURITY_SESSION_IDLE_MINUTES: int(60, {
-      description: 'Session idle timeout, in minutes.',
-      consumers: api,
-      minimum: 1,
-    }),
-    SECURITY_SESSION_ABSOLUTE_HOURS: int(12, {
-      description: 'Session absolute lifetime, in hours.',
-      consumers: api,
-      minimum: 1,
-    }),
-    SECURITY_LOGIN_MAX_ATTEMPTS: int(5, {
-      description: 'Failed login attempts before the account is locked.',
-      consumers: api,
-      minimum: 1,
-    }),
-    SECURITY_LOGIN_LOCK_MINUTES: int(15, {
-      description: 'Lock duration after too many failed logins, in minutes.',
-      consumers: api,
-      minimum: 1,
     }),
     SECURITY_TRUST_PROXY: str('false', {
       description: 'Trust X-Forwarded-* headers: true/false or a comma-separated list of CIDRs.',
@@ -620,8 +404,227 @@ export const ConfigSchema = Type.Object(
   { additionalProperties: false },
 );
 
-export type MjolnirConfig = Static<typeof ConfigSchema>;
-export type ConfigKey = keyof MjolnirConfig;
+/**
+ * Keys that moved from `mjolnir.config` to platform settings (spec §5.3, §11.4). They are not
+ * read from any file any more: `validateConfig` warns when one is still present (reconfigure
+ * imports it into the settings once) and fills them with these defaults; the API then serves
+ * them live from the settings (`apps/api/src/lib/platform-config.ts`). Their types keep
+ * `config.<KEY>` working for every consumer.
+ */
+export const RuntimeKeysSchema = Type.Object({
+  APP_NAME: str('Mjolnir', {
+    description: 'Product name shown in the panel, emails and API metadata.',
+    consumers: api,
+  }),
+  TENANCY_RESERVED_SLUGS: str('admin,api,app,www,mail,platform,system,static,files,health', {
+    description: 'Slugs that can never be used by a tenant.',
+    consumers: api,
+  }),
+  TENANCY_IMPERSONATION_ENABLED: bool(true, {
+    description: 'Allow platform administrators to impersonate tenant users.',
+    consumers: api,
+  }),
+  TENANCY_IMPERSONATION_MAX_MINUTES: int(60, {
+    description: 'Maximum lifetime of an impersonation session, in minutes.',
+    consumers: api,
+    minimum: 1,
+  }),
+  STORAGE_DRIVER: oneOf(['local', 's3'], 'local', {
+    description: 'Storage driver.',
+    consumers: api,
+  }),
+  STORAGE_LOCAL_ROOT: str('./data/storage', {
+    description: 'Root directory of the local driver.',
+    consumers: ['api', 'scripts'],
+  }),
+  STORAGE_S3_ENDPOINT: str('', {
+    description: 'S3 endpoint URL; empty means AWS.',
+    consumers: api,
+    semantic: 'url',
+  }),
+  STORAGE_S3_REGION: str('us-east-1', { description: 'S3 region.', consumers: api }),
+  STORAGE_S3_BUCKET: str('', { description: 'S3 bucket name.', consumers: api }),
+  STORAGE_S3_ACCESS_KEY: str('', { description: 'S3 access key id.', consumers: api }),
+  STORAGE_S3_SECRET_KEY: str('', {
+    description: 'S3 secret access key.',
+    consumers: api,
+    secret: true,
+  }),
+  STORAGE_S3_FORCE_PATH_STYLE: bool(false, {
+    description: 'Use path-style S3 URLs (MinIO and most non-AWS servers).',
+    consumers: api,
+  }),
+  STORAGE_MAX_UPLOAD_MB: int(25, {
+    description: 'Maximum upload size in megabytes.',
+    consumers: api,
+    minimum: 1,
+  }),
+  STORAGE_SIGNED_URL_TTL_SECONDS: int(900, {
+    description: 'Lifetime of signed download URLs, in seconds.',
+    consumers: api,
+    minimum: 1,
+  }),
+  SMTP_HOST: str('127.0.0.1', {
+    description: 'SMTP server hostname.',
+    consumers: api,
+    required: true,
+    semantic: 'hostname',
+  }),
+  SMTP_PORT: int(1025, {
+    description: 'SMTP server port.',
+    consumers: api,
+    required: true,
+    minimum: 1,
+    maximum: 65535,
+  }),
+  SMTP_SECURE: bool(false, { description: 'Implicit TLS (true for port 465).', consumers: api }),
+  SMTP_USER: str('', {
+    description: 'SMTP user name; empty means no authentication.',
+    consumers: api,
+  }),
+  SMTP_PASSWORD: str('', { description: 'SMTP password.', consumers: api, secret: true }),
+  SMTP_FROM_EMAIL: str('no-reply@localhost', {
+    description: 'Sender address of platform emails.',
+    consumers: api,
+    required: true,
+    semantic: 'email',
+  }),
+  SMTP_FROM_NAME: str('Mjolnir', {
+    description: 'Sender display name of platform emails.',
+    consumers: api,
+  }),
+  SMTP_TENANT_FALLBACK_TO_PLATFORM: bool(true, {
+    description: 'Tenants without their own SMTP settings fall back to the platform SMTP.',
+    consumers: api,
+  }),
+  META_ENABLED: bool(false, {
+    description: 'Enable the Meta integrations (Facebook, Instagram, WhatsApp).',
+    consumers: api,
+  }),
+  META_APP_ID: str('', { description: 'Meta app id.', consumers: api }),
+  META_APP_SECRET: str('', { description: 'Meta app secret.', consumers: api, secret: true }),
+  META_LOGIN_CONFIG_ID: str('', {
+    description: 'Facebook Login for Business configuration id.',
+    consumers: api,
+  }),
+  META_WA_EMBEDDED_SIGNUP_CONFIG_ID: str('', {
+    description: 'WhatsApp Embedded Signup configuration id.',
+    consumers: api,
+  }),
+  META_WEBHOOK_VERIFY_TOKEN: str('', {
+    description: 'Webhook verify token; generated by reconfigure.sh when empty.',
+    consumers: api,
+    secret: true,
+    generated: true,
+  }),
+  META_GRAPH_VERSION: str('v23.0', {
+    description: 'Graph API version.',
+    consumers: api,
+    semantic: 'graph-version',
+  }),
+  TRANSLATION_DEFAULT_PROVIDER: oneOf(['none', 'libretranslate', 'deepl', 'llm'], 'none', {
+    description: 'Default content translation provider.',
+    consumers: api,
+  }),
+  TRANSLATION_LIBRETRANSLATE_URL: str('http://127.0.0.1:5000', {
+    description: 'LibreTranslate server URL.',
+    consumers: api,
+    semantic: 'url',
+  }),
+  TRANSLATION_LIBRETRANSLATE_API_KEY: str('', {
+    description: 'LibreTranslate API key.',
+    consumers: api,
+    secret: true,
+  }),
+  TRANSLATION_DEEPL_API_KEY: str('', {
+    description: 'DeepL API key.',
+    consumers: api,
+    secret: true,
+  }),
+  TRANSLATION_LLM_BASE_URL: str('', {
+    description: 'OpenAI-compatible base URL used by the llm provider.',
+    consumers: api,
+    semantic: 'url',
+  }),
+  TRANSLATION_LLM_API_KEY: str('', {
+    description: 'API key of the llm provider.',
+    consumers: api,
+    secret: true,
+  }),
+  TRANSLATION_LLM_MODEL: str('', {
+    description: 'Model name used by the llm provider.',
+    consumers: api,
+  }),
+  AI_ENABLED: bool(false, {
+    description: 'Master switch; false mounts no /v1/ai/* routes and hides the AI section.',
+    consumers: api,
+  }),
+  AI_DRIVER: oneOf(['none', 'openai-compatible', 'anthropic'], 'none', {
+    description: 'AI provider driver.',
+    consumers: api,
+  }),
+  AI_BASE_URL: str('', {
+    description: 'URL of the OpenAI-compatible server.',
+    consumers: api,
+    semantic: 'url',
+  }),
+  AI_API_KEY: str('', { description: 'Provider API key.', consumers: api, secret: true }),
+  AI_SPEECH_BASE_URL: str('', {
+    description: 'Separate OpenAI-compatible speech server; empty uses AI_BASE_URL.',
+    consumers: api,
+    semantic: 'url',
+  }),
+  AI_SPEECH_API_KEY: str('', {
+    description: 'API key of the speech server; empty uses AI_API_KEY.',
+    consumers: api,
+    secret: true,
+  }),
+  AI_CHAT_MODEL: str('', { description: 'Chat model.', consumers: api }),
+  AI_VISION_MODEL: str('', {
+    description: 'Vision model; empty uses AI_CHAT_MODEL.',
+    consumers: api,
+  }),
+  AI_STT_MODEL: str('', { description: 'Speech-to-text model.', consumers: api }),
+  AI_TTS_MODEL: str('', { description: 'Text-to-speech model.', consumers: api }),
+  AI_TIMEOUT_MS: int(60000, {
+    description: 'Timeout of each provider call, in milliseconds.',
+    consumers: api,
+    minimum: 1,
+  }),
+  LOG_CLIENT_ERRORS_ENABLED: bool(true, {
+    description: 'Accept client error reports from the panel.',
+    consumers: api,
+  }),
+  SECURITY_SESSION_IDLE_MINUTES: int(60, {
+    description: 'Session idle timeout, in minutes.',
+    consumers: api,
+    minimum: 1,
+  }),
+  SECURITY_SESSION_ABSOLUTE_HOURS: int(12, {
+    description: 'Session absolute lifetime, in hours.',
+    consumers: api,
+    minimum: 1,
+  }),
+  SECURITY_LOGIN_MAX_ATTEMPTS: int(5, {
+    description: 'Failed login attempts before the account is locked.',
+    consumers: api,
+    minimum: 1,
+  }),
+  SECURITY_LOGIN_LOCK_MINUTES: int(15, {
+    description: 'Lock duration after too many failed logins, in minutes.',
+    consumers: api,
+    minimum: 1,
+  }),
+});
+
+/** Keys still written in `mjolnir.config` and the generated `.env` files. */
+export type StaticConfig = Static<typeof ConfigSchema>;
+/** What consumers read: the static keys plus the live platform-setting values (see above). */
+export type MjolnirConfig = StaticConfig & Static<typeof RuntimeKeysSchema>;
+export type RuntimeKey = keyof Static<typeof RuntimeKeysSchema>;
+/** Keys served by platform settings, in declaration order. */
+export const RUNTIME_KEYS = Object.keys(RuntimeKeysSchema.properties) as RuntimeKey[];
+export type ConfigKey = keyof StaticConfig;
 
 /** Ordered list of every key, as declared in the schema. */
 export const CONFIG_KEYS = Object.keys(ConfigSchema.properties) as ConfigKey[];

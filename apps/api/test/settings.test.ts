@@ -5,12 +5,16 @@
 import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
+import { RuntimeKeysSchema } from '@mjolnir/config';
+import { importLegacySettings } from '@mjolnir/db';
 import { settings as settingsTable } from '@mjolnir/db/schema/tenant';
+import { RUNTIME_SETTINGS } from '@mjolnir/schemas';
 
 import { startTestApp, type TestApp } from './support/app.js';
 import { asOwner, call, inviteAndAccept, login, stepUp, type Agent } from './support/auth.js';
 import { refreshPerfThresholds } from '../src/lib/perf-settings.js';
 import { perf } from '../src/lib/perf.js';
+import { refreshPlatformConfig } from '../src/lib/platform-config.js';
 import { SECRET_MASK } from '../src/lib/settings.js';
 
 interface SettingView {
@@ -205,6 +209,79 @@ describe('settings', () => {
   function slowRequestLines() {
     return t.logs.lines.filter((line) => line.event === 'http.slow_request');
   }
+
+  describe('platform configuration moved out of mjolnir.config (spec §5.3)', () => {
+    it('keeps the registry defaults equal to the old config defaults', () => {
+      const props = RuntimeKeysSchema.properties as Record<string, { default: unknown }>;
+      for (const spec of RUNTIME_SETTINGS) {
+        expect(spec.default, spec.envKey).toEqual(props[spec.envKey]?.default);
+      }
+    });
+
+    it('serves a platform setting on config.<KEY> as soon as it is saved, without a restart', async () => {
+      const admin = await stepUp(t, owner, t.owner.password);
+      expect(t.config.SMTP_FROM_NAME).toBe('Mjolnir');
+      const saved = await put(t, admin, 'platform.smtp.from_name', 'Ops desk');
+      expect(saved.statusCode).toBe(200);
+      expect(t.config.SMTP_FROM_NAME).toBe('Ops desk');
+      // Tenants never see nor write platform keys.
+      expect((await put(t, acmeOwner, 'platform.smtp.from_name', 'x')).statusCode).toBe(404);
+      const reset = await put(t, admin, 'platform.smtp.from_name', 'Mjolnir');
+      expect(reset.statusCode).toBe(200);
+    });
+
+    it('asks for a step-up before changing a platform credential', async () => {
+      // A fresh session: the previous test's step-up rotated `owner`'s.
+      const fresh = await asOwner(t, 'admin');
+      const res = await put(t, fresh, 'platform.ai.api_key', 'sk-test');
+      expect(res.statusCode).toBe(403);
+      expect(res.json().code).toBe('step_up_required');
+    });
+
+    it('imports an old mjolnir.config once: defaults skipped, panel values kept, secrets encrypted', async () => {
+      const db = t.data.system.primary;
+      await db.delete(settingsTable).where(eq(settingsTable.key, 'platform.meta.app_secret'));
+      await db.delete(settingsTable).where(eq(settingsTable.key, 'platform.smtp.port'));
+      await db
+        .insert(settingsTable)
+        .values({ key: 'platform.smtp.from_email', value: 'panel@example.test' });
+      const result = await importLegacySettings(
+        db,
+        {
+          SMTP_PORT: '2525',
+          SMTP_HOST: '127.0.0.1', // the default: no row
+          SMTP_FROM_EMAIL: 'file@example.test', // already set in the panel: kept
+          META_APP_SECRET: 'meta-secret-value',
+          AI_TIMEOUT_MS: 'soon', // invalid: skipped
+          DB_URL: 'postgres://ignored', // not a moved key
+        },
+        t.data.keys,
+        t.app.log,
+      );
+      expect(result.imported.sort()).toEqual(['META_APP_SECRET', 'SMTP_PORT']);
+      expect(result.kept).toEqual(['SMTP_FROM_EMAIL']);
+      expect(result.invalid.map((i) => i.envKey)).toEqual(['AI_TIMEOUT_MS']);
+      const [secretRow] = await db
+        .select()
+        .from(settingsTable)
+        .where(eq(settingsTable.key, 'platform.meta.app_secret'));
+      expect(JSON.stringify(secretRow?.value)).not.toContain('meta-secret-value');
+
+      await refreshPlatformConfig(t.config, db, t.data.keys);
+      expect(t.config.SMTP_PORT).toBe(2525);
+      expect(t.config.META_APP_SECRET).toBe('meta-secret-value');
+      expect(t.config.SMTP_FROM_EMAIL).toBe('panel@example.test');
+
+      for (const key of [
+        'platform.meta.app_secret',
+        'platform.smtp.port',
+        'platform.smtp.from_email',
+      ]) {
+        await db.delete(settingsTable).where(eq(settingsTable.key, key));
+      }
+      await refreshPlatformConfig(t.config, db, t.data.keys);
+    });
+  });
 });
 
 async function waitFor(check: () => boolean, timeoutMs = 5_000): Promise<void> {

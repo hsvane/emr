@@ -26,6 +26,7 @@
     "db:migrate:tenants": "pnpm --filter @mjolnir/db migrate:tenants",
     "db:status": "pnpm --filter @mjolnir/db status",
     "seed": "pnpm --filter @mjolnir/db seed",
+    "settings:import-legacy": "pnpm --filter @mjolnir/db settings:import-legacy",
     "openapi:emit": "pnpm --filter @mjolnir/api openapi:emit && pnpm --filter @mjolnir/api-client generate",
     "i18n:check": "pnpm --filter @mjolnir/i18n check",
     "config:validate": "pnpm --filter @mjolnir/config config:validate",

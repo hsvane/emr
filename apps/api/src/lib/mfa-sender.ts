@@ -92,8 +92,13 @@ export class WhatsAppMfaSender implements MfaSender {
   ) {
     this.configured = platformDb !== null;
     this.graphClient = new MetaGraphClient({
-      appId: config.META_APP_ID,
-      appSecret: config.META_APP_SECRET,
+      // Getters: the Meta app is a platform setting and may change while the process runs.
+      get appId() {
+        return config.META_APP_ID;
+      },
+      get appSecret() {
+        return config.META_APP_SECRET;
+      },
       version: '18.0',
       logger: this.logger,
       fetch: (url, init) => safeFetch(url, init),
