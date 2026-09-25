@@ -724,7 +724,7 @@ The tables from `users` to `email_log` exist since Stage 2; the rest are added b
 
 | Table | Purpose / key columns |
 |---|---|
-| `users` | `id`, `email` (unique, lowercase), `email_verified_at`, `password_hash` (nullable while invited), `name`, `locale`, `timezone`, `status` (`active`,`invited`,`disabled`), `last_login_at`, timestamps |
+| `users` | `id`, `email` (unique, lowercase), `email_verified_at`, `password_hash` (nullable while invited), `name`, `locale`, `timezone`, `status` (`active`,`invited`,`disabled`), `last_login_at`, `avatar_file_id` (FK `files`, `on delete set null`), timestamps |
 | `roles` | `id`, `key` (unique, e.g. `owner`), `name`, `description`, `is_system` (seeded roles cannot be deleted) |
 | `role_permissions` | `role_id`, `permission` (string from the catalog, §9.7) |
 | `user_roles` | `user_id`, `role_id` |
@@ -970,6 +970,8 @@ Each module lives in `apps/api/src/modules/<name>/` and, when it has UI, `apps/a
 
 CRUD under `/v1/users`, invitations (`/v1/invitations`), role assignment, disable/enable, force logout (`POST /v1/users/:id/logout`), the user's active sessions (`GET /v1/users/:id/sessions`, one row per device with browser, IP, sign-in and last activity) and signing out one of them (`DELETE /v1/users/:id/sessions/:sessionId`, audited as `users.session_revoke`; a session of another user or tenant is `404`) — all with `users.write` —, per-user locale and timezone, profile self-service under `/auth/me`. The last `owner` cannot be disabled or demoted.
 
+**Avatars.** `PUT /v1/users/:id/avatar` (multipart `file`, `users.write`) and `PUT /auth/me/avatar` (the caller's own, any session) accept PNG, JPEG, GIF or WebP by magic bytes (SVG is refused), bounded by the upload limit of §11.5; the image is cropped to a 512×512 square, re-encoded as WebP (first frame, metadata dropped) and stored as a `private` file owned by the uploader. The user is looked up before the body is read, so another tenant's id is `404`. `DELETE` on either path removes it. Replacing or removing an avatar soft-deletes the previous file in the same transaction, audited as `users.avatar.update`/`users.avatar.remove`. Users (`/v1/users`, `/auth/me`) expose `avatarUrl`: a signed, short-lived URL (`platform.storage.signed_url_ttl_seconds`) or `null`; the panel falls back to initials when it is missing or expired.
+
 ### 11.2 Roles
 
 CRUD under `/v1/roles` (reads need `users.read` so the users screen can show role names; writes need `roles.manage`); permission matrix editor in the panel; `is_system` roles are read-only except for `admin`, `member`, `viewer` permission edits and cannot be deleted. Deleting a custom role held by any user answers `409` with `code = role_in_use`; deleting one removes its pending invitations. Unknown permissions, and `platform.*` permissions outside the system tenant, answer `422` with `code = invalid_permission`. Every change invalidates the permission cache and is audited with `before`/`after`.
@@ -1010,7 +1012,7 @@ interface StorageDriver {
 }
 ```
 
-- Drivers: `s3` (AWS SDK v3; works with AWS, MinIO, Cloudflare R2 through `platform.storage.s3_endpoint`/`platform.storage.s3_force_path_style`; signed URLs are pre-signed GETs) and `local` (root `platform.storage.local_root`; keys resolved under `<root>/t/<tenantId>/`; path traversal rejected by realpath check; signed URLs are `/files/<token>` served by the API with `Content-Disposition` and streaming).
+- Drivers: `s3` (AWS SDK v3; works with AWS, MinIO, Cloudflare R2 through `platform.storage.s3_endpoint`/`platform.storage.s3_force_path_style`; signed URLs are pre-signed GETs) and `local` (root `platform.storage.local_root`, a relative path resolved against the repository root like `LOG_DIR`; keys resolved under `<root>/t/<tenantId>/`; path traversal rejected by realpath check; signed URLs are `/files/<token>` served by the API with `Content-Disposition` and streaming).
 - Keys: `t/<tenantId>/<yyyy>/<mm>/<fileId>/<sanitized-name>`. The tenant prefix is applied by the `ctx.storage` wrapper, never by callers. Signed local URLs are `/files/<token>` (opaque HMAC token carrying key, expiry and disposition; the route accepts params up to 1024 characters, `maxParamLength`).
 - Upload: multipart through `@fastify/multipart` with limits from settings; validation by magic bytes (`file-type`) against a MIME allowlist; images re-encoded with `sharp` (strips metadata); SVG/HTML/PDF always served as `attachment`; `sha256` stored for dedupe. Dedupe keeps one `files` row per upload but points a repeated upload at the existing object (`storage_key` shared); the object is purged only when its last row is purged.
 - Access: `files.read`/`files.write`; `visibility = public` files get long-lived URLs; private files get short signed URLs. Deleting is soft (30 days) then a cron purges storage.

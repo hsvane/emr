@@ -18,6 +18,7 @@ import { NewPasswordFields, type NewPasswordValues } from './password-fields.js'
 import { SecuritySection } from './security-section.js';
 import { useAuth } from './session.js';
 import { useStepUp } from './step-up.js';
+import { AvatarField } from '../users/avatar-field.js';
 
 interface ProfileValues {
   name: string;
@@ -89,7 +90,13 @@ function ProfileForm({ user }: { user: NonNullable<Me['user']> }) {
         <CardTitle>{t('profile.details')}</CardTitle>
         <CardDescription>{t('profile.details_description')}</CardDescription>
       </CardHeader>
-      <CardContent>
+      <CardContent className="space-y-6">
+        <AvatarField
+          user={user}
+          upload={authApi.setAvatar}
+          remove={authApi.removeAvatar}
+          onChanged={() => queryClient.invalidateQueries({ queryKey: authKeys.me })}
+        />
         <form onSubmit={form.handleSubmit((v) => save.mutate(v))} className="space-y-4">
           <ErrorAlert error={save.error} />
           {save.isSuccess && !form.formState.isDirty ? (

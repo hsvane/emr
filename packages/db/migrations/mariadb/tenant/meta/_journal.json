@@ -36,6 +36,13 @@
       "when": 1790109811211,
       "tag": "0004_content_translations",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "5",
+      "when": 1790305014323,
+      "tag": "0005_user_avatar",
+      "breakpoints": true
     }
   ]
 }

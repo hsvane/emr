@@ -6,6 +6,9 @@ import type { components } from '@mjolnir/api-client';
 import { api } from '@/lib/api';
 import { request } from '@/lib/request';
 
+import { sendMultipart } from '../files/api.js';
+import { avatarForm, type Avatar } from '../users/api.js';
+
 export type Me = components['schemas']['Me'];
 export type MfaMethod = components['schemas']['MfaMethod'];
 export type MfaMethodType = MfaMethod['type'];
@@ -47,6 +50,8 @@ export const authApi = {
   reauth: (password: string) => request(api.POST('/auth/reauth', { body: { password } })),
   updateProfile: (body: { name?: string; locale?: string | null; timezone?: string | null }) =>
     request(api.PATCH('/auth/me', { body })),
+  setAvatar: (file: File) => sendMultipart<Avatar>('PUT', '/auth/me/avatar', avatarForm(file)),
+  removeAvatar: () => request(api.DELETE('/auth/me/avatar')),
   changePassword: (body: { currentPassword: string; newPassword: string }) =>
     request(api.POST('/auth/password/change', { body })),
   forgotPassword: (email: string) =>

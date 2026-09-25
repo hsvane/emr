@@ -12,6 +12,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { UserAvatar } from '@/components/user-avatar';
 import { useAuth, useLogout } from '@/features/auth/session';
 
 function displayName(user: { name: string; email: string } | null, fallback: string): string {
@@ -28,7 +29,7 @@ export function UserMenu() {
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button variant="ghost" size="sm" aria-label={t('nav.user_menu')}>
-          <UserRound />
+          {me.user ? <UserAvatar user={me.user} size="sm" /> : <UserRound />}
           <span className="hidden max-w-40 truncate sm:inline">{label}</span>
         </Button>
       </DropdownMenuTrigger>

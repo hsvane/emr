@@ -3,6 +3,9 @@
  * open the data layer, build the server and listen. Configuration problems are reported and end the process with
  * exit code 1 before anything listens.
  */
+// First: pins DB_DRIVER before any @mjolnir/db schema module picks its dialect.
+import './driver-env.js';
+
 import { ConfigError } from '@mjolnir/config';
 
 import { StaleConfigError, loadApiConfig, type ApiConfig } from './config.js';

@@ -4,12 +4,15 @@
  * on the `EventBus`. Several replicas may run: jobs are idempotent and the scheduler tick is
  * serialized through the `LockProvider`.
  */
+// First: pins DB_DRIVER before any @mjolnir/db schema module picks its dialect.
+import './driver-env.js';
+
 import { hostname } from 'node:os';
 
 import { ConfigError } from '@mjolnir/config';
 import { createStorageDriver } from '@mjolnir/storage';
 
-import { StaleConfigError, loadApiConfig, type ApiConfig } from './config.js';
+import { REPO_ROOT, StaleConfigError, loadApiConfig, type ApiConfig } from './config.js';
 import { createDataLayer } from './db.js';
 import { registry } from './jobs/index.js';
 import { createJobRuntime, workerIdOf } from './jobs/runtime.js';
@@ -78,7 +81,7 @@ async function main(): Promise<void> {
     log,
   });
   const mailers = createSmtpMailerFactory(config);
-  const storage = createStorageDriver(config);
+  const storage = createStorageDriver(config, { baseDir: REPO_ROOT });
   const workerId = workerIdOf(hostname(), process.pid);
   const runtime = createJobRuntime({
     config,

@@ -25,7 +25,8 @@ export type MfaPurpose = MfaChallengeRow['purpose'];
 
 export const normalizeEmail = (email: string) => email.trim().toLowerCase();
 
-export function toUser(row: UserRow): User {
+/** `avatarUrl` is signed by the caller (`avatarUrls` in the users module). */
+export function toUser(row: UserRow, avatarUrl: string | null): User {
   return {
     id: row.id,
     email: row.email,
@@ -35,6 +36,7 @@ export function toUser(row: UserRow): User {
     timezone: row.timezone,
     status: row.status,
     lastLoginAt: isoOrNull(row.lastLoginAt),
+    avatarUrl,
     createdAt: iso(row.createdAt),
     updatedAt: iso(row.updatedAt),
   };
@@ -86,7 +88,14 @@ export async function updateUser(
   patch: Partial<
     Pick<
       UserRow,
-      'name' | 'locale' | 'timezone' | 'passwordHash' | 'status' | 'lastLoginAt' | 'emailVerifiedAt'
+      | 'name'
+      | 'locale'
+      | 'timezone'
+      | 'passwordHash'
+      | 'status'
+      | 'lastLoginAt'
+      | 'emailVerifiedAt'
+      | 'avatarFileId'
     >
   >,
 ): Promise<void> {

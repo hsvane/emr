@@ -243,6 +243,8 @@ export const manifest: IsolationEntry[] = [
   { method: 'GET', url: '/v1/users/:id', factory: aUser },
   { method: 'PATCH', url: '/v1/users/:id', factory: aUser },
   { method: 'POST', url: '/v1/users/:id/logout', factory: aUser },
+  { method: 'PUT', url: '/v1/users/:id/avatar', factory: aUser },
+  { method: 'DELETE', url: '/v1/users/:id/avatar', factory: aUser },
   { method: 'GET', url: '/v1/users/:id/sessions', factory: aUserSession },
   { method: 'DELETE', url: '/v1/users/:id/sessions/:sessionId', factory: aUserSession },
   { method: 'GET', url: '/v1/invitations', factory: null },

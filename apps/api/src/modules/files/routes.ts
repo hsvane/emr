@@ -19,6 +19,7 @@ import {
   filesCursor,
   get,
   list,
+  MAX_UPLOAD_CEILING_BYTES,
   remove,
   serve,
   setVisibility,
@@ -30,9 +31,6 @@ import { errorResponses, NoContent, ref } from '../../lib/schemas.js';
 
 const IdParams = Type.Object({ id: Id });
 
-/** Maximum of the `platform.storage.max_upload_mb` setting. */
-const MAX_UPLOAD_CEILING_MB = 10_240;
-
 const filesRoutes: FastifyPluginAsyncTypebox = async (app) => {
   app.addSchema(FileUrl);
   const config = app.apiConfig.config;
@@ -42,7 +40,7 @@ const filesRoutes: FastifyPluginAsyncTypebox = async (app) => {
   // is applied per request in `upload()`; this is only the hard ceiling of the process, the
   // largest value that setting accepts.
   await app.register(multipart, {
-    limits: { fileSize: MAX_UPLOAD_CEILING_MB * 1024 * 1024, files: 1, fields: 8 },
+    limits: { fileSize: MAX_UPLOAD_CEILING_BYTES, files: 1, fields: 8 },
   });
 
   app.get(

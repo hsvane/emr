@@ -85,9 +85,26 @@ export interface UploadOptions {
 
 /** Uploads one file and resolves with its record; rejects with `ApiError` on a Problem body. */
 export function uploadFile(file: File, options: UploadOptions = {}): Promise<FileRecord> {
+  const form = new FormData();
+  if (options.visibility) form.append('visibility', options.visibility);
+  // `file` is appended last: the API reads the fields that precede it before the stream.
+  form.append('file', file, file.name);
+  return sendMultipart<FileRecord>('POST', '/v1/files', form, options);
+}
+
+/**
+ * Sends a multipart form to the API with progress (other multipart endpoints, such as avatars,
+ * use it too); resolves with the JSON body, rejects with `ApiError` on a Problem body.
+ */
+export function sendMultipart<T>(
+  method: 'POST' | 'PUT',
+  path: string,
+  form: FormData,
+  options: Pick<UploadOptions, 'onProgress' | 'signal'> = {},
+): Promise<T> {
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
-    xhr.open('POST', `${env.apiUrl}/v1/files`);
+    xhr.open(method, `${env.apiUrl}${path}`);
     xhr.withCredentials = true;
     xhr.responseType = 'json';
     xhr.setRequestHeader(REQUESTED_WITH_HEADER, REQUESTED_WITH_VALUE);
@@ -103,7 +120,7 @@ export function uploadFile(file: File, options: UploadOptions = {}): Promise<Fil
     xhr.onload = () => {
       const body: unknown = xhr.response;
       if (xhr.status >= 200 && xhr.status < 300) {
-        resolve(body as FileRecord);
+        resolve(body as T);
       } else if (isProblem(body)) {
         reject(new ApiError(body));
       } else {
@@ -111,10 +128,6 @@ export function uploadFile(file: File, options: UploadOptions = {}): Promise<Fil
       }
     };
     options.signal?.addEventListener('abort', () => xhr.abort(), { once: true });
-    const form = new FormData();
-    if (options.visibility) form.append('visibility', options.visibility);
-    // `file` is appended last: the API reads the fields that precede it before the stream.
-    form.append('file', file, file.name);
     xhr.send(form);
   });
 }

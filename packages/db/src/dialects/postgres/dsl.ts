@@ -5,6 +5,7 @@
  */
 import { type BuildExtraConfigColumns, sql } from 'drizzle-orm';
 import {
+  type AnyPgColumn,
   bigint,
   boolean,
   check,
@@ -114,3 +115,9 @@ export const t = {
 };
 
 export type Dsl = typeof t;
+
+/**
+ * Return type to annotate a `.references(() => …)` callback with when two tables reference each
+ * other (`users.avatar_file_id` ↔ `files.owner_id`); without it TypeScript cannot infer either.
+ */
+export type ReferencedColumn = AnyPgColumn;

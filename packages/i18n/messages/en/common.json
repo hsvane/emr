@@ -234,6 +234,13 @@
     "no_sessions": "The user is not signed in on any device.",
     "session_signed_in": "Signed in"
   },
+  "avatar": {
+    "upload": "Upload a photo",
+    "change": "Change the photo",
+    "remove": "Remove",
+    "hint": "PNG, JPEG, GIF or WebP. It is cropped to a square.",
+    "alt": "Photo of {{name}}"
+  },
   "api_keys": {
     "title": "API keys",
     "description": "Keys for programmatic access with the permissions you choose.",

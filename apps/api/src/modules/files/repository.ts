@@ -2,7 +2,7 @@
  * `files` access (spec §11.5). Rows describe objects the tenant's storage holds; several rows may
  * share one `storage_key` (sha256 dedupe), so an object is only removed once no row points at it.
  */
-import { and, desc, eq, isNotNull, isNull, like, lt, lte, ne, or, sql } from 'drizzle-orm';
+import { and, desc, eq, inArray, isNotNull, isNull, like, lt, lte, ne, or, sql } from 'drizzle-orm';
 
 import type { Db } from '@mjolnir/db';
 import { files } from '@mjolnir/db/schema/tenant';
@@ -75,6 +75,15 @@ export async function listFiles(db: Db, filters: FileFilters, page: FilePage): P
 export async function findFileById(db: Db, id: string): Promise<FileRow | null> {
   const [row] = await db.select().from(files).where(eq(files.id, id)).limit(1);
   return row ?? null;
+}
+
+/** Live (not soft-deleted) rows among `ids`; unknown or deleted ids are simply absent. */
+export async function findLiveFilesByIds(db: Db, ids: string[]): Promise<FileRow[]> {
+  if (ids.length === 0) return [];
+  return db
+    .select()
+    .from(files)
+    .where(and(inArray(files.id, ids), isNull(files.deletedAt)));
 }
 
 /** The newest live row with this content, whose object the new upload can share. */

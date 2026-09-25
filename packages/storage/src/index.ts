@@ -1,3 +1,5 @@
+import path from 'node:path';
+
 import { createLocalDriver } from './local.js';
 import { createS3Driver } from './s3.js';
 import type { StorageDriver } from './types.js';
@@ -27,7 +29,18 @@ export interface StorageConfig {
   STORAGE_S3_FORCE_PATH_STYLE: boolean;
 }
 
-export function createStorageDriver(config: StorageConfig): StorageDriver {
+export interface CreateStorageDriverOptions {
+  /**
+   * Directory a relative `STORAGE_LOCAL_ROOT` resolves against (the repository root for the API
+   * and worker, like `LOG_DIR`); without it the process working directory is used.
+   */
+  baseDir?: string;
+}
+
+export function createStorageDriver(
+  config: StorageConfig,
+  options: CreateStorageDriverOptions = {},
+): StorageDriver {
   if (config.STORAGE_DRIVER === 's3') {
     if (!config.STORAGE_S3_BUCKET)
       throw new Error('STORAGE_S3_BUCKET is required for the s3 driver');
@@ -40,5 +53,8 @@ export function createStorageDriver(config: StorageConfig): StorageDriver {
       forcePathStyle: config.STORAGE_S3_FORCE_PATH_STYLE,
     });
   }
-  return createLocalDriver({ root: config.STORAGE_LOCAL_ROOT });
+  const root = options.baseDir
+    ? path.resolve(options.baseDir, config.STORAGE_LOCAL_ROOT)
+    : config.STORAGE_LOCAL_ROOT;
+  return createLocalDriver({ root });
 }

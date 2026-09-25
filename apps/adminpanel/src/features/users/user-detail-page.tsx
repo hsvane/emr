@@ -14,10 +14,13 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Input, Select } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Skeleton } from '@/components/ui/skeleton';
+import { UserAvatar } from '@/components/user-avatar';
 import { useFormatters } from '@/lib/format';
 
 import { userKeys, userQuery, usersApi, type User } from './api.js';
+import { AvatarField } from './avatar-field.js';
 import { UserSessions } from './user-sessions.js';
+import { authKeys } from '../auth/api.js';
 import { useAuth } from '../auth/session.js';
 import { rolesQuery } from '../roles/api.js';
 
@@ -62,6 +65,8 @@ function UserDetail({ user }: { user: User }) {
     Promise.all([
       queryClient.invalidateQueries({ queryKey: userKeys.all }),
       queryClient.invalidateQueries({ queryKey: userKeys.detail(user.id) }),
+      // The header shows the signed-in user's photo.
+      isSelf ? queryClient.invalidateQueries({ queryKey: authKeys.me }) : null,
     ]);
   const save = useMutation({
     mutationFn: (values: Values) => {
@@ -84,7 +89,12 @@ function UserDetail({ user }: { user: User }) {
   return (
     <div className="space-y-6">
       <PageHeader
-        title={user.name || user.email}
+        title={
+          <span className="flex items-center gap-3">
+            <UserAvatar user={user} />
+            {user.name || user.email}
+          </span>
+        }
         description={
           <span className="space-x-2">
             <span>{user.email}</span>
@@ -105,7 +115,14 @@ function UserDetail({ user }: { user: User }) {
               {t('users.created_on', { date: formatters.dateTime(user.createdAt) })}
             </CardDescription>
           </CardHeader>
-          <CardContent>
+          <CardContent className="space-y-6">
+            <AvatarField
+              user={user}
+              disabled={!canWrite}
+              upload={(file) => usersApi.setAvatar(user.id, file)}
+              remove={() => usersApi.removeAvatar(user.id)}
+              onChanged={invalidate}
+            />
             <form onSubmit={form.handleSubmit((v) => save.mutate(v))} className="space-y-4">
               <ErrorAlert error={save.error ?? roles.error} />
               {save.isSuccess && !form.formState.isDirty ? (

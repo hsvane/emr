@@ -16,4 +16,4 @@ const driver = process.env.DB_DRIVER || 'postgres';
 // Export the DSL implementation matching the configured driver (both dialects implement Dsl interface)
 export const t: Dsl = driver === 'mariadb' ? (mysqlT as unknown as Dsl) : pgT;
 
-export type { Dsl } from '../dialects/postgres/dsl.js';
+export type { Dsl, ReferencedColumn } from '../dialects/postgres/dsl.js';

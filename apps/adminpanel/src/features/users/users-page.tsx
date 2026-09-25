@@ -31,6 +31,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
+import { UserAvatar } from '@/components/user-avatar';
 import { useFormatters } from '@/lib/format';
 import { applyServerErrors, typeboxResolver } from '@/lib/forms';
 
@@ -159,10 +160,15 @@ export function UsersPage() {
               {users.data.items.map((user) => (
                 <TableRow key={user.id}>
                   <TableCell>
-                    <Link to={`/users/${user.id}`} className="font-medium hover:underline">
-                      {user.name || user.email}
-                    </Link>
-                    <div className="text-xs text-muted-foreground">{user.email}</div>
+                    <div className="flex items-center gap-3">
+                      <UserAvatar user={user} />
+                      <div className="min-w-0">
+                        <Link to={`/users/${user.id}`} className="font-medium hover:underline">
+                          {user.name || user.email}
+                        </Link>
+                        <div className="text-xs text-muted-foreground">{user.email}</div>
+                      </div>
+                    </div>
                   </TableCell>
                   <TableCell>
                     <div className="flex flex-wrap gap-1">

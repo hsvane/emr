@@ -6,9 +6,19 @@ import type { components } from '@mjolnir/api-client';
 import { api } from '@/lib/api';
 import { request } from '@/lib/request';
 
+import { sendMultipart } from '../files/api.js';
+
 export type User = components['schemas']['UserWithRoles'];
 export type UserStatus = User['status'];
 export type Invitation = components['schemas']['Invitation'];
+export type Avatar = components['schemas']['Avatar'];
+
+/** Multipart body of an avatar upload (`PUT …/avatar`). */
+export function avatarForm(file: File): FormData {
+  const form = new FormData();
+  form.append('file', file, file.name);
+  return form;
+}
 
 export interface UserFilters {
   q?: string | undefined;
@@ -82,6 +92,10 @@ export const usersApi = {
     ),
   invite: (body: { email: string; roleId: string }) =>
     request(api.POST('/v1/invitations', { body })),
+  setAvatar: (id: string, file: File) =>
+    sendMultipart<Avatar>('PUT', `/v1/users/${encodeURIComponent(id)}/avatar`, avatarForm(file)),
+  removeAvatar: (id: string) =>
+    request(api.DELETE('/v1/users/{id}/avatar', { params: { path: { id } } })),
   revokeInvitation: (id: string) =>
     request(api.DELETE('/v1/invitations/{id}', { params: { path: { id } } })),
 };

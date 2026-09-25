@@ -27,6 +27,8 @@ export const User = Type.Object(
     timezone: NullableString,
     status: UserStatus,
     lastLoginAt: NullableTimestamp,
+    /** Signed, short-lived URL of the profile picture (spec §11.1); `null` without one. */
+    avatarUrl: NullableString,
     createdAt: Timestamp,
     updatedAt: Timestamp,
   },

@@ -88,7 +88,9 @@ import { readSetting } from '../../lib/settings.js';
 import { linkCodec, type LinkCodec } from '../../lib/signed-link.js';
 import { panelLink } from '../../lib/urls.js';
 import type { EmailSendPayload } from '../email/jobs.js';
+import { fileUrlDeps } from '../files/service.js';
 import { translationFeatures } from '../translations/engine.js';
+import { avatarUrlOf } from '../users/avatar.js';
 
 export const PASSWORD_RESET_MINUTES = 60;
 
@@ -324,7 +326,7 @@ export async function me(deps: AuthDeps, request: FastifyRequest): Promise<Me> {
   if (!session) throw new AppError({ status: 401, code: 'unauthorized' });
   const mfa = await mfaState(ctx.db.read, user.id, await mfaPolicyOf(ctx), ctx.permissions);
   return {
-    user: toUser(user),
+    user: toUser(user, await avatarUrlOf(ctx, fileUrlDeps(deps.config), user)),
     tenant: {
       id: ctx.tenant.id,
       slug: ctx.tenant.slug,
@@ -403,7 +405,7 @@ async function impersonatedMe(
 export async function updateProfile(
   request: FastifyRequest,
   body: UpdateProfileBody,
-): Promise<Me['user']> {
+): Promise<void> {
   const ctx = request.ctx;
   const principal = userPrincipal(ctx);
   const before = await currentUser(ctx, principal.id);
@@ -411,9 +413,8 @@ export async function updateProfile(
   if (body.name !== undefined) patch.name = body.name;
   if (body.locale !== undefined) patch.locale = body.locale;
   if (body.timezone !== undefined) patch.timezone = body.timezone;
-  const after = await ctx.db.transaction(async (tx) => {
+  await ctx.db.transaction(async (tx) => {
     await updateUser(tx, before.id, patch);
-    const updated = await findUserById(tx, before.id);
     await ctx.audit({
       action: 'auth.profile.update',
       entityType: 'user',
@@ -421,9 +422,7 @@ export async function updateProfile(
       before: { name: before.name, locale: before.locale, timezone: before.timezone },
       after: patch,
     });
-    return updated ?? before;
   });
-  return toUser(after);
 }
 
 /** Changes the password after a step-up and revokes every other session (spec §9.3). */

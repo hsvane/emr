@@ -12,6 +12,7 @@
     "./schema/tenant": "./src/schema/tenant/index.ts",
     "./schema/platform": "./src/schema/platform/index.ts",
     "./client": "./src/client.ts",
+    "./driver-env": "./src/driver-env.ts",
     "./testing": "./src/testing/postgres.ts",
     "./testing/mariadb": "./src/testing/mariadb.ts"
   },

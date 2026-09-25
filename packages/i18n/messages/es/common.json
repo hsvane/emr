@@ -234,6 +234,13 @@
     "no_sessions": "El usuario no tiene la sesión iniciada en ningún dispositivo.",
     "session_signed_in": "Inicio de sesión"
   },
+  "avatar": {
+    "upload": "Subir una foto",
+    "change": "Cambiar la foto",
+    "remove": "Quitar",
+    "hint": "PNG, JPEG, GIF o WebP. Se recorta en cuadrado.",
+    "alt": "Foto de {{name}}"
+  },
   "api_keys": {
     "title": "Claves de API",
     "description": "Claves para acceso programático con los permisos que elijas.",

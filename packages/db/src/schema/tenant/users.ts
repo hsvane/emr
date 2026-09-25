@@ -1,4 +1,6 @@
-import { t } from '../../dsl/index.js';
+// `files` references `users` too; both sides resolve their reference lazily, so the cycle is safe.
+import { files } from './files.js';
+import { t, type ReferencedColumn } from '../../dsl/index.js';
 
 export const users = t.table(
   'users',
@@ -14,6 +16,10 @@ export const users = t.table(
     timezone: t.text('timezone', { length: 64 }),
     status: t.enum('status', ['active', 'invited', 'disabled']).notNull(),
     lastLoginAt: t.timestamp('last_login_at'),
+    /** Profile picture (spec §11.1): a private `files` row, served through a signed URL. */
+    avatarFileId: t
+      .uuidRef('avatar_file_id')
+      .references((): ReferencedColumn => files.id, { onDelete: 'set null' }),
     createdAt: t.timestamp('created_at').notNull().defaultNow(),
     updatedAt: t.timestamp('updated_at').notNull().defaultNow(),
   },

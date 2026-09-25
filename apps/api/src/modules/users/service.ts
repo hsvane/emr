@@ -13,6 +13,7 @@ import type {
   UserWithRoles,
 } from '@mjolnir/schemas';
 
+import { avatarUrlOf, avatarUrls } from './avatar.js';
 import { listActiveOwnerIds, listUsers } from './repository.js';
 import type { RequestContext } from '../../lib/context.js';
 import { cursorCodec, type CursorCodec } from '../../lib/cursor.js';
@@ -20,6 +21,7 @@ import { invalidatePermissions } from '../../lib/permissions.js';
 import { AppError } from '../../lib/problem.js';
 import { iso, isoOrNull } from '../../lib/schemas.js';
 import { findUserById, toUser, updateUser, type UserRow } from '../auth/repository.js';
+import type { UrlDeps } from '../files/service.js';
 import {
   findRolesByKeys,
   listUserRoleKeys,
@@ -43,7 +45,10 @@ export function usersCursor(secret: string): CursorCodec {
   return cursorCodec(secret, 'users');
 }
 
-const withRoles = (row: UserRow, roles: string[]): UserWithRoles => ({ ...toUser(row), roles });
+const withRoles = (row: UserRow, roles: string[], avatarUrl: string | null): UserWithRoles => ({
+  ...toUser(row, avatarUrl),
+  roles,
+});
 
 async function userOr404(ctx: RequestContext, id: string): Promise<UserRow> {
   const user = await findUserById(ctx.db.read, id);
@@ -54,6 +59,7 @@ async function userOr404(ctx: RequestContext, id: string): Promise<UserRow> {
 export async function list(
   request: FastifyRequest,
   codec: CursorCodec,
+  urls: UrlDeps,
   query: ListUsersQuery,
 ): Promise<{ items: UserWithRoles[]; nextCursor: string | null }> {
   const db = request.ctx.db.read;
@@ -69,18 +75,29 @@ export async function list(
     db,
     page.rows.map((row) => row.id),
   );
+  const avatars = await avatarUrls(request.ctx, urls, page.rows);
   return {
-    items: page.rows.map((row) => withRoles(row, roles.get(row.id) ?? [])),
+    items: page.rows.map((row) =>
+      withRoles(row, roles.get(row.id) ?? [], avatars.get(row.id) ?? null),
+    ),
     nextCursor: page.next
       ? codec.encode({ createdAt: page.next.createdAt.toISOString(), id: page.next.id })
       : null,
   };
 }
 
-export async function get(request: FastifyRequest, id: string): Promise<UserWithRoles> {
+export async function get(
+  request: FastifyRequest,
+  urls: UrlDeps,
+  id: string,
+): Promise<UserWithRoles> {
   const ctx = request.ctx;
   const user = await userOr404(ctx, id);
-  return withRoles(user, await listUserRoleKeys(ctx.db.read, user.id));
+  return withRoles(
+    user,
+    await listUserRoleKeys(ctx.db.read, user.id),
+    await avatarUrlOf(ctx, urls, user),
+  );
 }
 
 /** Throws `last_owner` when `change` would leave the tenant without an active owner. */
@@ -102,13 +119,16 @@ async function assertNotLastOwner(
 export async function update(
   app: FastifyInstance,
   request: FastifyRequest,
+  urls: UrlDeps,
   id: string,
   body: UpdateUserBody,
 ): Promise<UserWithRoles> {
   const ctx = request.ctx;
   const user = await userOr404(ctx, id);
   const currentRoles = await listUserRoleKeys(ctx.db.read, user.id);
-  const before = withRoles(user, currentRoles);
+  // The URL is signed per call, so it stays out of the audited before/after.
+  const avatarUrl = await avatarUrlOf(ctx, urls, user);
+  const before = withRoles(user, currentRoles, null);
 
   let roleIds: string[] | undefined;
   if (body.roles !== undefined) {
@@ -141,6 +161,7 @@ export async function update(
     const result = withRoles(
       updated,
       body.roles !== undefined ? [...new Set(body.roles)].sort() : currentRoles,
+      null,
     );
     await ctx.audit({
       action: 'users.update',
@@ -156,7 +177,7 @@ export async function update(
   if (body.status === 'disabled' && app.sessions) {
     await app.sessions.deleteByUser(ctx.tenant.id, user.id);
   }
-  return after;
+  return { ...after, avatarUrl };
 }
 
 /** Revokes every session of the user (spec §11.1 "force logout"). */

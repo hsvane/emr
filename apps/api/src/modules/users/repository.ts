@@ -73,6 +73,7 @@ export async function insertUser(
     id: newId(),
     ...row,
     lastLoginAt: null,
+    avatarFileId: null,
     createdAt: now,
     updatedAt: now,
   };

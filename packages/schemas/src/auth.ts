@@ -257,6 +257,10 @@ export const UpdateUserBody = Type.Object({
 });
 export type UpdateUserBody = Static<typeof UpdateUserBody>;
 
+/** Response of an avatar upload (multipart `file`): the signed URL of the stored picture. */
+export const Avatar = Type.Object({ avatarUrl: Type.String() }, { $id: 'Avatar' });
+export type Avatar = Static<typeof Avatar>;
+
 // --- roles ----------------------------------------------------------------------------------
 
 export const RoleKey = Type.String({ pattern: '^[a-z][a-z0-9_]{1,63}$' });

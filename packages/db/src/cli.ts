@@ -5,6 +5,9 @@
  * generated `packages/db/.env`; exit code 1 on any failure. This is the only place the package
  * prints to the console: the owner credentials are shown once here and nowhere else.
  */
+// First: pins DB_DRIVER before the schema modules below pick their dialect.
+import './cli-driver.js';
+
 import { readFileSync } from 'node:fs';
 
 import pino from 'pino';

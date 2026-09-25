@@ -38,7 +38,7 @@ import {
 } from '@mjolnir/schemas';
 import { createStorageDriver, type StorageDriver } from '@mjolnir/storage';
 
-import { trustProxyOption, type ApiConfig } from './config.js';
+import { REPO_ROOT, trustProxyOption, type ApiConfig } from './config.js';
 import type { DataLayer } from './db.js';
 import { registry } from './jobs/index.js';
 import { cookiePolicy } from './lib/cookies.js';
@@ -179,7 +179,7 @@ export async function buildServer({
   app.decorate('cookies', cookiePolicy(config));
   app.decorate('mailers', mailers ?? createSmtpMailerFactory(config));
   app.decorate('mfaSender', mfaSender ?? notConfiguredMfaSender());
-  app.decorate('storage', storage ?? createStorageDriver(config));
+  app.decorate('storage', storage ?? createStorageDriver(config, { baseDir: REPO_ROOT }));
   // `job_queue_depth` (spec §17, Stage 9): collected on scrape from the live queue, not cached.
   bindJobQueue(stores.queue);
   // Settings changes made by another process reach this one through the bus (spec §11.4).

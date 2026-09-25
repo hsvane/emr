@@ -44,6 +44,11 @@ import { relativeKey } from '../../lib/storage.js';
 /** Soft-deleted files stay restorable this long before the purge removes their objects. */
 export const PURGE_AFTER_DAYS = 30;
 const MB = 1024 * 1024;
+/**
+ * Hard ceiling of the multipart parser, the largest `platform.storage.max_upload_mb` accepts;
+ * the effective limit is applied per request (`maxUploadBytes`).
+ */
+export const MAX_UPLOAD_CEILING_BYTES = 10_240 * MB;
 /** Pre-signed S3 URLs cannot outlive 7 days; public files renew through `/v1/files/:id/url`. */
 const S3_PUBLIC_TTL_SECONDS = 7 * 24 * 3600;
 /** Served as an attachment whatever the caller asks, so they never run in the panel's origin. */
@@ -213,11 +218,20 @@ function uploadFields(part: MultipartFile): { visibility: FileRow['visibility'] 
   return { visibility: fields.visibility ?? 'private' };
 }
 
-export async function upload(request: FastifyRequest, config: MjolnirConfig): Promise<FileRecord> {
-  const ctx = request.ctx;
+/** Effective upload limit: the tenant setting bounded by `platform.storage.max_upload_mb`. */
+export async function maxUploadBytes(ctx: RequestContext, config: MjolnirConfig): Promise<number> {
   const settingMb = await ctx.settings.get<number>('files.max_upload_mb');
-  const maxBytes = Math.min(settingMb, config.STORAGE_MAX_UPLOAD_MB) * MB;
+  return Math.min(settingMb, config.STORAGE_MAX_UPLOAD_MB) * MB;
+}
 
+const tooLarge = (maxBytes: number) =>
+  new AppError({ status: 413, code: 'payload_too_large', detail: `limit ${maxBytes / MB} MB` });
+
+/** Reads the single `file` part of a multipart request into memory; 400/413/415 on bad input. */
+export async function readUpload(
+  request: FastifyRequest,
+  maxBytes: number,
+): Promise<{ part: MultipartFile; buffer: Buffer }> {
   let part: MultipartFile | undefined;
   let buffer: Buffer;
   try {
@@ -232,11 +246,7 @@ export async function upload(request: FastifyRequest, config: MjolnirConfig): Pr
       code === 'FST_FILES_LIMIT' ||
       code === 'FST_PARTS_LIMIT'
     ) {
-      throw new AppError({
-        status: 413,
-        code: 'payload_too_large',
-        detail: `limit ${maxBytes / MB} MB`,
-      });
+      throw tooLarge(maxBytes);
     }
     if (code === 'FST_INVALID_MULTIPART_CONTENT_TYPE') {
       throw new AppError({
@@ -250,18 +260,31 @@ export async function upload(request: FastifyRequest, config: MjolnirConfig): Pr
   if (buffer.length === 0) {
     throw new AppError({ status: 400, code: 'bad_request', detail: 'empty file' });
   }
-  const { visibility } = uploadFields(part);
-  const mime = await detectMime(buffer, part.mimetype);
-  const content = await normalizeImage(buffer, mime);
-  if (content.length > maxBytes) {
-    throw new AppError({
-      status: 413,
-      code: 'payload_too_large',
-      detail: `limit ${maxBytes / MB} MB`,
-    });
-  }
+  return { part, buffer };
+}
+
+export interface StoreContentInput {
+  /** Already validated and normalized bytes. */
+  content: Buffer;
+  mime: string;
+  originalName: string;
+  visibility: FileRow['visibility'];
+  maxBytes: number;
+}
+
+/**
+ * Writes the `files` row (deduplicated by hash, audited) and then the object. `within` runs in
+ * the same transaction as the row, so a caller that links the file (a user's avatar) commits the
+ * link and its audit entry atomically with the upload.
+ */
+export async function storeContent(
+  ctx: RequestContext,
+  input: StoreContentInput,
+  within?: (tx: Db, row: FileRow) => Promise<void>,
+): Promise<FileRow> {
+  const { content, mime, originalName, visibility } = input;
+  if (content.length > input.maxBytes) throw tooLarge(input.maxBytes);
   const sha256 = createHash('sha256').update(content).digest('hex');
-  const originalName = (part.filename || 'file').slice(0, 255);
   const ownerId = ctx.principal.kind === 'user' ? ctx.principal.id : null;
 
   // The row is written first so a crash between the two leaves a row whose object is missing
@@ -300,6 +323,7 @@ export async function upload(request: FastifyRequest, config: MjolnirConfig): Pr
         deduplicated: storageKey === existing?.storageKey,
       },
     });
+    if (within) await within(tx, inserted);
     return inserted;
   });
 
@@ -308,6 +332,23 @@ export async function upload(request: FastifyRequest, config: MjolnirConfig): Pr
   if (!(await ctx.storage.exists(key))) {
     await ctx.storage.put(key, Readable.from(content), { contentType: mime, size: content.length });
   }
+  return row;
+}
+
+export async function upload(request: FastifyRequest, config: MjolnirConfig): Promise<FileRecord> {
+  const ctx = request.ctx;
+  const maxBytes = await maxUploadBytes(ctx, config);
+  const { part, buffer } = await readUpload(request, maxBytes);
+  const { visibility } = uploadFields(part);
+  const mime = await detectMime(buffer, part.mimetype);
+  const content = await normalizeImage(buffer, mime);
+  const row = await storeContent(ctx, {
+    content,
+    mime,
+    originalName: (part.filename || 'file').slice(0, 255),
+    visibility,
+    maxBytes,
+  });
   return toFileRecord(row);
 }
 
@@ -337,16 +378,23 @@ export async function setVisibility(
 
 export async function remove(ctx: RequestContext, id: string): Promise<void> {
   await ctx.db.transaction(async (tx) => {
-    const row = await rowOr404(tx, id);
-    const now = new Date();
-    if (!(await softDeleteFile(tx, id, now))) return; // already deleted: idempotent
-    await ctx.audit({
-      action: 'files.delete',
-      entityType: 'file',
-      entityId: id,
-      before: { originalName: row.originalName, mime: row.mime, size: row.size },
-      after: { deletedAt: iso(now) },
-    });
+    await rowOr404(tx, id);
+    await softDeleteWithin(ctx, tx, id);
+  });
+}
+
+/** Soft-deletes and audits inside the caller's transaction; a no-op when already deleted. */
+export async function softDeleteWithin(ctx: RequestContext, tx: Db, id: string): Promise<void> {
+  const row = await findFileById(tx, id);
+  if (!row) return;
+  const now = new Date();
+  if (!(await softDeleteFile(tx, id, now))) return; // already deleted: idempotent
+  await ctx.audit({
+    action: 'files.delete',
+    entityType: 'file',
+    entityId: id,
+    before: { originalName: row.originalName, mime: row.mime, size: row.size },
+    after: { deletedAt: iso(now) },
   });
 }
 
@@ -419,6 +467,10 @@ export interface UrlDeps {
   tokens: FileTokenCodec;
 }
 
+export function fileUrlDeps(config: MjolnirConfig): UrlDeps {
+  return { config, tokens: fileTokenCodec(config.SECURITY_STATE_SECRET) };
+}
+
 export interface UrlForOpts {
   /**
    * Forces a real, short expiry regardless of `visibility` (spec §13.7 "temporary public media
@@ -440,6 +492,17 @@ export async function urlFor(
 ): Promise<FileUrl> {
   const row = await rowOr404(ctx.db.read, id);
   if (row.deletedAt) throw new AppError({ status: 404, code: 'not_found', detail: `file ${id}` });
+  return signRow(ctx, deps, row, requested, opts);
+}
+
+/** A URL for a live row the caller already read (and scoped to the tenant through `ctx.db`). */
+export async function signRow(
+  ctx: RequestContext,
+  deps: UrlDeps,
+  row: FileRow,
+  requested: Disposition | undefined,
+  opts?: UrlForOpts,
+): Promise<FileUrl> {
   const disposition = effectiveDisposition(row.mime, requested);
   const ttl = deps.config.STORAGE_SIGNED_URL_TTL_SECONDS;
   const key = relativeKey(ctx.tenant.id, row.storageKey);
