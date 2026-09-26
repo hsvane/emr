@@ -7,6 +7,8 @@
  */
 import type { TSchema } from '@sinclair/typebox';
 
+import { SUPPORTED_LOCALES, isLocale } from '@mjolnir/i18n';
+
 import { splitList } from './parse.js';
 import {
   CONFIG_KEYS,
@@ -362,6 +364,15 @@ function checkCrossField(config: MjolnirConfig, report: Report, warn: Report): v
     if (config[key] !== '' && !isHttpUrl(config[key])) report(key, 'must be an http(s) URL');
   }
   const locales = splitList(config.APP_SUPPORTED_LOCALES);
+  // The format check passes any BCP 47 tag; the panel refuses to start without a catalog (§15.2).
+  const uncatalogued = locales.filter((locale) => LOCALE.test(locale) && !isLocale(locale));
+  if (uncatalogued.length > 0) {
+    report(
+      'APP_SUPPORTED_LOCALES',
+      `has no message catalog for ${uncatalogued.map(quote).join(', ')} ` +
+        `(available: ${SUPPORTED_LOCALES.join(', ')}; add packages/i18n/messages/<locale>/ first)`,
+    );
+  }
   if (
     config.APP_DEFAULT_LOCALE !== '' &&
     locales.length > 0 &&

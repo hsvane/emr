@@ -7,6 +7,7 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
+    "./driver": "./src/driver.ts",
     "./dsl": "./src/dsl/index.ts",
     "./sql": "./src/sql/index.ts",
     "./schema/tenant": "./src/schema/tenant/index.ts",

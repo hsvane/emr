@@ -312,7 +312,7 @@ Keys marked **secret** in `packages/config` (passwords, API keys, signing and en
 | `APP_API_URL` | Public URL of the API as seen by browsers | `http://localhost:5173/api` | yes | api (OAuth redirect URIs, signed URLs), panel |
 | `APP_BASE_DOMAIN` | hostname | `localhost` | in subdomain resolution | api, panel |
 | `APP_DEFAULT_LOCALE` | locale code | `en` | no | api, panel, db |
-| `APP_SUPPORTED_LOCALES` | list | `en,es` | no | api, panel |
+| `APP_SUPPORTED_LOCALES` | list; each needs a catalog (§15.2) | `en,es` | no | api, panel |
 | `APP_OWNER_EMAIL` | email | `owner@example.com` | no | db (first owner created by `pnpm seed`) |
 
 #### `TENANCY_*` — tenancy mode and resolution
@@ -474,7 +474,7 @@ Everything that does not have to be known before the database is reachable lives
 `packages/config` exposes:
 
 - `parseMjolnirConfig(text): Record<string, string>` — the dependency-free parser.
-- `ConfigSchema` — a TypeBox object with every key, its type, default and description. Cross-field rules (for example `DB_URL`'s scheme matching `DB_DRIVER`, `DB_ADMIN_URL` for managed provisioning in `multi` mode) are implemented as explicit checks after schema validation.
+- `ConfigSchema` — a TypeBox object with every key, its type, default and description. Cross-field rules (for example `DB_URL`'s scheme matching `DB_DRIVER`, `DB_ADMIN_URL` for managed provisioning in `multi` mode, every `APP_SUPPORTED_LOCALES` entry having a message catalog in `@mjolnir/i18n`, since the panel refuses to start without one) are implemented as explicit checks after schema validation. `reconfigure.sh` applies the catalog check when it asks for the locales.
 - `loadConfig(): MjolnirConfig` — parse + validate + apply defaults. Used by the generators and by the API at boot (through the generated `.env`, then re-validated with the same schema).
 - CLI: `pnpm config:validate [file] [--strict]` (exit code 1 on configuration problems, 2 on usage or I/O errors, prints every problem; `[file]` is relative to the repository root and defaults to `mjolnir.config`, else the example) and `pnpm config:generate [file]` (validates in strict mode, then writes every generated file).
 
@@ -487,7 +487,7 @@ The API and worker MUST fail fast at boot with a readable list of configuration 
 | Generated file | Source keys | Consumer |
 |---|---|---|
 | `apps/api/.env` | every group except `SERVICES_PANEL_*`, `SERVICES_*_PORT` of infra services, plus derived `API_HOST`, `API_PORT`, `CONFIG_HASH` | api, worker |
-| `apps/adminpanel/.env` | `VITE_API_URL`, `VITE_TENANCY_MODE`, `VITE_TENANCY_RESOLUTION`, `VITE_TENANCY_PATH_PREFIX`, `VITE_TENANCY_ADMIN_SUBDOMAIN`, `VITE_APP_BASE_DOMAIN`, `VITE_DEFAULT_LOCALE`, `VITE_SUPPORTED_LOCALES`, `VITE_DEV_API_PROXY_TARGET` (`http://SERVICES_API_HOST:SERVICES_API_PORT`), `VITE_DEV_PORT` | panel |
+| `apps/adminpanel/.env` | `VITE_APP_URL`, `VITE_API_URL`, `VITE_TENANCY_MODE`, `VITE_TENANCY_RESOLUTION`, `VITE_TENANCY_PATH_PREFIX`, `VITE_TENANCY_ADMIN_SUBDOMAIN`, `VITE_APP_BASE_DOMAIN`, `VITE_DEFAULT_LOCALE`, `VITE_SUPPORTED_LOCALES`, `VITE_DEV_API_PROXY_TARGET` (`http://SERVICES_API_HOST:SERVICES_API_PORT`), `VITE_DEV_PORT` | panel |
 | `infra/.env` | `SERVICES_*`, `DB_DRIVER`, DB credentials parsed from `DB_URL` (`DB_USER`, `DB_PASSWORD`, `DB_NAME`), derived `COMPOSE_PROJECT_NAME` (`mjolnir`), `COMPOSE_PROFILES` (for example `postgres,mailpit,minio`), `SERVICES_DATA_DIR_ABS`, `LOG_DIR_ABS` (absolute bind-mount paths) and `MINIO_ROOT_USER` / `MINIO_ROOT_PASSWORD` (`minioadmin`, development only) | docker compose |
 | `packages/db/.env` | every key whose consumers (§5.3) include `db`: `DB_*` (except `DB_ADMIN_URL`), `TENANCY_MODE`, `TENANCY_MAX_TENANT_POOLS`, `SECURITY_ENCRYPTION_*`, `APP_ENV`, `APP_DEFAULT_LOCALE`, `APP_OWNER_EMAIL`, plus derived `CONFIG_HASH` | drizzle-kit, `db:*` CLI, `seed` |
 | `infra/observability/prometheus/prometheus.yml` | `SERVICES_API_PORT`, `LOG_METRICS_TOKEN` (as the scrape job's bearer token) | Prometheus (§17.4) |
@@ -505,7 +505,7 @@ Rule: the panel never receives a secret. Generators MUST reject any attempt to m
 
 No parameters. Bash ≥ 5 (Git Bash on Windows; see `docs/runbooks/first-deploy.md`). Non-interactive mode — stdin not a terminal, or `MJOLNIR_ASSUME_DEFAULTS=1` — takes the current value of every prompt (from `mjolnir.config`, else the example default); CI uses it. Behaviour:
 
-1. **Preflight.** Verifies `node` (≥ 24), `pnpm` (via corepack), `docker compose` (only if any managed service is enabled), `git`. Prints what is missing and how to install it.
+1. **Preflight.** Verifies `node` (≥ 24), `pnpm` (via corepack), `docker compose` (only if any managed service is enabled), `git`. Prints what is missing and how to install it. When `pnpm` is missing, or does not run (on Windows it must also run from `cmd.exe`, which package scripts use; an npm install with `ignore-scripts=true` leaves pnpm 12 without its native binary), an interactive run offers to install the version pinned in `packageManager` (`corepack enable pnpm`, falling back to `npm install -g --ignore-scripts=false pnpm@<version>` when corepack cannot write its shims).
 2. **Load current values.** If `mjolnir.config` exists, it is sourced and its values become the defaults of every prompt. Otherwise `mjolnir.config.example` supplies the defaults.
 3. **Interactive prompts** grouped and ordered: application (env, URLs, locales), tenancy (mode; resolution and base domain only when `multi`), database (driver; managed or external; for managed: port, user, password, database name → composes `DB_URL`; for external: DSN; optional read-only DSN; optional admin DSN when `multi`), Redis (enabled?, URL, required?), the managed dev services that feed platform settings (MinIO, Mailpit, LibreTranslate), `AI_ALLOW_HOSTS`, logging, security, dev processes. SMTP, storage, Meta, translation and AI providers are **not** asked: they are platform settings edited in the panel (§5.3). Secrets that are empty are **generated** (`SECURITY_ENCRYPTION_KEYS`, `SECURITY_STATE_SECRET`). Secret prompts read without echo: Enter keeps the current value, `-` clears it. Every prompt validates its input (ports numeric, URLs well-formed, DSN scheme matches `DB_DRIVER`).
 4. **Write `mjolnir.config`** preserving comments from the example and keeping unknown keys (with a warning). Keys that moved to the platform settings are dropped from the file; their old values, plus the values implied by the enabled dev services (Mailpit's SMTP port, MinIO's S3 endpoint and credentials, LibreTranslate's URL), are set aside in `.run/legacy-settings.config` (mode `0600`) for step 12.
@@ -518,6 +518,18 @@ No parameters. Bash ≥ 5 (Git Bash on Windows; see `docs/runbooks/first-deploy.
 11. **Seed**: `pnpm seed` (idempotent: system tenant, default roles, permission catalog, first owner user when none exists — credentials printed once).
 12. **Import legacy settings**: `pnpm settings:import-legacy --file .run/legacy-settings.config` writes those values into the platform settings of the system database (secrets encrypted), skipping defaults and never overwriting a value set in the panel, then deletes the file.
 13. **Summary**: prints the URLs, the first-run credentials (if created) and the next command: `./script/service.sh start`.
+
+A failure in steps 9–12 does not abort the run. The script reads the command's output and names the likely cause:
+
+- Docker not running.
+- Database port taken.
+- Stale `.env` files.
+- Connection refused.
+- Credentials rejected (for the managed database: `SERVICES_DATA_DIR/db/<driver>` was created with other credentials).
+- Unknown database.
+- Otherwise, the last `caused by:` line; the db CLI prints the whole cause chain of an error.
+
+On a terminal it offers the fix it can apply, then retries: start the managed database, or `pnpm config:generate`. It then offers `retry | continue | abort`. Continuing, the only choice without a terminal, skips the database steps that depend on the failed one. The summary lists every command left pending and the script exits with code 2. The step output is kept only in memory because the seed prints the first owner's password.
 
 The script is idempotent: running it twice without changes rewrites the same files and performs no destructive action. It never deletes data directories.
 
@@ -534,7 +546,7 @@ The script is idempotent: running it twice without changes rewrites the same fil
 - `infra` = every compose service enabled in `SERVICES_*` (database, mailpit, minio, redis, libretranslate; the observability profile joins in Stage 9). `db` = the database service only. When Docker is not installed, compose targets are skipped with a warning and `status` shows them as `unavailable` (`docker missing`); the Node processes still start, so an external database and SMTP server can be used without Docker.
 - `api`, `worker`, `panel` are started as background Node processes (`pnpm --filter @mjolnir/api dev`, `pnpm --filter @mjolnir/api dev:worker`, `pnpm --filter @mjolnir/adminpanel dev`) with PID files in `.run/<name>.pid` and stdout/stderr redirected to `logs/<name>.out.log`.
 - `start` refuses to run when `.run/config.hash` is missing or differs from the hash of `mjolnir.config` (prints the reconfigure hint). It starts `infra` first, waits for the database health check, then `api`, `worker` (if `SERVICES_WORKER_ENABLED`), then `panel`.
-- `status` prints one line per service: name, state (`running`/`stopped`/`unhealthy`), PID, port, health (`GET /health/ready` for api, compose health for infra, HTTP 200 for panel), log file path, and the config staleness state.
+- `status` prints one line per service: name, state (`running`/`stopped`/`unhealthy`), PID, port, health (`GET /health/ready` for api, compose health for infra, HTTP 200 for panel), log file path, the URL it is reached at from the host (`localhost` and the published port; `APP_API_URL`/`APP_URL` too when they differ, e.g. the API behind the panel's `/api` proxy; both URLs for Mailpit and MinIO), and the config staleness state.
 - `stop` sends `SIGTERM`, waits up to 15 s, then `SIGKILL`; compose services use `docker compose stop` (volumes are never removed). Under Git Bash the PID belongs to the shell wrapper, so the script also records the Windows PID (`.run/<name>.winpid`) and terminates the whole process tree with `taskkill /T /F`.
 - Exit codes: `0` ok, `1` usage error, `2` service failed to start or is unhealthy.
 
@@ -679,6 +691,8 @@ export const users = t.table('users', {
 ```
 
 Available builders: `id`, `uuidRef`, `text`, `varchar`, `integer`, `bigint`, `boolean`, `timestamp` (UTC, millisecond precision), `json`, `enum` (emulated with `varchar` + check where native enums are unavailable), `bytes`, `decimal`, `index`, `unique`, `foreignKey`.
+
+The dialect is fixed when `@mjolnir/db/dsl` (and `@mjolnir/db/sql`, the admin helpers) are first imported, from `process.env.DB_DRIVER`. The entry points read their generated `.env` inside `main()`, after every import has evaluated, so each one (`packages/db/src/cli.ts`, `apps/api/src/main.ts`, `apps/api/src/worker.ts`) imports a side-effect `./preload.js` first. It copies `DB_DRIVER` from its `.env` into `process.env` through `useDbDriverFrom()` (`@mjolnir/db/driver`); the file wins over the ambient environment. After loading the configuration, `assertDbDriver()` stops the process if the loaded definitions belong to the other dialect. `packages/db/test/driver.test.ts` checks that the preload is the first import of every entry point. Test runners and CI set `DB_DRIVER` in the environment instead.
 
 Rules for **shared** code (`packages/db`, `apps/api/src/modules/*`):
 
@@ -1574,7 +1588,7 @@ Open `APP_URL` (default `http://localhost:5173`). Mailpit UI at `http://localhos
 
 ### 19.2 Multi-tenant locally
 
-Path mode works out of the box: `http://localhost:5173/admin` and `http://localhost:5173/site/<slug>`. Subdomain mode uses `APP_BASE_DOMAIN=localhost` and `http://admin.localhost:5173`, `http://<slug>.localhost:5173` (modern browsers resolve `*.localhost` to loopback). In development the Vite dev server proxies `/api` to the API, so panel and API are always same-origin locally.
+Path mode works out of the box: `http://localhost:5173/admin` and `http://localhost:5173/site/<slug>`. Subdomain mode uses `APP_BASE_DOMAIN=localhost` and `http://admin.localhost:5173`, `http://<slug>.localhost:5173` (modern browsers resolve `*.localhost` to loopback). In development the Vite dev server proxies `/api` to the API, so panel and API are always same-origin locally. Vite's own CORS handling is off (`server.cors: false`): it would answer `/api` preflights itself without `Access-Control-Allow-Credentials`, so the API's allow-list (§14.2) decides, as behind the production reverse proxy. Vite prints `http://127.0.0.1:<port>` as its local URL, but the panel only works at `APP_URL` (from another host its API calls are cross-site and the `SameSite` session cookie is never set), so the dev server redirects page loads on a loopback IP to `APP_URL`; `./script/service.sh status` prints that URL.
 
 ### 19.3 Everyday commands
 

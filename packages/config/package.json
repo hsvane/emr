@@ -16,6 +16,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@mjolnir/i18n": "workspace:*",
     "@sinclair/typebox": "^0.34.41"
   },
   "devDependencies": {

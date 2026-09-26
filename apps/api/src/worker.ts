@@ -4,9 +4,13 @@
  * on the `EventBus`. Several replicas may run: jobs are idempotent and the scheduler tick is
  * serialized through the `LockProvider`.
  */
+// First: selects the database dialect before any table definition loads.
+import './preload.js';
+
 import { hostname } from 'node:os';
 
 import { ConfigError } from '@mjolnir/config';
+import { assertDbDriver } from '@mjolnir/db/driver';
 import { createStorageDriver } from '@mjolnir/storage';
 
 import { StaleConfigError, loadApiConfig, type ApiConfig } from './config.js';
@@ -43,6 +47,7 @@ async function main(): Promise<void> {
     throw err;
   }
   const { config } = apiConfig;
+  assertDbDriver(config.DB_DRIVER);
 
   const loggers = await createLoggers({
     service: 'worker',

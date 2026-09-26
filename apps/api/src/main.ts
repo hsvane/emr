@@ -3,7 +3,11 @@
  * open the data layer, build the server and listen. Configuration problems are reported and end the process with
  * exit code 1 before anything listens.
  */
+// First: selects the database dialect before any table definition loads.
+import './preload.js';
+
 import { ConfigError } from '@mjolnir/config';
+import { assertDbDriver } from '@mjolnir/db/driver';
 
 import { StaleConfigError, loadApiConfig, type ApiConfig } from './config.js';
 import { createDataLayer } from './db.js';
@@ -30,6 +34,7 @@ async function main(): Promise<void> {
     throw err;
   }
   const { config } = apiConfig;
+  assertDbDriver(config.DB_DRIVER);
 
   const loggers = await createLoggers({
     service: 'api',
