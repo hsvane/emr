@@ -84,9 +84,58 @@ is_locale_list()    {
   local -a items
   IFS=',' read -r -a items <<<"$1"
   (( ${#items[@]} > 0 )) || return 1
-  for item in "${items[@]}"; do is_locale "${item// /}" || return 1; done
+  for item in "${items[@]}"; do is_known_locale "${item// /}" || return 1; done
 }
+# has_catalog <locale> — the panel refuses to start with a locale that has no message catalog.
+has_catalog() {
+  [[ -d "packages/i18n/messages/$1" ]] && return 0
+  local available
+  available="$(cd packages/i18n/messages && printf '%s ' */ | tr -d /)"
+  info "no message catalog for '$1' (available: ${available% }); add packages/i18n/messages/$1/ first"
+  return 1
+}
+is_known_locale() { is_locale "$1" && has_catalog "$1"; }
 is_data_dir() { [[ -n "$1" && "$1" != *[[:space:]]* ]]; }
+
+# pnpm_usable — pnpm is on PATH and runs. On Windows it must also run from cmd.exe, which is
+# how package scripts call a nested `pnpm`: an npm install with ignore-scripts=true leaves
+# pnpm 12's sh placeholder instead of its native binary, and cmd.exe cannot run that. The
+# corepack variable makes a freshly enabled shim download the pinned version without asking.
+pnpm_usable() {
+  has_cmd pnpm || return 1
+  if is_windows; then
+    COREPACK_ENABLE_DOWNLOAD_PROMPT=0 MSYS2_ARG_CONV_EXCL='*' cmd.exe /d /c 'pnpm --version' >/dev/null 2>&1
+  else
+    COREPACK_ENABLE_DOWNLOAD_PROMPT=0 pnpm --version >/dev/null 2>&1
+  fi
+}
+
+# install_pnpm <problem> — offers to install the pnpm pinned in package.json ("packageManager").
+# Tries corepack first (ships with Node 24, no global package) and falls back to `npm install
+# -g`, which also covers corepack failing to write its shims (C:\Program Files\nodejs without
+# admin, /usr/bin without root). Only on a terminal: CI must provide pnpm itself. Returns 0
+# when pnpm_usable holds afterwards.
+install_pnpm() {
+  local version
+  version="$(sed -n 's/.*"packageManager": *"pnpm@\([^"+]*\).*/\1/p' package.json)"
+  version="${version:-latest}"
+  prompt_interactive || return 1
+  has_cmd node || return 1
+  confirm "$1 Install pnpm@$version now?" y || return 1
+  if has_cmd corepack && corepack enable pnpm >/dev/null 2>&1; then
+    hash -r
+    pnpm_usable && return 0
+  fi
+  if has_cmd npm; then
+    info "installing pnpm@$version with npm (global)"
+    # pnpm 12 puts its native binary in place from an install script: allow it for this
+    # install even when the npm config sets ignore-scripts=true. Reinstalling the same
+    # version over a broken one runs it too.
+    npm install -g --ignore-scripts=false "pnpm@$version" && hash -r && pnpm_usable && return 0
+  fi
+  err "could not install pnpm automatically."
+  return 1
+}
 
 managed_services_enabled() {
   [[ "${CUR[SERVICES_DB_MANAGED]}" == true || "${CUR[SERVICES_MAILPIT_ENABLED]}" == true ||
@@ -107,8 +156,11 @@ preflight() {
   else
     ok "node $(node --version)"
   fi
-  if ! has_cmd pnpm; then
-    err "pnpm is required. Enable it with 'corepack enable' (Node ships corepack) or see https://pnpm.io/installation."
+  if ! has_cmd pnpm && ! install_pnpm 'pnpm is not installed.'; then
+    err "pnpm is required. Enable it with 'corepack enable pnpm' (Node ships corepack), 'npm install -g pnpm' or see https://pnpm.io/installation."
+    missing=1
+  elif ! pnpm_usable && ! install_pnpm "pnpm ($(command -v pnpm)) is installed but does not run$(is_windows && printf ' from cmd.exe'): its native binary is missing (npm ignore-scripts=true?)."; then
+    err "pnpm is broken. Reinstall it with 'npm install -g --ignore-scripts=false pnpm' or 'corepack enable pnpm'."
     missing=1
   else
     ok "pnpm $(pnpm --version)"
@@ -176,7 +228,7 @@ prompt_application() {
   ask APP_ENV 'Environment (development | test | production)' is_enum 'development|test|production'
   ask APP_URL 'Public URL of the panel' is_url
   ask APP_API_URL 'Public URL of the API as seen by browsers' is_url
-  ask APP_DEFAULT_LOCALE 'Default locale' is_locale
+  ask APP_DEFAULT_LOCALE 'Default locale' is_known_locale
   ask APP_SUPPORTED_LOCALES 'Supported locales (comma-separated)' is_locale_list
 }
 
@@ -480,6 +532,93 @@ generate_files() {
 }
 
 # ---------------------------------------------------------------------------------------------
+# Database steps 9–12 never abort the run on their own (spec §5.7): a failure is diagnosed, the
+# fix that applies is offered, and what could not run is listed by the summary with its command.
+# ---------------------------------------------------------------------------------------------
+
+PENDING=()
+DB_BLOCKED=''
+DB_STEP_OUTPUT=''
+DB_FIX=''
+
+fix_start_db() { confirm 'Start the database now (./script/service.sh start db) and retry?' y && ./script/service.sh start db; }
+fix_generate() { confirm 'Regenerate the configuration files now (pnpm config:generate) and retry?' y && pnpm config:generate; }
+
+# db_diagnose <output> — explains a failed database command from its output and sets DB_FIX to
+# the function that repairs it, when one can.
+db_diagnose() {
+  local out="$1" port="${CUR[SERVICES_DB_PORT]}" managed="${CUR[SERVICES_DB_MANAGED]}"
+  DB_FIX=''
+  case "$out" in
+    *'Cannot connect to the Docker daemon'*|*'docker daemon is not running'*|*'error during connect'*)
+      warn 'Docker is not running: start Docker Desktop (or the docker service), then retry' ;;
+    *'port is already allocated'*|*'address already in use'*|*'Only one usage of each socket address'*)
+      warn "port $port is taken by another process: stop it, or choose another database port with ./script/reconfigure.sh" ;;
+    *'is older than mjolnir.config'*)
+      warn 'the generated .env files are older than mjolnir.config'
+      DB_FIX=fix_generate ;;
+    *ECONNREFUSED*|*ETIMEDOUT*|*ENOTFOUND*|*EHOSTUNREACH*|*'Connection refused'*)
+      if [[ "$managed" == true ]]; then
+        warn "the database is not accepting connections on port $port"
+        DB_FIX=fix_start_db
+      else
+        warn 'the database in DB_URL cannot be reached: start it, or correct DB_URL with ./script/reconfigure.sh'
+      fi ;;
+    *'Access denied'*|*'password authentication failed'*)
+      if [[ "$managed" == true ]]; then
+        warn "the database rejects the credentials: ${CUR[SERVICES_DATA_DIR]}/db/${CUR[DB_DRIVER]} was created with another DB user or password"
+        warn 'put the previous credentials back with ./script/reconfigure.sh, or stop the database, delete that directory (erases the local database) and run it again'
+      else
+        warn 'the database rejects the credentials in DB_URL: correct them with ./script/reconfigure.sh'
+      fi ;;
+    *'Unknown database'*|*'database "'*'" does not exist'*)
+      warn 'the database named in DB_URL does not exist: create it on the server, or correct DB_URL with ./script/reconfigure.sh' ;;
+    *)
+      warn 'the cause is in the output above (the last "caused by:" line is the database error)' ;;
+  esac
+}
+
+# Copies stdin to stdout and stderr. Not `tee /dev/stderr`: reopening /dev/stderr truncates it
+# when stderr is a file (`./script/reconfigure.sh >setup.log 2>&1`).
+tee_stderr() {
+  local line
+  while IFS= read -r line || [[ -n "$line" ]]; do
+    printf '%s\n' "$line"
+    printf '%s\n' "$line" >&2
+  done
+}
+
+# db_step <description> <command...> — runs a database command, showing its output and keeping it
+# in DB_STEP_OUTPUT (memory only: the seed prints the first owner's password). On failure it
+# explains the likely cause and, on a terminal, offers the automatic fix, a retry, continuing
+# without it or aborting. Continuing (the only choice without a terminal) records the command in
+# PENDING and skips the database steps after it, which depend on it.
+db_step() {
+  local what="$1" choice
+  shift
+  if [[ -n "$DB_BLOCKED" ]]; then
+    skip "$what: needs '$DB_BLOCKED' first"
+    PENDING+=("$*")
+    return 1
+  fi
+  while true; do
+    DB_STEP_OUTPUT="$("$@" 2>&1 | tee_stderr)" && return 0
+    err "$what failed"
+    db_diagnose "$DB_STEP_OUTPUT"
+    prompt_interactive || break
+    [[ -n "$DB_FIX" ]] && "$DB_FIX" && continue
+    prompt_enum choice 'What now?' continue 'retry|continue|abort'
+    case "$choice" in
+      continue) break ;;
+      abort) die 2 "$what failed" ;;
+    esac
+  done
+  DB_BLOCKED="$what"
+  PENDING+=("$*")
+  return 1
+}
+
+# ---------------------------------------------------------------------------------------------
 # 9. Database
 # ---------------------------------------------------------------------------------------------
 
@@ -491,7 +630,7 @@ start_database() {
       warn 'install Docker, or set SERVICES_DB_MANAGED=false and point DB_URL to an external server'
       return
     fi
-    ./script/service.sh start db || die 2 'the database did not become healthy'
+    db_step 'start the database' ./script/service.sh start db || true
     return
   fi
   local parts=()
@@ -521,9 +660,9 @@ migrate() {
     skip 'database not running (docker compose missing)'
     return
   fi
-  pnpm db:migrate:system || die 2 'system migrations failed'
+  db_step 'system migrations' pnpm db:migrate:system || return 0
   if [[ "${CUR[TENANCY_MODE]}" == multi ]]; then
-    pnpm db:migrate:tenants || die 2 'tenant migrations failed'
+    db_step 'tenant migrations' pnpm db:migrate:tenants || true
   fi
 }
 
@@ -537,7 +676,7 @@ seed() {
     skip 'database not running (docker compose missing)'
     return
   fi
-  SEED_OUTPUT="$(pnpm seed | tee /dev/stderr)" || die 2 'seed failed'
+  if db_step 'seed' pnpm seed; then SEED_OUTPUT="$DB_STEP_OUTPUT"; fi
 }
 
 # ---------------------------------------------------------------------------------------------
@@ -554,9 +693,12 @@ import_legacy_settings() {
     warn "database not running: $LEGACY_FILE kept for the next run"
     return
   fi
-  pnpm settings:import-legacy --file "$MJ_ROOT/$LEGACY_FILE" || die 2 'legacy settings import failed'
-  rm -f "$LEGACY_FILE"
-  ok 'moved keys imported into the platform settings (Settings of the system tenant)'
+  if db_step 'legacy settings import' pnpm settings:import-legacy --file "$MJ_ROOT/$LEGACY_FILE"; then
+    rm -f "$LEGACY_FILE"
+    ok 'moved keys imported into the platform settings (Settings of the system tenant)'
+  else
+    warn "$LEGACY_FILE kept for the next run"
+  fi
 }
 
 # ---------------------------------------------------------------------------------------------
@@ -579,6 +721,12 @@ summary() {
     # Only the human lines of the seed: its JSON log lines mention the email too.
     printf '%s\n' "$SEED_OUTPUT" | grep -v '^{' | grep -i 'assword\|email' | sed 's/^/    /'
   fi
+  if (( ${#PENDING[@]} > 0 )); then
+    log ''
+    warn 'not finished. Once the cause above is fixed, run ./script/reconfigure.sh again, or:'
+    local pending
+    for pending in "${PENDING[@]}"; do log "    $pending"; done
+  fi
   log ''
   log "  Next: ./script/service.sh start"
 }
@@ -597,3 +745,4 @@ migrate
 seed
 import_legacy_settings
 summary
+(( ${#PENDING[@]} == 0 )) || exit 2

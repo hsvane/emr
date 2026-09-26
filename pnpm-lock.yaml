@@ -512,6 +512,9 @@ importers:
 
   packages/config:
     dependencies:
+      '@mjolnir/i18n':
+        specifier: workspace:*
+        version: link:../i18n
       '@sinclair/typebox':
         specifier: ^0.34.41
         version: 0.34.52

@@ -100,6 +100,36 @@ service_port() {
   esac
 }
 
+# local_host <host> — the host name to print in a local URL: loopback and wildcard binds are
+# reachable as localhost.
+local_host() {
+  case "$1" in ''|127.0.0.1|0.0.0.0|::|'[::]'|'::1'|'[::1]') printf 'localhost' ;; *) printf '%s' "$1" ;; esac
+}
+
+# with_public_url <local-url> <public-url> — the local URL, plus the public one (APP_URL,
+# APP_API_URL) when it points somewhere else, e.g. the API behind the panel's /api proxy.
+with_public_url() {
+  if [[ -n "$2" && "${2%/}" != "${1%/}" ]]; then printf '%s, %s (public)' "$1" "${2%/}"; else printf '%s' "$1"; fi
+}
+
+# service_url <service> — where a service is reached from the host (for status); "-" when it
+# publishes nothing (loki, alloy, the worker).
+service_url() {
+  case "$1" in
+    postgres)       printf 'postgres://localhost:%s' "$(cfg SERVICES_DB_PORT)" ;;
+    mariadb)        printf 'mysql://localhost:%s' "$(cfg SERVICES_DB_PORT)" ;;
+    mailpit)        printf 'http://localhost:%s, smtp://localhost:%s' "$(cfg SERVICES_MAILPIT_UI_PORT)" "$(cfg SERVICES_MAILPIT_SMTP_PORT)" ;;
+    minio)          printf 'http://localhost:%s (console), http://localhost:%s (S3 API)' "$(cfg SERVICES_MINIO_CONSOLE_PORT)" "$(cfg SERVICES_MINIO_PORT)" ;;
+    redis)          printf 'redis://localhost:%s' "$(cfg SERVICES_REDIS_PORT)" ;;
+    libretranslate) printf 'http://localhost:%s' "$(cfg SERVICES_LIBRETRANSLATE_PORT)" ;;
+    prometheus)     printf 'http://localhost:%s' "$(cfg SERVICES_PROMETHEUS_PORT)" ;;
+    grafana)        printf 'http://localhost:%s' "$(cfg SERVICES_GRAFANA_PORT)" ;;
+    api)            with_public_url "http://$(local_host "$(cfg SERVICES_API_HOST)"):$(api_port)" "$(cfg APP_API_URL)" ;;
+    panel)          with_public_url "http://localhost:$(panel_port)" "$(cfg APP_URL)" ;;
+    *)              printf -- '-' ;;
+  esac
+}
+
 # compose_state <service> — "<state> <health>" from the container: running/exited/absent and
 # healthy/unhealthy/starting/none. Empty output when docker is unavailable.
 compose_state() {
@@ -333,24 +363,29 @@ cmd_stop() {
   esac
 }
 
-# status_row <name> <state> <pid> <port> <health> <log>
-status_row() { printf '%-16s %-10s %-8s %-11s %-18s %s\n' "$@"; }
+# status_row <name> <state> <pid> <port> <health> <log> <url> — the LOG column is as wide as
+# cmd_status's log_width (the log paths depend on LOG_DIR).
+status_row() { printf '%-16s %-10s %-8s %-11s %-18s %-*s %s\n' "$1" "$2" "$3" "$4" "$5" "$log_width" "$6" "$7"; }
 
 cmd_status() {
   local -a services=()
-  local name state pid port health log staleness unhealthy=0
+  local name state pid port health log staleness unhealthy=0 log_width=19
   mapfile -t services < <(infra_services)
-  status_row NAME STATE PID PORT HEALTH LOG
+  for name in api worker panel; do
+    log="$(log_file "$name")"
+    (( ${#log} <= log_width )) || log_width=${#log}
+  done
+  status_row NAME STATE PID PORT HEALTH LOG URL
   for name in "${services[@]}"; do
     if [[ -z "$DOCKER_COMPOSE" ]]; then
-      status_row "$name" unavailable - "$(service_port "$name")" 'docker missing' -
+      status_row "$name" unavailable - "$(service_port "$name")" 'docker missing' - "$(service_url "$name")"
       continue
     fi
     read -r state health < <(compose_state "$name")
     case "$state/$health" in
-      running/healthy|running/none) status_row "$name" running - "$(service_port "$name")" "$health" 'docker compose logs' ;;
-      running/*) status_row "$name" unhealthy - "$(service_port "$name")" "$health" 'docker compose logs'; unhealthy=1 ;;
-      *) status_row "$name" stopped - "$(service_port "$name")" - - ;;
+      running/healthy|running/none) status_row "$name" running - "$(service_port "$name")" "$health" 'docker compose logs' "$(service_url "$name")" ;;
+      running/*) status_row "$name" unhealthy - "$(service_port "$name")" "$health" 'docker compose logs' "$(service_url "$name")"; unhealthy=1 ;;
+      *) status_row "$name" stopped - "$(service_port "$name")" - - "$(service_url "$name")" ;;
     esac
   done
   for name in api worker panel; do
@@ -360,9 +395,9 @@ cmd_status() {
       pid="$(proc_pid "$name")"
       health="$(proc_health "$name")"
       if [[ "$health" == healthy || "$health" == - ]]; then state=running; else state=unhealthy; unhealthy=1; fi
-      status_row "$name" "$state" "$pid" "$port" "$health" "$log"
+      status_row "$name" "$state" "$pid" "$port" "$health" "$log" "$(service_url "$name")"
     else
-      status_row "$name" stopped - "$port" - "$log"
+      status_row "$name" stopped - "$port" - "$log" "$(service_url "$name")"
     fi
   done
   staleness="$(config_staleness)"

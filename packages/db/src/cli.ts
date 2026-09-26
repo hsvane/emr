@@ -5,8 +5,8 @@
  * generated `packages/db/.env`; exit code 1 on any failure. This is the only place the package
  * prints to the console: the owner credentials are shown once here and nowhere else.
  */
-// First: pins DB_DRIVER before the schema modules below pick their dialect.
-import './cli-driver.js';
+// First: selects the dialect before any table definition loads (see driver.ts).
+import './preload.js';
 
 import { readFileSync } from 'node:fs';
 
@@ -15,6 +15,7 @@ import pino from 'pino';
 import { REPO_ROOT, parseEncryptionKeys, parseMjolnirConfig } from '@mjolnir/config';
 import { envKeyProvider } from '@mjolnir/crypto';
 
+import { assertDbDriver } from './driver.js';
 import { loadDbEnv } from './env.js';
 import { migrateSystem, migrateTenants, migrationStatus } from './migrate/index.js';
 import { seedSystem } from './seed/index.js';
@@ -56,6 +57,7 @@ async function main(argv: string[]): Promise<number> {
   }
   const { file, ...options } = flags(argv.slice(1));
   const { config } = loadDbEnv();
+  assertDbDriver(config.DB_DRIVER);
   const log = pino({ level: config.DB_LOG_QUERIES ? 'debug' : 'info' });
   const keys = () => {
     const parsed = parseEncryptionKeys(config.SECURITY_ENCRYPTION_KEYS);
@@ -125,10 +127,20 @@ async function main(argv: string[]): Promise<number> {
   }
 }
 
+/** The message and every `cause` below it: Drizzle wraps the driver error, which says why. */
+function describeError(err: unknown): string {
+  const lines: string[] = [];
+  for (let current = err, depth = 0; current !== undefined && depth < 5; depth += 1) {
+    lines.push(current instanceof Error ? current.message : String(current));
+    current = current instanceof Error ? current.cause : undefined;
+  }
+  return lines.join('\ncaused by: ');
+}
+
 main(process.argv.slice(2)).then(
   (code) => process.exit(code),
   (err: unknown) => {
-    console.error(err instanceof Error ? err.message : String(err));
+    console.error(describeError(err));
     process.exit(1);
   },
 );

@@ -165,6 +165,14 @@ describe('validateConfig', () => {
       );
     });
 
+    it('APP_SUPPORTED_LOCALES must have a message catalog for every locale', () => {
+      expectProblem(
+        withSecrets({ APP_SUPPORTED_LOCALES: 'en,es,dk' }),
+        'APP_SUPPORTED_LOCALES',
+        /no message catalog for "dk" \(available: en, es;/,
+      );
+    });
+
     it('APP_BASE_DOMAIN must be a hostname; multi mode without DB_ADMIN_URL warns', () => {
       expectProblem(withSecrets({ APP_BASE_DOMAIN: 'not a host' }), 'APP_BASE_DOMAIN', /hostname/);
       // An empty APP_BASE_DOMAIN falls back to "localhost", so subdomain resolution always has one.

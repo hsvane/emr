@@ -7,12 +7,12 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
+    "./driver": "./src/driver.ts",
     "./dsl": "./src/dsl/index.ts",
     "./sql": "./src/sql/index.ts",
     "./schema/tenant": "./src/schema/tenant/index.ts",
     "./schema/platform": "./src/schema/platform/index.ts",
     "./client": "./src/client.ts",
-    "./driver-env": "./src/driver-env.ts",
     "./testing": "./src/testing/postgres.ts",
     "./testing/mariadb": "./src/testing/mariadb.ts"
   },

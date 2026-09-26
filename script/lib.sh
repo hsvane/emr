@@ -319,7 +319,10 @@ random_hex()    { openssl rand -hex "${1:-24}" | tr -d '\r\n'; }
 
 # http_status <url> — HTTP status code, "000" when unreachable. Needs curl.
 http_status() {
-  curl -s -o /dev/null -w '%{http_code}' --max-time "${2:-3}" "$1" 2>/dev/null || printf '000'
+  local code
+  # curl already writes "000" when it cannot connect, then exits non-zero.
+  code="$(curl -s -o /dev/null -w '%{http_code}' --max-time "${2:-3}" "$1" 2>/dev/null)" || true
+  printf '%s' "${code:-000}"
 }
 
 # tcp_open <host> <port> — true when something listens there (bash /dev/tcp, no nc needed).
