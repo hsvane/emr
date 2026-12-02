@@ -5,6 +5,10 @@
 import { createBrowserRouter, type RouteObject } from 'react-router';
 
 import { AppShell } from '@/components/layout/app-shell';
+import { AdminPage } from '@/features/admin/admin-page';
+import { CatalogsPage } from '@/features/admin/catalogs-page';
+import { OrganizationsPage } from '@/features/admin/organizations-page';
+import { ProtocolsPage } from '@/features/admin/protocols-page';
 import { AiPage } from '@/features/ai/ai-page';
 import { ApiKeysPage } from '@/features/api-keys/api-keys-page';
 import { AuditPage } from '@/features/audit/audit-page';
@@ -24,24 +28,32 @@ import {
 } from '@/features/auth/session';
 import { ChannelsPage } from '@/features/channels/channels-page';
 import { SelectAssetsPage } from '@/features/channels/select-assets-page';
+import { PatientChartPage } from '@/features/chart/patient-chart-page';
 import { EmailLogPage } from '@/features/email/email-log-page';
+import { IndexPage } from '@/features/emr/index-page';
 import { NotFoundPage } from '@/features/errors/not-found-page';
 import { RouteErrorPage } from '@/features/errors/route-error-page';
 import { FilesPage } from '@/features/files/files-page';
-import { HomePage } from '@/features/home/home-page';
 import { InboxPage } from '@/features/inbox/inbox-page';
 import { JobsPage } from '@/features/jobs/jobs-page';
+import { NewPatientPage } from '@/features/patients/new-patient-page';
+import { PatientsPage } from '@/features/patients/patients-page';
 import { NewTenantPage } from '@/features/platform/new-tenant-page';
 import { PlatformJobsPage } from '@/features/platform/platform-jobs-page';
 import { TenantDetailPage } from '@/features/platform/tenant-detail-page';
 import { TenantsPage } from '@/features/platform/tenants-page';
-import { PostsPage } from '@/features/publishing/posts-page';
+import { ReportsPage } from '@/features/reports/reports-page';
 import { RoleEditPage } from '@/features/roles/role-edit-page';
 import { RolesPage } from '@/features/roles/roles-page';
+import { RoundPage } from '@/features/rounds/round-page';
+import { RoundsPage } from '@/features/rounds/rounds-page';
 import { SettingsPage } from '@/features/settings/settings-page';
+import { ReviewDaysPage } from '@/features/surgery/review-days-page';
 import { TranslationsReviewPage } from '@/features/translations/review-page';
 import { UserDetailPage } from '@/features/users/user-detail-page';
 import { UsersPage } from '@/features/users/users-page';
+import { GroupMessagePage } from '@/features/whatsapp/group-message-page';
+import { WhatsAppAdminPage } from '@/features/whatsapp/whatsapp-admin-page';
 
 export const routes: RouteObject[] = [
   {
@@ -113,7 +125,131 @@ export const routes: RouteObject[] = [
     ),
     errorElement: <RouteErrorPage />,
     children: [
-      { index: true, handle: { page: '/' }, element: <HomePage /> },
+      { index: true, handle: { page: '/' }, element: <IndexPage /> },
+      {
+        path: 'patients',
+        handle: { page: '/patients' },
+        element: (
+          <RequirePermission permission="patients.read">
+            <PatientsPage />
+          </RequirePermission>
+        ),
+      },
+      {
+        path: 'patients/new',
+        handle: { page: '/patients/new' },
+        element: (
+          <RequirePermission permission="patients.write">
+            <NewPatientPage />
+          </RequirePermission>
+        ),
+      },
+      {
+        path: 'patients/:id',
+        handle: { page: '/patients/:id' },
+        element: (
+          <RequirePermission permission="patients.read">
+            <PatientChartPage />
+          </RequirePermission>
+        ),
+      },
+      {
+        path: 'rounds',
+        handle: { page: '/rounds' },
+        element: (
+          <RequirePermission permission="rounds.read">
+            <RoundsPage />
+          </RequirePermission>
+        ),
+      },
+      {
+        path: 'rounds/review-days',
+        handle: { page: '/rounds/review-days' },
+        element: (
+          <RequirePermission permission="rounds.read">
+            <ReviewDaysPage />
+          </RequirePermission>
+        ),
+      },
+      {
+        path: 'rounds/:id',
+        handle: { page: '/rounds/:id' },
+        element: (
+          <RequirePermission permission="rounds.read">
+            <RoundPage />
+          </RequirePermission>
+        ),
+      },
+      {
+        path: 'rounds/:id/:tab',
+        handle: { page: '/rounds/:id/:tab' },
+        element: (
+          <RequirePermission permission="rounds.read">
+            <RoundPage />
+          </RequirePermission>
+        ),
+      },
+      {
+        path: 'reports',
+        handle: { page: '/reports' },
+        element: (
+          <RequirePermission permission="reports.read">
+            <ReportsPage />
+          </RequirePermission>
+        ),
+      },
+      {
+        path: 'whatsapp',
+        handle: { page: '/whatsapp' },
+        element: (
+          <RequirePermission permission="whatsapp.send">
+            <GroupMessagePage />
+          </RequirePermission>
+        ),
+      },
+      {
+        path: 'admin',
+        handle: { page: '/admin' },
+        element: (
+          <AdminPage />
+        ),
+      },
+      {
+        path: 'admin/organizations',
+        handle: { page: '/admin/organizations' },
+        element: (
+          <RequirePermission permission="patients.read">
+            <OrganizationsPage />
+          </RequirePermission>
+        ),
+      },
+      {
+        path: 'admin/catalogs',
+        handle: { page: '/admin/catalogs' },
+        element: (
+          <RequirePermission permission="catalogs.manage">
+            <CatalogsPage />
+          </RequirePermission>
+        ),
+      },
+      {
+        path: 'admin/protocols',
+        handle: { page: '/admin/protocols' },
+        element: (
+          <RequirePermission permission="catalogs.manage">
+            <ProtocolsPage />
+          </RequirePermission>
+        ),
+      },
+      {
+        path: 'admin/whatsapp',
+        handle: { page: '/admin/whatsapp' },
+        element: (
+          <RequirePermission permission="whatsapp.manage">
+            <WhatsAppAdminPage />
+          </RequirePermission>
+        ),
+      },
       { path: 'profile', handle: { page: '/profile' }, element: <ProfilePage /> },
       {
         path: 'users',
@@ -203,15 +339,6 @@ export const routes: RouteObject[] = [
         element: (
           <RequirePermission permission="translations.review">
             <TranslationsReviewPage />
-          </RequirePermission>
-        ),
-      },
-      {
-        path: 'posts',
-        handle: { page: '/posts' },
-        element: (
-          <RequirePermission permission="posts.read">
-            <PostsPage />
           </RequirePermission>
         ),
       },

@@ -17,7 +17,7 @@ import { useLogout } from '@/features/auth/session';
 import { changeLocale } from '@/i18n';
 import { env } from '@/lib/env';
 
-import { useNavItems } from './nav-items.js';
+import { useAdminItems, useNavItems } from './nav-items.js';
 
 interface Command {
   id: string;
@@ -36,7 +36,9 @@ export function CommandPalette({ onLocaleChange }: { onLocaleChange?: (locale: L
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const logout = useLogout();
-  const navItems = useNavItems();
+  const mainItems = useNavItems();
+  const adminItems = useAdminItems();
+  const navItems = useMemo(() => [...mainItems, ...adminItems], [mainItems, adminItems]);
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [active, setActive] = useState(0);

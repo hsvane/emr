@@ -12,6 +12,7 @@ import {
   loadTranslatableSources,
   sourceHash,
   translatableEntry,
+  translatableOrganizations,
   type TranslatableEntry,
   type TranslatableSource,
 } from '@mjolnir/db';
@@ -40,6 +41,7 @@ import {
 } from './repository.js';
 import type { RequestContext } from '../../lib/context.js';
 import { cursorCodec, type CursorCodec, type CursorPayload } from '../../lib/cursor.js';
+import { inScope, orgScope } from '../../lib/org-scope.js';
 import { AppError } from '../../lib/problem.js';
 import type { RateLimitStore } from '../../stores/rate-limit-store.js';
 
@@ -84,9 +86,23 @@ export function entryOr404(entityType: string, field: string): TranslatableEntry
   return entry;
 }
 
-/** Translations reveal the entity's text, so they need the permission that reads the entity. */
-export function requireEntityRead(ctx: RequestContext, entry: TranslatableEntry): void {
+/**
+ * Translations reveal the entity's text, so they need the permission that reads the entity and,
+ * for organization-scoped entities (EMR, plan/14), the row's organization in the caller's scope
+ * (404 otherwise, like the entity's own routes).
+ */
+export async function requireEntityRead(
+  ctx: RequestContext,
+  entry: TranslatableEntry,
+  entityId: string,
+): Promise<void> {
   ctx.require(entry.readPermission);
+  if (!entry.organization) return;
+  const orgs = await translatableOrganizations(ctx.db.read, entry, [entityId]);
+  const organizationId = orgs.get(entityId);
+  if (!organizationId || !inScope(await orgScope(ctx), organizationId)) {
+    throw new AppError({ status: 404, code: 'not_found' });
+  }
 }
 
 const sameLanguage = (a: string, b: string) =>
@@ -241,7 +257,7 @@ export async function requestTranslation(
   requestedLocale: string,
 ): Promise<Translation> {
   const entry = entryOr404(params.entityType, params.field);
-  requireEntityRead(ctx, entry);
+  await requireEntityRead(ctx, entry, params.entityId);
   const targetLocale = targetLocaleOf(deps.config, requestedLocale);
   let outcome: TranslateOutcome;
   try {
@@ -271,7 +287,7 @@ export async function reviewTranslation(
   body: { targetLocale: string; text: string },
 ): Promise<Translation> {
   const entry = entryOr404(params.entityType, params.field);
-  requireEntityRead(ctx, entry);
+  await requireEntityRead(ctx, entry, params.entityId);
   const [source] = await loadTranslatableSources(ctx.db.write, entry, [params.entityId]);
   if (!source || !source.text) throw new AppError({ status: 404, code: 'not_found' });
   const targetLocale = targetLocaleOf(deps.config, body.targetLocale);
@@ -372,6 +388,24 @@ export function reviewQueueCursor(secret: string): CursorCodec {
   return cursorCodec(secret, 'translations');
 }
 
+/** Ids of translation rows whose organization-scoped entity lies outside the caller's scope. */
+async function outOfScopeRows(
+  ctx: RequestContext,
+  rows: readonly TranslationRow[],
+): Promise<Set<string>> {
+  const out = new Set<string>();
+  const scoped = rows.filter((row) => translatableEntry(row.entityType, row.field)?.organization);
+  if (scoped.length === 0) return out;
+  const scope = await orgScope(ctx);
+  for (const row of scoped) {
+    const entry = translatableEntry(row.entityType, row.field) as TranslatableEntry;
+    const orgs = await translatableOrganizations(ctx.db.read, entry, [row.entityId]);
+    const organizationId = orgs.get(row.entityId);
+    if (!organizationId || !inScope(scope, organizationId)) out.add(row.id);
+  }
+  return out;
+}
+
 /** Pages scanned for `status = stale`, which is computed from the current sources (§15.4). */
 const STALE_SCAN_PAGES = 10;
 
@@ -426,10 +460,11 @@ export async function reviewQueue(
     const pageRows = rows.slice(0, limit);
     more = rows.length > limit;
     const sources = await currentSources(ctx, pageRows);
+    const outOfScope = await outOfScopeRows(ctx, pageRows);
     for (const row of pageRows) {
       last = row;
       const entry = translatableEntry(row.entityType, row.field);
-      if (!entry || !ctx.can(entry.readPermission)) continue;
+      if (!entry || !ctx.can(entry.readPermission) || outOfScope.has(row.id)) continue;
       const source = sources.get(`${row.entityType}.${row.field}:${row.entityId}`);
       const currentHash = source?.text ? sourceHash(source.text) : null;
       const translation = toTranslation(row, currentHash);

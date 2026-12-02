@@ -48,9 +48,6 @@
   "db_admin_unconfigured": "Las bases de datos gestionadas no están configuradas",
   "impersonation_disabled": "La suplantación no está permitida para este tenant",
   "impersonation_role_missing": "El rol de acceso de soporte no existe",
-  "post_status_conflict": "La publicación no está en un estado que permita esto",
-  "post_invalid": "La publicación no se puede publicar tal como está",
-  "scheduled_at_past": "La hora programada ya ha pasado",
   "ai_disabled": "La IA no está habilitada para este tenant",
   "ai_feature_disabled": "Esta capacidad de IA no está habilitada para este tenant",
   "ai_provider_not_configured": "No hay ningún proveedor de IA configurado para esta capacidad",
@@ -61,9 +58,14 @@
   "translation_entity_not_allowed": "Este contenido no se puede enviar al proveedor de traducción",
   "translation_failed": "El proveedor de traducción no pudo traducir este texto",
   "translation_not_needed": "No hay nada que traducir",
+  "guardian_required": "Un paciente menor de 18 años necesita al menos un contacto que sea tutor legal",
+  "next_step_required": "Todo paciente activo necesita un próximo paso abierto",
+  "invalid_transition": "Este cambio de estado no está permitido",
+  "specialty_forbidden": "Solo puedes editar las pestañas de tus propias especialidades",
+  "not_author": "Solo el autor puede editar esta nota",
+  "invalid_link": "Enlace no válido",
+  "no_recipients": "Ningún contacto de los pacientes seleccionados puede recibir este mensaje",
   "details": {
-    "validation_failed": "{count} campo(s) no superaron la validación",
-    "post_status_conflict": "La publicación está en estado {status}; esta acción requiere {allowed}",
-    "post_no_failed_targets": "La publicación no tiene destinos fallidos que reintentar"
+    "validation_failed": "{count} campo(s) no superaron la validación"
   }
 }

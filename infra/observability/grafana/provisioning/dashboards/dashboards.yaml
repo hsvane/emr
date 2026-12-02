@@ -6,7 +6,7 @@ apiVersion: 1
 providers:
   - name: mjolnir
     orgId: 1
-    folder: Mjolnir
+    folder: Cleft Care EMR
     type: file
     disableDeletion: false
     updateIntervalSeconds: 30

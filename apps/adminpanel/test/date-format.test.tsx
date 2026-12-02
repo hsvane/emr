@@ -90,7 +90,6 @@ describe('DatePicker', () => {
 describe('settings tabs', () => {
   it('groups related registry groups and keeps unknown ones visible', () => {
     expect(tabOfGroup('inbox')).toBe('messaging');
-    expect(tabOfGroup('publishing')).toBe('messaging');
     expect(tabOfGroup('ai')).toBe('ai');
     expect(tabOfGroup('something_new')).toBe('system');
     expect(tabsOf([{ group: 'ai' }, { group: 'general' }, { group: 'jobs' }])).toEqual([

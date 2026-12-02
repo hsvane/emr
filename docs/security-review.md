@@ -73,8 +73,7 @@ test coverage, though the files module (§11.5) already defends each case archit
 
 ## 5. SSRF tests on every user-supplied URL path
 
-**Finding:** three paths take a user-supplied URL. Link posts and media URLs (`posts/jobs.ts`,
-`integrations/jobs.ts`) already go through `safeFetch` (`apps/api/src/lib/safe-fetch.ts`), the
+**Finding:** three paths take a user-supplied URL. Inbound media URLs (`integrations/jobs.ts`) already go through `safeFetch` (`apps/api/src/lib/safe-fetch.ts`), the
 single choke point for outbound HTTP — it resolves DNS first and rejects private/loopback/link-local
 results, and is already covered by `safe-fetch.test.ts` (`refuses literal private addresses without
 touching the network`, `refuses host names that resolve to private addresses`, redirect/size/timeout

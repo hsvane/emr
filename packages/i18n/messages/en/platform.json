@@ -64,8 +64,8 @@
     "dsn_failed": "Connection failed",
     "dsn_contents": {
       "empty": "The database is empty.",
-      "mjolnir": "The database already holds a Mjolnir schema.",
-      "foreign": "The database holds tables that are not from Mjolnir."
+      "mjolnir": "The database already holds a Cleft Care EMR schema.",
+      "foreign": "The database holds tables that are not from Cleft Care EMR."
     },
     "dsn_schema_version": "Schema version {{version}}",
     "dsn_can_create": "The user can create tables.",

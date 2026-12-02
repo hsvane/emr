@@ -1,0 +1,41 @@
+{
+  "title": "Reports",
+  "description": "Seen, operated and Not operated patients, procedures, holds and complications.",
+  "empty": "No data for this selection.",
+  "filters": {
+    "round": "Round",
+    "all_rounds": "All rounds",
+    "from": "From",
+    "to": "To"
+  },
+  "totals": {
+    "seen": "Seen",
+    "operated": "Operated",
+    "not_operated": "Not operated"
+  },
+  "sections": {
+    "by_procedure": "Operated by procedure",
+    "not_operated_by_reason": "Not operated by reason",
+    "holds_by_reason": "On hold by reason",
+    "by_status": "Patients by status",
+    "complications": "Complications"
+  },
+  "export": {
+    "title": "Export contacts (CSV)",
+    "description": "A CSV of the contacts of the patients of a list, prepared in the background.",
+    "list": "List",
+    "all_patients": "All patients",
+    "button": "Export contacts (CSV)",
+    "preparing": "Preparing…",
+    "lists": {
+      "active": "Active",
+      "minors_ready": "Minors ready",
+      "on_hold": "On hold",
+      "next_step_overdue": "Next step overdue",
+      "orthodontics": "Orthodontics",
+      "speech_therapy": "Speech therapy",
+      "out_of_town": "Out of town",
+      "needs_support": "Needs support"
+    }
+  }
+}

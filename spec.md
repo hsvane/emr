@@ -1,8 +1,8 @@
-# Mjolnir — Technical Specification
+# Cleft Care EMR — Technical Specification
 
 Version 0.1 · 2026-09-19 · Status: baseline for Stage 1 (see `plan/`).
 
-This document is the single technical reference for the Mjolnir starter. `CLAUDE.md` and every file under `plan/` cite sections of this document as `§N` (for example `§6.4`). When code and this document disagree, fix one of them in the same change.
+This document is the single technical reference for the Cleft Care EMR starter. `CLAUDE.md` and every file under `plan/` cite sections of this document as `§N` (for example `§6.4`). When code and this document disagree, fix one of them in the same change.
 
 Conventions: **MUST** / **MUST NOT** / **SHOULD** / **MAY** are normative. Identifiers in `code font` are the exact names used in the repository (tables, interfaces, config keys, scripts).
 
@@ -35,9 +35,9 @@ Conventions: **MUST** / **MUST NOT** / **SHOULD** / **MAY** are normative. Ident
 
 ## 1. Purpose & scope
 
-### 1.1 What Mjolnir is
+### 1.1 What Cleft Care EMR is
 
-Mjolnir is a reusable starter codebase for products that need an administration panel and an HTTP API from day one. It ships:
+Cleft Care EMR is a reusable starter codebase for products that need an administration panel and an HTTP API from day one. It ships:
 
 - `apps/adminpanel`: a React single-page application (the "panel").
 - `apps/api`: a Node.js HTTP API (Fastify) plus a background `worker` process.
@@ -45,7 +45,7 @@ Mjolnir is a reusable starter codebase for products that need an administration 
 
 A new project starts by cloning this repository, running `./script/reconfigure.sh`, then `./script/service.sh start`, and then adding its own modules on top of the conventions described here.
 
-### 1.2 What Mjolnir is not
+### 1.2 What Cleft Care EMR is not
 
 - Not a CMS, not an e-commerce platform, not a public marketing site.
 - Not a hosted SaaS control plane. It contains what a single product needs to run one or many tenants on infrastructure the operator controls.
@@ -96,7 +96,7 @@ When two maxims conflict, the higher one wins and the trade-off is documented in
 | **Driver** | An implementation chosen by configuration: database dialect (`postgres`, `mariadb`), storage (`local`, `s3`), translation provider (`none`, `libretranslate`, `deepl`, `llm`), AI provider (`none`, `openai-compatible`, `anthropic`). |
 | **Cron** | A recurring job declared in code with `defineCron`: `platform` scope runs once per installation, `tenant` scope runs once per active tenant. Configurable at runtime in three layers (§12.6). |
 | **Task** | A one-off unit of work of a declared task type (`defineTask`) executed by the worker with progress, result and cancellation. Created manually, by a routine (`scheduled_tasks`), by the API or by the AI agent (§12.6). |
-| **Channel** | A connected external account used for messaging or publishing: a WhatsApp Business phone number, a Facebook Page, an Instagram professional account. |
+| **Channel** | A connected external account used for messaging: a WhatsApp Business phone number, a Facebook Page, an Instagram professional account. |
 | **Generated file** | A file written by `packages/config` from `mjolnir.config`. It carries a `GENERATED` header and is never edited by hand. |
 | **Step-up** | Re-verifying MFA within a short window before a sensitive action. |
 | **UI locale** | The language the interface is rendered in for the current user. |
@@ -112,7 +112,7 @@ When two maxims conflict, the higher one wins and the trade-off is documented in
 |---|---|---|
 | **Operator** | both | Installs and runs the system; edits `mjolnir.config`; runs scripts; reads logs; deploys. |
 | **Tenant owner / admin** | both | Manages users, roles, settings, SMTP, storage usage, integrations, MFA policy of their organization. |
-| **Tenant member** | both | Uses the modules the project adds on top of the starter; uses the inbox and publishing tools when enabled. |
+| **Tenant member** | both | Uses the modules the project adds on top of the starter; uses the inbox tools when enabled. |
 | **Platform admin** | multi | Creates, suspends, migrates and impersonates tenants; manages platform settings and the shared Meta app. |
 | **Developer** | both | Extends the starter following `CLAUDE.md`; adds modules, tables, permissions, settings and translations. |
 
@@ -133,7 +133,6 @@ When two maxims conflict, the higher one wins and the trade-off is documented in
 | Tenant resolution by subdomain and/or path | – | ✔ | §6.3 |
 | Impersonation (under tenant rules) | – | ✔ | §6.6 |
 | Meta messaging inbox (WhatsApp, Messenger, Instagram DM) | ✔ | ✔ per tenant | §13.5 |
-| Meta publishing (Facebook Pages, Instagram) | ✔ | ✔ per tenant | §13.7 |
 | Content translation of user-generated text | ✔ | ✔ provider per tenant | §15.4 |
 | AI capabilities: image analysis, speech to text, text to speech, agent chat over system tasks (opt-in) | ✔ | ✔ provider and features per tenant | §11.7 |
 | Structured logs to files (service, error and performance streams), Loki-ready | ✔ | ✔ | §17 |
@@ -367,7 +366,7 @@ Everything that does not have to be known before the database is reachable lives
 
 | Old key | Setting | Default | Settings tab | Notes |
 |---|---|---|---|---|
-| `APP_NAME` | `platform.name` | `Mjolnir` | General | — |
+| `APP_NAME` | `platform.name` | `Cleft Care EMR` | General | — |
 | `SECURITY_SESSION_IDLE_MINUTES` | `platform.security.session_idle_minutes` | `60` | Security | — |
 | `SECURITY_SESSION_ABSOLUTE_HOURS` | `platform.security.session_absolute_hours` | `12` | Security | — |
 | `SECURITY_LOGIN_MAX_ATTEMPTS` | `platform.security.login_max_attempts` | `5` | Security | — |
@@ -391,7 +390,7 @@ Everything that does not have to be known before the database is reachable lives
 | `SMTP_USER` | `platform.smtp.user` | (empty) | Email | — |
 | `SMTP_PASSWORD` | `platform.smtp.password` | (empty) | Email | secret, encrypted |
 | `SMTP_FROM_EMAIL` | `platform.smtp.from_email` | `no-reply@localhost` | Email | — |
-| `SMTP_FROM_NAME` | `platform.smtp.from_name` | `Mjolnir` | Email | — |
+| `SMTP_FROM_NAME` | `platform.smtp.from_name` | `Cleft Care EMR` | Email | — |
 | `SMTP_TENANT_FALLBACK_TO_PLATFORM` | `platform.smtp.tenant_fallback` | `true` | Email | — |
 | `META_ENABLED` | `platform.meta.enabled` | `false` | Messaging | — |
 | `META_APP_ID` | `platform.meta.app_id` | (empty) | Messaging | — |
@@ -766,8 +765,16 @@ The tables from `users` to `email_log` exist since Stage 2; the rest are added b
 | `messages` | `id`, `conversation_id`, `direction` (`inbound`,`outbound`), `type` (`text`,`image`,`video`,`audio`,`document`,`sticker`,`location`,`template`,`interactive`,`reaction`,`unsupported`), `body` + `body_locale` (translatable, §15.4), `payload` json, `external_id`, `status` (`queued`,`sent`,`delivered`,`read`,`failed`), `error_message`, `idempotency_key`, `received_at`, timestamps |
 | `message_attachments` | `id`, `message_id`, `type` (`image`,`video`,`audio`,`document`), `mime_type`, `size`, `url`, `created_at` |
 | `wa_templates` | `id`, `channel_id`, `name`, `language_code`, `status` (`approved`,`rejected`,`pending`,`disabled`,`paused`), `category`, `parameter_count`, `external_id`, unique per (`channel_id`,`name`,`language_code`), timestamps |
-| `social_posts` | `id`, `author_id`, `body`, `media` json (file ids), `scheduled_at`, `status` (`draft`,`scheduled`,`publishing`,`published`,`partially_failed`,`failed`), timestamps |
-| `social_post_targets` | `id`, `post_id`, `channel_id`, `external_post_id`, `status`, `error`, `published_at`, `insights` json, `insights_fetched_at` |
+
+**Cleft Care EMR tables** (product `docs/product/DATA-MODEL.md`; plan stages 14–18; files `packages/db/src/schema/tenant/emr-*.ts`). Every clinical row carries `organization_id` (directly or through its patient, round or case) and is filtered by the org scope (`apps/api/src/lib/org-scope.ts`); organizations are rows, not tenants.
+
+| Group | Tables |
+|---|---|
+| Organizations (14) | `organizations` (kind `local`/`partner`, `mrn_prefix` unique, `city_municipality_code`), `organization_links` (partner → local), `organization_members`, `user_specialties`, `catalog_entries` (`catalog`, `code`, `organization_id` null = global, `labels` json, `meta` json), `icd10_codes` (ICD-10-CM FY2027, `program_subset`) |
+| Patients (15) | `patients` (names, birth date, address ISO 3166-2, support flags, candidacy, translatable notes), `patient_identifiers`, `patient_contacts` (HL7 RoleCode, legal guardian, WhatsApp, `whatsapp_opted_out_at`), `patient_conditions` (ICD-10, translatable notes), `patient_allergies`, `candidacy_events`, `external_providers`, `next_steps`, `clinical_notes` (translatable body), `observations` (LOINC), `prescriptions`, `studies`, `patient_media`, `consents`, `saved_lists` |
+| Rounds (16) | `surgery_rounds`, `round_procedure_durations`, `round_stations`, `round_candidates`, `screening_visits`, `screening_station_events`, `surgery_cases` (`planned_start` recomputed on every move, `cleared_at`/`cleared_by`), `surgery_case_procedures`, `round_documents` |
+| Post-op (17) | `operative_notes`, `pacu_notes`, `followup_rules`, `review_days`, `review_day_patients`, `protocol_steps` (null organization = ACPA default) |
+| WhatsApp (18) | `emr_wa_senders` (rate limit, encrypted `auth_state`), `emr_wa_templates`, `emr_wa_template_variants`, `emr_wa_campaigns`, `emr_wa_messages`, `emr_wa_inbound` — prefixed `emr_wa_` because the Meta integration owns `wa_templates` |
 
 ### 7.6 Platform schema (system DB only)
 
@@ -909,7 +916,6 @@ users.read  users.write  roles.manage  apikeys.manage  audit.read
 settings.read  settings.write  files.read  files.write  email.manage
 jobs.read  jobs.manage  translations.review  ai.use  ai.manage
 channels.manage  inbox.read  inbox.write
-posts.read  posts.write  posts.publish
 platform.tenants.read  platform.tenants.write  platform.tenants.provision
 platform.tenants.delete  platform.tenants.impersonate  platform.settings.write
 platform.jobs.manage  platform.migrations.run
@@ -968,7 +974,7 @@ Cursor pagination: `?limit=50&cursor=<opaque>`; responses `{ items, nextCursor }
 - `X-Tenant` slug hint (§6.3).
 - `X-Requested-With: mjolnir` required on every state-changing request from the panel (CSRF, §14.2).
 - `Retry-After` on 429 and locked logins.
-- `Idempotency-Key` accepted on `POST` routes that create side effects outside the database (messages, posts); stored for 24 h in `CacheStore`.
+- `Idempotency-Key` accepted on `POST` routes that create side effects outside the database (messages); stored for 24 h in `CacheStore`.
 
 ### 10.6 Versioning and deprecation
 
@@ -1011,7 +1017,7 @@ defineSetting({ key: 'security.mfa_policy', scope: 'tenant', schema: Type.Union(
 - The panel renders the settings pages from the registry (groups, labels and help texts come from i18n keys `settings.<key>.label|help`).
 - Reads go through `ctx.settings.get(key)` with the per-tenant cache; changes invalidate the cache and are audited (secrets audited as `[redacted]`). Performance thresholds (`perf.*`) are additionally exposed through a process-level snapshot refreshed within 60 s and immediately in the process that wrote the setting (§17.5).
 - API shape: `GET /v1/settings` returns every registered key of the scope of the caller with `value`, `isDefault` (no stored row) and `readonly` (a value the server maintains, e.g. `email.smtp.verified_at`); `PUT /v1/settings/:key` validates against the declared schema and audits `before`/`after`; `DELETE /v1/settings/:key` removes the stored row so the code default applies again. Server-maintained values are written through `writeSystemSetting()` (bypasses `readonly`, still audited); clients get `settings_readonly` (409) on them.
-- Day-one keys: `general.name`, `general.default_locale`, `general.timezone`, `general.date_format`, `general.time_format` (§16.5), `security.mfa_policy`, `security.impersonation_enabled`, `security.support_access_role`, `security.impersonation_max_minutes`, `security.mfa_whatsapp_fallback_to_platform`, `email.smtp.*` (host, port, secure, user, password, from_email, from_name), `email.fallback_to_platform`, `files.max_upload_mb` (bounded by `platform.storage.max_upload_mb`), `audit.retention_days`, `translation.provider` (`inherit` · `none` · `libretranslate` · `deepl` · `llm`, default `inherit`), `translation.provider_base_url`, `translation.provider_credentials` (secret, step-up), `translation.provider_model`, `translation.mode` (`off` · `on_demand` · `eager`, default `on_demand`), `translation.target_locales`, `translation.glossary`, `translation.allowed_entities` (default `["*"]`) (Stage 11, §15.4), `inbox.auto_assign`, `publishing.default_timezone`; `jobs.history_retention_days` (30), `jobs.tenant_max_scheduled_tasks` (20), `jobs.tenant_min_interval_minutes` (5) (platform, Stage 5, §12.6); `perf.slow_query_ms` (500), `perf.slow_request_ms` (2000), `perf.slow_job_ms` (60000), `perf.slow_page_ms` (3000), `perf.slow_outbound_ms` (5000), `perf.ai_slow_ms` (20000), `perf.ai_max_tokens` (8000) (platform, group `performance`, Stage 4, §17.5); `ai.*` (tenant, group `ai`, Stage 12, §11.7).
+- Day-one keys: `general.name`, `general.default_locale`, `general.timezone`, `general.date_format`, `general.time_format` (§16.5), `security.mfa_policy`, `security.impersonation_enabled`, `security.support_access_role`, `security.impersonation_max_minutes`, `security.mfa_whatsapp_fallback_to_platform`, `email.smtp.*` (host, port, secure, user, password, from_email, from_name), `email.fallback_to_platform`, `files.max_upload_mb` (bounded by `platform.storage.max_upload_mb`), `audit.retention_days`, `translation.provider` (`inherit` · `none` · `libretranslate` · `deepl` · `llm`, default `inherit`), `translation.provider_base_url`, `translation.provider_credentials` (secret, step-up), `translation.provider_model`, `translation.mode` (`off` · `on_demand` · `eager`, default `on_demand`), `translation.target_locales`, `translation.glossary`, `translation.allowed_entities` (default `["*"]`) (Stage 11, §15.4), `inbox.auto_assign`; `jobs.history_retention_days` (30), `jobs.tenant_max_scheduled_tasks` (20), `jobs.tenant_min_interval_minutes` (5) (platform, Stage 5, §12.6); `perf.slow_query_ms` (500), `perf.slow_request_ms` (2000), `perf.slow_job_ms` (60000), `perf.slow_page_ms` (3000), `perf.slow_outbound_ms` (5000), `perf.ai_slow_ms` (20000), `perf.ai_max_tokens` (8000) (platform, group `performance`, Stage 4, §17.5); `ai.*` (tenant, group `ai`, Stage 12, §11.7).
 - Platform configuration (§5.3 "Moved to platform settings"): `platform.*` keys declared from `RUNTIME_SETTINGS` in `packages/schemas`, groups `platform_general`, `platform_security`, `platform_storage`, `platform_email`, `platform_meta`, `platform_translation`, `platform_ai`, `platform_logging`, writable with `platform.settings.write` in the system tenant. They are never seeded (no row = registry default; a row = an operator's choice). The API and the worker expose them as `config.<OLD_KEY>` getters over a snapshot of the system database (`apps/api/src/lib/platform-config.ts`: loaded before the server is built, refreshed every 60 s, on `platform:settings`, and synchronously by the process that saved the value), so consumers read them at the time of use; only the storage connection keys are `restartRequired`.
 
 ### 11.5 Files & media
@@ -1129,12 +1135,12 @@ Used for: tenant registry, permission sets, settings, Meta token metadata, idemp
 
 ### 12.5 Jobs
 
-- Queues: `default`, `email`, `webhooks`, `messaging`, `publishing`, `translation`, `maintenance`, `tenant` (provisioning/migrations), `tasks` (one-off and routine tasks, §12.6) and `ai` (AI task types, §11.7). Each has its own concurrency and retry policy (exponential backoff with jitter, max attempts 5 by default; `webhooks` 10; `tasks` and `ai` use the task type's `maxAttempts`).
+- Queues: `default`, `email`, `webhooks`, `messaging`, `translation`, `maintenance`, `tenant` (provisioning/migrations), `tasks` (one-off and routine tasks, §12.6) and `ai` (AI task types, §11.7). Each has its own concurrency and retry policy (exponential backoff with jitter, max attempts 5 by default; `webhooks` 10; `tasks` and `ai` use the task type's `maxAttempts`).
 - Delayed jobs: `enqueue(name, payload, { runAt })` maps to pg-boss `startAfter`, BullMQ `delay` and the `run_at` column of the SQL queue. There is no cron API in the queue: recurring work is driven by the worker scheduler (§12.6). `singletonKey` means "at most one queued job per key"; the pg-boss backend keeps its queues on the `standard` policy (the `short`/`stately` policies would also collapse keyless jobs) and applies the rule itself with a `findJobs` check before `send`, which the scheduler lock makes race-free for the crons that rely on it. pg-boss creates the dead-letter queue before the others and refreshes its queue counts from a monitor cache (about every minute), so `stats()` and the panel *Queues* tab are coarse. Job ids are `<queue>:<backend id>`; a malformed id is a normal `false` from `cancel`/`retry`/`discard`, never a database error.
 - Job contract: `{ name, tenantId, payload, requestId?, actor? }`. Handlers receive `(ctx, payload, job)`; `ctx` is built by the worker (§6.4) and includes `ctx.db` for the tenant.
 - Fairness: the worker limits concurrent jobs per tenant (`maintenance`, `messaging`, `translation`, `tasks` and `ai` queues) so one tenant cannot starve others.
 - Tasks: the job `tasks.run { tenantId, taskId }` loads the `tasks` row, skips it when already `cancelled`, marks it `running` and executes the task type's handler with a `TaskContext` — `progress(pct, message)`, `log` (child logger with `taskId`), `signal` (cooperative cancellation, checked by `progress()`), `storeResult(stream | buffer, { filename, mimeType })` (writes a `files` row and sets `result_file_id`). The handler ends with `succeeded` (`result` json and/or `result_file_id`) or, after `maxAttempts`, `failed` (§12.6).
-- Idempotency: handlers must tolerate duplicates (at-least-once delivery). Side effects outside the DB (sending a message, publishing a post) check a durable marker first (`messages.external_id`, `social_post_targets.external_post_id`).
+- Idempotency: handlers must tolerate duplicates (at-least-once delivery). Side effects outside the DB (sending a message) check a durable marker first (`messages.external_id`).
 - Dead letters: after max attempts the job is kept with `failed` status; the platform panel lists them with retry/discard (`platform.jobs.manage`); tenant users see their own failed jobs read-only (`jobs.read`, *Queues* tab of the *Jobs* page).
 - Worker runtime (`apps/api/src/jobs/runtime.ts`): registers the handlers, crons and task types of every module's `jobs.ts`, builds `ctx` per job from `TenantDbManager`, applies the per-tenant limiter and the run wrapper of §12.6, and is shared by the tests through a `MemoryJobQueue`.
 
@@ -1202,7 +1208,7 @@ Platform scope (`/platform/*`, `multi` only, `platform.jobs.manage`): `GET /plat
 
 **Audit.** `cron.override_set`, `cron.override_cleared`, `cron.run_requested`, `scheduled_task.created | updated | deleted | run_requested`, `task.requested`, `task.cancelled`; platform: `platform.cron.updated`, `platform.cron.run_requested`. Task `params` are omitted from the audit entry when the type marks them sensitive.
 
-**Day-one crons.** Platform scope: `sessions.cleanup` (hourly), `cache.cleanup` (hourly, `sql` backend only), `tenant.schema_check` (daily, schema drift; in `single` mode it checks the system DB only). Tenant scope: `audit.retention` (daily, §11.3), `files.purge` (daily, soft-deleted files), `email_log.cleanup` (weekly), `jobs.history_cleanup` (daily, `tenantAdjustable: false`), `channels.token_check` (daily, `tenantAdjustable: false`, §13.9), `publishing.insights` (every 6 h, adjustable, §13.8), `publishing.scheduler` (every minute, `configurable: false`, §13.7), `ai.history_cleanup` (daily, `tenantAdjustable: false`, §11.7).
+**Day-one crons.** Platform scope: `sessions.cleanup` (hourly), `cache.cleanup` (hourly, `sql` backend only), `tenant.schema_check` (daily, schema drift; in `single` mode it checks the system DB only). Tenant scope: `audit.retention` (daily, §11.3), `files.purge` (daily, soft-deleted files), `email_log.cleanup` (weekly), `jobs.history_cleanup` (daily, `tenantAdjustable: false`), `channels.token_check` (daily, `tenantAdjustable: false`, §13.9), `ai.history_cleanup` (daily, `tenantAdjustable: false`, §11.7).
 
 **Day-one task types by stage.** Stage 5: `audit.export` (date range → CSV/JSON in `files`, `audit.read`), `users.export` (CSV, `users.read`). Stage 7: `inbox.export` (conversations CSV, `inbox.read`). Stage 9: `crypto.rotate` (platform, step-up, §14.4). Stage 11: `translation.backfill` (translates existing content through the provider, `translations.review`; the canonical "heavy task against another API"). Stage 12: `ai.analyze_image`, `ai.transcribe`, `ai.synthesize`, `ai.agent_chat`, `ai.learning.export` (§11.7).
 
@@ -1216,13 +1222,13 @@ The API exposes `GET /v1/events` (SSE, `session: true`) per tenant; the worker p
 
 ### 13.1 Scope
 
-Messaging: WhatsApp Cloud API, Messenger (Facebook Pages), Instagram Direct. Publishing: Facebook Page feed (text, photos, videos, links), Instagram professional accounts (image, carousel, reel), scheduling and basic insights. One platform-level Meta App (`META_*`); each tenant connects its own assets (phone numbers, Pages, IG accounts) through OAuth.
+Messaging: WhatsApp Cloud API, Messenger (Facebook Pages), Instagram Direct. Publishing of posts (Facebook Page feed, Instagram) was part of the starter (Stage 8) and has been removed; it is not part of this product. One platform-level Meta App (`META_*`); each tenant connects its own assets (phone numbers, Pages, IG accounts) through OAuth.
 
 ### 13.2 Package structure
 
 ```
 packages/integrations/src/
-├── core/            # interfaces, connectorRegistry, errors, MediaPolicy
+├── core/            # interfaces, connectorRegistry, errors
 ├── meta/
 │   ├── graph.ts     # MetaGraphClient (fetch wrapper: version, appsecret_proof, retries, rate-limit headers)
 │   ├── oauth.ts     # OAuthConnector: Facebook Login for Business + WhatsApp Embedded Signup
@@ -1230,9 +1236,6 @@ packages/integrations/src/
 │   ├── whatsapp.ts  # MessagingConnector for WhatsApp
 │   ├── messenger.ts # MessagingConnector for Pages
 │   ├── instagram.ts # MessagingConnector (DM)
-│   ├── instagram-publishing.ts # PublishingConnector (IG); container/poll/publish lifecycle, split from instagram.ts
-│   ├── facebook-publishing.ts  # PublishingConnector (Pages)
-│   └── media-policy.ts         # MediaPolicy implementation, per publishing target type
 └── index.ts
 ```
 
@@ -1242,10 +1245,8 @@ interface OAuthConnector { authorizeUrl(state, opts): string; exchangeCode(code)
 interface MessagingConnector { sendText(channel, to, text, opts?): Promise<SendResult>;
   sendMedia(channel, to, media, opts?): Promise<SendResult>; sendTemplate(channel, to, template, params): Promise<SendResult>;
   markRead(channel, messageId): Promise<void>; parseInbound(event): NormalizedInbound[]; }
-interface PublishingConnector { publish(channel, post): Promise<PublishResult>; delete(channel, externalId): Promise<void>;
-  insights(channel, externalId): Promise<Insights>; }
 interface WebhookVerifier { verifyChallenge(query): string | null; verifySignature(rawBody, header): boolean; }
-connectorRegistry.get(provider: 'meta', capability: 'oauth' | 'messaging' | 'publishing', type: ChannelType)
+connectorRegistry.get(provider: 'meta', capability: 'oauth' | 'messaging', type: ChannelType)
 ```
 
 `MetaGraphClient` uses `undici`, pins `platform.meta.graph_version`, adds `appsecret_proof`, honours `X-Business-Use-Case-Usage`/`X-App-Usage` headers (backs off when usage > 90 %), retries only on 429 and 5xx with jitter, and never logs tokens.
@@ -1278,21 +1279,9 @@ connectorRegistry.get(provider: 'meta', capability: 'oauth' | 'messaging' | 'pub
 - WhatsApp templates: `wa_templates` synced from the WABA (`GET /v1/channels/:id/templates/sync`), status tracked from webhooks; sending a template validates parameter counts.
 - **MFA sender**: a WhatsApp channel with `mfa_sender = true` sends OTP messages with an *authentication* category template (`otp_code` with copy-code button). The channel-backed `MfaSender` (§9.4) calls `MessagingConnector.sendTemplate` directly (bypassing the inbox tables) with a dedicated rate limit.
 
-### 13.7 Publishing pipeline
+### 13.7 Publishing (removed)
 
-- `social_posts` are authored in the panel (`posts.write`), with one `social_post_targets` row per selected channel. Routes (`/v1/posts`, module `posts`): list (filters `status`, `channel`, `from`/`to` on `scheduled_at` else `created_at`), create, get, update, delete (`posts.read`/`posts.write`); `validate`, `publish`, `schedule`, `cancel`, `retry` (`posts.publish`). Only `draft`, `scheduled` and `failed` posts can be edited or published now.
-- The post has no `link` column: the first URL in the body is the link (`extractLink`), returned as `link` in the response and passed as the Facebook `link` field.
-- `posts.publish` enqueues `publishing.publish` (`{ tenantId, postId, targetId }`, queue `publishing`, 5 attempts, singleton per target) for every target and marks the post `publishing`; posts with `scheduled_at` are picked up by the tenant cron `publishing.scheduler` (every minute, declared with `defineCron` and `configurable: false`, §12.6), which starts the same pipeline for due posts in status `scheduled`. A `scheduled_at` in the past is refused (`scheduled_at_past`). Cancelling a scheduled post returns it to `draft` and clears `scheduled_at`; the scheduler only looks at `scheduled` posts.
-- Facebook Page: text → `/{page}/feed`; photos → `/{page}/photos` (unpublished then attached for multi-photo); videos → `/{page}/videos` with `file_url` pointing at a temporary public media URL (§14.4's JSON-only Graph client rules out the chunked binary resumable-upload protocol; Meta fetches and transcodes from the URL instead).
-- Instagram: create media container (`image_url`/`video_url` must be publicly reachable → a temporary signed public URL from storage, 1 h), poll `status_code` until `FINISHED`, then `media_publish`; carousels create child containers first. Reels use `media_type=REELS`.
-- `MediaPolicy` validates aspect ratio, size, duration and format per target before enqueueing; `validate` and every publish/schedule call return the violations as `post_invalid` (422) with `errors[{ path: targets.<channelId>[.<fileId>] | media.<fileId> | post, code, message }]`, so failures are reported at author time. Structural checks use the same shape: `post.empty`, `post.no_targets`, `post.channel_inactive`, `post.channel_unsupported`.
-- The job checks the durable marker `social_post_targets.external_post_id` before any provider call (§12.5). A non-retryable `ProviderError` fails the target with a localized key (`publishing:errors.*`: `invalid_payload`, `too_many_items`, `too_many_videos`, `invalid_media_type`, `not_supported`, `container_failed`, `container_timeout`, else `provider_error`); the raw provider message goes to the log only. Retryable errors put the target back to `pending` and rethrow; the last attempt fails the target with `provider_error` and dead-letters the job.
-- The post status is derived from its targets after every target settles: `publishing` while any is pending, `published` when all succeeded, `failed` when all failed, `partially_failed` otherwise. `retry` (on `failed` or `partially_failed`) re-publishes only the failed targets. Deleting a published post enqueues `publishing.delete` per published target (remote delete when possible); deleting while `publishing` is refused (`post_status_conflict`, 409).
-- The panel shows calendar days and the schedule picker in `publishing.default_timezone`; a user who cannot read settings gets the browser time zone and is told so in the composer.
-
-### 13.8 Insights
-
-The tenant cron `publishing.insights` (every 6 h, `configurable: true`, `tenantAdjustable: true`, `minIntervalMinutes: 60`, §12.6) fetches impressions, reach, engagement (Pages) and impressions, reach, likes, comments, saves (Instagram) for targets published in the last 30 days, oldest refresh first; stored in `social_post_targets.insights` with `insights_fetched_at`; displayed in the post detail. A retryable (rate-limit) provider error stops the run; the remaining targets wait for the next one.
+The Facebook/Instagram publishing pipeline and insights (former §13.7 and §13.8: `social_posts`, `social_post_targets`, `/v1/posts`, `posts.*` permissions, `publishing` queue and crons, `PublishingConnector`, `MediaPolicy`, calendar UI) were removed on 2026-11-30 because the product built on this starter does not use them. Tenant tables are dropped by migration `0009_drop_publishing` (postgres) / `0006_drop_publishing` (mariadb). History is kept in `plan/08-integrations-publishing.md`.
 
 ### 13.9 Token lifecycle
 
@@ -1300,7 +1289,7 @@ The tenant cron `channels.token_check` (daily, `tenantAdjustable: false`, §12.6
 
 ### 13.10 Meta permissions and App Review
 
-Documented in `docs/runbooks/meta-app.md`: required permissions (`pages_show_list`, `pages_messaging`, `pages_manage_posts`, `pages_read_engagement`, `instagram_basic`, `instagram_manage_messages`, `instagram_content_publish`, `instagram_manage_insights`, `whatsapp_business_management`, `whatsapp_business_messaging`, `business_management`), the App Review submission checklist, test users and the privacy/data-deletion URLs the app must expose.
+Documented in `docs/runbooks/meta-app.md`: required permissions (`pages_show_list`, `pages_messaging`, `pages_read_engagement`, `instagram_basic`, `instagram_manage_messages`, `whatsapp_business_management`, `whatsapp_business_messaging`, `business_management`), the App Review submission checklist, test users and the privacy/data-deletion URLs the app must expose.
 
 ---
 
@@ -1374,7 +1363,7 @@ For each request: `user.locale` → `Accept-Language` (matched against `APP_SUPP
 
 ### 15.2 Catalogs
 
-`packages/i18n/messages/<locale>/{common,errors,validation,enums,settings,emails,inbox,publishing}.json` (Stage 1 ships `common` and `errors`; the other namespaces are added by the stage that needs them). `en` is the source of truth; `es` ships complete; missing keys fall back to `en` at runtime and fail `pnpm i18n:check` in CI. Keys are namespaced (`errors.tenant_mismatch`, `settings.security.mfa_policy.label`). The API localizes Problem Details (`title`, `detail`, per-field validation messages mapped from Ajv error keywords) and emails; the panel uses react-i18next with the same files (bundled per locale, lazy-loaded). Dates, numbers and relative times use `Intl` with `ctx.locale` and the user's timezone; the panel takes the timezone from the profile (`user.timezone`, the browser's when unset) and every formatter in `lib/format.ts` honours it. `pnpm i18n:check` fails on keys missing or extra in a locale, on empty values and on literal keys the code asks for (`t('ns:key')`, `useTranslation('ns')`, `t(locale, 'ns', 'key')`) that `en` lacks; unused keys are a warning (`--strict` makes them an error), except in the namespaces the code reads by runtime value (`emails` by template, `validation` by Ajv keyword).
+`packages/i18n/messages/<locale>/<namespace>.json`, one file per entry of `NAMESPACES` in `packages/i18n/src/index.ts` (platform: `common`, `errors`, `auth`, `validation`, `enums`, `settings`, `emails`, `jobs`, `platform`, `inbox`, `channels`, `ai`, `translations`; Cleft Care EMR: `whatsapp` (also read by the API for the opt-out footer), `patients`, `chart`, `rounds`, `surgery`, `admin`, `reports`); a stage adds the namespace it needs there. `en` is the source of truth; `es` ships complete; missing keys fall back to `en` at runtime and fail `pnpm i18n:check` in CI. Keys are namespaced (`errors.tenant_mismatch`, `settings.security.mfa_policy.label`). The API localizes Problem Details (`title`, `detail`, per-field validation messages mapped from Ajv error keywords) and emails; the panel uses react-i18next with the same files (bundled per locale, lazy-loaded). Dates, numbers and relative times use `Intl` with `ctx.locale` and the user's timezone; the panel takes the timezone from the profile (`user.timezone`, the browser's when unset) and every formatter in `lib/format.ts` honours it. `pnpm i18n:check` fails on keys missing or extra in a locale, on empty values and on literal keys the code asks for (`t('ns:key')`, `useTranslation('ns')`, `t(locale, 'ns', 'key')`) that `en` lacks; unused keys are a warning (`--strict` makes them an error), except in the namespaces the code reads by runtime value (`emails` by template, `validation` by Ajv keyword).
 
 ### 15.3 Emails
 
@@ -1439,9 +1428,10 @@ Drivers (`packages/translation`): `none` (translation features hidden), `libretr
 ### 16.2 Structure
 
 - Auth routes: login, MFA challenge, MFA enrolment (QR + manual key, email, WhatsApp), recovery code, forgot/reset password, accept invitation.
-- Tenant app: dashboard, users, roles, API keys, audit log, settings (generated), files, email, jobs (tabs *System crons*, *Routine tasks*, *Tasks*, *Dead letters*, §12.6), inbox, channels, publishing calendar, translations review queue, AI (*Settings*, *Playground*, *Interactions*, *Lessons*; only when `/public/config` reports `ai.enabled`, §11.7), profile & security (sessions, MFA methods, recovery codes).
+- Tenant app: dashboard, users, roles, API keys, audit log, settings (generated), files, email, jobs (tabs *System crons*, *Routine tasks*, *Tasks*, *Dead letters*, §12.6), inbox, channels, translations review queue, AI (*Settings*, *Playground*, *Interactions*, *Lessons*; only when `/public/config` reports `ai.enabled`, §11.7), profile & security (sessions, MFA methods, recovery codes).
 - Platform app (only when `multi` and the user has `platform.*`): tenants list/detail (status, schema version, migrations, suspend, impersonate, delete), provisioning wizard, platform settings, crons (every key, overrides, run now, per-tenant state, §12.6), jobs and dead letters, encryption keys.
 - Layout: shadcn/ui components, responsive sidebar, command palette, toasts, confirmation dialogs with step-up integration, persistent impersonation banner.
+- Cleft Care EMR shell (plan/14, `design/source/*.dc.html`): the dark sidebar carries the brand, the **organization selector** (`features/emr/org-context.tsx`: a convenience filter persisted in `localStorage`, never a guard; the API applies the org scope), the clinical entries *Patients · Rounds · Reports* (+ *WhatsApp*, *Inbox*, *Translations* when allowed) and one *Admin* entry, then the Healing the Children and Rotary logos, the user with their specialties, the EN/ES switch and the "Developed by Globalnexo" credit. Every administration page above (users, roles, API keys, files, email, jobs, audit, settings, AI, channels, platform) is listed on `/admin` together with *Organizations*, *Catalogs*, *Protocols & follow-up* and *WhatsApp numbers & templates* (`useAdminItems` in `components/layout/nav-items.ts`); `/` opens Patients for clinical users and the dashboard otherwise. Theme colors follow `design/README.md`.
 
 ### 16.3 Data and forms
 
@@ -1471,7 +1461,7 @@ The hook `usePagePerf` measures every route: navigation (Navigation Timing / `Pe
 
 The date picker shows its value with the same format. Saving a `general.*` setting refetches `/auth/me`, so a change applies at once.
 
-**Settings page.** The registry `group`s are shown as tabs of related groups (`SETTINGS_TABS` in `features/settings/schema.ts`): General · Security · Email · Messaging (`inbox`, `publishing`) · Translation · AI · System (`files`, `audit`, `jobs`, `performance`). A tab without visible settings is hidden; a group not listed falls into System, so a new module must add its group to the right tab (or a new tab with `settings.tabs.<name>` in `en` and `es`). The active tab is kept in `?tab=`.
+**Settings page.** The registry `group`s are shown as tabs of related groups (`SETTINGS_TABS` in `features/settings/schema.ts`): General · Security · Email · Messaging (`inbox`) · Translation · AI · System (`files`, `audit`, `jobs`, `performance`). A tab without visible settings is hidden; a group not listed falls into System, so a new module must add its group to the right tab (or a new tab with `settings.tabs.<name>` in `en` and `es`). The active tab is kept in `?tab=`.
 
 ---
 

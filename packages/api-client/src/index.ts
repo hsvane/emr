@@ -1,5 +1,5 @@
 /**
- * Typed client for the Mjolnir API (spec §10.4, §16.1).
+ * Typed client for the Cleft Care EMR API (spec §10.4, §16.1).
  *
  * The types come from `src/generated/schema.d.ts`, produced by `pnpm openapi:emit` from the
  * OpenAPI document the API emits. The factory configures everything a browser or a script needs

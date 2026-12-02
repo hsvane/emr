@@ -23,9 +23,22 @@ export const PERMISSIONS = [
   'channels.manage',
   'inbox.read',
   'inbox.write',
-  'posts.read',
-  'posts.write',
-  'posts.publish',
+  // Cleft Care EMR (plan/14). Clinical data is further limited by the org scope and, for
+  // clinical writes, by the author's specialties.
+  'organizations.manage',
+  'orgs.all',
+  'catalogs.manage',
+  'patients.read',
+  'patients.write',
+  'clinical.write',
+  'rounds.read',
+  'rounds.manage',
+  'screening.run',
+  'planning.manage',
+  'postop.write',
+  'reports.read',
+  'whatsapp.send',
+  'whatsapp.manage',
   'platform.tenants.read',
   'platform.tenants.write',
   'platform.tenants.provision',
@@ -56,7 +69,18 @@ export const TENANT_PERMISSIONS: readonly Permission[] = PERMISSIONS.filter(
 export const PLATFORM_PERMISSIONS: readonly Permission[] = PERMISSIONS.filter(isPlatformPermission);
 
 /** Keys of the roles every tenant is seeded with, plus the system tenant's `platform_admin`. */
-export const SEEDED_ROLE_KEYS = ['owner', 'admin', 'member', 'viewer', 'platform_admin'] as const;
+export const SEEDED_ROLE_KEYS = [
+  'owner',
+  'admin',
+  'member',
+  'viewer',
+  'platform_admin',
+  'specialist',
+  'data_registration',
+  'partner_team',
+  'org_admin',
+  'super_admin',
+] as const;
 
 export type SeededRoleKey = (typeof SEEDED_ROLE_KEYS)[number];
 
@@ -86,9 +110,6 @@ const ADMIN_PERMISSIONS: readonly Permission[] = [
   'channels.manage',
   'inbox.read',
   'inbox.write',
-  'posts.read',
-  'posts.write',
-  'posts.publish',
 ];
 
 const MEMBER_PERMISSIONS: readonly Permission[] = [
@@ -100,8 +121,6 @@ const MEMBER_PERMISSIONS: readonly Permission[] = [
   'translations.review',
   'inbox.read',
   'inbox.write',
-  'posts.read',
-  'posts.write',
 ];
 
 const VIEWER_PERMISSIONS: readonly Permission[] = [
@@ -110,7 +129,58 @@ const VIEWER_PERMISSIONS: readonly Permission[] = [
   'files.read',
   'jobs.read',
   'inbox.read',
-  'posts.read',
+];
+
+// --- Cleft Care EMR roles (plan/14, product SPEC §3) ---------------------------------------
+
+const EMR_BASE: readonly Permission[] = [
+  'users.read',
+  'settings.read',
+  'files.read',
+  'files.write',
+  'translations.review',
+  'patients.read',
+  'rounds.read',
+];
+
+const SPECIALIST_PERMISSIONS: readonly Permission[] = [
+  ...EMR_BASE,
+  'clinical.write',
+  'screening.run',
+  'postop.write',
+  'reports.read',
+];
+
+const DATA_REGISTRATION_PERMISSIONS: readonly Permission[] = [
+  ...EMR_BASE,
+  'patients.write',
+  'screening.run',
+  'whatsapp.send',
+];
+
+const PARTNER_TEAM_PERMISSIONS: readonly Permission[] = [
+  ...EMR_BASE,
+  'clinical.write',
+  'screening.run',
+  'planning.manage',
+  'postop.write',
+  'reports.read',
+];
+
+const ORG_ADMIN_PERMISSIONS: readonly Permission[] = [
+  ...new Set<Permission>([
+    ...SPECIALIST_PERMISSIONS,
+    ...DATA_REGISTRATION_PERMISSIONS,
+    ...PARTNER_TEAM_PERMISSIONS,
+    'users.write',
+    'roles.manage',
+    'audit.read',
+    'jobs.read',
+    'rounds.manage',
+    'catalogs.manage',
+    'whatsapp.manage',
+    'organizations.manage',
+  ]),
 ];
 
 /**
@@ -124,4 +194,9 @@ export const SEEDED_ROLES: readonly SeededRole[] = [
   { key: 'member', systemOnly: false, permissions: MEMBER_PERMISSIONS },
   { key: 'viewer', systemOnly: false, permissions: VIEWER_PERMISSIONS },
   { key: 'platform_admin', systemOnly: true, permissions: PLATFORM_PERMISSIONS },
+  { key: 'specialist', systemOnly: false, permissions: SPECIALIST_PERMISSIONS },
+  { key: 'data_registration', systemOnly: false, permissions: DATA_REGISTRATION_PERMISSIONS },
+  { key: 'partner_team', systemOnly: false, permissions: PARTNER_TEAM_PERMISSIONS },
+  { key: 'org_admin', systemOnly: false, permissions: ORG_ADMIN_PERMISSIONS },
+  { key: 'super_admin', systemOnly: false, permissions: [...ORG_ADMIN_PERMISSIONS, 'orgs.all'] },
 ];

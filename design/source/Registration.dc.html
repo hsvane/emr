@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>New patient · phone</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&amp;family=IBM+Plex+Mono:wght@500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:'IBM Plex Sans',system-ui,sans-serif;color:#14202B;background:#F4F6F8}
+*{box-sizing:border-box}
+a{color:#0B5E7E}a:hover{color:#08445C}
+</style>
+</helmet>
+<div style="width: 390px; min-height: 2700px; background: #F4F6F8; display: flex; flex-direction: column;">
+  <header style="background: #0B5E7E; color: #FFFFFF; padding: 14px 16px; display: flex; align-items: center; gap: 10px;">
+    <a href="Screening.dc.html" aria-label="Back" style="display: flex; width: 44px; height: 44px; align-items: center; justify-content: center; color: #FFFFFF; text-decoration: none;"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg></a>
+    <div style="display: flex; flex-direction: column; flex: 1; min-width: 0;">
+      <span style="font-size: 17px; font-weight: 600;">New patient</span>
+      <span style="font-size: 12px; color: #D6E9F0;">Walk-in · Screening Jan 17 · HTC Southeast</span>
+    </div>
+    <div role="group" aria-label="Language" style="display: flex; border: 1px solid rgba(255,255,255,0.4); border-radius: 6px; overflow: hidden; font-size: 12px; font-weight: 700;">
+      <button type="button" aria-pressed="true" style="border: 0; padding: 8px 8px; background: #FFFFFF; color: #0B5E7E; font: inherit; cursor: pointer;">EN</button>
+      <button type="button" aria-pressed="false" style="border: 0; padding: 8px 8px; background: transparent; color: #FFFFFF; font: inherit; cursor: pointer;">ES</button>
+    </div>
+  </header>
+
+  <div style="padding: 14px 14px 120px; display: flex; flex-direction: column; gap: 14px;">
+
+    <section aria-labelledby="r-id" style="background: #FFFFFF; border: 1px solid #D9E0E6; border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 12px;">
+      <h2 id="r-id" style="margin: 0; font-size: 16px; font-weight: 600;">1 · Patient</h2>
+      <label style="display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 600;">First and middle names *
+        <input type="text" value="Camila" style="height: 48px; border: 1px solid #A9B6C2; border-radius: 8px; padding: 0 12px; font: inherit; font-weight: 400; font-size: 16px;">
+      </label>
+      <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px;">
+        <label style="display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 600;">Father's surname *
+          <input type="text" value="Vargas" style="height: 48px; border: 1px solid #A9B6C2; border-radius: 8px; padding: 0 12px; font: inherit; font-weight: 400; font-size: 16px; min-width: 0;">
+        </label>
+        <label style="display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 600;">Mother's surname
+          <input type="text" placeholder="Optional" style="height: 48px; border: 1px solid #A9B6C2; border-radius: 8px; padding: 0 12px; font: inherit; font-weight: 400; font-size: 16px; min-width: 0;">
+        </label>
+      </div>
+      <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px;">
+        <label style="display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 600;">Date of birth *
+          <input type="date" value="2026-09-14" style="height: 48px; border: 1px solid #A9B6C2; border-radius: 8px; padding: 0 10px; font: inherit; font-weight: 400; font-size: 15px; min-width: 0;">
+        </label>
+        <fieldset style="border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px;">
+          <legend style="font-size: 14px; font-weight: 600; margin-bottom: 6px;">Sex *</legend>
+          <div style="display: flex; gap: 4px;">
+            <button type="button" aria-pressed="true" style="flex: 1; height: 48px; border-radius: 8px; border: 2px solid #0B5E7E; background: #E6F1F5; color: #08445C; font: inherit; font-weight: 600;">F</button>
+            <button type="button" aria-pressed="false" style="flex: 1; height: 48px; border-radius: 8px; border: 1px solid #C5CFD8; background: #FFFFFF; font: inherit;">M</button>
+            <button type="button" aria-pressed="false" style="flex: 1; height: 48px; border-radius: 8px; border: 1px solid #C5CFD8; background: #FFFFFF; font: inherit; font-size: 13px;">Unk.</button>
+          </div>
+        </fieldset>
+      </div>
+      <p style="margin: 0; font-size: 13px; color: #52606D;">Age: 4 months · Infant · MRN assigned on save</p>
+      <label style="display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 600;">ID document
+        <select style="height: 48px; border: 1px solid #A9B6C2; border-radius: 8px; padding: 0 10px; font: inherit; font-weight: 400; font-size: 15px; background: #FFFFFF;"><option>None yet (infant)</option><option>CI Bolivia</option><option>Birth certificate</option><option>Passport</option></select>
+      </label>
+    </section>
+
+    <section aria-labelledby="r-dx" style="background: #FFFFFF; border: 1px solid #D9E0E6; border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 10px;">
+      <h2 id="r-dx" style="margin: 0; font-size: 16px; font-weight: 600;">2 · Cleft diagnosis</h2>
+      <div style="display: flex; flex-direction: column; gap: 6px;">
+        <sc-for list="{{dx}}" as="d" hint-placeholder-count="4">
+          <button type="button" aria-pressed="{{d.pressed}}" onClick="{{d.pick}}" style="display: flex; gap: 10px; align-items: center; min-height: 48px; padding: 8px 12px; border-radius: 8px; border: {{d.bd}}; background: {{d.bg}}; font: inherit; font-size: 14px; text-align: left; cursor: pointer;"><span style="font-family: 'IBM Plex Mono', monospace; color: #0B5E7E; min-width: 44px;">{{d.code}}</span>{{d.label}}</button>
+        </sc-for>
+      </div>
+      <a href="#" style="font-size: 14px;">Search all ICD-10-CM codes</a>
+      <label style="display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 600;">Side
+        <select style="height: 48px; border: 1px solid #A9B6C2; border-radius: 8px; padding: 0 10px; font: inherit; font-weight: 400; font-size: 15px; background: #FFFFFF;"><option>Left</option><option>Right</option><option>Bilateral</option></select>
+      </label>
+    </section>
+
+    <section aria-labelledby="r-ad" style="background: #FFFFFF; border: 1px solid #D9E0E6; border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 12px;">
+      <h2 id="r-ad" style="margin: 0; font-size: 16px; font-weight: 600;">3 · Where they live</h2>
+      <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px;">
+        <label style="display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 600;">Country
+          <select style="height: 48px; border: 1px solid #A9B6C2; border-radius: 8px; padding: 0 8px; font: inherit; font-weight: 400; font-size: 15px; background: #FFFFFF; min-width: 0;"><option>Bolivia</option><option>Colombia</option></select>
+        </label>
+        <label style="display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 600;">Department
+          <select style="height: 48px; border: 1px solid #A9B6C2; border-radius: 8px; padding: 0 8px; font: inherit; font-weight: 400; font-size: 15px; background: #FFFFFF; min-width: 0;"><option>Santa Cruz (BO-S)</option><option>Beni (BO-B)</option><option>Cochabamba (BO-C)</option><option>La Paz (BO-L)</option></select>
+        </label>
+      </div>
+      <label style="display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 600;">Municipality *
+        <select onChange="{{onTown}}" style="height: 48px; border: 1px solid #A9B6C2; border-radius: 8px; padding: 0 10px; font: inherit; font-weight: 400; font-size: 15px; background: #FFFFFF;">
+          <option value="Santa Cruz de la Sierra">Santa Cruz de la Sierra</option><option value="Montero">Montero</option><option value="Warnes">Warnes</option><option value="Cotoca">Cotoca</option><option value="Portachuelo">Portachuelo</option><option value="Yapacaní">Yapacaní</option><option value="Camiri">Camiri</option>
+        </select>
+      </label>
+      <sc-if value="{{oot}}" hint-placeholder-val="{{false}}">
+        <p style="margin: 0; padding: 10px 12px; border-radius: 8px; background: #FFF1CC; color: #5C4300; font-size: 14px; font-weight: 600;">Out of town: {{town}} ≠ round city. Will be prioritized in surgery planning.</p>
+      </sc-if>
+      <sc-if value="{{local}}" hint-placeholder-val="{{true}}">
+        <p style="margin: 0; font-size: 13px; color: #52606D;">Same city as the surgery round.</p>
+      </sc-if>
+      <label style="display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 600;">Neighborhood / community and reference
+        <input type="text" placeholder="e.g. Plan 3000, near the market" style="height: 48px; border: 1px solid #A9B6C2; border-radius: 8px; padding: 0 12px; font: inherit; font-weight: 400; font-size: 15px;">
+      </label>
+      <label style="display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 600;">Street and number
+        <input type="text" placeholder="Optional" style="height: 48px; border: 1px solid #A9B6C2; border-radius: 8px; padding: 0 12px; font: inherit; font-weight: 400; font-size: 15px;">
+      </label>
+    </section>
+
+    <section aria-labelledby="r-ct" style="background: #FFFFFF; border: 1px solid #D9E0E6; border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 12px;">
+      <h2 id="r-ct" style="margin: 0; font-size: 16px; font-weight: 600;">4 · Guardian and contacts</h2>
+      <p style="margin: 0; padding: 10px 12px; border-radius: 8px; background: #E6F1F5; color: #08445C; font-size: 13px;">Under 18: at least one legal guardian is required to save.</p>
+      <div style="border: 1px solid #D9E0E6; border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 10px;">
+        <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px;">
+          <label style="display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 600;">Relationship *
+            <select style="height: 48px; border: 1px solid #A9B6C2; border-radius: 8px; padding: 0 8px; font: inherit; font-weight: 400; font-size: 15px; background: #FFFFFF; min-width: 0;"><option>Mother</option><option>Father</option><option>Grandmother</option><option>Legal guardian</option></select>
+          </label>
+          <label style="display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 600;">Name *
+            <input type="text" value="Daniela Vargas" style="height: 48px; border: 1px solid #A9B6C2; border-radius: 8px; padding: 0 10px; font: inherit; font-weight: 400; font-size: 15px; min-width: 0;">
+          </label>
+        </div>
+        <label style="display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 600;">Phone / WhatsApp
+          <input type="tel" placeholder="+591" style="height: 48px; border: 1px solid #A9B6C2; border-radius: 8px; padding: 0 12px; font: inherit; font-weight: 400; font-size: 15px;">
+        </label>
+        <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; font-size: 14px;">
+          <label style="display: flex; align-items: center; gap: 8px; min-height: 40px;"><input type="checkbox" checked style="width: 20px; height: 20px;">Legal guardian</label>
+          <label style="display: flex; align-items: center; gap: 8px; min-height: 40px;"><input type="checkbox" checked style="width: 20px; height: 20px;">Emergency</label>
+          <label style="display: flex; align-items: center; gap: 8px; min-height: 40px;"><input type="checkbox" checked style="width: 20px; height: 20px;">Lives with patient</label>
+          <label style="display: flex; align-items: center; gap: 8px; min-height: 40px;"><input type="checkbox" checked style="width: 20px; height: 20px;">Same address</label>
+        </div>
+        <p style="margin: 0; font-size: 13px; color: #8A5A00;">No phone yet: WhatsApp reminders will skip this patient.</p>
+      </div>
+      <button type="button" style="height: 46px; border-radius: 8px; border: 1px dashed #A9B6C2; background: #FFFFFF; color: #0B5E7E; font: inherit; font-weight: 600;">+ Add contact</button>
+    </section>
+
+    <section aria-labelledby="r-so" style="background: #FFFFFF; border: 1px solid #D9E0E6; border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 8px;">
+      <h2 id="r-so" style="margin: 0; font-size: 16px; font-weight: 600;">5 · Social support</h2>
+      <sc-for list="{{support}}" as="s" hint-placeholder-count="3">
+        <label style="display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 15px;"><input type="checkbox" checked="{{s.on}}" onChange="{{s.toggle}}" style="width: 22px; height: 22px;">{{s.label}}</label>
+      </sc-for>
+      <label style="display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 600;">What was given
+        <input type="text" placeholder="e.g. 2 nights lodging, bus fare" style="height: 48px; border: 1px solid #A9B6C2; border-radius: 8px; padding: 0 12px; font: inherit; font-weight: 400; font-size: 15px;">
+      </label>
+    </section>
+
+    <section aria-labelledby="r-ph" style="background: #FFFFFF; border: 1px solid #D9E0E6; border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 10px;">
+      <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 8px;">
+        <h2 id="r-ph" style="margin: 0; font-size: 16px; font-weight: 600;">6 · Clinical photos</h2>
+        <span style="font-size: 12px; color: #52606D;">Suggested · {{photoCount}} of 4</span>
+      </div>
+      <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px;">
+        <sc-for list="{{photos}}" as="p" hint-placeholder-count="4">
+          <button type="button" onClick="{{p.take}}" style="height: 128px; border-radius: 10px; border: {{p.bd}}; background: {{p.bg}}; color: {{p.fg}}; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer;">
+            <svg width="40" height="40" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><ellipse cx="20" cy="18" rx="10" ry="13"></ellipse><path d="M14 26c2 2 10 2 12 0"></path></svg>
+            {{p.label}}
+            <span style="font-size: 11px; font-weight: 400;">{{p.state}}</span>
+          </button>
+        </sc-for>
+      </div>
+      <p style="margin: 0; font-size: 13px; color: #52606D;">A face outline guides framing. Missing views show as a soft reminder, never block saving.</p>
+    </section>
+
+    <section aria-labelledby="r-cs" style="background: #FFFFFF; border: 1px solid #D9E0E6; border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 8px;">
+      <h2 id="r-cs" style="margin: 0; font-size: 16px; font-weight: 600;">7 · Signed documents</h2>
+      <button type="button" style="display: flex; justify-content: space-between; align-items: center; min-height: 48px; padding: 0 12px; border-radius: 8px; border: 1px solid #C5CFD8; background: #FFFFFF; font: inherit; font-size: 14px;">Surgery consent <span style="color: #0B5E7E; font-weight: 600;">Take photo</span></button>
+      <button type="button" style="display: flex; justify-content: space-between; align-items: center; min-height: 48px; padding: 0 12px; border-radius: 8px; border: 1px solid #C5CFD8; background: #FFFFFF; font: inherit; font-size: 14px;">Photo &amp; data use consent <span style="color: #0B5E7E; font-weight: 600;">Take photo</span></button>
+    </section>
+
+    <section aria-labelledby="r-rd" style="background: #FFFFFF; border: 1px solid #D9E0E6; border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 8px;">
+      <h2 id="r-rd" style="margin: 0; font-size: 16px; font-weight: 600;">8 · Program</h2>
+      <p style="margin: 0; font-size: 14px;">Status: <strong>Candidate</strong> · Round: HTC Southeast Jan 2027</p>
+      <p style="margin: 0; font-size: 14px;">Next step: <strong>Triage</strong> (screening circuit)</p>
+    </section>
+  </div>
+
+  <div style="position: sticky; bottom: 0; background: #FFFFFF; border-top: 1px solid #D9E0E6; padding: 12px 14px; display: flex; gap: 8px;">
+    <button type="button" style="flex: 1; height: 52px; border-radius: 10px; border: 1px solid #A9B6C2; background: #FFFFFF; font: inherit; font-weight: 600;">Save draft</button>
+    <a href="Screening.dc.html" style="flex: 2; display: flex; align-items: center; justify-content: center; height: 52px; border-radius: 10px; background: #0B5E7E; color: #FFFFFF; font-weight: 600; text-decoration: none;">Save → send to Triage</a>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":2700}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { town: 'Santa Cruz de la Sierra', dx: 'Q36.9', sup: { lodging: false, transport: false, financial: false }, ph: { front: true } }; }
+  renderVals() {
+    var self = this, st = this.state;
+    var DX = [
+      { code: 'Q36.9', label: 'Cleft lip, unilateral' },
+      { code: 'Q36.0', label: 'Cleft lip, bilateral' },
+      { code: 'Q35.9', label: 'Cleft palate, unspecified' },
+      { code: 'Q37.5', label: 'Cleft hard & soft palate + unilateral lip' }
+    ];
+    var PH = [{ id: 'front', label: 'Frontal' }, { id: 'profile', label: 'Profile' }, { id: 'base', label: 'Nasal base' }, { id: 'intra', label: 'Intraoral' }];
+    var oot = st.town !== 'Santa Cruz de la Sierra';
+    return {
+      onTown: function (e) { self.setState({ town: e.target.value }); },
+      oot: oot, local: !oot, town: st.town,
+      dx: DX.map(function (d) { var on = st.dx === d.code; return { code: d.code, label: d.label, pressed: on ? 'true' : 'false', bd: on ? '2px solid #0B5E7E' : '1px solid #C5CFD8', bg: on ? '#E6F1F5' : '#FFFFFF', pick: function () { self.setState({ dx: d.code }); } }; }),
+      support: [{ id: 'lodging', label: 'Needs lodging' }, { id: 'transport', label: 'Needs transport' }, { id: 'financial', label: 'Needs financial assistance' }].map(function (s) {
+        return { label: s.label, on: !!st.sup[s.id], toggle: function () { var o = Object.assign({}, st.sup); o[s.id] = !o[s.id]; self.setState({ sup: o }); } };
+      }),
+      photoCount: PH.filter(function (p) { return st.ph[p.id]; }).length,
+      photos: PH.map(function (p) {
+        var done = !!st.ph[p.id];
+        return { label: p.label, state: done ? 'Taken · tap to retake' : 'Tap to take', bd: done ? '2px solid #2E9E58' : '2px dashed #A9B6C2', bg: done ? '#EEF7F1' : '#F7F9FA', fg: done ? '#1C5E35' : '#52606D', take: function () { var o = Object.assign({}, st.ph); o[p.id] = !o[p.id]; self.setState({ ph: o }); } };
+      })
+    };
+  }
+}
+</script>
+</body>
+</html>

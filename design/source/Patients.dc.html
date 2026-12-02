@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Patients · Smart lists</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&amp;family=IBM+Plex+Mono:wght@500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:'IBM Plex Sans',system-ui,sans-serif;color:#14202B;background:#F4F6F8}
+*{box-sizing:border-box}
+a{color:#0B5E7E}a:hover{color:#08445C}
+</style>
+</helmet>
+<div style="min-height: 100vh; display: flex; flex-wrap: wrap; background: #F4F6F8;">
+  <nav aria-label="Main" style="flex: 1 1 220px; max-width: 100%; background: #0F2A38; color: #E6EEF2; padding: 20px 14px; display: flex; flex-direction: column; gap: 4px;">
+    <div style="display: flex; align-items: center; gap: 10px; padding: 0 8px 16px;">
+      <svg width="28" height="28" viewBox="0 0 36 36" fill="none" stroke="#FFFFFF" stroke-width="2.4" aria-hidden="true"><rect x="2" y="2" width="32" height="32" rx="8"></rect><path d="M18 10v16M10 18h16"></path></svg>
+      <span style="font-size: 17px; font-weight: 600;">EMR System</span>
+    </div>
+    <button type="button" style="display: flex; flex-direction: column; align-items: flex-start; gap: 2px; margin: 0 0 14px; padding: 10px 12px; border-radius: 8px; border: 1px solid #2C5568; background: #163545; color: #FFFFFF; font: inherit; text-align: left; cursor: pointer;">
+      <span style="font-size: 11px; color: #A9BCC6; letter-spacing: 0.4px; text-transform: uppercase;">Organization</span>
+      <span style="font-size: 14px; font-weight: 600;">Rotary Club Sirari</span>
+      <span style="font-size: 12px; color: #C9D8E0;">Santa Cruz · partner HTC Southeast</span>
+    </button>
+    <a href="Patients.dc.html" aria-current="page" style="display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 12px; border-radius: 8px; background: #1C4659; color: #FFFFFF; font-weight: 600; text-decoration: none;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="9" cy="8" r="3.5"></circle><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5"></path><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.8c2 .7 3.2 2.5 3.6 5.2"></path></svg>Patients</a>
+    <a href="Screening.dc.html" style="display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 12px; border-radius: 8px; color: #C9D8E0; text-decoration: none;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"></rect><path d="M3 10h18M8 3v4M16 3v4"></path></svg>Rounds</a>
+    <a href="#" style="display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 12px; border-radius: 8px; color: #C9D8E0; text-decoration: none;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"></path></svg>Reports</a>
+    <a href="RoundSetup.dc.html" style="display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 12px; border-radius: 8px; color: #C9D8E0; text-decoration: none;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"></path></svg>Admin</a>
+    <div style="margin-top: auto; padding-top: 24px; display: flex; flex-direction: column; gap: 16px;">
+      <div style="display: flex; align-items: center; gap: 12px; padding: 0 12px;">
+        <img src="/_blob/06dfb9a07b55454b291008fe354b6dbd" alt="Healing the Children" style="height: 28px; width: auto;">
+        <span aria-hidden="true" style="width: 1px; height: 22px; background: rgba(255,255,255,0.25);"></span>
+        <img src="/_blob/aea678214c1dac07fcd9176db5bb7c70" alt="Rotary International" style="height: 22px; width: auto;">
+      </div>
+      <div style="padding: 14px 12px 0; border-top: 1px solid #23495B; display: flex; align-items: center; justify-content: space-between; gap: 8px;">
+        <div style="display: flex; flex-direction: column; gap: 2px;">
+          <span style="font-size: 14px; font-weight: 600; color: #FFFFFF;">Dr. [First Last]</span>
+          <span style="font-size: 12px; color: #A9BCC6;">Pediatrics</span>
+        </div>
+        <div role="group" aria-label="Language" style="display: flex; flex-shrink: 0; border: 1px solid #2C5568; border-radius: 6px; overflow: hidden; font-size: 12px; font-weight: 600;">
+          <button type="button" aria-pressed="true" style="border: 0; padding: 6px 8px; background: #E6EEF2; color: #0F2A38; font: inherit; cursor: pointer;">EN</button>
+          <button type="button" aria-pressed="false" style="border: 0; padding: 6px 8px; background: transparent; color: #C9D8E0; font: inherit; cursor: pointer;">ES</button>
+        </div>
+      </div>
+      <a href="https://www.globalnexo.com/" target="_blank" rel="noopener" style="padding: 0 12px; font-size: 12px; color: #8FA6B2; text-decoration: none;">Developed by <span style="color: #DCE7EC; font-weight: 600;">Globalnexo</span></a>
+    </div>
+  </nav>
+
+  <main style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column;">
+    <header style="background: #FFFFFF; border-bottom: 1px solid #D9E0E6; padding: 18px 28px; display: flex; flex-wrap: wrap; gap: 14px; align-items: center; justify-content: space-between;">
+      <div style="display: flex; flex-direction: column; gap: 2px;">
+        <h1 style="margin: 0; font-size: 24px; font-weight: 600;">Patients</h1>
+        <p style="margin: 0; font-size: 14px; color: #52606D;">Every active patient always has a next step. Pick a smart list or filter.</p>
+      </div>
+      <div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center;">
+        <label for="q" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0);">Search patients</label>
+        <input id="q" type="search" value="{{query}}" onChange="{{onQuery}}" placeholder="Name, MRN, guardian or phone" style="height: 42px; width: 280px; max-width: 100%; border: 1px solid #A9B6C2; border-radius: 8px; padding: 0 12px; font: inherit; font-size: 14px;">
+        <a href="WhatsApp.dc.html" style="display: flex; align-items: center; gap: 8px; height: 42px; padding: 0 14px; border-radius: 8px; border: 1px solid #A9B6C2; background: #FFFFFF; color: #14202B; font-weight: 500; text-decoration: none;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#1C6B3A" stroke-width="2" aria-hidden="true"><path d="M4 20l1.3-3.9A8 8 0 1 1 8 19z"></path></svg>Message this list</a>
+        <a href="Registration.dc.html" style="display: flex; align-items: center; height: 42px; padding: 0 16px; border-radius: 8px; background: #0B5E7E; color: #FFFFFF; font-weight: 600; text-decoration: none;">New patient</a>
+      </div>
+    </header>
+
+    <div style="padding: 20px 28px 36px; display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start;">
+      <section aria-labelledby="h-lists" style="flex: 1 1 250px; max-width: 100%; background: #FFFFFF; border: 1px solid #D9E0E6; border-radius: 12px; padding: 16px 12px; display: flex; flex-direction: column; gap: 2px;">
+        <h2 id="h-lists" style="margin: 0 8px 8px; font-size: 13px; font-weight: 600; color: #52606D; text-transform: uppercase; letter-spacing: 0.5px;">Smart lists</h2>
+        <sc-for list="{{lists}}" as="l" hint-placeholder-count="9">
+          <sc-if value="{{l.on}}" hint-placeholder-val="{{false}}">
+            <button type="button" aria-pressed="true" onClick="{{l.pick}}" style="display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 40px; padding: 0 10px; border: 0; border-radius: 8px; background: #E6F1F5; color: #08445C; font: inherit; font-size: 14px; font-weight: 600; text-align: left; cursor: pointer;"><span>{{l.label}}</span><span style="font-size: 12px; padding: 2px 8px; border-radius: 10px; background: #0B5E7E; color: #FFFFFF;">{{l.count}}</span></button>
+          </sc-if>
+          <sc-if value="{{l.off}}" hint-placeholder-val="{{true}}">
+            <button type="button" aria-pressed="false" onClick="{{l.pick}}" style="display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 40px; padding: 0 10px; border: 0; border-radius: 8px; background: transparent; color: #14202B; font: inherit; font-size: 14px; text-align: left; cursor: pointer;"><span>{{l.label}}</span><span style="font-size: 12px; padding: 2px 8px; border-radius: 10px; background: {{l.badgeBg}}; color: {{l.badgeFg}};">{{l.count}}</span></button>
+          </sc-if>
+        </sc-for>
+        <button type="button" style="margin-top: 8px; min-height: 40px; border: 1px dashed #A9B6C2; border-radius: 8px; background: #FFFFFF; color: #0B5E7E; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer;">+ Save current filters as list</button>
+      </section>
+
+      <section aria-labelledby="h-table" style="flex: 999 1 640px; min-width: 0; background: #FFFFFF; border: 1px solid #D9E0E6; border-radius: 12px; display: flex; flex-direction: column;">
+        <div style="padding: 16px 18px; border-bottom: 1px solid #EDF1F4; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between;">
+          <div style="display: flex; flex-direction: column; gap: 2px;">
+            <h2 id="h-table" style="margin: 0; font-size: 18px; font-weight: 600;">{{listLabel}}</h2>
+            <p style="margin: 0; font-size: 13px; color: #52606D;">{{listRule}}</p>
+          </div>
+          <div style="display: flex; flex-wrap: wrap; gap: 8px;">
+            <label style="display: flex; flex-direction: column; gap: 2px; font-size: 12px; color: #52606D;">Specialty
+              <select style="height: 36px; border: 1px solid #A9B6C2; border-radius: 8px; padding: 0 8px; font: inherit; font-size: 13px; color: #14202B; background: #FFFFFF;"><option>Any</option><option>Pediatrics</option><option>General &amp; Nutrition</option><option>Anesthesia</option><option>Surgery</option><option>Orthodontics</option><option>Speech therapy</option><option>Psychology</option><option>ENT</option></select>
+            </label>
+            <label style="display: flex; flex-direction: column; gap: 2px; font-size: 12px; color: #52606D;">Age group
+              <select style="height: 36px; border: 1px solid #A9B6C2; border-radius: 8px; padding: 0 8px; font: inherit; font-size: 13px; color: #14202B; background: #FFFFFF;"><option>Any</option><option>Infant (&lt; 1 y)</option><option>Child (1–11)</option><option>Adolescent (12–17)</option><option>Adult (18+)</option></select>
+            </label>
+            <label style="display: flex; flex-direction: column; gap: 2px; font-size: 12px; color: #52606D;">Surgery round
+              <select style="height: 36px; border: 1px solid #A9B6C2; border-radius: 8px; padding: 0 8px; font: inherit; font-size: 13px; color: #14202B; background: #FFFFFF;"><option>Any</option><option>HTC Southeast · Jan 2027</option><option>Local round · [Month] 2027</option></select>
+            </label>
+          </div>
+        </div>
+        <div style="overflow-x: auto;">
+          <table style="width: 100%; min-width: 980px; border-collapse: collapse; font-size: 14px;">
+            <thead>
+              <tr style="background: #F7F9FA; color: #52606D; font-size: 12px; text-transform: uppercase; letter-spacing: 0.4px; text-align: left;">
+                <th scope="col" style="padding: 10px 18px; font-weight: 600;">Patient</th>
+                <th scope="col" style="padding: 10px 12px; font-weight: 600;">Diagnosis</th>
+                <th scope="col" style="padding: 10px 12px; font-weight: 600;">Status</th>
+                <th scope="col" style="padding: 10px 12px; font-weight: 600;">Last done</th>
+                <th scope="col" style="padding: 10px 12px; font-weight: 600;">Next step</th>
+                <th scope="col" style="padding: 10px 18px 10px 12px; font-weight: 600;">From · support</th>
+              </tr>
+            </thead>
+            <tbody>
+              <sc-for list="{{rows}}" as="r" hint-placeholder-count="8">
+                <tr style="border-top: 1px solid #EDF1F4; vertical-align: top;">
+                  <td style="padding: 12px 18px;">
+                    <div style="display: flex; gap: 10px; align-items: center;">
+                      <div aria-hidden="true" style="width: 36px; height: 36px; border-radius: 18px; background: #E6EEF2; color: #0B5E7E; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 600; flex-shrink: 0;">{{r.ini}}</div>
+                      <div style="display: flex; flex-direction: column; gap: 1px;">
+                        <a href="{{r.href}}" style="font-weight: 600; text-decoration: none;">{{r.name}}</a>
+                        <span style="font-size: 12px; color: #52606D;">{{r.age}} · {{r.sex}} · <span style="font-family: 'IBM Plex Mono', monospace;">{{r.mrn}}</span></span>
+                      </div>
+                    </div>
+                  </td>
+                  <td style="padding: 12px;"><div style="font-family: 'IBM Plex Mono', monospace; color: #0B5E7E;">{{r.code}}</div><div style="font-size: 13px; color: #33414D;">{{r.dx}}</div></td>
+                  <td style="padding: 12px;"><span style="display: inline-block; white-space: nowrap; font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 11px; background: {{r.stBg}}; color: {{r.stFg}};">{{r.status}}</span><div style="font-size: 12px; color: #6B2C00; margin-top: 4px;">{{r.hold}}</div></td>
+                  <td style="padding: 12px;"><div>{{r.last}}</div><div style="font-size: 12px; color: #52606D;">{{r.lastDate}}</div></td>
+                  <td style="padding: 12px;">
+                    <div style="font-weight: 600;">{{r.next}}</div>
+                    <div style="font-size: 12px; color: #52606D;">{{r.spec}} · {{r.who}}</div>
+                    <div style="font-size: 12px; font-weight: 600; color: {{r.dueFg}};">{{r.due}}</div>
+                  </td>
+                  <td style="padding: 12px 18px 12px 12px;">
+                    <div style="display: flex; flex-wrap: wrap; gap: 6px; align-items: center;">
+                      <sc-if value="{{r.oot}}" hint-placeholder-val="{{false}}">
+                        <span style="display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 600; padding: 3px 8px; border-radius: 11px; background: #FFF1CC; color: #5C4300;"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"></path><circle cx="12" cy="9.5" r="2.5"></circle></svg>Out of town · {{r.town}}</span>
+                      </sc-if>
+                      <sc-if value="{{r.local}}" hint-placeholder-val="{{true}}">
+                        <span style="font-size: 12px; color: #52606D;">{{r.town}}</span>
+                      </sc-if>
+                      <sc-if value="{{r.lodging}}" hint-placeholder-val="{{false}}">
+                        <span role="img" aria-label="Needs lodging" title="Needs lodging" style="display: inline-flex; width: 24px; height: 24px; border-radius: 12px; background: #E9EDF1; align-items: center; justify-content: center;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#33414D" stroke-width="2" aria-hidden="true"><path d="M3 18V7M3 14h18v4M21 14v-2a3 3 0 0 0-3-3h-7v5"></path><circle cx="7" cy="11" r="1.6"></circle></svg></span>
+                      </sc-if>
+                      <sc-if value="{{r.transport}}" hint-placeholder-val="{{false}}">
+                        <span role="img" aria-label="Needs transport" title="Needs transport" style="display: inline-flex; width: 24px; height: 24px; border-radius: 12px; background: #E9EDF1; align-items: center; justify-content: center;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#33414D" stroke-width="2" aria-hidden="true"><rect x="4" y="4" width="16" height="13" rx="2"></rect><path d="M4 11h16M8 20v-3M16 20v-3"></path></svg></span>
+                      </sc-if>
+                      <sc-if value="{{r.financial}}" hint-placeholder-val="{{false}}">
+                        <span role="img" aria-label="Needs financial assistance" title="Needs financial assistance" style="display: inline-flex; width: 24px; height: 24px; border-radius: 12px; background: #E9EDF1; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; color: #33414D;">$</span>
+                      </sc-if>
+                    </div>
+                  </td>
+                </tr>
+              </sc-for>
+            </tbody>
+          </table>
+        </div>
+        <sc-if value="{{empty}}" hint-placeholder-val="{{false}}">
+          <p style="margin: 0; padding: 28px 18px; text-align: center; color: #52606D;">No patients match this list and search.</p>
+        </sc-if>
+        <div style="padding: 12px 18px; border-top: 1px solid #EDF1F4; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; font-size: 13px; color: #52606D;">
+          <span>{{shown}} patients shown · demo data</span>
+          <span>Visible to: Rotary Club Sirari and HTC Southeast</span>
+        </div>
+      </section>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1150}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { list: 'all', query: '' }; }
+  renderVals() {
+    var self = this;
+    var ST = {
+      candidate: { label: 'Candidate', bg: '#E9EDF1', fg: '#33414D' },
+      hold: { label: 'On hold', bg: '#FDEBD3', fg: '#6B2C00' },
+      ready: { label: 'Ready for surgery', bg: '#DDF1E4', fg: '#1C5E35' },
+      operated: { label: 'Operated', bg: '#ECE6F7', fg: '#4B2E83' }
+    };
+    var P = [
+      { name: 'Mateo Alejandro Choque Mamani', ini: 'MC', age: '6 mo', months: 6, sex: 'M', mrn: 'MRN-000412', code: 'Q37.5', dx: 'Cleft hard & soft palate + unilateral lip', st: 'hold', hold: 'E44.0 moderate malnutrition', last: 'Pediatric evaluation', lastDate: 'Nov 24, 2026', next: 'Nutritional recovery check', spec: 'General & Nutrition', who: 'Dr. [Name]', due: 'Due Dec 14', overdue: false, town: 'Santa Cruz', oot: false, lodging: false, transport: true, financial: false, specs: ['nutrition', 'pediatrics'], mission: true, href: 'Chart.dc.html' },
+      { name: 'Valentina Rojas Flores', ini: 'VR', age: '11 mo', months: 11, sex: 'F', mrn: 'MRN-000418', code: 'Q35.5', dx: 'Cleft hard & soft palate', st: 'ready', hold: '', last: 'Anesthesia pre-evaluation', lastDate: 'Nov 20, 2026', next: 'Palatoplasty', spec: 'Surgery', who: 'HTC Southeast', due: 'Jan 2027 mission', overdue: false, town: 'Montero', oot: true, lodging: true, transport: true, financial: false, specs: ['surgery'], mission: true, href: '#' },
+      { name: 'Jhoel Mendoza Arce', ini: 'JM', age: '3 mo', months: 3, sex: 'M', mrn: 'MRN-000429', code: 'Q37.1', dx: 'Cleft hard palate + unilateral lip', st: 'candidate', hold: '', last: 'Registered', lastDate: 'Nov 27, 2026', next: 'Pediatric evaluation', spec: 'Pediatrics', who: 'To assign', due: 'Due Dec 6', overdue: false, town: 'Riberalta (Beni)', oot: true, lodging: true, transport: true, financial: true, specs: ['pediatrics'], mission: true, href: '#' },
+      { name: 'Sofía Aguilera Rocha', ini: 'SA', age: '8 mo', months: 8, sex: 'F', mrn: 'MRN-000422', code: 'Q36.0', dx: 'Cleft lip, bilateral', st: 'ready', hold: '', last: 'Pediatric clearance', lastDate: 'Nov 26, 2026', next: 'Cheiloplasty (bilateral)', spec: 'Surgery', who: 'HTC Southeast', due: 'Jan 2027 mission', overdue: false, town: 'Santa Cruz', oot: false, lodging: false, transport: false, financial: false, specs: ['surgery'], mission: true, href: '#' },
+      { name: 'Emma Salvatierra Lima', ini: 'ES', age: '10 mo', months: 10, sex: 'F', mrn: 'MRN-000419', code: 'Q35.3', dx: 'Cleft soft palate', st: 'ready', hold: '', last: 'Anesthesia pre-evaluation', lastDate: 'Nov 20, 2026', next: 'Palatoplasty', spec: 'Surgery', who: 'HTC Southeast', due: 'Jan 2027 mission', overdue: false, town: 'Portachuelo', oot: true, lodging: true, transport: false, financial: false, specs: ['surgery'], mission: true, href: '#' },
+      { name: 'Thiago Rivero Suárez', ini: 'TR', age: '5 mo', months: 5, sex: 'M', mrn: 'MRN-000425', code: 'Q36.9', dx: 'Cleft lip, unilateral', st: 'hold', hold: 'J06.9 upper respiratory infection', last: 'Pediatric evaluation', lastDate: 'Nov 22, 2026', next: 'Re-check after infection', spec: 'Pediatrics', who: 'Posta Villa 1ro de Mayo (external)', due: 'Due Dec 3', overdue: false, town: 'Santa Cruz', oot: false, lodging: false, transport: false, financial: true, specs: ['pediatrics'], mission: true, href: '#' },
+      { name: 'Benjamín Ortiz Arteaga', ini: 'BO', age: '7 y', months: 84, sex: 'M', mrn: 'MRN-000172', code: 'Q37.5', dx: 'Cleft palate + unilateral lip · fistula', st: 'ready', hold: '', last: 'Surgical evaluation', lastDate: 'Nov 15, 2026', next: 'Oronasal fistula repair', spec: 'Surgery', who: 'HTC Southeast', due: 'Jan 2027 mission', overdue: false, town: 'Camiri', oot: true, lodging: true, transport: true, financial: true, specs: ['surgery', 'speech'], mission: true, href: '#' },
+      { name: 'Santiago Mamani Cruz', ini: 'SM', age: '9 y', months: 108, sex: 'M', mrn: 'MRN-000127', code: 'Q37.5', dx: 'Operated 2017 lip · 2018 palate', st: 'operated', hold: '', last: 'Orthodontic adjustment', lastDate: 'Nov 18, 2026', next: 'Alveolar bone graft evaluation', spec: 'Surgery', who: 'To assign', due: 'Due Jan 2027', overdue: false, town: 'Cochabamba', oot: true, lodging: true, transport: false, financial: true, specs: ['orthodontics', 'speech', 'surgery'], mission: false, href: '#' },
+      { name: 'Diego Flores Quispe', ini: 'DF', age: '5 y', months: 60, sex: 'M', mrn: 'MRN-000204', code: 'Q35.9', dx: 'Cleft palate · operated 2023', st: 'operated', hold: '', last: 'Speech therapy session', lastDate: 'Nov 25, 2026', next: 'Speech therapy session', spec: 'Speech therapy', who: 'Lic. [Name]', due: 'Due Dec 2', overdue: false, town: 'Yapacaní', oot: true, lodging: false, transport: true, financial: false, specs: ['speech'], mission: false, href: '#' },
+      { name: 'Ana Lucía Torrez Vaca', ini: 'AT', age: '6 y', months: 72, sex: 'F', mrn: 'MRN-000156', code: 'Q35.9', dx: 'Cleft palate · operated 2022', st: 'operated', hold: '', last: 'Speech evaluation', lastDate: 'Aug 30, 2026', next: 'Speech therapy follow-up', spec: 'Speech therapy', who: 'C.S. Plan 3000 (external)', due: 'Overdue since Oct 30', overdue: true, town: 'Santa Cruz', oot: false, lodging: false, transport: false, financial: false, specs: ['speech', 'psychology'], mission: false, href: '#' },
+      { name: 'Isabella Céspedes Ortiz', ini: 'IC', age: '14 y', months: 168, sex: 'F', mrn: 'MRN-000088', code: 'Q37.5', dx: 'Operated 2012 lip · 2013 palate', st: 'operated', hold: '', last: 'Orthodontic review', lastDate: 'Nov 12, 2026', next: 'Orthognathic surgery evaluation', spec: 'Surgery', who: 'To assign', due: 'Overdue since Nov 28', overdue: true, town: 'Santa Cruz', oot: false, lodging: false, transport: false, financial: false, specs: ['orthodontics', 'psychology'], mission: false, href: '#' },
+      { name: 'Lucas Gutiérrez Paz', ini: 'LG', age: '2 y', months: 24, sex: 'M', mrn: 'MRN-000301', code: 'Q37.4', dx: 'Cleft palate + bilateral lip · lip done 2025', st: 'ready', hold: '', last: 'Cheiloplasty (HTC Jan 2025)', lastDate: 'Jan 21, 2025', next: 'Palatoplasty', spec: 'Surgery', who: 'HTC Southeast', due: 'Jan 2027 mission', overdue: false, town: 'Santa Cruz', oot: false, lodging: false, transport: false, financial: false, specs: ['surgery', 'ent'], mission: true, href: '#' }
+    ];
+    var L = [
+      { id: 'all', label: 'All active patients', rule: 'Everyone in the program, any stage.', f: function () { return true; } },
+      { id: 'ready', label: 'Minors ready for surgery', rule: 'Status Ready for surgery · under 18.', f: function (p) { return p.st === 'ready' && p.months < 216; } },
+      { id: 'hold', label: 'On hold', rule: 'Not cleared at screening or pre-op; has a medical reason and a next step.', f: function (p) { return p.st === 'hold'; } },
+      { id: 'overdue', label: 'Next step overdue', rule: 'Expected review date passed without an update.', f: function (p) { return p.overdue; }, alert: true },
+      { id: 'mission', label: 'Jan 2027 mission candidates', rule: 'Assigned to HTC Southeast · Jan 2027 round.', f: function (p) { return p.mission; } },
+      { id: 'ortho', label: 'In orthodontics', rule: 'Active orthodontic treatment.', f: function (p) { return p.specs.indexOf('orthodontics') > -1; } },
+      { id: 'speech', label: 'In speech therapy', rule: 'Active with Speech therapy.', f: function (p) { return p.specs.indexOf('speech') > -1; } },
+      { id: 'oot', label: 'Out of town', rule: 'Municipality differs from the surgery round city. Prioritized in planning.', f: function (p) { return p.oot; } },
+      { id: 'support', label: 'Needs social support', rule: 'Lodging, transport or financial assistance flagged.', f: function (p) { return p.lodging || p.transport || p.financial; } }
+    ];
+    var q = (this.state.query || '').toLowerCase();
+    var cur = L.filter(function (l) { return l.id === self.state.list; })[0];
+    var rows = P.filter(cur.f).filter(function (p) { return !q || (p.name + ' ' + p.mrn).toLowerCase().indexOf(q) > -1; }).map(function (p) {
+      var s = ST[p.st];
+      return Object.assign({}, p, { status: s.label, stBg: s.bg, stFg: s.fg, dueFg: p.overdue ? '#A4161A' : '#52606D', local: !p.oot });
+    });
+    return {
+      query: this.state.query,
+      onQuery: function (e) { self.setState({ query: e.target.value }); },
+      lists: L.map(function (l) {
+        var on = l.id === self.state.list;
+        return { label: l.label, count: P.filter(l.f).length, on: on, off: !on, badgeBg: l.alert ? '#FBE4E4' : '#E9EDF1', badgeFg: l.alert ? '#A4161A' : '#33414D', pick: function () { self.setState({ list: l.id }); } };
+      }),
+      listLabel: cur.label,
+      listRule: cur.rule,
+      rows: rows,
+      shown: rows.length,
+      empty: rows.length === 0
+    };
+  }
+}
+</script>
+</body>
+</html>

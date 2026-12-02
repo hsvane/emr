@@ -6,7 +6,7 @@ describe('parseEnv', () => {
   it('applies the defaults of mjolnir.config.example', () => {
     const env = parseEnv({ VITE_API_URL: 'http://localhost:5173/api/' }, '1.2.3');
     expect(env).toEqual({
-      appName: 'Mjolnir',
+      appName: 'Cleft Care EMR',
       apiUrl: 'http://localhost:5173/api',
       tenancy: {
         mode: 'single',

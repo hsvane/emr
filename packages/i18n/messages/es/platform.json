@@ -64,8 +64,8 @@
     "dsn_failed": "La conexión falló",
     "dsn_contents": {
       "empty": "La base de datos está vacía.",
-      "mjolnir": "La base de datos ya contiene un esquema de Mjolnir.",
-      "foreign": "La base de datos contiene tablas que no son de Mjolnir."
+      "mjolnir": "La base de datos ya contiene un esquema de Cleft Care EMR.",
+      "foreign": "La base de datos contiene tablas que no son de Cleft Care EMR."
     },
     "dsn_schema_version": "Versión de esquema {{version}}",
     "dsn_can_create": "El usuario puede crear tablas.",

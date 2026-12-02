@@ -56,6 +56,11 @@ export interface TranslatableEntry {
    * reveal or request a translation, since they are not scoped to one module.
    */
   readPermission: string;
+  /**
+   * `organization_id` of the row, for entities scoped to an EMR organization (plan/14): the
+   * translation routes then also require the row's organization to be in the caller's org scope.
+   */
+  organization?: PgColumn;
 }
 
 const registry = new Map<string, TranslatableEntry>();
@@ -101,6 +106,22 @@ export async function loadTranslatableSources(
     .from(entry.table)
     .where(inArray(entry.id, [...ids]));
   return rows as unknown as TranslatableSource[];
+}
+
+/** `entityId → organization_id` for entries that declare `organization`; empty otherwise. */
+export async function translatableOrganizations(
+  db: Db,
+  entry: TranslatableEntry,
+  ids: readonly string[],
+): Promise<Map<string, string>> {
+  const map = new Map<string, string>();
+  if (!entry.organization || ids.length === 0) return map;
+  const rows = (await db
+    .select({ id: entry.id, organizationId: entry.organization })
+    .from(entry.table)
+    .where(inArray(entry.id, [...ids]))) as unknown as { id: string; organizationId: string }[];
+  for (const row of rows) map.set(row.id, row.organizationId);
+  return map;
 }
 
 /**

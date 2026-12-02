@@ -1,4 +1,4 @@
-# mjolnir.config.example — every configuration key of Mjolnir with its default (spec §5.3).
+# mjolnir.config.example — every configuration key of Cleft Care EMR with its default (spec §5.3).
 #
 # Copy this file to `mjolnir.config` or, better, run `./script/reconfigure.sh`, which asks for
 # each value, generates secrets and writes every generated file. `mjolnir.config` is gitignored

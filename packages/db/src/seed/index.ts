@@ -13,6 +13,8 @@ import { RUNTIME_SETTINGS, SEEDED_ROLES, allSettings } from '@mjolnir/schemas';
 
 import { createSystemPools } from '../client.js';
 import { newId } from '../ids.js';
+import { seedEmrDemo } from './emr-demo.js';
+import { seedEmrReference } from './emr.js';
 import { REQUIRED_TENANT_SCHEMA_VERSION } from '../migrate/index.js';
 import { tenants } from '../schema/platform/tenants.js';
 import { rolePermissions, roles, userRoles } from '../schema/tenant/roles.js';
@@ -241,6 +243,7 @@ export async function seedTenantDatabase(
     includePlatform: false,
     overrides: { 'general.default_locale': options.locale },
   });
+  await seedEmrReference(db, options.log);
   const ownerCreated = options.ownerEmail
     ? await seedFirstOwner(db, {
         email: options.ownerEmail,
@@ -249,6 +252,24 @@ export async function seedTenantDatabase(
       })
     : null;
   return { rolesCreated, settingsCreated, ownerCreated };
+}
+
+/**
+ * Development demo (product SPEC §23) into the system database (single-tenant mode). Seeds the
+ * reference data first, so it can run on a freshly migrated database.
+ */
+export async function seedDemo(options: SeedOptions): Promise<boolean> {
+  const { config, log } = options;
+  const pools = createSystemPools({ config, service: options.service ?? 'cli', log });
+  try {
+    return await pools.primary.db.transaction(async (tx) => {
+      await seedEmrReference(tx, log);
+      return seedEmrDemo(tx, log);
+    });
+  } finally {
+    await pools.primary.close();
+    await pools.replica?.close();
+  }
 }
 
 /** Seeds the system database. Safe to run repeatedly; only missing rows are created. */
@@ -263,6 +284,7 @@ export async function seedSystem(options: SeedOptions): Promise<SeedResult> {
         includePlatform: true,
         overrides: { 'general.default_locale': config.APP_DEFAULT_LOCALE },
       });
+      await seedEmrReference(tx, log);
       const ownerCreated = await seedFirstOwner(tx, {
         email: config.APP_OWNER_EMAIL,
         locale: config.APP_DEFAULT_LOCALE,

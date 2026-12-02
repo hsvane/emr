@@ -1,0 +1,450 @@
+code,description,billable,chapter,needs_7th_char
+A09,"Infectious gastroenteritis and colitis, unspecified",Y,1,N
+D50,Iron deficiency anemia,N,3,N
+D50.0,Iron deficiency anemia secondary to blood loss (chronic),Y,3,N
+D50.1,Sideropenic dysphagia,Y,3,N
+D50.8,Other iron deficiency anemias,Y,3,N
+D50.9,"Iron deficiency anemia, unspecified",Y,3,N
+D64.9,"Anemia, unspecified",Y,3,N
+E40,Kwashiorkor,Y,4,N
+E41,Nutritional marasmus,Y,4,N
+E42,Marasmic kwashiorkor,Y,4,N
+E43,Unspecified severe protein-calorie malnutrition,Y,4,N
+E44,Protein-calorie malnutrition of moderate and mild degree,N,4,N
+E44.0,Moderate protein-calorie malnutrition,Y,4,N
+E44.1,Mild protein-calorie malnutrition,Y,4,N
+E45,Retarded development following protein-calorie malnutrition,Y,4,N
+E46,Unspecified protein-calorie malnutrition,Y,4,N
+F80,Specific developmental disorders of speech and language,N,5,N
+F80.0,Phonological disorder,Y,5,N
+F80.1,Expressive language disorder,Y,5,N
+F80.2,Mixed receptive-expressive language disorder,Y,5,N
+F80.4,Speech and language development delay due to hearing loss,Y,5,N
+F80.8,Other developmental disorders of speech and language,N,5,N
+F80.81,Childhood onset fluency disorder,Y,5,N
+F80.82,Social pragmatic communication disorder,Y,5,N
+F80.89,Other developmental disorders of speech and language,Y,5,N
+F80.9,"Developmental disorder of speech and language, unspecified",Y,5,N
+H65,Nonsuppurative otitis media,N,8,N
+H65.0,Acute serous otitis media,N,8,N
+H65.00,"Acute serous otitis media, unspecified ear",Y,8,N
+H65.01,"Acute serous otitis media, right ear",Y,8,N
+H65.02,"Acute serous otitis media, left ear",Y,8,N
+H65.03,"Acute serous otitis media, bilateral",Y,8,N
+H65.04,"Acute serous otitis media, recurrent, right ear",Y,8,N
+H65.05,"Acute serous otitis media, recurrent, left ear",Y,8,N
+H65.06,"Acute serous otitis media, recurrent, bilateral",Y,8,N
+H65.07,"Acute serous otitis media, recurrent, unspecified ear",Y,8,N
+H65.1,Other acute nonsuppurative otitis media,N,8,N
+H65.11,Acute and subacute allergic otitis media (mucoid) (sanguinous) (serous),N,8,N
+H65.111,"Acute and subacute allergic otitis media (mucoid) (sanguinous) (serous), right ear",Y,8,N
+H65.112,"Acute and subacute allergic otitis media (mucoid) (sanguinous) (serous), left ear",Y,8,N
+H65.113,"Acute and subacute allergic otitis media (mucoid) (sanguinous) (serous), bilateral",Y,8,N
+H65.114,"Acute and subacute allergic otitis media (mucoid) (sanguinous) (serous), recurrent, right ear",Y,8,N
+H65.115,"Acute and subacute allergic otitis media (mucoid) (sanguinous) (serous), recurrent, left ear",Y,8,N
+H65.116,"Acute and subacute allergic otitis media (mucoid) (sanguinous) (serous), recurrent, bilateral",Y,8,N
+H65.117,"Acute and subacute allergic otitis media (mucoid) (sanguinous) (serous), recurrent, unspecified ear",Y,8,N
+H65.119,"Acute and subacute allergic otitis media (mucoid) (sanguinous) (serous), unspecified ear",Y,8,N
+H65.19,Other acute nonsuppurative otitis media,N,8,N
+H65.191,"Other acute nonsuppurative otitis media, right ear",Y,8,N
+H65.192,"Other acute nonsuppurative otitis media, left ear",Y,8,N
+H65.193,"Other acute nonsuppurative otitis media, bilateral",Y,8,N
+H65.194,"Other acute nonsuppurative otitis media, recurrent, right ear",Y,8,N
+H65.195,"Other acute nonsuppurative otitis media, recurrent, left ear",Y,8,N
+H65.196,"Other acute nonsuppurative otitis media, recurrent, bilateral",Y,8,N
+H65.197,"Other acute nonsuppurative otitis media recurrent, unspecified ear",Y,8,N
+H65.199,"Other acute nonsuppurative otitis media, unspecified ear",Y,8,N
+H65.2,Chronic serous otitis media,N,8,N
+H65.20,"Chronic serous otitis media, unspecified ear",Y,8,N
+H65.21,"Chronic serous otitis media, right ear",Y,8,N
+H65.22,"Chronic serous otitis media, left ear",Y,8,N
+H65.23,"Chronic serous otitis media, bilateral",Y,8,N
+H65.3,Chronic mucoid otitis media,N,8,N
+H65.30,"Chronic mucoid otitis media, unspecified ear",Y,8,N
+H65.31,"Chronic mucoid otitis media, right ear",Y,8,N
+H65.32,"Chronic mucoid otitis media, left ear",Y,8,N
+H65.33,"Chronic mucoid otitis media, bilateral",Y,8,N
+H65.4,Other chronic nonsuppurative otitis media,N,8,N
+H65.41,Chronic allergic otitis media,N,8,N
+H65.411,"Chronic allergic otitis media, right ear",Y,8,N
+H65.412,"Chronic allergic otitis media, left ear",Y,8,N
+H65.413,"Chronic allergic otitis media, bilateral",Y,8,N
+H65.419,"Chronic allergic otitis media, unspecified ear",Y,8,N
+H65.49,Other chronic nonsuppurative otitis media,N,8,N
+H65.491,"Other chronic nonsuppurative otitis media, right ear",Y,8,N
+H65.492,"Other chronic nonsuppurative otitis media, left ear",Y,8,N
+H65.493,"Other chronic nonsuppurative otitis media, bilateral",Y,8,N
+H65.499,"Other chronic nonsuppurative otitis media, unspecified ear",Y,8,N
+H65.9,Unspecified nonsuppurative otitis media,N,8,N
+H65.90,"Unspecified nonsuppurative otitis media, unspecified ear",Y,8,N
+H65.91,"Unspecified nonsuppurative otitis media, right ear",Y,8,N
+H65.92,"Unspecified nonsuppurative otitis media, left ear",Y,8,N
+H65.93,"Unspecified nonsuppurative otitis media, bilateral",Y,8,N
+H66,Suppurative and unspecified otitis media,N,8,N
+H66.0,Acute suppurative otitis media,N,8,N
+H66.00,Acute suppurative otitis media without spontaneous rupture of ear drum,N,8,N
+H66.001,"Acute suppurative otitis media without spontaneous rupture of ear drum, right ear",Y,8,N
+H66.002,"Acute suppurative otitis media without spontaneous rupture of ear drum, left ear",Y,8,N
+H66.003,"Acute suppurative otitis media without spontaneous rupture of ear drum, bilateral",Y,8,N
+H66.004,"Acute suppurative otitis media without spontaneous rupture of ear drum, recurrent, right ear",Y,8,N
+H66.005,"Acute suppurative otitis media without spontaneous rupture of ear drum, recurrent, left ear",Y,8,N
+H66.006,"Acute suppurative otitis media without spontaneous rupture of ear drum, recurrent, bilateral",Y,8,N
+H66.007,"Acute suppurative otitis media without spontaneous rupture of ear drum, recurrent, unspecified ear",Y,8,N
+H66.009,"Acute suppurative otitis media without spontaneous rupture of ear drum, unspecified ear",Y,8,N
+H66.01,Acute suppurative otitis media with spontaneous rupture of ear drum,N,8,N
+H66.011,"Acute suppurative otitis media with spontaneous rupture of ear drum, right ear",Y,8,N
+H66.012,"Acute suppurative otitis media with spontaneous rupture of ear drum, left ear",Y,8,N
+H66.013,"Acute suppurative otitis media with spontaneous rupture of ear drum, bilateral",Y,8,N
+H66.014,"Acute suppurative otitis media with spontaneous rupture of ear drum, recurrent, right ear",Y,8,N
+H66.015,"Acute suppurative otitis media with spontaneous rupture of ear drum, recurrent, left ear",Y,8,N
+H66.016,"Acute suppurative otitis media with spontaneous rupture of ear drum, recurrent, bilateral",Y,8,N
+H66.017,"Acute suppurative otitis media with spontaneous rupture of ear drum, recurrent, unspecified ear",Y,8,N
+H66.019,"Acute suppurative otitis media with spontaneous rupture of ear drum, unspecified ear",Y,8,N
+H66.1,Chronic tubotympanic suppurative otitis media,N,8,N
+H66.10,"Chronic tubotympanic suppurative otitis media, unspecified",Y,8,N
+H66.11,"Chronic tubotympanic suppurative otitis media, right ear",Y,8,N
+H66.12,"Chronic tubotympanic suppurative otitis media, left ear",Y,8,N
+H66.13,"Chronic tubotympanic suppurative otitis media, bilateral",Y,8,N
+H66.2,Chronic atticoantral suppurative otitis media,N,8,N
+H66.20,"Chronic atticoantral suppurative otitis media, unspecified ear",Y,8,N
+H66.21,"Chronic atticoantral suppurative otitis media, right ear",Y,8,N
+H66.22,"Chronic atticoantral suppurative otitis media, left ear",Y,8,N
+H66.23,"Chronic atticoantral suppurative otitis media, bilateral",Y,8,N
+H66.3,Other chronic suppurative otitis media,N,8,N
+H66.3X,Other chronic suppurative otitis media,N,8,N
+H66.3X1,"Other chronic suppurative otitis media, right ear",Y,8,N
+H66.3X2,"Other chronic suppurative otitis media, left ear",Y,8,N
+H66.3X3,"Other chronic suppurative otitis media, bilateral",Y,8,N
+H66.3X9,"Other chronic suppurative otitis media, unspecified ear",Y,8,N
+H66.4,"Suppurative otitis media, unspecified",N,8,N
+H66.40,"Suppurative otitis media, unspecified, unspecified ear",Y,8,N
+H66.41,"Suppurative otitis media, unspecified, right ear",Y,8,N
+H66.42,"Suppurative otitis media, unspecified, left ear",Y,8,N
+H66.43,"Suppurative otitis media, unspecified, bilateral",Y,8,N
+H66.9,"Otitis media, unspecified",N,8,N
+H66.90,"Otitis media, unspecified, unspecified ear",Y,8,N
+H66.91,"Otitis media, unspecified, right ear",Y,8,N
+H66.92,"Otitis media, unspecified, left ear",Y,8,N
+H66.93,"Otitis media, unspecified, bilateral",Y,8,N
+H90,Conductive and sensorineural hearing loss,N,8,N
+H90.0,"Conductive hearing loss, bilateral",Y,8,N
+H90.1,"Conductive hearing loss, unilateral with unrestricted hearing on the contralateral side",N,8,N
+H90.11,"Conductive hearing loss, unilateral, right ear, with unrestricted hearing on the contralateral side",Y,8,N
+H90.12,"Conductive hearing loss, unilateral, left ear, with unrestricted hearing on the contralateral side",Y,8,N
+H90.2,"Conductive hearing loss, unspecified",Y,8,N
+H90.3,"Sensorineural hearing loss, bilateral",Y,8,N
+H90.4,"Sensorineural hearing loss, unilateral with unrestricted hearing on the contralateral side",N,8,N
+H90.41,"Sensorineural hearing loss, unilateral, right ear, with unrestricted hearing on the contralateral side",Y,8,N
+H90.42,"Sensorineural hearing loss, unilateral, left ear, with unrestricted hearing on the contralateral side",Y,8,N
+H90.5,Unspecified sensorineural hearing loss,Y,8,N
+H90.6,"Mixed conductive and sensorineural hearing loss, bilateral",Y,8,N
+H90.7,"Mixed conductive and sensorineural hearing loss, unilateral with unrestricted hearing on the contralateral side",N,8,N
+H90.71,"Mixed conductive and sensorineural hearing loss, unilateral, right ear, with unrestricted hearing on the contralateral side",Y,8,N
+H90.72,"Mixed conductive and sensorineural hearing loss, unilateral, left ear, with unrestricted hearing on the contralateral side",Y,8,N
+H90.8,"Mixed conductive and sensorineural hearing loss, unspecified",Y,8,N
+H90.A,Conductive and sensorineural hearing loss with restricted hearing on the contralateral side,N,8,N
+H90.A1,"Conductive hearing loss, unilateral, with restricted hearing on the contralateral side",N,8,N
+H90.A11,"Conductive hearing loss, unilateral, right ear with restricted hearing on the contralateral side",Y,8,N
+H90.A12,"Conductive hearing loss, unilateral, left ear with restricted hearing on the contralateral side",Y,8,N
+H90.A2,"Sensorineural hearing loss, unilateral, with restricted hearing on the contralateral side",N,8,N
+H90.A21,"Sensorineural hearing loss, unilateral, right ear, with restricted hearing on the contralateral side",Y,8,N
+H90.A22,"Sensorineural hearing loss, unilateral, left ear, with restricted hearing on the contralateral side",Y,8,N
+H90.A3,"Mixed conductive and sensorineural hearing loss, unilateral with restricted hearing on the contralateral side",N,8,N
+H90.A31,"Mixed conductive and sensorineural hearing loss, unilateral, right ear with restricted hearing on the contralateral side",Y,8,N
+H90.A32,"Mixed conductive and sensorineural hearing loss, unilateral, left ear with restricted hearing on the contralateral side",Y,8,N
+H91,Other and unspecified hearing loss,N,8,N
+H91.0,Ototoxic hearing loss,N,8,N
+H91.01,"Ototoxic hearing loss, right ear",Y,8,N
+H91.02,"Ototoxic hearing loss, left ear",Y,8,N
+H91.03,"Ototoxic hearing loss, bilateral",Y,8,N
+H91.09,"Ototoxic hearing loss, unspecified ear",Y,8,N
+H91.1,Presbycusis,N,8,N
+H91.10,"Presbycusis, unspecified ear",Y,8,N
+H91.11,"Presbycusis, right ear",Y,8,N
+H91.12,"Presbycusis, left ear",Y,8,N
+H91.13,"Presbycusis, bilateral",Y,8,N
+H91.2,Sudden idiopathic hearing loss,N,8,N
+H91.20,"Sudden idiopathic hearing loss, unspecified ear",Y,8,N
+H91.21,"Sudden idiopathic hearing loss, right ear",Y,8,N
+H91.22,"Sudden idiopathic hearing loss, left ear",Y,8,N
+H91.23,"Sudden idiopathic hearing loss, bilateral",Y,8,N
+H91.3,"Deaf nonspeaking, not elsewhere classified",Y,8,N
+H91.8,Other specified hearing loss,N,8,N
+H91.8X,Other specified hearing loss,N,8,N
+H91.8X1,"Other specified hearing loss, right ear",Y,8,N
+H91.8X2,"Other specified hearing loss, left ear",Y,8,N
+H91.8X3,"Other specified hearing loss, bilateral",Y,8,N
+H91.8X9,"Other specified hearing loss, unspecified ear",Y,8,N
+H91.9,Unspecified hearing loss,N,8,N
+H91.90,"Unspecified hearing loss, unspecified ear",Y,8,N
+H91.91,"Unspecified hearing loss, right ear",Y,8,N
+H91.92,"Unspecified hearing loss, left ear",Y,8,N
+H91.93,"Unspecified hearing loss, bilateral",Y,8,N
+J00,Acute nasopharyngitis [common cold],Y,10,N
+J06,Acute upper respiratory infections of multiple and unspecified sites,N,10,N
+J06.0,Acute laryngopharyngitis,Y,10,N
+J06.9,"Acute upper respiratory infection, unspecified",Y,10,N
+J18,"Pneumonia, unspecified organism",N,10,N
+J18.0,"Bronchopneumonia, unspecified organism",Y,10,N
+J18.1,"Lobar pneumonia, unspecified organism",Y,10,N
+J18.2,"Hypostatic pneumonia, unspecified organism",Y,10,N
+J18.8,"Other pneumonia, unspecified organism",Y,10,N
+J18.9,"Pneumonia, unspecified organism",Y,10,N
+J95,"Intraoperative and postprocedural complications and disorders of respiratory system, not elsewhere classified",N,10,N
+J95.0,Tracheostomy complications,N,10,N
+J95.00,Unspecified tracheostomy complication,Y,10,N
+J95.01,Hemorrhage from tracheostomy stoma,Y,10,N
+J95.02,Infection of tracheostomy stoma,Y,10,N
+J95.03,Malfunction of tracheostomy stoma,Y,10,N
+J95.04,Tracheo-esophageal fistula following tracheostomy,Y,10,N
+J95.09,Other tracheostomy complication,Y,10,N
+J95.1,Acute pulmonary insufficiency following thoracic surgery,Y,10,N
+J95.2,Acute pulmonary insufficiency following nonthoracic surgery,Y,10,N
+J95.3,Chronic pulmonary insufficiency following surgery,Y,10,N
+J95.4,Chemical pneumonitis due to anesthesia,Y,10,N
+J95.5,Postprocedural subglottic stenosis,Y,10,N
+J95.6,Intraoperative hemorrhage and hematoma of a respiratory system organ or structure complicating a procedure,N,10,N
+J95.61,Intraoperative hemorrhage and hematoma of a respiratory system organ or structure complicating a respiratory system procedure,Y,10,N
+J95.62,Intraoperative hemorrhage and hematoma of a respiratory system organ or structure complicating other procedure,Y,10,N
+J95.7,Accidental puncture and laceration of a respiratory system organ or structure during a procedure,N,10,N
+J95.71,Accidental puncture and laceration of a respiratory system organ or structure during a respiratory system procedure,Y,10,N
+J95.72,Accidental puncture and laceration of a respiratory system organ or structure during other procedure,Y,10,N
+J95.8,"Other intraoperative and postprocedural complications and disorders of respiratory system, not elsewhere classified",N,10,N
+J95.81,Postprocedural pneumothorax and air leak,N,10,N
+J95.811,Postprocedural pneumothorax,Y,10,N
+J95.812,Postprocedural air leak,Y,10,N
+J95.82,Postprocedural respiratory failure,N,10,N
+J95.821,Acute postprocedural respiratory failure,Y,10,N
+J95.822,Acute and chronic postprocedural respiratory failure,Y,10,N
+J95.83,Postprocedural hemorrhage of a respiratory system organ or structure following a procedure,N,10,N
+J95.830,Postprocedural hemorrhage of a respiratory system organ or structure following a respiratory system procedure,Y,10,N
+J95.831,Postprocedural hemorrhage of a respiratory system organ or structure following other procedure,Y,10,N
+J95.84,Transfusion-related acute lung injury (TRALI),Y,10,N
+J95.85,Complication of respirator [ventilator],N,10,N
+J95.850,Mechanical complication of respirator,Y,10,N
+J95.851,Ventilator associated pneumonia,Y,10,N
+J95.859,Other complication of respirator [ventilator],Y,10,N
+J95.86,Postprocedural hematoma and seroma of a respiratory system organ or structure following a procedure,N,10,N
+J95.860,Postprocedural hematoma of a respiratory system organ or structure following a respiratory system procedure,Y,10,N
+J95.861,Postprocedural hematoma of a respiratory system organ or structure following other procedure,Y,10,N
+J95.862,Postprocedural seroma of a respiratory system organ or structure following a respiratory system procedure,Y,10,N
+J95.863,Postprocedural seroma of a respiratory system organ or structure following other procedure,Y,10,N
+J95.87,Transfusion-associated dyspnea (TAD),Y,10,N
+J95.88,"Other intraoperative complications of respiratory system, not elsewhere classified",Y,10,N
+J95.89,"Other postprocedural complications and disorders of respiratory system, not elsewhere classified",Y,10,N
+K00,Disorders of tooth development and eruption,N,11,N
+K00.0,Anodontia,Y,11,N
+K00.1,Supernumerary teeth,Y,11,N
+K00.2,Abnormalities of size and form of teeth,Y,11,N
+K00.3,Mottled teeth,Y,11,N
+K00.4,Disturbances in tooth formation,Y,11,N
+K00.5,"Hereditary disturbances in tooth structure, not elsewhere classified",Y,11,N
+K00.6,Disturbances in tooth eruption,Y,11,N
+K00.7,Teething syndrome,Y,11,N
+K00.8,Other disorders of tooth development,Y,11,N
+K00.9,"Disorder of tooth development, unspecified",Y,11,N
+Q35,Cleft palate,N,17,N
+Q35.1,Cleft hard palate,Y,17,N
+Q35.3,Cleft soft palate,Y,17,N
+Q35.5,Cleft hard palate with cleft soft palate,Y,17,N
+Q35.7,Cleft uvula,Y,17,N
+Q35.9,"Cleft palate, unspecified",Y,17,N
+Q36,Cleft lip,N,17,N
+Q36.0,"Cleft lip, bilateral",Y,17,N
+Q36.1,"Cleft lip, median",Y,17,N
+Q36.9,"Cleft lip, unilateral",Y,17,N
+Q37,Cleft palate with cleft lip,N,17,N
+Q37.0,Cleft hard palate with bilateral cleft lip,Y,17,N
+Q37.1,Cleft hard palate with unilateral cleft lip,Y,17,N
+Q37.2,Cleft soft palate with bilateral cleft lip,Y,17,N
+Q37.3,Cleft soft palate with unilateral cleft lip,Y,17,N
+Q37.4,Cleft hard and soft palate with bilateral cleft lip,Y,17,N
+Q37.5,Cleft hard and soft palate with unilateral cleft lip,Y,17,N
+Q37.8,Unspecified cleft palate with bilateral cleft lip,Y,17,N
+Q37.9,Unspecified cleft palate with unilateral cleft lip,Y,17,N
+Q38.0,"Congenital malformations of lips, not elsewhere classified",Y,17,N
+Q75,Other congenital malformations of skull and face bones,N,17,N
+Q75.0,Craniosynostosis,N,17,N
+Q75.00,"Craniosynostosis, unspecified",N,17,N
+Q75.001,"Craniosynostosis, unspecified type, unilateral",Y,17,N
+Q75.002,"Craniosynostosis, unspecified type, bilateral",Y,17,N
+Q75.009,"Craniosynostosis, unspecified",Y,17,N
+Q75.01,Sagittal craniosynostosis,Y,17,N
+Q75.02,Coronal craniosynostosis,N,17,N
+Q75.021,"Coronal craniosynostosis, unilateral",Y,17,N
+Q75.022,"Coronal craniosynostosis, bilateral",Y,17,N
+Q75.029,"Coronal craniosynostosis, unspecified",Y,17,N
+Q75.03,Metopic craniosynostosis,Y,17,N
+Q75.04,Lambdoid craniosynostosis,N,17,N
+Q75.041,"Lambdoid craniosynostosis, unilateral",Y,17,N
+Q75.042,"Lambdoid craniosynostosis, bilateral",Y,17,N
+Q75.049,"Lambdoid craniosynostosis, unspecified",Y,17,N
+Q75.05,Multi-suture craniosynostosis,N,17,N
+Q75.051,Cloverleaf skull,Y,17,N
+Q75.052,Pansynostosis,Y,17,N
+Q75.058,Other multi-suture craniosynostosis,Y,17,N
+Q75.08,Other single-suture craniosynostosis,Y,17,N
+Q75.1,Craniofacial dysostosis,Y,17,N
+Q75.2,Hypertelorism,Y,17,N
+Q75.3,Macrocephaly,Y,17,N
+Q75.4,Mandibulofacial dysostosis,Y,17,N
+Q75.5,Oculomandibular dysostosis,Y,17,N
+Q75.8,Other specified congenital malformations of skull and face bones,Y,17,N
+Q75.9,"Congenital malformation of skull and face bones, unspecified",Y,17,N
+Q87.0,Congenital malformation syndromes predominantly affecting facial appearance,Y,17,N
+R47,"Speech disturbances, not elsewhere classified",N,18,N
+R47.0,Dysphasia and aphasia,N,18,N
+R47.01,Aphasia,Y,18,N
+R47.02,Dysphasia,Y,18,N
+R47.1,Dysarthria and anarthria,Y,18,N
+R47.8,Other speech disturbances,N,18,N
+R47.81,Slurred speech,Y,18,N
+R47.82,Fluency disorder in conditions classified elsewhere,Y,18,N
+R47.89,Other speech disturbances,Y,18,N
+R47.9,Unspecified speech disturbances,Y,18,N
+R49.2,Hypernasality and hyponasality,N,18,N
+R49.21,Hypernasality,Y,18,N
+R49.22,Hyponasality,Y,18,N
+R62,Lack of expected normal physiological development in childhood and adults,N,18,N
+R62.0,Delayed milestone in childhood,Y,18,N
+R62.5,Other and unspecified lack of expected normal physiological development in childhood,N,18,N
+R62.50,Unspecified lack of expected normal physiological development in childhood,Y,18,N
+R62.51,Failure to thrive (child),Y,18,N
+R62.52,Short stature (child),Y,18,N
+R62.59,Other lack of expected normal physiological development in childhood,Y,18,N
+R62.7,Adult failure to thrive,Y,18,N
+R63.3,Feeding difficulties,N,18,N
+R63.30,"Feeding difficulties, unspecified",Y,18,N
+R63.31,"Pediatric feeding disorder, acute",Y,18,N
+R63.32,"Pediatric feeding disorder, chronic",Y,18,N
+R63.39,Other feeding difficulties,Y,18,N
+T81,"Complications of procedures, not elsewhere classified",N,19,Y
+T81.1,Postprocedural shock,N,19,Y
+T81.10,Postprocedural shock unspecified,N,19,Y
+T81.11,Postprocedural cardiogenic shock,N,19,Y
+T81.12,Postprocedural septic shock,N,19,Y
+T81.19,Other postprocedural shock,N,19,Y
+T81.3,"Disruption of wound, not elsewhere classified",N,19,Y
+T81.30,"Disruption of wound, unspecified",N,19,Y
+T81.31,"Disruption of external operation (surgical) wound, not elsewhere classified",N,19,Y
+T81.32,"Disruption of internal operation (surgical) wound, not elsewhere classified",N,19,Y
+T81.320,"Disruption or dehiscence of gastrointestinal tract anastomosis, repair, or closure",N,19,Y
+T81.321,Disruption or dehiscence of closure of internal operation (surgical) wound of abdominal wall muscle or fascia,N,19,Y
+T81.328,Disruption or dehiscence of closure of other specified internal operation (surgical) wound,N,19,Y
+T81.329,"Deep disruption or dehiscence of operation wound, unspecified",N,19,Y
+T81.33,Disruption of traumatic injury wound repair,N,19,Y
+T81.4,Infection following a procedure,N,19,Y
+T81.40,"Infection following a procedure, unspecified",N,19,Y
+T81.41,"Infection following a procedure, superficial incisional surgical site",N,19,Y
+T81.42,"Infection following a procedure, deep incisional surgical site",N,19,Y
+T81.43,"Infection following a procedure, organ and space surgical site",N,19,Y
+T81.44,Sepsis following a procedure,N,19,Y
+T81.49,"Infection following a procedure, other surgical site",N,19,Y
+T81.5,Complications of foreign body accidentally left in body following procedure,N,19,Y
+T81.50,Unspecified complication of foreign body accidentally left in body following procedure,N,19,Y
+T81.500,Unspecified complication of foreign body accidentally left in body following surgical operation,N,19,Y
+T81.501,Unspecified complication of foreign body accidentally left in body following infusion or transfusion,N,19,Y
+T81.502,Unspecified complication of foreign body accidentally left in body following kidney dialysis,N,19,Y
+T81.503,Unspecified complication of foreign body accidentally left in body following injection or immunization,N,19,Y
+T81.504,Unspecified complication of foreign body accidentally left in body following endoscopic examination,N,19,Y
+T81.505,Unspecified complication of foreign body accidentally left in body following heart catheterization,N,19,Y
+T81.506,"Unspecified complication of foreign body accidentally left in body following aspiration, puncture or other catheterization",N,19,Y
+T81.507,Unspecified complication of foreign body accidentally left in body following removal of catheter or packing,N,19,Y
+T81.508,Unspecified complication of foreign body accidentally left in body following other procedure,N,19,Y
+T81.509,Unspecified complication of foreign body accidentally left in body following unspecified procedure,N,19,Y
+T81.51,Adhesions due to foreign body accidentally left in body following procedure,N,19,Y
+T81.510,Adhesions due to foreign body accidentally left in body following surgical operation,N,19,Y
+T81.511,Adhesions due to foreign body accidentally left in body following infusion or transfusion,N,19,Y
+T81.512,Adhesions due to foreign body accidentally left in body following kidney dialysis,N,19,Y
+T81.513,Adhesions due to foreign body accidentally left in body following injection or immunization,N,19,Y
+T81.514,Adhesions due to foreign body accidentally left in body following endoscopic examination,N,19,Y
+T81.515,Adhesions due to foreign body accidentally left in body following heart catheterization,N,19,Y
+T81.516,"Adhesions due to foreign body accidentally left in body following aspiration, puncture or other catheterization",N,19,Y
+T81.517,Adhesions due to foreign body accidentally left in body following removal of catheter or packing,N,19,Y
+T81.518,Adhesions due to foreign body accidentally left in body following other procedure,N,19,Y
+T81.519,Adhesions due to foreign body accidentally left in body following unspecified procedure,N,19,Y
+T81.52,Obstruction due to foreign body accidentally left in body following procedure,N,19,Y
+T81.520,Obstruction due to foreign body accidentally left in body following surgical operation,N,19,Y
+T81.521,Obstruction due to foreign body accidentally left in body following infusion or transfusion,N,19,Y
+T81.522,Obstruction due to foreign body accidentally left in body following kidney dialysis,N,19,Y
+T81.523,Obstruction due to foreign body accidentally left in body following injection or immunization,N,19,Y
+T81.524,Obstruction due to foreign body accidentally left in body following endoscopic examination,N,19,Y
+T81.525,Obstruction due to foreign body accidentally left in body following heart catheterization,N,19,Y
+T81.526,"Obstruction due to foreign body accidentally left in body following aspiration, puncture or other catheterization",N,19,Y
+T81.527,Obstruction due to foreign body accidentally left in body following removal of catheter or packing,N,19,Y
+T81.528,Obstruction due to foreign body accidentally left in body following other procedure,N,19,Y
+T81.529,Obstruction due to foreign body accidentally left in body following unspecified procedure,N,19,Y
+T81.53,Perforation due to foreign body accidentally left in body following procedure,N,19,Y
+T81.530,Perforation due to foreign body accidentally left in body following surgical operation,N,19,Y
+T81.531,Perforation due to foreign body accidentally left in body following infusion or transfusion,N,19,Y
+T81.532,Perforation due to foreign body accidentally left in body following kidney dialysis,N,19,Y
+T81.533,Perforation due to foreign body accidentally left in body following injection or immunization,N,19,Y
+T81.534,Perforation due to foreign body accidentally left in body following endoscopic examination,N,19,Y
+T81.535,Perforation due to foreign body accidentally left in body following heart catheterization,N,19,Y
+T81.536,"Perforation due to foreign body accidentally left in body following aspiration, puncture or other catheterization",N,19,Y
+T81.537,Perforation due to foreign body accidentally left in body following removal of catheter or packing,N,19,Y
+T81.538,Perforation due to foreign body accidentally left in body following other procedure,N,19,Y
+T81.539,Perforation due to foreign body accidentally left in body following unspecified procedure,N,19,Y
+T81.59,Other complications of foreign body accidentally left in body following procedure,N,19,Y
+T81.590,Other complications of foreign body accidentally left in body following surgical operation,N,19,Y
+T81.591,Other complications of foreign body accidentally left in body following infusion or transfusion,N,19,Y
+T81.592,Other complications of foreign body accidentally left in body following kidney dialysis,N,19,Y
+T81.593,Other complications of foreign body accidentally left in body following injection or immunization,N,19,Y
+T81.594,Other complications of foreign body accidentally left in body following endoscopic examination,N,19,Y
+T81.595,Other complications of foreign body accidentally left in body following heart catheterization,N,19,Y
+T81.596,"Other complications of foreign body accidentally left in body following aspiration, puncture or other catheterization",N,19,Y
+T81.597,Other complications of foreign body accidentally left in body following removal of catheter or packing,N,19,Y
+T81.598,Other complications of foreign body accidentally left in body following other procedure,N,19,Y
+T81.599,Other complications of foreign body accidentally left in body following unspecified procedure,N,19,Y
+T81.6,Acute reaction to foreign substance accidentally left during a procedure,N,19,Y
+T81.60,Unspecified acute reaction to foreign substance accidentally left during a procedure,N,19,Y
+T81.61,Aseptic peritonitis due to foreign substance accidentally left during a procedure,N,19,Y
+T81.69,Other acute reaction to foreign substance accidentally left during a procedure,N,19,Y
+T81.7,"Vascular complications following a procedure, not elsewhere classified",N,19,Y
+T81.71,"Complication of artery following a procedure, not elsewhere classified",N,19,Y
+T81.710,"Complication of mesenteric artery following a procedure, not elsewhere classified",N,19,Y
+T81.711,"Complication of renal artery following a procedure, not elsewhere classified",N,19,Y
+T81.718,"Complication of other artery following a procedure, not elsewhere classified",N,19,Y
+T81.719,"Complication of unspecified artery following a procedure, not elsewhere classified",N,19,Y
+T81.72,"Complication of vein following a procedure, not elsewhere classified",N,19,Y
+T81.8,"Other complications of procedures, not elsewhere classified",N,19,Y
+T81.81,Complication of inhalation therapy,N,19,Y
+T81.82,Emphysema (subcutaneous) resulting from a procedure,N,19,Y
+T81.83,Persistent postprocedural fistula,N,19,Y
+T81.89,"Other complications of procedures, not elsewhere classified",N,19,Y
+T81.9,Unspecified complication of procedure,N,19,Y
+Z09,Encounter for follow-up examination after completed treatment for conditions other than malignant neoplasm,Y,21,N
+Z41.8,Encounter for other procedures for purposes other than remedying health state,Y,21,N
+Z42,Encounter for plastic and reconstructive surgery following medical procedure or healed injury,N,21,N
+Z42.1,Encounter for breast reconstruction following mastectomy,Y,21,N
+Z42.8,Encounter for other plastic and reconstructive surgery following medical procedure or healed injury,Y,21,N
+Z48.81,Encounter for surgical aftercare following surgery on specified body systems,N,21,N
+Z48.810,Encounter for surgical aftercare following surgery on the sense organs,Y,21,N
+Z48.811,Encounter for surgical aftercare following surgery on the nervous system,Y,21,N
+Z48.812,Encounter for surgical aftercare following surgery on the circulatory system,Y,21,N
+Z48.813,Encounter for surgical aftercare following surgery on the respiratory system,Y,21,N
+Z48.814,Encounter for surgical aftercare following surgery on the teeth or oral cavity,Y,21,N
+Z48.815,Encounter for surgical aftercare following surgery on the digestive system,Y,21,N
+Z48.816,Encounter for surgical aftercare following surgery on the genitourinary system,Y,21,N
+Z48.817,Encounter for surgical aftercare following surgery on the skin and subcutaneous tissue,Y,21,N
+Z53,"Persons encountering health services for specific procedures and treatment, not carried out",N,21,N
+Z53.0,Procedure and treatment not carried out because of contraindication,N,21,N
+Z53.01,Procedure and treatment not carried out due to patient smoking,Y,21,N
+Z53.09,Procedure and treatment not carried out because of other contraindication,Y,21,N
+Z53.1,Procedure and treatment not carried out because of patient's decision for reasons of belief and group pressure,Y,21,N
+Z53.2,Procedure and treatment not carried out because of patient's decision for other and unspecified reasons,N,21,N
+Z53.20,Procedure and treatment not carried out because of patient's decision for unspecified reasons,Y,21,N
+Z53.21,Procedure and treatment not carried out due to patient leaving prior to being seen by health care provider,Y,21,N
+Z53.29,Procedure and treatment not carried out because of patient's decision for other reasons,Y,21,N
+Z53.3,Procedure converted to open procedure,N,21,N
+Z53.31,Laparoscopic surgical procedure converted to open procedure,Y,21,N
+Z53.32,Thoracoscopic surgical procedure converted to open procedure,Y,21,N
+Z53.33,Arthroscopic surgical procedure converted to open procedure,Y,21,N
+Z53.39,Other specified procedure converted to open procedure,Y,21,N
+Z53.8,Procedure and treatment not carried out for other reasons,Y,21,N
+Z53.9,"Procedure and treatment not carried out, unspecified reason",Y,21,N
+Z87.73,Personal history of (corrected) congenital malformations of digestive system,N,21,N
+Z87.730,Personal history of (corrected) cleft lip and palate,Y,21,N
+Z87.731,Personal history of (corrected) tracheoesophageal fistula or atresia,Y,21,N
+Z87.732,Personal history of (corrected) persistent cloaca or cloacal malformations,Y,21,N
+Z87.738,Personal history of other specified (corrected) congenital malformations of digestive system,Y,21,N

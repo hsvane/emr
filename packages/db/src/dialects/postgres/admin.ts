@@ -177,7 +177,7 @@ export interface DsnCheck {
 
 /**
  * Validates an external DSN (spec §6.5 step 1): it connects, the database is empty or already
- * a Mjolnir tenant database, and the role has DDL rights. Never runs DDL itself.
+ * a Cleft Care EMR tenant database, and the role has DDL rights. Never runs DDL itself.
  */
 export async function validateExternalDsn(
   url: string,

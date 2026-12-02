@@ -5,13 +5,14 @@ import { useTranslation } from 'react-i18next';
 import { Outlet } from 'react-router';
 
 import { ErrorBoundary } from '@/components/error-boundary';
+import { OrgProvider } from '@/features/emr/org-context';
 import { usePagePerf } from '@/hooks/use-page-perf';
 import { env } from '@/lib/env';
 import { navigationClock } from '@/lib/navigation-clock';
 import { publicConfigQuery } from '@/lib/queries';
 import { clientErrors, pagePerf } from '@/lib/reporting';
 
-import { Header } from './header.js';
+import { Header, usePersistLocale } from './header.js';
 import { ImpersonationBanner } from './impersonation-banner.js';
 import { Sidebar } from './sidebar.js';
 
@@ -28,8 +29,10 @@ export function AppShell() {
     if (reportErrors !== undefined) clientErrors.setEnabled(reportErrors);
   }, [reportErrors]);
   const appName = config.data?.tenant.name ?? env.appName;
+  const persistLocale = usePersistLocale();
 
   return (
+    <OrgProvider>
     <div className="flex min-h-svh">
       <a
         href="#main"
@@ -37,9 +40,9 @@ export function AppShell() {
       >
         {t('nav.skip_to_content')}
       </a>
-      <Sidebar appName={appName} className="hidden md:flex" />
+      <Sidebar appName={appName} className="hidden md:flex" onLocaleChange={persistLocale} />
       <div className="flex min-w-0 flex-1 flex-col">
-        <Header appName={appName} />
+        <Header appName={appName} onLocaleChange={persistLocale} />
         <ImpersonationBanner />
         <main id="main" className="flex-1 p-4 md:p-6">
           <ErrorBoundary>
@@ -48,5 +51,6 @@ export function AppShell() {
         </main>
       </div>
     </div>
+    </OrgProvider>
   );
 }

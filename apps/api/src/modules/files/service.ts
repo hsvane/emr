@@ -471,28 +471,15 @@ export function fileUrlDeps(config: MjolnirConfig): UrlDeps {
   return { config, tokens: fileTokenCodec(config.SECURITY_STATE_SECRET) };
 }
 
-export interface UrlForOpts {
-  /**
-   * Forces a real, short expiry regardless of `visibility` (spec §13.7 "temporary public media
-   * URLs"): a Meta container fetch needs a fetchable URL for a possibly-private file without
-   * flipping its `visibility` column. `serve()` only enforces `visibility === 'public'` when a
-   * token has no expiry, so a real expiry here is what makes the link work for any file.
-   * There is no revocation list in this token scheme; "revoked after publish" means minting a
-   * fresh single-purpose link with a short TTL, never a persisted or reused one.
-   */
-  ttlSecondsOverride?: number;
-}
-
 export async function urlFor(
   ctx: RequestContext,
   deps: UrlDeps,
   id: string,
   requested: Disposition | undefined,
-  opts?: UrlForOpts,
 ): Promise<FileUrl> {
   const row = await rowOr404(ctx.db.read, id);
   if (row.deletedAt) throw new AppError({ status: 404, code: 'not_found', detail: `file ${id}` });
-  return signRow(ctx, deps, row, requested, opts);
+  return signRow(ctx, deps, row, requested);
 }
 
 /** A URL for a live row the caller already read (and scoped to the tenant through `ctx.db`). */
@@ -501,7 +488,6 @@ export async function signRow(
   deps: UrlDeps,
   row: FileRow,
   requested: Disposition | undefined,
-  opts?: UrlForOpts,
 ): Promise<FileUrl> {
   const disposition = effectiveDisposition(row.mime, requested);
   const ttl = deps.config.STORAGE_SIGNED_URL_TTL_SECONDS;
@@ -509,8 +495,7 @@ export async function signRow(
   if (key === null) throw new Error(`file ${row.id} has a key outside the tenant prefix`);
 
   if (ctx.storage.kind === 's3' && row.storageDriver === 's3') {
-    const expiresIn =
-      opts?.ttlSecondsOverride ?? (row.visibility === 'public' ? S3_PUBLIC_TTL_SECONDS : ttl);
+    const expiresIn = row.visibility === 'public' ? S3_PUBLIC_TTL_SECONDS : ttl;
     const url = await ctx.storage.signedUrl(key, {
       expiresIn,
       disposition,
@@ -519,12 +504,7 @@ export async function signRow(
     });
     if (url) return { url, disposition, expiresAt: iso(new Date(Date.now() + expiresIn * 1000)) };
   }
-  const expiresAt =
-    opts?.ttlSecondsOverride !== undefined
-      ? Math.floor(Date.now() / 1000) + opts.ttlSecondsOverride
-      : row.visibility === 'public'
-        ? null
-        : Math.floor(Date.now() / 1000) + ttl;
+  const expiresAt = row.visibility === 'public' ? null : Math.floor(Date.now() / 1000) + ttl;
   const token = deps.tokens.issue({
     tenantId: ctx.tenant.id,
     fileId: row.id,
@@ -537,9 +517,6 @@ export async function signRow(
     expiresAt: expiresAt === null ? null : iso(new Date(expiresAt * 1000)),
   };
 }
-
-/** 1 h TTL for the temporary public media URLs the publishing pipeline hands to Meta (spec §13.7). */
-export const PUBLISHING_MEDIA_URL_TTL_SECONDS = 3600;
 
 export interface ServedFile {
   row: FileRow;

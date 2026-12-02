@@ -1,6 +1,5 @@
 {
   "nav": {
-    "home": "Home",
     "menu": "Menu",
     "open_menu": "Open menu",
     "skip_to_content": "Skip to content",
@@ -18,10 +17,22 @@
     "ai": "AI",
     "channels": "Channels",
     "inbox": "Inbox",
-    "posts": "Posts",
     "platform_tenants": "Tenants",
     "platform_jobs": "Platform jobs",
-    "translations": "Translations"
+    "translations": "Translations",
+    "patients": "Patients",
+    "rounds": "Rounds",
+    "reports": "Reports",
+    "admin": "Admin",
+    "whatsapp": "WhatsApp",
+    "organizations": "Organizations",
+    "organizations_hint": "Local and partner organizations, links and members.",
+    "catalogs": "Catalogs",
+    "catalogs_hint": "Coded lists: specialties, hold reasons, procedures, stations…",
+    "protocols": "Protocols & follow-up",
+    "protocols_hint": "Treatment protocol by age and follow-up rules after discharge.",
+    "whatsapp_admin": "WhatsApp numbers & templates",
+    "whatsapp_admin_hint": "Sending numbers, send limits and message templates."
   },
   "palette": {
     "open": "Search…",
@@ -150,6 +161,26 @@
       "platform_admin": {
         "name": "Platform administrator",
         "description": "Manages tenants and platform-wide settings."
+      },
+      "specialist": {
+        "name": "Specialist",
+        "description": "Sees every chart tab; edits only the tabs of their specialties."
+      },
+      "data_registration": {
+        "name": "Data & registration",
+        "description": "Registers patients, runs the screening circuit and contacts families by WhatsApp."
+      },
+      "partner_team": {
+        "name": "Partner team",
+        "description": "Visiting team: reviews patients at screening and plans surgeries."
+      },
+      "org_admin": {
+        "name": "Organization admin",
+        "description": "Users, rounds, protocols, templates and default stations of the organization."
+      },
+      "super_admin": {
+        "name": "Super-admin",
+        "description": "Organization admin over every organization."
       }
     },
     "delete_title": "Delete the role {{name}}?"
@@ -277,7 +308,6 @@
     "ai": "AI",
     "channels": "Channels",
     "inbox": "Inbox",
-    "posts": "Posts",
     "platform.tenants": "Platform: tenants",
     "platform.settings": "Platform: settings",
     "platform.jobs": "Platform: jobs",
@@ -325,11 +355,6 @@
     "inbox": {
       "read": "View the inbox",
       "write": "Reply in the inbox"
-    },
-    "posts": {
-      "read": "View posts",
-      "write": "Write posts",
-      "publish": "Publish posts"
     },
     "platform": {
       "tenants": {
@@ -435,5 +460,27 @@
     "now": "Now",
     "done": "Done",
     "clear": "Clear the date"
+  },
+  "shell": {
+    "organization": "Organization",
+    "all_organizations": "All my organizations",
+    "org_count_one": "{{count}} organization",
+    "org_count_other": "{{count}} organizations",
+    "org_kind": {
+      "local": "Local organization",
+      "partner": "Partner organization"
+    },
+    "developed_by": "Developed by"
+  },
+  "admin_page": {
+    "title": "Admin",
+    "description": "Organizations, coded lists, protocols and the platform settings."
+  },
+  "emr_status": {
+    "candidate": "Candidate",
+    "on_hold": "On hold",
+    "ready": "Ready",
+    "scheduled": "Scheduled",
+    "operated": "Operated"
   }
 }

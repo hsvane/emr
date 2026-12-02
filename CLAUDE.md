@@ -1,9 +1,31 @@
-# CLAUDE.md — Mjolnir
+# CLAUDE.md — Cleft Care EMR
 
-Starter codebase: React admin panel (`apps/adminpanel`) + Fastify API and worker (`apps/api`), pnpm + Turborepo monorepo.
-Single-tenant by default, multi-tenant (database per tenant) by configuration. Everything in this repo is written in English; the product is multilingual.
+Cleft Care EMR: web clinical records for cleft lip and palate programs. Pilot: Rotary Club Sirari (Santa Cruz de la Sierra, Bolivia) + Healing the Children Southeast (US). Multi-organization from day one.
+Built on our platform starter (internal codename **Mjolnir**: it survives only in identifiers such as `@mjolnir/*`, `mjolnir.config`, `MjolnirConfig`; never rename them piecemeal): React admin panel (`apps/adminpanel`) + Fastify API and worker (`apps/api`), pnpm + Turborepo monorepo, Postgres or MariaDB.
+Single-tenant by default, multi-tenant (database per tenant) by configuration. Everything in this repo is written in English; the product is multilingual (`en` default, `es` complete).
 
-The full design lives in `spec.md`. Section references below are `§N` of that file. The implementation plan lives in `plan/` (one file per stage); when you finish a task, tick its checkbox in the stage file and keep `spec.md` in sync with any decision you change.
+Two specs:
+- **Product** (source of truth for *what*): `docs/product/SPEC.md` (functional spec), `docs/product/DATA-MODEL.md`, `docs/product/ROADMAP.md`, `docs/product/requirements/patient-data.md`, wireframe `design/EMR-System-Wireframe-v2.html` (9 screens, EN/ES), reference data `packages/db/seed-data/reference-data.json`, UI glossary `packages/i18n/glossary-en-es.json`, standards in `docs/standards/` (US Core 9.0.0, ICD-10-CM 2027).
+- **Platform** (source of truth for *how*): `spec.md`. Section references below are `§N` of that file. Where the product docs assume another stack (the handoff mentioned CodeIgniter/PHP), the platform wins.
+
+The implementation plan lives in `plan/` (one file per stage; the EMR stages start at `14-*`); when you finish a task, tick its checkbox in the stage file and keep `spec.md` in sync with any decision you change.
+
+## Product rules (non-negotiable)
+
+- **US standards**: model aligned with HL7 FHIR US Core 9.0.0; diagnoses in ICD-10-CM. When something local does not fit, document the difference and apply the standard.
+- **Organizations are rows, not tenants**: every clinical table has `organization_id`; access is filtered in the repository/service layer through the org scope (`apps/api/src/lib/org-scope.ts`), never only in the panel. A partner org (HTC) sees the local orgs linked to it; `orgs.all` sees everything.
+- **Specialty permissions**: everyone sees every chart tab; a specialist edits only the tab of their own specialties (enforced in the service).
+- **Never lose track**: every active patient has an open next step; `on_hold` requires a coded reason and creates a next step.
+- **Photos, videos and consents are suggested, never required**: warn, never block.
+- **Minors (< 18)**: at least one legal-guardian contact to save.
+- **Audit** every change (who, when, previous value) via `ctx.audit()` — this is FHIR `Provenance`.
+- **Structured data as codes** (ICD-10, HL7 RoleCode, ISO 3166-2, own lists) with per-language labels; free text stores the original and its locale and is translated through §15.4.
+- **Mobile-first**: registration and screening are used on phones; web only, no native app.
+- **Translation privacy**: only the note text goes to the translation provider (Groq), never patient names or identifiers.
+- **WhatsApp (Baileys)**: always respect the per-number rate limit (N messages every X s + jitter) and the "BAJA" opt-out.
+- Show the Healing the Children and Rotary logos (`design/assets/`) and the credit "Developed by Globalnexo" linking to https://www.globalnexo.com/.
+- No real patient data in the repo, logs or fixtures; seeds use the invented patients of `docs/product/SPEC.md` §23.
+- Open items (do not invent): fund accounting, HTC daily plan format, real procedure durations, ONC certification (`docs/product/SPEC.md` §22).
 
 ## Where to look (`spec.md`)
 
@@ -19,7 +41,7 @@ The full design lives in `spec.md`. Section references below are `§N` of that f
 | API conventions: route scopes, schemas, Problem Details, pagination | §10 |
 | Core modules: users, roles, audit, settings registry, files, email, AI capabilities | §11 |
 | Stores (`SessionStore`, `CacheStore`, …), jobs, crons, scheduled tasks, SSE | §12 |
-| Meta integrations: OAuth, webhooks, inbox, publishing | §13 |
+| Meta integrations: OAuth, webhooks, inbox (publishing removed) | §13 |
 | Security controls and threat model | §14 |
 | i18n and user-generated content translation | §15 |
 | Panel structure, forms, date pickers and formats, settings tabs, client error reporting | §16 |

@@ -43,12 +43,9 @@ export class MetaOAuthConnector implements OAuthConnector {
       scope: [
         'pages_show_list',
         'pages_messaging',
-        'pages_manage_posts',
         'pages_read_engagement',
         'instagram_basic',
         'instagram_manage_messages',
-        'instagram_content_publish',
-        'instagram_manage_insights',
         'whatsapp_business_management',
         'whatsapp_business_messaging',
         'business_management',
@@ -102,7 +99,7 @@ export class MetaOAuthConnector implements OAuthConnector {
           path: '/me/system_users',
           accessToken: longLivedToken,
           body: {
-            name: 'Mjolnir WhatsApp',
+            name: 'Cleft Care EMR WhatsApp',
             role: 'ADMIN',
           },
         });

@@ -1,6 +1,6 @@
 # AI
 
-How to connect Mjolnir to a model provider, let the agent run task types, and choose privacy
+How to connect Cleft Care EMR to a model provider, let the agent run task types, and choose privacy
 settings per tenant. The design is in `spec.md` §11.7. This page covers operating it.
 
 ## 1. Turning it on

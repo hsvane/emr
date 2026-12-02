@@ -1,6 +1,6 @@
 # Content translation
 
-How Mjolnir translates text that people write: messages, notes, anything free-form. The design
+How Cleft Care EMR translates text that people write: messages, notes, anything free-form. The design
 is in `spec.md` §15.4. This page covers turning translation on, making a new field translatable,
 and choosing a provider for the kind of data a tenant holds.
 
@@ -170,7 +170,7 @@ with (§15.4, principle 5). The platform never forces a provider on a tenant.
 
 `translation.glossary` maps terms to how they must appear in the translation:
 
-- `{ "Mjolnir": "Mjolnir" }`: never translate this name.
+- `{ "Cleft Care EMR": "Cleft Care EMR" }`: never translate this name.
 - `{ "ticket": "caso" }`: always render this term one fixed way.
 
 LibreTranslate and DeepL don't receive the glossary. Each term, along with placeholders

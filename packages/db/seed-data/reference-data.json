@@ -1,0 +1,705 @@
+{
+  "_note": "Initial reference data for seeding. Codes are stable; labels are per language. Durations are placeholders except palatoplasty (90 min, given by Hans). Confirm with HTC.",
+  "languages": [
+    "en",
+    "es"
+  ],
+  "roles": [
+    {
+      "code": "specialist",
+      "label": {
+        "en": "Specialist",
+        "es": "Especialista"
+      }
+    },
+    {
+      "code": "data",
+      "label": {
+        "en": "Data & registration",
+        "es": "Datos y registro"
+      }
+    },
+    {
+      "code": "partner",
+      "label": {
+        "en": "Partner team",
+        "es": "Equipo socio"
+      }
+    },
+    {
+      "code": "org_admin",
+      "label": {
+        "en": "Organization admin",
+        "es": "Admin. de organización"
+      }
+    },
+    {
+      "code": "super_admin",
+      "label": {
+        "en": "Super-admin",
+        "es": "Superadministrador"
+      }
+    }
+  ],
+  "specialties": [
+    {
+      "code": "general_nutrition",
+      "label": {
+        "en": "General & Nutrition",
+        "es": "Medicina general y nutrición"
+      }
+    },
+    {
+      "code": "pediatrics",
+      "label": {
+        "en": "Pediatrics",
+        "es": "Pediatría"
+      }
+    },
+    {
+      "code": "anesthesia",
+      "label": {
+        "en": "Anesthesia",
+        "es": "Anestesiología"
+      }
+    },
+    {
+      "code": "surgery",
+      "label": {
+        "en": "Surgery",
+        "es": "Cirugía"
+      }
+    },
+    {
+      "code": "orthodontics",
+      "label": {
+        "en": "Orthodontics",
+        "es": "Ortodoncia"
+      }
+    },
+    {
+      "code": "speech_therapy",
+      "label": {
+        "en": "Speech therapy",
+        "es": "Fonoaudiología"
+      }
+    },
+    {
+      "code": "psychology",
+      "label": {
+        "en": "Psychology",
+        "es": "Psicología"
+      }
+    },
+    {
+      "code": "ent",
+      "label": {
+        "en": "ENT",
+        "es": "Otorrino"
+      }
+    }
+  ],
+  "candidacy_statuses": [
+    {
+      "code": "candidate",
+      "label": {
+        "en": "Candidate",
+        "es": "Candidato"
+      }
+    },
+    {
+      "code": "on_hold",
+      "label": {
+        "en": "On hold",
+        "es": "En espera"
+      }
+    },
+    {
+      "code": "ready",
+      "label": {
+        "en": "Ready for surgery",
+        "es": "Listo para cirugía"
+      }
+    },
+    {
+      "code": "scheduled",
+      "label": {
+        "en": "Scheduled",
+        "es": "Programado"
+      }
+    },
+    {
+      "code": "operated",
+      "label": {
+        "en": "Operated",
+        "es": "Operado"
+      }
+    }
+  ],
+  "hold_reasons": [
+    {
+      "code": "E44.0",
+      "system": "ICD-10-CM",
+      "label": {
+        "en": "Moderate protein-calorie malnutrition",
+        "es": "Desnutrición proteico-calórica moderada"
+      }
+    },
+    {
+      "code": "E43",
+      "system": "ICD-10-CM",
+      "label": {
+        "en": "Severe protein-calorie malnutrition",
+        "es": "Desnutrición proteico-calórica severa"
+      }
+    },
+    {
+      "code": "D64.9",
+      "system": "ICD-10-CM",
+      "label": {
+        "en": "Anemia, unspecified",
+        "es": "Anemia, no especificada"
+      }
+    },
+    {
+      "code": "J06.9",
+      "system": "ICD-10-CM",
+      "label": {
+        "en": "Acute upper respiratory infection",
+        "es": "Infección respiratoria alta aguda"
+      }
+    },
+    {
+      "code": "J00",
+      "system": "ICD-10-CM",
+      "label": {
+        "en": "Common cold",
+        "es": "Resfrío común"
+      }
+    },
+    {
+      "code": "A09",
+      "system": "ICD-10-CM",
+      "label": {
+        "en": "Infectious gastroenteritis",
+        "es": "Gastroenteritis infecciosa"
+      }
+    },
+    {
+      "code": "ate_before_surgery",
+      "system": "local",
+      "label": {
+        "en": "Ate before surgery",
+        "es": "Comió antes de la cirugía"
+      }
+    },
+    {
+      "code": "anesthesia_risk",
+      "system": "local",
+      "label": {
+        "en": "Anesthesia risk",
+        "es": "Riesgo anestésico"
+      }
+    },
+    {
+      "code": "other",
+      "system": "local",
+      "label": {
+        "en": "Other (specify)",
+        "es": "Otro (especificar)"
+      }
+    }
+  ],
+  "procedures": [
+    {
+      "code": "cheiloplasty_unilateral",
+      "default_minutes": 90,
+      "label": {
+        "en": "Cheiloplasty, unilateral",
+        "es": "Queiloplastia unilateral"
+      }
+    },
+    {
+      "code": "cheiloplasty_bilateral",
+      "default_minutes": 120,
+      "label": {
+        "en": "Cheiloplasty, bilateral",
+        "es": "Queiloplastia bilateral"
+      }
+    },
+    {
+      "code": "palatoplasty",
+      "default_minutes": 90,
+      "label": {
+        "en": "Palatoplasty",
+        "es": "Palatoplastia"
+      },
+      "confirmed": true
+    },
+    {
+      "code": "fistula_repair",
+      "default_minutes": 60,
+      "label": {
+        "en": "Oronasal fistula repair",
+        "es": "Cierre de fístula oronasal"
+      }
+    },
+    {
+      "code": "lip_nose_revision",
+      "default_minutes": 60,
+      "label": {
+        "en": "Lip / nose revision",
+        "es": "Revisión de labio / nariz"
+      }
+    },
+    {
+      "code": "alveolar_bone_graft",
+      "default_minutes": 120,
+      "label": {
+        "en": "Alveolar bone graft",
+        "es": "Injerto óseo alveolar"
+      }
+    },
+    {
+      "code": "orthognathic",
+      "default_minutes": 180,
+      "label": {
+        "en": "Orthognathic surgery",
+        "es": "Cirugía ortognática"
+      }
+    },
+    {
+      "code": "frenuloplasty",
+      "default_minutes": 0,
+      "is_addon": true,
+      "label": {
+        "en": "Frenuloplasty",
+        "es": "Frenuloplastia"
+      }
+    }
+  ],
+  "screening_station_defaults": [
+    {
+      "code": "registration",
+      "kind": "required",
+      "label": {
+        "en": "Registration",
+        "es": "Registro"
+      }
+    },
+    {
+      "code": "triage",
+      "kind": "required",
+      "label": {
+        "en": "Triage",
+        "es": "Triaje"
+      }
+    },
+    {
+      "code": "htc_review",
+      "kind": "required",
+      "mission_only": true,
+      "label": {
+        "en": "HTC review & photos",
+        "es": "Revisión HTC y fotos"
+      }
+    },
+    {
+      "code": "pediatrics",
+      "kind": "required",
+      "label": {
+        "en": "Pediatrics",
+        "es": "Pediatría"
+      }
+    },
+    {
+      "code": "anesthesia",
+      "kind": "required",
+      "label": {
+        "en": "Anesthesia",
+        "es": "Anestesiología"
+      }
+    },
+    {
+      "code": "surgery",
+      "kind": "required",
+      "label": {
+        "en": "Surgery",
+        "es": "Cirugía"
+      }
+    },
+    {
+      "code": "speech_therapy",
+      "kind": "optional",
+      "label": {
+        "en": "Speech therapy",
+        "es": "Fonoaudiología"
+      }
+    },
+    {
+      "code": "psychology",
+      "kind": "optional",
+      "label": {
+        "en": "Psychology",
+        "es": "Psicología"
+      }
+    }
+  ],
+  "round_defaults": {
+    "tables_count": 3,
+    "first_case_time": "08:00",
+    "close_time": "17:00",
+    "turnover_minutes": 10
+  },
+  "photo_views": [
+    {
+      "code": "frontal",
+      "label": {
+        "en": "Frontal",
+        "es": "Frontal"
+      }
+    },
+    {
+      "code": "profile",
+      "label": {
+        "en": "Profile",
+        "es": "Perfil"
+      }
+    },
+    {
+      "code": "nasal_base",
+      "label": {
+        "en": "Nasal base",
+        "es": "Base nasal"
+      }
+    },
+    {
+      "code": "intraoral",
+      "label": {
+        "en": "Intraoral",
+        "es": "Intraoral"
+      }
+    }
+  ],
+  "media_sessions": [
+    "registration",
+    "screening",
+    "pre_op",
+    "post_op",
+    "feeding",
+    "speech"
+  ],
+  "round_document_categories": [
+    {
+      "code": "agreements",
+      "label": {
+        "en": "Agreements",
+        "es": "Convenios"
+      }
+    },
+    {
+      "code": "team",
+      "label": {
+        "en": "Team",
+        "es": "Equipo"
+      }
+    },
+    {
+      "code": "forms",
+      "label": {
+        "en": "Forms",
+        "es": "Formularios"
+      }
+    },
+    {
+      "code": "hospital",
+      "label": {
+        "en": "Hospital",
+        "es": "Hospital"
+      }
+    },
+    {
+      "code": "training",
+      "label": {
+        "en": "Training",
+        "es": "Capacitación"
+      }
+    },
+    {
+      "code": "other",
+      "label": {
+        "en": "Other",
+        "es": "Otros"
+      }
+    }
+  ],
+  "age_groups": [
+    {
+      "code": "newborn",
+      "max_days": 28,
+      "label": {
+        "en": "Newborn",
+        "es": "Recién nacido"
+      }
+    },
+    {
+      "code": "infant",
+      "max_years": 0,
+      "label": {
+        "en": "Infant",
+        "es": "Lactante"
+      }
+    },
+    {
+      "code": "child",
+      "min_years": 1,
+      "max_years": 11,
+      "label": {
+        "en": "Child",
+        "es": "Niño"
+      }
+    },
+    {
+      "code": "adolescent",
+      "min_years": 12,
+      "max_years": 17,
+      "label": {
+        "en": "Adolescent",
+        "es": "Adolescente"
+      }
+    },
+    {
+      "code": "adult",
+      "min_years": 18,
+      "label": {
+        "en": "Adult",
+        "es": "Adulto"
+      }
+    }
+  ],
+  "protocol_acpa_reference": [
+    {
+      "step": "newborn_team_evaluation",
+      "age_months": [
+        0,
+        1
+      ],
+      "specialty": "pediatrics"
+    },
+    {
+      "step": "feeding_nutrition",
+      "age_months": [
+        0,
+        6
+      ],
+      "specialty": "general_nutrition"
+    },
+    {
+      "step": "cheiloplasty",
+      "age_months": [
+        3,
+        6
+      ],
+      "specialty": "surgery"
+    },
+    {
+      "step": "palatoplasty",
+      "age_months": [
+        9,
+        18
+      ],
+      "specialty": "surgery"
+    },
+    {
+      "step": "speech_hearing_evaluation",
+      "age_months": [
+        18,
+        60
+      ],
+      "specialty": "speech_therapy"
+    },
+    {
+      "step": "alveolar_bone_graft",
+      "age_months": [
+        96,
+        132
+      ],
+      "specialty": "surgery"
+    },
+    {
+      "step": "orthodontics",
+      "age_months": [
+        72,
+        216
+      ],
+      "specialty": "orthodontics"
+    }
+  ],
+  "relationship_types_hl7_rolecode": {
+    "MTH": {
+      "en": "Mother",
+      "es": "Madre"
+    },
+    "FTH": {
+      "en": "Father",
+      "es": "Padre"
+    },
+    "GUARD": {
+      "en": "Legal guardian",
+      "es": "Tutor legal"
+    },
+    "GRMTH": {
+      "en": "Grandmother",
+      "es": "Abuela"
+    },
+    "GRFTH": {
+      "en": "Grandfather",
+      "es": "Abuelo"
+    },
+    "AUNT": {
+      "en": "Aunt",
+      "es": "Tía"
+    },
+    "UNCLE": {
+      "en": "Uncle",
+      "es": "Tío"
+    },
+    "SIS": {
+      "en": "Sister",
+      "es": "Hermana"
+    },
+    "BRO": {
+      "en": "Brother",
+      "es": "Hermano"
+    },
+    "STPMTH": {
+      "en": "Stepmother",
+      "es": "Madrastra"
+    },
+    "STPFTH": {
+      "en": "Stepfather",
+      "es": "Padrastro"
+    },
+    "FOSTER": {
+      "en": "Foster parent",
+      "es": "Padre/madre de acogida"
+    },
+    "SPS": {
+      "en": "Spouse",
+      "es": "Cónyuge"
+    },
+    "DOMPART": {
+      "en": "Domestic partner",
+      "es": "Pareja"
+    },
+    "DAUC": {
+      "en": "Daughter",
+      "es": "Hija"
+    },
+    "SONC": {
+      "en": "Son",
+      "es": "Hijo"
+    },
+    "COUSN": {
+      "en": "Cousin",
+      "es": "Primo/a"
+    },
+    "FAMMEMB": {
+      "en": "Other family member",
+      "es": "Otro familiar"
+    },
+    "FRND": {
+      "en": "Friend",
+      "es": "Amigo/a"
+    },
+    "NBOR": {
+      "en": "Neighbor",
+      "es": "Vecino/a"
+    }
+  },
+  "regions_iso3166_2": {
+    "BO": {
+      "BO-B": "Beni",
+      "BO-H": "Chuquisaca",
+      "BO-C": "Cochabamba",
+      "BO-L": "La Paz",
+      "BO-O": "Oruro",
+      "BO-N": "Pando",
+      "BO-P": "Potosí",
+      "BO-S": "Santa Cruz",
+      "BO-T": "Tarija"
+    },
+    "CO": {
+      "CO-AMA": "Amazonas",
+      "CO-ANT": "Antioquia",
+      "CO-ARA": "Arauca",
+      "CO-ATL": "Atlántico",
+      "CO-DC": "Bogotá D.C.",
+      "CO-BOL": "Bolívar",
+      "CO-BOY": "Boyacá",
+      "CO-CAL": "Caldas",
+      "CO-CAQ": "Caquetá",
+      "CO-CAS": "Casanare",
+      "CO-CAU": "Cauca",
+      "CO-CES": "Cesar",
+      "CO-CHO": "Chocó",
+      "CO-COR": "Córdoba",
+      "CO-CUN": "Cundinamarca",
+      "CO-GUA": "Guainía",
+      "CO-GUV": "Guaviare",
+      "CO-HUI": "Huila",
+      "CO-LAG": "La Guajira",
+      "CO-MAG": "Magdalena",
+      "CO-MET": "Meta",
+      "CO-NAR": "Nariño",
+      "CO-NSA": "Norte de Santander",
+      "CO-PUT": "Putumayo",
+      "CO-QUI": "Quindío",
+      "CO-RIS": "Risaralda",
+      "CO-SAP": "San Andrés, Providencia y Santa Catalina",
+      "CO-SAN": "Santander",
+      "CO-SUC": "Sucre",
+      "CO-TOL": "Tolima",
+      "CO-VAC": "Valle del Cauca",
+      "CO-VAU": "Vaupés",
+      "CO-VID": "Vichada"
+    }
+  },
+  "municipalities_sample": {
+    "BO-S": [
+      "Santa Cruz de la Sierra",
+      "Montero",
+      "Warnes",
+      "Cotoca",
+      "Portachuelo",
+      "Yapacaní",
+      "Camiri"
+    ],
+    "BO-B": [
+      "Riberalta"
+    ],
+    "BO-C": [
+      "Cochabamba"
+    ]
+  },
+  "whatsapp_defaults": {
+    "rate_messages": 3,
+    "rate_seconds": 10,
+    "jitter_seconds": [
+      2,
+      8
+    ],
+    "opt_out_keyword": "BAJA",
+    "opt_out_line": {
+      "en": "If you no longer wish to receive messages, reply BAJA.",
+      "es": "Si no desea recibir más mensajes, responda BAJA."
+    },
+    "template_variables": [
+      "patient",
+      "guardian",
+      "date",
+      "time",
+      "hospital"
+    ]
+  }
+}

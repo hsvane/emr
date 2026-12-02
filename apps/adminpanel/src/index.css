@@ -5,38 +5,42 @@
 
 /* shadcn/ui theme (new-york, neutral). Tokens first, then mapped into Tailwind's theme. */
 :root {
+  /* Cleft Care EMR palette (design/README.md): page #F4F6F8, primary #0B5E7E, text #14202B,
+     borders #D9E0E6, sidebar #0F2A38. */
   --radius: 0.625rem;
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
+  --background: #f4f6f8;
+  --foreground: #14202b;
+  --card: #ffffff;
+  --card-foreground: #14202b;
+  --popover: #ffffff;
+  --popover-foreground: #14202b;
+  --primary: #0b5e7e;
+  --primary-foreground: #ffffff;
+  --secondary: #e6eef2;
+  --secondary-foreground: #0f2a38;
+  --muted: #eef2f5;
+  --muted-foreground: #5b6b78;
+  --accent: #e6eef2;
+  --accent-foreground: #0f2a38;
+  --destructive: #a4161a;
+  --border: #d9e0e6;
+  --input: #d9e0e6;
+  --ring: #0b5e7e;
   --chart-1: oklch(0.646 0.222 41.116);
   --chart-2: oklch(0.6 0.118 184.704);
   --chart-3: oklch(0.398 0.07 227.392);
   --chart-4: oklch(0.828 0.189 84.429);
   --chart-5: oklch(0.769 0.188 70.08);
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
+  --sidebar: #0f2a38;
+  --sidebar-foreground: #c9d8e0;
+  --sidebar-primary: #ffffff;
+  --sidebar-primary-foreground: #0f2a38;
+  --sidebar-accent: #1c4659;
+  --sidebar-accent-foreground: #ffffff;
+  --sidebar-border: #23495b;
+  --sidebar-ring: #2c5568;
+  --font-sans: 'IBM Plex Sans', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
 }
 
 .dark {

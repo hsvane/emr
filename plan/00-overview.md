@@ -1,6 +1,6 @@
 # Plan overview
 
-Mjolnir is built in twelve stages. Each stage is a file in this directory and follows the same template:
+Cleft Care EMR is built in twelve stages. Each stage is a file in this directory and follows the same template:
 
 **Goal · Scope · Depends on · Tasks (checklist) · Deliverables · Acceptance criteria · Out of scope · Spec refs (§)**
 
@@ -42,12 +42,18 @@ A reusable starter: React admin panel + Fastify API + worker, with authenticatio
 | 5 | `05-jobs-realtime.md` | `JobQueue`, `EventBus`, `CacheStore`, `RateLimitStore`, `LockProvider`, worker, scheduler, crons, scheduled tasks, SSE | done 2026-09-20 |
 | 6 | `06-multitenant.md` | Multi mode: registry, provisioning, resolution, per-tenant cookies, impersonation, platform panel, isolation suite | done 2026-09-20 |
 | 7 | `07-integrations-messaging.md` | Meta OAuth, webhooks, inbox, outbound, WhatsApp templates, token lifecycle, WhatsApp OTP | done 2026-09-21 |
-| 8 | `08-integrations-publishing.md` | Facebook and Instagram publishing, scheduling, insights, calendar | done 2026-09-21 |
+| 8 | `08-integrations-publishing.md` | Facebook and Instagram publishing, scheduling, insights, calendar | removed 2026-11-30 — not used by Cleft Care EMR (was done 2026-09-21) |
 | 9 | `09-observability-hardening.md` | Loki/Alloy/Grafana, metrics, security review, load tests, deployment docs | done 2026-09-22 |
 | 10 | `10-mariadb.md` | MariaDB dialect, migrations, SQL queue, polling bus, CI matrix | done 2026-09-23 — acceptance run on a real MariaDB 11 (511/511); fixed the SQL queue, polling bus and `rowCount` defects it found |
 | 11 | `11-content-translation.md` | `packages/translation`, providers, detection, `content_translations`, jobs, UI, inbox dogfooding | done 2026-09-22; MariaDB verified 2026-09-23 |
 | 12 | `12-ai.md` | `packages/ai`, providers, AI task types (vision, STT, TTS, agent chat), interactions, feedback, lessons, AI panel | checklist done 2026-09-22; acceptance run not recorded |
 | 13 | `13-runtime-settings.md` | Settings first: platform configuration (SMTP, storage, Meta, translation, AI, policies) moves from `mjolnir.config` to platform settings; live snapshot; legacy import in `reconfigure.sh` | checklist done 2026-09-23; acceptance 3–4 pending a run of `reconfigure.sh` on a real checkout |
+| 14 | `14-emr-foundation.md` | Cleft Care EMR: organizations as rows, org scope, specialties, catalogs, ICD-10-CM, EMR roles | API done 2026-12-01; panel and demo seed pending |
+| 15 | `15-emr-patients.md` | Patients, contacts, candidacy, next steps, smart lists, clinical records | API done 2026-12-01; panel pending |
+| 16 | `16-emr-rounds.md` | Surgery rounds, screening, OR planning, daily OR plan | API done 2026-12-01; panel pending |
+| 17 | `17-emr-postop.md` | Post-op, discharge follow-ups, review days, protocols | API done 2026-12-01; panel pending |
+| 18 | `18-emr-whatsapp.md` | WhatsApp group messages (Baileys), rate limit, BAJA | API done 2026-12-01; Baileys driver and panel pending |
+| 19 | `19-emr-reports.md` | Program reports, contact export; ICHOM and fund accounting blocked | program report done 2026-12-01 |
 
 ## Dependency graph
 

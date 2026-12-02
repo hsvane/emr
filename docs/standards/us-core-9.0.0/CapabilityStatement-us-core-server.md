@@ -1,0 +1,5532 @@
+# US Core Server CapabilityStatement - US Core Implementation Guide v9.0.0
+
+* [**Table of Contents**](toc.md)
+* [**Artifacts Summary**](artifacts.md)
+* **US Core Server CapabilityStatement**
+
+## CapabilityStatement: US Core Server CapabilityStatement 
+
+| | | |
+| :--- | :--- | :--- |
+| *Official URL*:http://hl7.org/fhir/us/core/CapabilityStatement/us-core-server | *Version*:9.0.0 | |
+| * Standards status: *[Trial-use](http://hl7.org/fhir/R4/versions.html#std-process) | [Maturity Level](changes-between-versions.md#us-core-maturity-levels): 3 | *Computable Name*:UsCoreServerCapabilityStatement |
+| *Other Identifiers:*OID:2.16.840.1.113883.4.642.40.2.13.2 | | |
+
+ 
+This CapabilityStatement describes the expected capabilities of the US Core Server actor which is responsible for providing responses to the queries submitted by the US Core Requestors. The complete list of FHIR profiles, RESTful operations, and search parameters supported by US Core Servers are defined. Systems implementing this capability statement should meet the Office of the National Coordinator for Health Information Technology (ONC) 2015 Common Clinical Data Set (CCDS) access requirement for Patient Selection 170.315(g)(7) and Application Access - Data Category Request 170.315(g)(8) and the ONC [U.S. Core Data for Interoperability (USCDI) Version 6 July 2025](https://www.healthit.gov/isp/sites/isp/files/2025-07/USCDI-Version-6-July-2025.pdf). 
+
+ [Raw OpenAPI-Swagger Definition file](us-core-server.openapi.json) | [Download](us-core-server.openapi.json) 
+
+
+
+## Resource Content
+
+```json
+{
+  "resourceType" : "CapabilityStatement",
+  "id" : "us-core-server",
+  "extension" : [{
+    "url" : "http://hl7.org/fhir/StructureDefinition/structuredefinition-wg",
+    "valueCode" : "cgp"
+  },
+  {
+    "url" : "http://hl7.org/fhir/StructureDefinition/structuredefinition-fmm",
+    "valueInteger" : 3,
+    "_valueInteger" : {
+      "extension" : [{
+        "url" : "http://hl7.org/fhir/StructureDefinition/structuredefinition-conformance-derivedFrom",
+        "valueCanonical" : "http://hl7.org/fhir/us/core/ImplementationGuide/hl7.fhir.us.core"
+      }]
+    }
+  },
+  {
+    "url" : "http://hl7.org/fhir/StructureDefinition/structuredefinition-standards-status",
+    "valueCode" : "trial-use",
+    "_valueCode" : {
+      "extension" : [{
+        "url" : "http://hl7.org/fhir/StructureDefinition/structuredefinition-conformance-derivedFrom",
+        "valueCanonical" : "http://hl7.org/fhir/us/core/ImplementationGuide/hl7.fhir.us.core"
+      }]
+    }
+  }],
+  "url" : "http://hl7.org/fhir/us/core/CapabilityStatement/us-core-server",
+  "version" : "9.0.0",
+  "name" : "UsCoreServerCapabilityStatement",
+  "title" : "US Core Server CapabilityStatement",
+  "status" : "active",
+  "experimental" : false,
+  "date" : "2026-04-16",
+  "publisher" : "HL7 International / Cross-Group Projects",
+  "contact" : [{
+    "name" : "HL7 International / Cross-Group Projects",
+    "telecom" : [{
+      "system" : "url",
+      "value" : "http://www.hl7.org/Special/committees/cgp"
+    },
+    {
+      "system" : "email",
+      "value" : "cgp@lists.HL7.org"
+    }]
+  }],
+  "description" : "This CapabilityStatement describes the expected capabilities of the US Core Server actor which is responsible for providing responses to the queries submitted by the US Core Requestors. The complete list of FHIR profiles, RESTful operations, and search parameters supported by US Core Servers are defined. Systems implementing this capability statement should meet the Office of the National Coordinator for Health Information Technology (ONC) 2015 Common Clinical Data Set (CCDS) access requirement for Patient Selection 170.315(g)(7) and Application Access - Data Category Request 170.315(g)(8) and the ONC [U.S. Core Data for Interoperability (USCDI) Version 6 July 2025](https://www.healthit.gov/isp/sites/isp/files/2025-07/USCDI-Version-6-July-2025.pdf).",
+  "jurisdiction" : [{
+    "coding" : [{
+      "system" : "urn:iso:std:iso:3166",
+      "code" : "US"
+    }]
+  }],
+  "kind" : "requirements",
+  "fhirVersion" : "4.0.1",
+  "format" : ["json", "xml"],
+  "_format" : [{
+    "extension" : [{
+      "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+      "valueCode" : "SHALL"
+    }]
+  },
+  {
+    "extension" : [{
+      "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+      "valueCode" : "SHOULD"
+    }]
+  }],
+  "patchFormat" : ["application/json-patch+json"],
+  "_patchFormat" : [{
+    "extension" : [{
+      "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+      "valueCode" : "SHOULD"
+    }]
+  }],
+  "implementationGuide" : ["http://hl7.org/fhir/smart-app-launch/ImplementationGuide/hl7.fhir.uv.smart-app-launch"],
+  "_implementationGuide" : [{
+    "extension" : [{
+      "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+      "valueCode" : "SHOULD"
+    },
+    {
+      "url" : "http://hl7.org/fhir/StructureDefinition/narrativeLink",
+      "valueUrl" : "https://hl7.org/fhir/smart-app-launch/STU2/index.html"
+    },
+    {
+      "url" : "http://hl7.org/fhir/StructureDefinition/display",
+      "valueString" : "SMART App Launch version 2.0.0 and later"
+    }]
+  }],
+  "rest" : [{
+    "mode" : "server",
+    "documentation" : "The US Core Server **SHALL**:\n\n1. Support the US Core Patient resource profile AND at least one additional resource profile from the list of US Core Profiles AND and all *Must Support* US Core Profiles and resources it references.\n    -  A summary table listing all the *Must Support* references to other US Core Profiles and FHIR resources for each US Core Profile is located in the [Must Support - Resource References](must-support.html#must-support---resource-references) section of the guide.\n1. Follow the narrative requirements documented in the:\n    - [Conformance](conformance.html) pages\n    - [Guidance](guidance.html) pages\n    - Profile Specific Implementation Guidance for each Profile that the US Core Server supports.\n\n    The [Server Requirements Table](requirements.html#server-requirements) and [US Core Server Requirements Resource](Requirements-us-core-server.html) and [US Core Certifying System Requirements Resource](Requirements-us-core-certifying-system.html) list the requirements defined in these pages and sections.\n1. Return the following response classes:\n    - (Status 400): invalid parameter\n    - (Status 401/4xx): unauthorized request\n    - (Status 403): insufficient scopes\n    - (Status 404): unknown resource\n1. Support JSON source formats for all US Core interactions.\n\nThe US Core Server **SHOULD**:\n\n1. Follow the guidance documented in the [General Guidance](general-guidance.html) page\n1. Support XML source formats for all US Core interactions.\n1. Identify the US Core profiles supported as part of the FHIR `meta.profile` attribute for each instance.\n\n> **NOTE**: US Core SearchParameters referenced in this CapabilityStatement that are derived from standard FHIR SearchParameters are only defined to document Server and Client expectations. They specify additional expectations for the following SearchParameter elements:\n> - `multipleAnd`\n> - `multipleOr`\n> - `comparator`\n> - `modifier`\n> - `chain`\n>\n> They **SHALL NOT** be interpreted as search parameters for search. Servers and Clients **SHOULD** use the standard FHIR SearchParameters.",
+    "security" : {
+      "description" : "1. See the [General Security Considerations](security.html) section for requirements and recommendations.\n1. A server **SHALL** reject any unauthorized requests by returning an `HTTP 401` \"Unauthorized\", `HTTP 403` \"Forbidden\", or `HTTP 404` \"Not Found\""
+    },
+    "resource" : [{
+      "extension" : [{
+        "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+        "valueCode" : "SHALL"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHOULD"
+        },
+        {
+          "url" : "required",
+          "valueString" : "patient"
+        },
+        {
+          "url" : "required",
+          "valueString" : "clinical-status"
+        }],
+        "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-search-parameter-combination"
+      }],
+      "type" : "AllergyIntolerance",
+      "supportedProfile" : ["http://hl7.org/fhir/us/core/StructureDefinition/us-core-allergyintolerance|9.0.0"],
+      "_supportedProfile" : [{
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHALL"
+        },
+        {
+          "url" : "http://hl7.org/fhir/StructureDefinition/display",
+          "valueString" : "US Core AllergyIntolerance Profile"
+        },
+        {
+          "url" : "http://hl7.org/fhir/StructureDefinition/narrativeLink",
+          "valueUrl" : "StructureDefinition-us-core-allergyintolerance.html"
+        }]
+      }],
+      "interaction" : [{
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "code" : "create"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHALL"
+        }],
+        "code" : "search-type"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHALL"
+        }],
+        "code" : "read"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHOULD"
+        }],
+        "code" : "vread"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "code" : "update"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "code" : "patch"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "code" : "delete"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHOULD"
+        }],
+        "code" : "history-instance"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "code" : "history-type"
+      }],
+      "searchRevInclude" : ["Provenance:target"],
+      "_searchRevInclude" : [{
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHALL"
+        }]
+      }],
+      "searchParam" : [{
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "name" : "clinical-status",
+        "definition" : "http://hl7.org/fhir/us/core/SearchParameter/us-core-allergyintolerance-clinical-status|9.0.0",
+        "type" : "token",
+        "documentation" : "The client **SHALL** provide at least a code value and **MAY** provide both the system and code values.\n\n\nThe server **SHALL** support both."
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHALL"
+        }],
+        "name" : "patient",
+        "definition" : "http://hl7.org/fhir/us/core/SearchParameter/us-core-allergyintolerance-patient|9.0.0",
+        "type" : "reference",
+        "documentation" : "The client **SHALL** provide at least a id value and **MAY** provide both the Type and id values.\n\n\nThe server **SHALL** support both."
+      }]
+    },
+    {
+      "extension" : [{
+        "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+        "valueCode" : "SHALL"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHOULD"
+        },
+        {
+          "url" : "required",
+          "valueString" : "patient"
+        },
+        {
+          "url" : "required",
+          "valueString" : "category"
+        },
+        {
+          "url" : "required",
+          "valueString" : "status"
+        }],
+        "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-search-parameter-combination"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHALL"
+        },
+        {
+          "url" : "required",
+          "valueString" : "patient"
+        },
+        {
+          "url" : "required",
+          "valueString" : "category"
+        }],
+        "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-search-parameter-combination"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHOULD"
+        },
+        {
+          "url" : "required",
+          "valueString" : "patient"
+        },
+        {
+          "url" : "required",
+          "valueString" : "category"
+        },
+        {
+          "url" : "required",
+          "valueString" : "date"
+        }],
+        "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-search-parameter-combination"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHOULD"
+        },
+        {
+          "url" : "required",
+          "valueString" : "patient"
+        },
+        {
+          "url" : "required",
+          "valueString" : "category"
+        },
+        {
+          "url" : "required",
+          "valueString" : "status"
+        },
+        {
+          "url" : "required",
+          "valueString" : "date"
+        }],
+        "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-search-parameter-combination"
+      }],
+      "type" : "CarePlan",
+      "supportedProfile" : ["http://hl7.org/fhir/us/core/StructureDefinition/us-core-careplan|9.0.0"],
+      "_supportedProfile" : [{
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHALL"
+        },
+        {
+          "url" : "http://hl7.org/fhir/StructureDefinition/narrativeLink",
+          "valueUrl" : "StructureDefinition-us-core-careplan.html"
+        },
+        {
+          "url" : "http://hl7.org/fhir/StructureDefinition/display",
+          "valueString" : "US Core CarePlan Profile"
+        }]
+      }],
+      "interaction" : [{
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "code" : "create"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHALL"
+        }],
+        "code" : "search-type"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHALL"
+        }],
+        "code" : "read"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHOULD"
+        }],
+        "code" : "vread"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "code" : "update"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "code" : "patch"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "code" : "delete"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHOULD"
+        }],
+        "code" : "history-instance"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "code" : "history-type"
+      }],
+      "searchRevInclude" : ["Provenance:target"],
+      "_searchRevInclude" : [{
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHALL"
+        }]
+      }],
+      "searchParam" : [{
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "name" : "category",
+        "definition" : "http://hl7.org/fhir/us/core/SearchParameter/us-core-careplan-category|9.0.0",
+        "type" : "token",
+        "documentation" : "The client **SHALL** provide at least a code value and **MAY** provide both the system and code values.\n\n\nThe server **SHALL** support both."
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "name" : "date",
+        "definition" : "http://hl7.org/fhir/us/core/SearchParameter/us-core-careplan-date|9.0.0",
+        "type" : "date",
+        "documentation" : "A client **SHALL** provide a value precise to the *second + time offset*.\n\n\nA server **SHALL** support a value precise to the *second + time offset*."
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "name" : "patient",
+        "definition" : "http://hl7.org/fhir/us/core/SearchParameter/us-core-careplan-patient|9.0.0",
+        "type" : "reference",
+        "documentation" : "The client **SHALL** provide at least a id value and **MAY** provide both the Type and id values.\n\n\nThe server **SHALL** support both."
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "name" : "status",
+        "definition" : "http://hl7.org/fhir/us/core/SearchParameter/us-core-careplan-status|9.0.0",
+        "type" : "token",
+        "documentation" : "The client **SHALL** provide at least a code value and **MAY** provide both the system and code values.\n\n\nThe server **SHALL** support both."
+      }]
+    },
+    {
+      "extension" : [{
+        "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+        "valueCode" : "SHALL"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHALL"
+        },
+        {
+          "url" : "required",
+          "valueString" : "patient"
+        },
+        {
+          "url" : "required",
+          "valueString" : "status"
+        }],
+        "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-search-parameter-combination"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHOULD"
+        },
+        {
+          "url" : "required",
+          "valueString" : "patient"
+        },
+        {
+          "url" : "required",
+          "valueString" : "role"
+        }],
+        "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-search-parameter-combination"
+      }],
+      "type" : "CareTeam",
+      "supportedProfile" : ["http://hl7.org/fhir/us/core/StructureDefinition/us-core-careteam|9.0.0"],
+      "_supportedProfile" : [{
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHALL"
+        },
+        {
+          "url" : "http://hl7.org/fhir/StructureDefinition/narrativeLink",
+          "valueUrl" : "StructureDefinition-us-core-careteam.html"
+        },
+        {
+          "url" : "http://hl7.org/fhir/StructureDefinition/display",
+          "valueString" : "US Core CareTeam Profile"
+        }]
+      }],
+      "interaction" : [{
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "code" : "create"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHALL"
+        }],
+        "code" : "search-type"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHALL"
+        }],
+        "code" : "read"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHOULD"
+        }],
+        "code" : "vread"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "code" : "update"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "code" : "patch"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "code" : "delete"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHOULD"
+        }],
+        "code" : "history-instance"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "code" : "history-type"
+      }],
+      "searchInclude" : ["CareTeam:participant:PractitionerRole",
+      "CareTeam:participant:Practitioner",
+      "CareTeam:participant:Patient",
+      "CareTeam:participant:RelatedPerson"],
+      "_searchInclude" : [{
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHOULD"
+        }]
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHOULD"
+        }]
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHOULD"
+        }]
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHOULD"
+        }]
+      }],
+      "searchRevInclude" : ["Provenance:target"],
+      "_searchRevInclude" : [{
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHALL"
+        }]
+      }],
+      "searchParam" : [{
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "name" : "patient",
+        "definition" : "http://hl7.org/fhir/us/core/SearchParameter/us-core-careteam-patient|9.0.0",
+        "type" : "reference",
+        "documentation" : "The client **SHALL** provide at least a id value and **MAY** provide both the Type and id values.\n\n\nThe server **SHALL** support both."
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHOULD"
+        }],
+        "name" : "role",
+        "definition" : "http://hl7.org/fhir/us/core/SearchParameter/us-core-careteam-role|9.0.0",
+        "type" : "token",
+        "documentation" : "The client **SHALL** provide at least a code value and **MAY** provide both the system and code values.\n\n\nThe server **SHALL** support both."
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "name" : "status",
+        "definition" : "http://hl7.org/fhir/us/core/SearchParameter/us-core-careteam-status|9.0.0",
+        "type" : "token",
+        "documentation" : "The client **SHALL** provide at least a code value and **MAY** provide both the system and code values.\n\n\nThe server **SHALL** support both."
+      }]
+    },
+    {
+      "extension" : [{
+        "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+        "valueCode" : "SHALL"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHOULD"
+        },
+        {
+          "url" : "required",
+          "valueString" : "patient"
+        },
+        {
+          "url" : "required",
+          "valueString" : "clinical-status"
+        }],
+        "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-search-parameter-combination"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHOULD"
+        },
+        {
+          "url" : "required",
+          "valueString" : "patient"
+        },
+        {
+          "url" : "required",
+          "valueString" : "code"
+        }],
+        "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-search-parameter-combination"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHALL"
+        },
+        {
+          "url" : "required",
+          "valueString" : "patient"
+        },
+        {
+          "url" : "required",
+          "valueString" : "category"
+        }],
+        "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-search-parameter-combination"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHOULD"
+        },
+        {
+          "url" : "required",
+          "valueString" : "patient"
+        },
+        {
+          "url" : "required",
+          "valueString" : "abatement-date"
+        }],
+        "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-search-parameter-combination"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHOULD"
+        },
+        {
+          "url" : "required",
+          "valueString" : "patient"
+        },
+        {
+          "url" : "required",
+          "valueString" : "recorded-date"
+        }],
+        "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-search-parameter-combination"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHOULD"
+        },
+        {
+          "url" : "required",
+          "valueString" : "patient"
+        },
+        {
+          "url" : "required",
+          "valueString" : "_lastUpdated"
+        }],
+        "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-search-parameter-combination"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHOULD"
+        },
+        {
+          "url" : "required",
+          "valueString" : "patient"
+        },
+        {
+          "url" : "required",
+          "valueString" : "asserted-date"
+        }],
+        "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-search-parameter-combination"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHOULD"
+        },
+        {
+          "url" : "required",
+          "valueString" : "patient"
+        },
+        {
+          "url" : "required",
+          "valueString" : "category"
+        },
+        {
+          "url" : "required",
+          "valueString" : "clinical-status"
+        }],
+        "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-search-parameter-combination"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHOULD"
+        },
+        {
+          "url" : "required",
+          "valueString" : "patient"
+        },
+        {
+          "url" : "required",
+          "valueString" : "onset-date"
+        }],
+        "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-search-parameter-combination"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHOULD"
+        },
+        {
+          "url" : "required",
+          "valueString" : "patient"
+        },
+        {
+          "url" : "required",
+          "valueString" : "category"
+        },
+        {
+          "url" : "required",
+          "valueString" : "encounter"
+        }],
+        "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-search-parameter-combination"
+      }],
+      "type" : "Condition",
+      "supportedProfile" : ["http://hl7.org/fhir/us/core/StructureDefinition/us-core-condition-encounter-diagnosis|9.0.0",
+      "http://hl7.org/fhir/us/core/StructureDefinition/us-core-condition-problems-health-concerns|9.0.0"],
+      "_supportedProfile" : [{
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHALL"
+        },
+        {
+          "url" : "http://hl7.org/fhir/StructureDefinition/narrativeLink",
+          "valueUrl" : "StructureDefinition-us-core-condition-encounter-diagnosis.html"
+        },
+        {
+          "url" : "http://hl7.org/fhir/StructureDefinition/display",
+          "valueString" : "US Core Condition Encounter Diagnosis Profile"
+        }]
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHALL"
+        },
+        {
+          "url" : "http://hl7.org/fhir/StructureDefinition/narrativeLink",
+          "valueUrl" : "StructureDefinition-us-core-condition-problems-health-concerns.html"
+        },
+        {
+          "url" : "http://hl7.org/fhir/StructureDefinition/display",
+          "valueString" : "US Core Condition Problems and Health Concerns Profile"
+        }]
+      }],
+      "interaction" : [{
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "code" : "create"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHALL"
+        }],
+        "code" : "search-type"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHALL"
+        }],
+        "code" : "read"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHOULD"
+        }],
+        "code" : "vread"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "code" : "update"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "code" : "patch"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "code" : "delete"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHOULD"
+        }],
+        "code" : "history-instance"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "code" : "history-type"
+      }],
+      "searchRevInclude" : ["Provenance:target"],
+      "_searchRevInclude" : [{
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHALL"
+        }]
+      }],
+      "searchParam" : [{
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "name" : "abatement-date",
+        "definition" : "http://hl7.org/fhir/us/core/SearchParameter/us-core-condition-abatement-date|9.0.0",
+        "type" : "date",
+        "documentation" : "A client **SHALL** provide a value precise to the *second + time offset*.\n\n\nA server **SHALL** support a value precise to the *second + time offset*."
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "name" : "asserted-date",
+        "definition" : "http://hl7.org/fhir/us/core/SearchParameter/us-core-condition-asserted-date|9.0.0",
+        "type" : "date",
+        "documentation" : "A client **SHALL** provide a value precise to the *second + time offset*.\n\n\nA server **SHALL** support a value precise to the *second + time offset*."
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "name" : "category",
+        "definition" : "http://hl7.org/fhir/us/core/SearchParameter/us-core-condition-category|9.0.0",
+        "type" : "token",
+        "documentation" : "The client **SHALL** provide at least a code value and **MAY** provide both the system and code values.\n\n\nThe server **SHALL** support both."
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "name" : "clinical-status",
+        "definition" : "http://hl7.org/fhir/us/core/SearchParameter/us-core-condition-clinical-status|9.0.0",
+        "type" : "token",
+        "documentation" : "The client **SHALL** provide at least a code value and **MAY** provide both the system and code values.\n\n\nThe server **SHALL** support both."
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "name" : "code",
+        "definition" : "http://hl7.org/fhir/us/core/SearchParameter/us-core-condition-code|9.0.0",
+        "type" : "token",
+        "documentation" : "The client **SHALL** provide at least a code value and **MAY** provide both the system and code values.\n\n\nThe server **SHALL** support both."
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "name" : "encounter",
+        "definition" : "http://hl7.org/fhir/us/core/SearchParameter/us-core-condition-encounter|9.0.0",
+        "type" : "reference",
+        "documentation" : "The client **SHALL** provide at least a id value and **MAY** provide both the Type and id values.\n\n\nThe server **SHALL** support both."
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "name" : "onset-date",
+        "definition" : "http://hl7.org/fhir/us/core/SearchParameter/us-core-condition-onset-date|9.0.0",
+        "type" : "date",
+        "documentation" : "A client **SHALL** provide a value precise to the *second + time offset*.\n\n\nA server **SHALL** support a value precise to the *second + time offset*."
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHALL"
+        }],
+        "name" : "patient",
+        "definition" : "http://hl7.org/fhir/us/core/SearchParameter/us-core-condition-patient|9.0.0",
+        "type" : "reference",
+        "documentation" : "The client **SHALL** provide at least a id value and **MAY** provide both the Type and id values.\n\n\nThe server **SHALL** support both."
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "name" : "recorded-date",
+        "definition" : "http://hl7.org/fhir/us/core/SearchParameter/us-core-condition-recorded-date|9.0.0",
+        "type" : "date",
+        "documentation" : "A client **SHALL** provide a value precise to the *second + time offset*.\n\n\nA server **SHALL** support a value precise to the *second + time offset*."
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "name" : "_lastUpdated",
+        "definition" : "http://hl7.org/fhir/us/core/SearchParameter/us-core-condition-lastupdated|9.0.0",
+        "type" : "date",
+        "documentation" : "A server **SHALL** document the types of changes that can be detected using this parameter.\n\n\nA client **SHALL** provide a value precise to the *second + time offset*.\n\n\nA server **SHALL** support a value precise to the *second + time offset*."
+      }]
+    },
+    {
+      "extension" : [{
+        "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+        "valueCode" : "SHALL"
+      }],
+      "type" : "Coverage",
+      "supportedProfile" : ["http://hl7.org/fhir/us/core/StructureDefinition/us-core-coverage|9.0.0"],
+      "_supportedProfile" : [{
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHALL"
+        },
+        {
+          "url" : "http://hl7.org/fhir/StructureDefinition/narrativeLink",
+          "valueUrl" : "StructureDefinition-us-core-coverage.html"
+        },
+        {
+          "url" : "http://hl7.org/fhir/StructureDefinition/display",
+          "valueString" : "US Core Coverage Profile"
+        }]
+      }],
+      "interaction" : [{
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "code" : "create"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHALL"
+        }],
+        "code" : "search-type"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHALL"
+        }],
+        "code" : "read"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHOULD"
+        }],
+        "code" : "vread"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "code" : "update"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "code" : "patch"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "code" : "delete"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHOULD"
+        }],
+        "code" : "history-instance"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "code" : "history-type"
+      }],
+      "searchRevInclude" : ["Provenance:target"],
+      "_searchRevInclude" : [{
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHALL"
+        }]
+      }],
+      "searchParam" : [{
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHALL"
+        }],
+        "name" : "patient",
+        "definition" : "http://hl7.org/fhir/us/core/SearchParameter/us-core-coverage-patient|9.0.0",
+        "type" : "reference",
+        "documentation" : "The client **SHALL** provide at least a id value and **MAY** provide both the Type and id values.\n\n\nThe server **SHALL** support both."
+      }]
+    },
+    {
+      "extension" : [{
+        "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+        "valueCode" : "SHALL"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHOULD"
+        },
+        {
+          "url" : "required",
+          "valueString" : "patient"
+        },
+        {
+          "url" : "required",
+          "valueString" : "type"
+        }],
+        "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-search-parameter-combination"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHOULD"
+        },
+        {
+          "url" : "required",
+          "valueString" : "patient"
+        },
+        {
+          "url" : "required",
+          "valueString" : "status"
+        }],
+        "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-search-parameter-combination"
+      }],
+      "type" : "Device",
+      "supportedProfile" : ["http://hl7.org/fhir/us/core/StructureDefinition/us-core-device|9.0.0"],
+      "_supportedProfile" : [{
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHALL"
+        },
+        {
+          "url" : "http://hl7.org/fhir/StructureDefinition/narrativeLink",
+          "valueUrl" : "StructureDefinition-us-core-device.html"
+        },
+        {
+          "url" : "http://hl7.org/fhir/StructureDefinition/display",
+          "valueString" : "US Core Device Profile"
+        }]
+      }],
+      "interaction" : [{
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "code" : "create"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHALL"
+        }],
+        "code" : "search-type"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHALL"
+        }],
+        "code" : "read"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHOULD"
+        }],
+        "code" : "vread"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "code" : "update"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "code" : "patch"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "code" : "delete"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHOULD"
+        }],
+        "code" : "history-instance"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "code" : "history-type"
+      }],
+      "searchRevInclude" : ["Provenance:target"],
+      "_searchRevInclude" : [{
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHALL"
+        }]
+      }],
+      "searchParam" : [{
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHALL"
+        }],
+        "name" : "patient",
+        "definition" : "http://hl7.org/fhir/us/core/SearchParameter/us-core-device-patient|9.0.0",
+        "type" : "reference",
+        "documentation" : "The client **SHALL** provide at least a id value and **MAY** provide both the Type and id values.\n\n\nThe server **SHALL** support both."
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "name" : "status",
+        "definition" : "http://hl7.org/fhir/us/core/SearchParameter/us-core-device-status|9.0.0",
+        "type" : "token",
+        "documentation" : "The client **SHALL** provide at least a code value and **MAY** provide both the system and code values.\n\n\nThe server **SHALL** support both."
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "name" : "type",
+        "definition" : "http://hl7.org/fhir/us/core/SearchParameter/us-core-device-type|9.0.0",
+        "type" : "token",
+        "documentation" : "The client **SHALL** provide at least a code value and **MAY** provide both the system and code values.\n\n\nThe server **SHALL** support both."
+      }]
+    },
+    {
+      "extension" : [{
+        "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+        "valueCode" : "SHALL"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHOULD"
+        },
+        {
+          "url" : "required",
+          "valueString" : "patient"
+        },
+        {
+          "url" : "required",
+          "valueString" : "code"
+        },
+        {
+          "url" : "required",
+          "valueString" : "date"
+        }],
+        "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-search-parameter-combination"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHOULD"
+        },
+        {
+          "url" : "required",
+          "valueString" : "patient"
+        },
+        {
+          "url" : "required",
+          "valueString" : "category"
+        },
+        {
+          "url" : "required",
+          "valueString" : "_lastUpdated"
+        }],
+        "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-search-parameter-combination"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHALL"
+        },
+        {
+          "url" : "required",
+          "valueString" : "patient"
+        },
+        {
+          "url" : "required",
+          "valueString" : "category"
+        },
+        {
+          "url" : "required",
+          "valueString" : "date"
+        }],
+        "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-search-parameter-combination"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHALL"
+        },
+        {
+          "url" : "required",
+          "valueString" : "patient"
+        },
+        {
+          "url" : "required",
+          "valueString" : "category"
+        }],
+        "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-search-parameter-combination"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHOULD"
+        },
+        {
+          "url" : "required",
+          "valueString" : "patient"
+        },
+        {
+          "url" : "required",
+          "valueString" : "status"
+        }],
+        "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-search-parameter-combination"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHALL"
+        },
+        {
+          "url" : "required",
+          "valueString" : "patient"
+        },
+        {
+          "url" : "required",
+          "valueString" : "code"
+        }],
+        "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-search-parameter-combination"
+      }],
+      "type" : "DiagnosticReport",
+      "supportedProfile" : ["http://hl7.org/fhir/us/core/StructureDefinition/us-core-diagnosticreport-note|9.0.0",
+      "http://hl7.org/fhir/us/core/StructureDefinition/us-core-diagnosticreport-lab|9.0.0"],
+      "_supportedProfile" : [{
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHALL"
+        },
+        {
+          "url" : "http://hl7.org/fhir/StructureDefinition/narrativeLink",
+          "valueUrl" : "StructureDefinition-us-core-diagnosticreport-note.html"
+        },
+        {
+          "url" : "http://hl7.org/fhir/StructureDefinition/display",
+          "valueString" : "US Core DiagnosticReport Profile for Report and Note exchange"
+        }]
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHALL"
+        },
+        {
+          "url" : "http://hl7.org/fhir/StructureDefinition/narrativeLink",
+          "valueUrl" : "StructureDefinition-us-core-diagnosticreport-lab.html"
+        },
+        {
+          "url" : "http://hl7.org/fhir/StructureDefinition/display",
+          "valueString" : "US Core DiagnosticReport Profile for Laboratory Results Reporting"
+        }]
+      }],
+      "interaction" : [{
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHALL"
+        }],
+        "code" : "create",
+        "documentation" : "This conformance expectation applies **only**  to the *US Core DiagnosticReport Profile for Report and Note exchange* profile. The conformance expectation for the *US Core DiagnosticReport Profile for Laboratory Results Reporting* is  **MAY**."
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHALL"
+        }],
+        "code" : "search-type"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHALL"
+        }],
+        "code" : "read"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHOULD"
+        }],
+        "code" : "vread"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "code" : "update"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "code" : "patch"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "code" : "delete"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHOULD"
+        }],
+        "code" : "history-instance"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "code" : "history-type"
+      }],
+      "searchRevInclude" : ["Provenance:target"],
+      "_searchRevInclude" : [{
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHALL"
+        }]
+      }],
+      "searchParam" : [{
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "name" : "category",
+        "definition" : "http://hl7.org/fhir/us/core/SearchParameter/us-core-diagnosticreport-category|9.0.0",
+        "type" : "token",
+        "documentation" : "The client **SHALL** provide at least a code value and **MAY** provide both the system and code values.\n\n\nThe server **SHALL** support both."
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "name" : "code",
+        "definition" : "http://hl7.org/fhir/us/core/SearchParameter/us-core-diagnosticreport-code|9.0.0",
+        "type" : "token",
+        "documentation" : "The client **SHALL** provide at least a code value and **MAY** provide both the system and code values.\n\n\nThe server **SHALL** support both."
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "name" : "date",
+        "definition" : "http://hl7.org/fhir/us/core/SearchParameter/us-core-diagnosticreport-date|9.0.0",
+        "type" : "date",
+        "documentation" : "A client **SHALL** provide a value precise to the *second + time offset*.\n\n\nA server **SHALL** support a value precise to the *second + time offset*."
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "name" : "_lastUpdated",
+        "definition" : "http://hl7.org/fhir/us/core/SearchParameter/us-core-diagnosticreport-lastupdated|9.0.0",
+        "type" : "date",
+        "documentation" : "A server **SHALL** document the types of changes that can be detected using this parameter.\n\n\nA client **SHALL** provide a value precise to the *second + time offset*.\n\n\nA server **SHALL** support a value precise to the *second + time offset*."
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHALL"
+        }],
+        "name" : "patient",
+        "definition" : "http://hl7.org/fhir/us/core/SearchParameter/us-core-diagnosticreport-patient|9.0.0",
+        "type" : "reference",
+        "documentation" : "The client **SHALL** provide at least a id value and **MAY** provide both the Type and id values.\n\n\nThe server **SHALL** support both."
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "name" : "status",
+        "definition" : "http://hl7.org/fhir/us/core/SearchParameter/us-core-diagnosticreport-status|9.0.0",
+        "type" : "token",
+        "documentation" : "The client **SHALL** provide at least a code value and **MAY** provide both the system and code values.\n\n\nThe server **SHALL** support both."
+      }]
+    },
+    {
+      "extension" : [{
+        "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+        "valueCode" : "SHALL"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHALL"
+        },
+        {
+          "url" : "required",
+          "valueString" : "patient"
+        },
+        {
+          "url" : "required",
+          "valueString" : "type"
+        }],
+        "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-search-parameter-combination"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHALL"
+        },
+        {
+          "url" : "required",
+          "valueString" : "patient"
+        },
+        {
+          "url" : "required",
+          "valueString" : "category"
+        },
+        {
+          "url" : "required",
+          "valueString" : "date"
+        }],
+        "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-search-parameter-combination"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHALL"
+        },
+        {
+          "url" : "required",
+          "valueString" : "patient"
+        },
+        {
+          "url" : "required",
+          "valueString" : "category"
+        }],
+        "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-search-parameter-combination"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHOULD"
+        },
+        {
+          "url" : "required",
+          "valueString" : "patient"
+        },
+        {
+          "url" : "required",
+          "valueString" : "type"
+        },
+        {
+          "url" : "required",
+          "valueString" : "period"
+        }],
+        "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-search-parameter-combination"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHOULD"
+        },
+        {
+          "url" : "required",
+          "valueString" : "patient"
+        },
+        {
+          "url" : "required",
+          "valueString" : "status"
+        }],
+        "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-search-parameter-combination"
+      }],
+      "type" : "DocumentReference",
+      "supportedProfile" : ["http://hl7.org/fhir/us/core/StructureDefinition/us-core-documentreference|9.0.0",
+      "http://hl7.org/fhir/us/core/StructureDefinition/us-core-adi-documentreference|9.0.0"],
+      "_supportedProfile" : [{
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHALL"
+        },
+        {
+          "url" : "http://hl7.org/fhir/StructureDefinition/narrativeLink",
+          "valueUrl" : "StructureDefinition-us-core-documentreference.html"
+        },
+        {
+          "url" : "http://hl7.org/fhir/StructureDefinition/display",
+          "valueString" : "US Core DocumentReference Profile"
+        }]
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHALL"
+        },
+        {
+          "url" : "http://hl7.org/fhir/StructureDefinition/narrativeLink",
+          "valueUrl" : "StructureDefinition-us-core-adi-documentreference.html"
+        },
+        {
+          "url" : "http://hl7.org/fhir/StructureDefinition/display",
+          "valueString" : "US Core ADI DocumentReference Profile"
+        }]
+      }],
+      "interaction" : [{
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHALL"
+        }],
+        "code" : "create"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHALL"
+        }],
+        "code" : "search-type"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHALL"
+        }],
+        "code" : "read"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHOULD"
+        }],
+        "code" : "vread"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "code" : "update"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "code" : "patch"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "code" : "delete"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHOULD"
+        }],
+        "code" : "history-instance"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "code" : "history-type"
+      }],
+      "searchRevInclude" : ["Provenance:target"],
+      "_searchRevInclude" : [{
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHALL"
+        }]
+      }],
+      "searchParam" : [{
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHALL"
+        }],
+        "name" : "_id",
+        "definition" : "http://hl7.org/fhir/us/core/SearchParameter/us-core-documentreference-id|9.0.0",
+        "type" : "token"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "name" : "category",
+        "definition" : "http://hl7.org/fhir/us/core/SearchParameter/us-core-documentreference-category|9.0.0",
+        "type" : "token",
+        "documentation" : "The client **SHALL** provide at least a code value and **MAY** provide both the system and code values.\n\n\nThe server **SHALL** support both."
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "name" : "date",
+        "definition" : "http://hl7.org/fhir/us/core/SearchParameter/us-core-documentreference-date|9.0.0",
+        "type" : "date",
+        "documentation" : "A client **SHALL** provide a value precise to the *second + time offset*.\n\n\nA server **SHALL** support a value precise to the *second + time offset*."
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHALL"
+        }],
+        "name" : "patient",
+        "definition" : "http://hl7.org/fhir/us/core/SearchParameter/us-core-documentreference-patient|9.0.0",
+        "type" : "reference",
+        "documentation" : "The client **SHALL** provide at least a id value and **MAY** provide both the Type and id values.\n\n\nThe server **SHALL** support both."
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "name" : "period",
+        "definition" : "http://hl7.org/fhir/us/core/SearchParameter/us-core-documentreference-period|9.0.0",
+        "type" : "date",
+        "documentation" : "A client **SHALL** provide a value precise to the *second + time offset*.\n\n\nA server **SHALL** support a value precise to the *second + time offset*."
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "name" : "status",
+        "definition" : "http://hl7.org/fhir/us/core/SearchParameter/us-core-documentreference-status|9.0.0",
+        "type" : "token",
+        "documentation" : "The client **SHALL** provide at least a code value and **MAY** provide both the system and code values.\n\n\nThe server **SHALL** support both."
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "name" : "type",
+        "definition" : "http://hl7.org/fhir/us/core/SearchParameter/us-core-documentreference-type|9.0.0",
+        "type" : "token",
+        "documentation" : "The client **SHALL** provide at least a code value and **MAY** provide both the system and code values.\n\n\nThe server **SHALL** support both."
+      }],
+      "operation" : [{
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHALL"
+        }],
+        "name" : "docref",
+        "definition" : "http://hl7.org/fhir/us/core/OperationDefinition/docref|9.0.0",
+        "_definition" : {
+          "extension" : [{
+            "url" : "http://hl7.org/fhir/StructureDefinition/narrativeLink",
+            "valueUrl" : "OperationDefinition-docref.html"
+          },
+          {
+            "url" : "http://hl7.org/fhir/StructureDefinition/display",
+            "valueString" : "$docref"
+          }]
+        },
+        "documentation" : "A server **SHALL** be capable of responding to a $docref operation and  capable of returning at least a reference to a generated CCD document, if available. **MAY** provide references to other 'on-demand' and 'stable' documents (or 'delayed/deferred assembly') that meet the query parameters as well. If a context date range is supplied the server ** SHOULD**  provide references to any document that falls within the date range.  If no date range is supplied, then the server **SHALL** provide references to last or current document(s).  **SHOULD** document what resources, if any, are returned as included resources\n\n\n`GET [base]/DocumentReference/$docref?patient=[id]`"
+      }]
+    },
+    {
+      "extension" : [{
+        "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+        "valueCode" : "SHALL"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHOULD"
+        },
+        {
+          "url" : "required",
+          "valueString" : "patient"
+        },
+        {
+          "url" : "required",
+          "valueString" : "type"
+        }],
+        "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-search-parameter-combination"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHOULD"
+        },
+        {
+          "url" : "required",
+          "valueString" : "class"
+        },
+        {
+          "url" : "required",
+          "valueString" : "patient"
+        }],
+        "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-search-parameter-combination"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHOULD"
+        },
+        {
+          "url" : "required",
+          "valueString" : "patient"
+        },
+        {
+          "url" : "required",
+          "valueString" : "status"
+        }],
+        "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-search-parameter-combination"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHOULD"
+        },
+        {
+          "url" : "required",
+          "valueString" : "patient"
+        },
+        {
+          "url" : "required",
+          "valueString" : "_lastUpdated"
+        }],
+        "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-search-parameter-combination"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHOULD"
+        },
+        {
+          "url" : "required",
+          "valueString" : "patient"
+        },
+        {
+          "url" : "required",
+          "valueString" : "location"
+        }],
+        "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-search-parameter-combination"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHALL"
+        },
+        {
+          "url" : "required",
+          "valueString" : "date"
+        },
+        {
+          "url" : "required",
+          "valueString" : "patient"
+        }],
+        "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-search-parameter-combination"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHOULD"
+        },
+        {
+          "url" : "required",
+          "valueString" : "patient"
+        },
+        {
+          "url" : "required",
+          "valueString" : "discharge-disposition"
+        }],
+        "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-search-parameter-combination"
+      }],
+      "type" : "Encounter",
+      "supportedProfile" : ["http://hl7.org/fhir/us/core/StructureDefinition/us-core-encounter|9.0.0"],
+      "_supportedProfile" : [{
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHALL"
+        },
+        {
+          "url" : "http://hl7.org/fhir/StructureDefinition/narrativeLink",
+          "valueUrl" : "StructureDefinition-us-core-encounter.html"
+        },
+        {
+          "url" : "http://hl7.org/fhir/StructureDefinition/display",
+          "valueString" : "US Core Encounter Profile"
+        }]
+      }],
+      "interaction" : [{
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "code" : "create"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHALL"
+        }],
+        "code" : "search-type"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHALL"
+        }],
+        "code" : "read"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHOULD"
+        }],
+        "code" : "vread"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "code" : "update"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "code" : "patch"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "code" : "delete"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHOULD"
+        }],
+        "code" : "history-instance"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "code" : "history-type"
+      }],
+      "searchRevInclude" : ["Provenance:target"],
+      "_searchRevInclude" : [{
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHALL"
+        }]
+      }],
+      "searchParam" : [{
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHALL"
+        }],
+        "name" : "_id",
+        "definition" : "http://hl7.org/fhir/us/core/SearchParameter/us-core-encounter-id|9.0.0",
+        "type" : "token"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "name" : "class",
+        "definition" : "http://hl7.org/fhir/us/core/SearchParameter/us-core-encounter-class|9.0.0",
+        "type" : "token",
+        "documentation" : "The client **SHALL** provide at least a code value and **MAY** provide both the system and code values.\n\n\nThe server **SHALL** support both."
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "name" : "date",
+        "definition" : "http://hl7.org/fhir/us/core/SearchParameter/us-core-encounter-date|9.0.0",
+        "type" : "date",
+        "documentation" : "A client **SHALL** provide a value precise to the *second + time offset*.\n\n\nA server **SHALL** support a value precise to the *second + time offset*."
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "name" : "_lastUpdated",
+        "definition" : "http://hl7.org/fhir/us/core/SearchParameter/us-core-encounter-lastupdated|9.0.0",
+        "type" : "date",
+        "documentation" : "A server **SHALL** document the types of changes that can be detected using this parameter.\n\n\nA client **SHALL** provide a value precise to the *second + time offset*.\n\n\nA server **SHALL** support a value precise to the *second + time offset*."
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "name" : "discharge-disposition",
+        "definition" : "http://hl7.org/fhir/us/core/SearchParameter/us-core-encounter-discharge-disposition|9.0.0",
+        "type" : "token",
+        "documentation" : "The client **SHALL** provide at least a code value and **MAY** provide both the system and code values.\n\n\nThe server **SHALL** support both."
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHOULD"
+        }],
+        "name" : "identifier",
+        "definition" : "http://hl7.org/fhir/us/core/SearchParameter/us-core-encounter-identifier|9.0.0",
+        "type" : "token",
+        "documentation" : "The client **SHALL** provide at least a code value and **MAY** provide both the system and code values.\n\n\nThe server **SHALL** support both."
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "name" : "location",
+        "definition" : "http://hl7.org/fhir/us/core/SearchParameter/us-core-encounter-location|9.0.0",
+        "type" : "reference",
+        "documentation" : "The client **SHALL** provide at least a id value and **MAY** provide both the Type and id values.\n\n\nThe server **SHALL** support both."
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHALL"
+        }],
+        "name" : "patient",
+        "definition" : "http://hl7.org/fhir/us/core/SearchParameter/us-core-encounter-patient|9.0.0",
+        "type" : "reference",
+        "documentation" : "The client **SHALL** provide at least a id value and **MAY** provide both the Type and id values.\n\n\nThe server **SHALL** support both."
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "name" : "status",
+        "definition" : "http://hl7.org/fhir/us/core/SearchParameter/us-core-encounter-status|9.0.0",
+        "type" : "token",
+        "documentation" : "The client **SHALL** provide at least a code value and **MAY** provide both the system and code values.\n\n\nThe server **SHALL** support both."
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "name" : "type",
+        "definition" : "http://hl7.org/fhir/us/core/SearchParameter/us-core-encounter-type|9.0.0",
+        "type" : "token",
+        "documentation" : "The client **SHALL** provide at least a code value and **MAY** provide both the system and code values.\n\n\nThe server **SHALL** support both."
+      }]
+    },
+    {
+      "extension" : [{
+        "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+        "valueCode" : "SHALL"
+      }],
+      "type" : "Endpoint",
+      "documentation" : "The Endpoint Resource is a Must Support referenced resource when using the US Core PractitionerRole Profile.",
+      "interaction" : [{
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "code" : "create"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "code" : "search-type"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHOULD"
+        }],
+        "code" : "read"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHOULD"
+        }],
+        "code" : "vread"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "code" : "update"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "code" : "patch"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "code" : "delete"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "code" : "history-instance"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "code" : "history-type"
+      }]
+    },
+    {
+      "extension" : [{
+        "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+        "valueCode" : "SHALL"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHOULD"
+        },
+        {
+          "url" : "required",
+          "valueString" : "patient"
+        },
+        {
+          "url" : "required",
+          "valueString" : "code"
+        }],
+        "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-search-parameter-combination"
+      }],
+      "type" : "FamilyMemberHistory",
+      "supportedProfile" : ["http://hl7.org/fhir/us/core/StructureDefinition/us-core-familymemberhistory|9.0.0"],
+      "_supportedProfile" : [{
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHALL"
+        },
+        {
+          "url" : "http://hl7.org/fhir/StructureDefinition/narrativeLink",
+          "valueUrl" : "StructureDefinition-us-core-familymemberhistory.html"
+        },
+        {
+          "url" : "http://hl7.org/fhir/StructureDefinition/display",
+          "valueString" : "US Core FamilyMemberHistory Profile"
+        }]
+      }],
+      "interaction" : [{
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "code" : "create"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHALL"
+        }],
+        "code" : "search-type"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHALL"
+        }],
+        "code" : "read"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHOULD"
+        }],
+        "code" : "vread"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "code" : "update"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "code" : "patch"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "code" : "delete"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHOULD"
+        }],
+        "code" : "history-instance"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "code" : "history-type"
+      }],
+      "searchRevInclude" : ["Provenance:target"],
+      "_searchRevInclude" : [{
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHALL"
+        }]
+      }],
+      "searchParam" : [{
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHALL"
+        }],
+        "name" : "patient",
+        "definition" : "http://hl7.org/fhir/us/core/SearchParameter/us-core-familymemberhistory-patient|9.0.0",
+        "type" : "reference",
+        "documentation" : "The client **SHALL** provide at least a id value and **MAY** provide both the Type and id values.\n\n\nThe server **SHALL** support both."
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "name" : "code",
+        "definition" : "http://hl7.org/fhir/us/core/SearchParameter/us-core-familymemberhistory-code|9.0.0",
+        "type" : "token",
+        "documentation" : "The client **SHALL** provide at least a code value and **MAY** provide both the system and code values.\n\n\nThe server **SHALL** support both."
+      }]
+    },
+    {
+      "extension" : [{
+        "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+        "valueCode" : "SHALL"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHOULD"
+        },
+        {
+          "url" : "required",
+          "valueString" : "patient"
+        },
+        {
+          "url" : "required",
+          "valueString" : "description"
+        }],
+        "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-search-parameter-combination"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHOULD"
+        },
+        {
+          "url" : "required",
+          "valueString" : "patient"
+        },
+        {
+          "url" : "required",
+          "valueString" : "target-date"
+        }],
+        "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-search-parameter-combination"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHOULD"
+        },
+        {
+          "url" : "required",
+          "valueString" : "patient"
+        },
+        {
+          "url" : "required",
+          "valueString" : "lifecycle-status"
+        }],
+        "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-search-parameter-combination"
+      }],
+      "type" : "Goal",
+      "supportedProfile" : ["http://hl7.org/fhir/us/core/StructureDefinition/us-core-goal|9.0.0"],
+      "_supportedProfile" : [{
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHALL"
+        },
+        {
+          "url" : "http://hl7.org/fhir/StructureDefinition/narrativeLink",
+          "valueUrl" : "StructureDefinition-us-core-goal.html"
+        },
+        {
+          "url" : "http://hl7.org/fhir/StructureDefinition/display",
+          "valueString" : "US Core Goal Profile"
+        }]
+      }],
+      "interaction" : [{
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "code" : "create"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHALL"
+        }],
+        "code" : "search-type"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHALL"
+        }],
+        "code" : "read"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHOULD"
+        }],
+        "code" : "vread"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "code" : "update"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "code" : "patch"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "code" : "delete"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHOULD"
+        }],
+        "code" : "history-instance"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "code" : "history-type"
+      }],
+      "searchRevInclude" : ["Provenance:target"],
+      "_searchRevInclude" : [{
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHALL"
+        }]
+      }],
+      "searchParam" : [{
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "name" : "description",
+        "definition" : "http://hl7.org/fhir/us/core/SearchParameter/us-core-goal-description|9.0.0",
+        "type" : "token"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "name" : "lifecycle-status",
+        "definition" : "http://hl7.org/fhir/us/core/SearchParameter/us-core-goal-lifecycle-status|9.0.0",
+        "type" : "token",
+        "documentation" : "The client **SHALL** provide at least a code value and **MAY** provide both the system and code values.\n\n\nThe server **SHALL** support both."
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHALL"
+        }],
+        "name" : "patient",
+        "definition" : "http://hl7.org/fhir/us/core/SearchParameter/us-core-goal-patient|9.0.0",
+        "type" : "reference",
+        "documentation" : "The client **SHALL** provide at least a id value and **MAY** provide both the Type and id values.\n\n\nThe server **SHALL** support both."
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "name" : "target-date",
+        "definition" : "http://hl7.org/fhir/us/core/SearchParameter/us-core-goal-target-date|9.0.0",
+        "type" : "date",
+        "documentation" : "A client **SHALL** provide a value precise to the *day*.\n\n\nA server **SHALL** support a value a value precise to the *day*."
+      }]
+    },
+    {
+      "extension" : [{
+        "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+        "valueCode" : "MAY"
+      }],
+      "type" : "HealthcareService",
+      "documentation" : "The HealthcareService Resource is a referenced resource when using the US Core PractitionerRole Profile and subject to constraint us-core-13: \"SHALL have a practitioner, an organization, a healthcare service, or a location.\"",
+      "interaction" : [{
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "code" : "create"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "code" : "search-type"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHOULD"
+        }],
+        "code" : "read"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHOULD"
+        }],
+        "code" : "vread"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "code" : "update"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "code" : "patch"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "code" : "delete"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "code" : "history-instance"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "code" : "history-type"
+      }]
+    },
+    {
+      "extension" : [{
+        "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+        "valueCode" : "SHALL"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHOULD"
+        },
+        {
+          "url" : "required",
+          "valueString" : "patient"
+        },
+        {
+          "url" : "required",
+          "valueString" : "date"
+        }],
+        "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-search-parameter-combination"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHOULD"
+        },
+        {
+          "url" : "required",
+          "valueString" : "patient"
+        },
+        {
+          "url" : "required",
+          "valueString" : "status"
+        }],
+        "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-search-parameter-combination"
+      }],
+      "type" : "Immunization",
+      "supportedProfile" : ["http://hl7.org/fhir/us/core/StructureDefinition/us-core-immunization|9.0.0"],
+      "_supportedProfile" : [{
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHALL"
+        },
+        {
+          "url" : "http://hl7.org/fhir/StructureDefinition/narrativeLink",
+          "valueUrl" : "StructureDefinition-us-core-immunization.html"
+        },
+        {
+          "url" : "http://hl7.org/fhir/StructureDefinition/display",
+          "valueString" : "US Core Immunization Profile"
+        }]
+      }],
+      "interaction" : [{
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "code" : "create"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHALL"
+        }],
+        "code" : "search-type"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHALL"
+        }],
+        "code" : "read"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHOULD"
+        }],
+        "code" : "vread"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "code" : "update"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "code" : "patch"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "code" : "delete"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHOULD"
+        }],
+        "code" : "history-instance"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "code" : "history-type"
+      }],
+      "searchRevInclude" : ["Provenance:target"],
+      "_searchRevInclude" : [{
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHALL"
+        }]
+      }],
+      "searchParam" : [{
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "name" : "date",
+        "definition" : "http://hl7.org/fhir/us/core/SearchParameter/us-core-immunization-date|9.0.0",
+        "type" : "date",
+        "documentation" : "A client **SHALL** provide a value precise to the *second + time offset*.\n\n\nA server **SHALL** support a value precise to the *second + time offset*."
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHALL"
+        }],
+        "name" : "patient",
+        "definition" : "http://hl7.org/fhir/us/core/SearchParameter/us-core-immunization-patient|9.0.0",
+        "type" : "reference",
+        "documentation" : "The client **SHALL** provide at least a id value and **MAY** provide both the Type and id values.\n\n\nThe server **SHALL** support both."
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "name" : "status",
+        "definition" : "http://hl7.org/fhir/us/core/SearchParameter/us-core-immunization-status|9.0.0",
+        "type" : "token",
+        "documentation" : "The client **SHALL** provide at least a code value and **MAY** provide both the system and code values.\n\n\nThe server **SHALL** support both."
+      }]
+    },
+    {
+      "extension" : [{
+        "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+        "valueCode" : "SHALL"
+      }],
+      "type" : "Location",
+      "supportedProfile" : ["http://hl7.org/fhir/us/core/StructureDefinition/us-core-location|9.0.0"],
+      "_supportedProfile" : [{
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHALL"
+        },
+        {
+          "url" : "http://hl7.org/fhir/StructureDefinition/narrativeLink",
+          "valueUrl" : "StructureDefinition-us-core-location.html"
+        },
+        {
+          "url" : "http://hl7.org/fhir/StructureDefinition/display",
+          "valueString" : "US Core Location Profile"
+        }]
+      }],
+      "interaction" : [{
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "code" : "create"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHALL"
+        }],
+        "code" : "search-type"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHALL"
+        }],
+        "code" : "read"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHOULD"
+        }],
+        "code" : "vread"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "code" : "update"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "code" : "patch"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "code" : "delete"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHOULD"
+        }],
+        "code" : "history-instance"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "code" : "history-type"
+      }],
+      "searchParam" : [{
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHALL"
+        }],
+        "name" : "address",
+        "definition" : "http://hl7.org/fhir/us/core/SearchParameter/us-core-location-address|9.0.0",
+        "type" : "string"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHOULD"
+        }],
+        "name" : "address-city",
+        "definition" : "http://hl7.org/fhir/us/core/SearchParameter/us-core-location-address-city|9.0.0",
+        "type" : "string"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHOULD"
+        }],
+        "name" : "address-postalcode",
+        "definition" : "http://hl7.org/fhir/us/core/SearchParameter/us-core-location-address-postalcode|9.0.0",
+        "type" : "string"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHOULD"
+        }],
+        "name" : "address-state",
+        "definition" : "http://hl7.org/fhir/us/core/SearchParameter/us-core-location-address-state|9.0.0",
+        "type" : "string"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHALL"
+        }],
+        "name" : "name",
+        "definition" : "http://hl7.org/fhir/us/core/SearchParameter/us-core-location-name|9.0.0",
+        "type" : "string"
+      }]
+    },
+    {
+      "extension" : [{
+        "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+        "valueCode" : "SHALL"
+      }],
+      "type" : "Medication",
+      "supportedProfile" : ["http://hl7.org/fhir/us/core/StructureDefinition/us-core-medication|9.0.0"],
+      "_supportedProfile" : [{
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHALL"
+        },
+        {
+          "url" : "http://hl7.org/fhir/StructureDefinition/narrativeLink",
+          "valueUrl" : "StructureDefinition-us-core-medication.html"
+        },
+        {
+          "url" : "http://hl7.org/fhir/StructureDefinition/display",
+          "valueString" : "US Core Medication Profile"
+        }]
+      }],
+      "interaction" : [{
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "code" : "create"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "code" : "search-type"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHALL"
+        }],
+        "code" : "read"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHOULD"
+        }],
+        "code" : "vread"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "code" : "update"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "code" : "patch"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "code" : "delete"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHOULD"
+        }],
+        "code" : "history-instance"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "code" : "history-type"
+      }]
+    },
+    {
+      "extension" : [{
+        "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+        "valueCode" : "SHALL"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHOULD"
+        },
+        {
+          "url" : "required",
+          "valueString" : "patient"
+        },
+        {
+          "url" : "required",
+          "valueString" : "status"
+        },
+        {
+          "url" : "required",
+          "valueString" : "type"
+        }],
+        "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-search-parameter-combination"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHOULD"
+        },
+        {
+          "url" : "required",
+          "valueString" : "patient"
+        },
+        {
+          "url" : "required",
+          "valueString" : "status"
+        }],
+        "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-search-parameter-combination"
+      }],
+      "type" : "MedicationDispense",
+      "supportedProfile" : ["http://hl7.org/fhir/us/core/StructureDefinition/us-core-medicationdispense|9.0.0"],
+      "_supportedProfile" : [{
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHALL"
+        },
+        {
+          "url" : "http://hl7.org/fhir/StructureDefinition/narrativeLink",
+          "valueUrl" : "StructureDefinition-us-core-medicationdispense.html"
+        },
+        {
+          "url" : "http://hl7.org/fhir/StructureDefinition/display",
+          "valueString" : "US Core MedicationDispense Profile"
+        }]
+      }],
+      "interaction" : [{
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "code" : "create"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHALL"
+        }],
+        "code" : "search-type"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHALL"
+        }],
+        "code" : "read"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHOULD"
+        }],
+        "code" : "vread"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "code" : "update"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "code" : "patch"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "code" : "delete"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHOULD"
+        }],
+        "code" : "history-instance"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "code" : "history-type"
+      }],
+      "searchInclude" : ["MedicationDispense:medication"],
+      "_searchInclude" : [{
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHOULD"
+        }]
+      }],
+      "searchRevInclude" : ["Provenance:target"],
+      "_searchRevInclude" : [{
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHALL"
+        }]
+      }],
+      "searchParam" : [{
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHALL"
+        }],
+        "name" : "patient",
+        "definition" : "http://hl7.org/fhir/us/core/SearchParameter/us-core-medicationdispense-patient|9.0.0",
+        "type" : "reference",
+        "documentation" : "The client **SHALL** provide at least a id value and **MAY** provide both the Type and id values.\n\n\nThe server **SHALL** support both."
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "name" : "status",
+        "definition" : "http://hl7.org/fhir/us/core/SearchParameter/us-core-medicationdispense-status|9.0.0",
+        "type" : "token",
+        "documentation" : "The client **SHALL** provide at least a code value and **MAY** provide both the system and code values.\n\n\nThe server **SHALL** support both."
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "name" : "type",
+        "definition" : "http://hl7.org/fhir/us/core/SearchParameter/us-core-medicationdispense-type|9.0.0",
+        "type" : "token",
+        "documentation" : "The client **SHALL** provide at least a code value and **MAY** provide both the system and code values.\n\n\nThe server **SHALL** support both."
+      }]
+    },
+    {
+      "extension" : [{
+        "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+        "valueCode" : "SHALL"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHOULD"
+        },
+        {
+          "url" : "required",
+          "valueString" : "patient"
+        },
+        {
+          "url" : "required",
+          "valueString" : "intent"
+        },
+        {
+          "url" : "required",
+          "valueString" : "authoredon"
+        }],
+        "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-search-parameter-combination"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHOULD"
+        },
+        {
+          "url" : "required",
+          "valueString" : "patient"
+        },
+        {
+          "url" : "required",
+          "valueString" : "intent"
+        },
+        {
+          "url" : "required",
+          "valueString" : "encounter"
+        }],
+        "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-search-parameter-combination"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHALL"
+        },
+        {
+          "url" : "required",
+          "valueString" : "patient"
+        },
+        {
+          "url" : "required",
+          "valueString" : "intent"
+        }],
+        "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-search-parameter-combination"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHALL"
+        },
+        {
+          "url" : "required",
+          "valueString" : "patient"
+        },
+        {
+          "url" : "required",
+          "valueString" : "intent"
+        },
+        {
+          "url" : "required",
+          "valueString" : "status"
+        }],
+        "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-search-parameter-combination"
+      }],
+      "type" : "MedicationRequest",
+      "supportedProfile" : ["http://hl7.org/fhir/us/core/StructureDefinition/us-core-medicationrequest|9.0.0"],
+      "_supportedProfile" : [{
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHALL"
+        },
+        {
+          "url" : "http://hl7.org/fhir/StructureDefinition/narrativeLink",
+          "valueUrl" : "StructureDefinition-us-core-medicationrequest.html"
+        },
+        {
+          "url" : "http://hl7.org/fhir/StructureDefinition/display",
+          "valueString" : "US Core MedicationRequest Profile"
+        }]
+      }],
+      "interaction" : [{
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "code" : "create"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHALL"
+        }],
+        "code" : "search-type"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHALL"
+        }],
+        "code" : "read"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHOULD"
+        }],
+        "code" : "vread"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "code" : "update"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "code" : "patch"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "code" : "delete"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHOULD"
+        }],
+        "code" : "history-instance"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "code" : "history-type"
+      }],
+      "searchInclude" : ["MedicationRequest:medication"],
+      "_searchInclude" : [{
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHOULD"
+        }]
+      }],
+      "searchRevInclude" : ["Provenance:target"],
+      "_searchRevInclude" : [{
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHALL"
+        }]
+      }],
+      "searchParam" : [{
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "name" : "authoredon",
+        "definition" : "http://hl7.org/fhir/us/core/SearchParameter/us-core-medicationrequest-authoredon|9.0.0",
+        "type" : "date",
+        "documentation" : "A client **SHALL** provide a value precise to the *second + time offset*.\n\n\nA server **SHALL** support a value precise to the *second + time offset*."
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "name" : "encounter",
+        "definition" : "http://hl7.org/fhir/us/core/SearchParameter/us-core-medicationrequest-encounter|9.0.0",
+        "type" : "reference",
+        "documentation" : "The client **SHALL** provide at least a id value and **MAY** provide both the Type and id values.\n\n\nThe server **SHALL** support both."
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "name" : "intent",
+        "definition" : "http://hl7.org/fhir/us/core/SearchParameter/us-core-medicationrequest-intent|9.0.0",
+        "type" : "token",
+        "documentation" : "The client **SHALL** provide at least a code value and **MAY** provide both the system and code values.\n\n\nThe server **SHALL** support both."
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "name" : "patient",
+        "definition" : "http://hl7.org/fhir/us/core/SearchParameter/us-core-medicationrequest-patient|9.0.0",
+        "type" : "reference",
+        "documentation" : "The client **SHALL** provide at least a id value and **MAY** provide both the Type and id values.\n\n\nThe server **SHALL** support both."
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "name" : "status",
+        "definition" : "http://hl7.org/fhir/us/core/SearchParameter/us-core-medicationrequest-status|9.0.0",
+        "type" : "token",
+        "documentation" : "The client **SHALL** provide at least a code value and **MAY** provide both the system and code values.\n\n\nThe server **SHALL** support both."
+      }]
+    },
+    {
+      "extension" : [{
+        "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+        "valueCode" : "SHALL"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHOULD"
+        },
+        {
+          "url" : "required",
+          "valueString" : "patient"
+        },
+        {
+          "url" : "required",
+          "valueString" : "code"
+        },
+        {
+          "url" : "required",
+          "valueString" : "date"
+        }],
+        "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-search-parameter-combination"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHOULD"
+        },
+        {
+          "url" : "required",
+          "valueString" : "patient"
+        },
+        {
+          "url" : "required",
+          "valueString" : "category"
+        },
+        {
+          "url" : "required",
+          "valueString" : "_lastUpdated"
+        }],
+        "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-search-parameter-combination"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHALL"
+        },
+        {
+          "url" : "required",
+          "valueString" : "patient"
+        },
+        {
+          "url" : "required",
+          "valueString" : "category"
+        },
+        {
+          "url" : "required",
+          "valueString" : "date"
+        }],
+        "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-search-parameter-combination"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHALL"
+        },
+        {
+          "url" : "required",
+          "valueString" : "patient"
+        },
+        {
+          "url" : "required",
+          "valueString" : "category"
+        }],
+        "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-search-parameter-combination"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHOULD"
+        },
+        {
+          "url" : "required",
+          "valueString" : "patient"
+        },
+        {
+          "url" : "required",
+          "valueString" : "category"
+        },
+        {
+          "url" : "required",
+          "valueString" : "status"
+        }],
+        "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-search-parameter-combination"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHALL"
+        },
+        {
+          "url" : "required",
+          "valueString" : "patient"
+        },
+        {
+          "url" : "required",
+          "valueString" : "code"
+        }],
+        "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-search-parameter-combination"
+      }],
+      "type" : "Observation",
+      "supportedProfile" : ["http://hl7.org/fhir/us/core/StructureDefinition/us-core-observation-adi-documentation|9.0.0",
+      "http://hl7.org/fhir/us/core/StructureDefinition/us-core-observation-lab|9.0.0",
+      "http://hl7.org/fhir/us/core/StructureDefinition/us-core-observation-pregnancystatus|9.0.0",
+      "http://hl7.org/fhir/us/core/StructureDefinition/us-core-observation-pregnancyintent|9.0.0",
+      "http://hl7.org/fhir/us/core/StructureDefinition/us-core-observation-occupation|9.0.0",
+      "http://hl7.org/fhir/us/core/StructureDefinition/us-core-respiratory-rate|9.0.0",
+      "http://hl7.org/fhir/us/core/StructureDefinition/us-core-simple-observation|9.0.0",
+      "http://hl7.org/fhir/us/core/StructureDefinition/us-core-treatment-intervention-preference|9.0.0",
+      "http://hl7.org/fhir/us/core/StructureDefinition/us-core-care-experience-preference|9.0.0",
+      "http://hl7.org/fhir/us/core/StructureDefinition/us-core-heart-rate|9.0.0",
+      "http://hl7.org/fhir/us/core/StructureDefinition/us-core-body-temperature|9.0.0",
+      "http://hl7.org/fhir/us/core/StructureDefinition/pediatric-weight-for-height|9.0.0",
+      "http://hl7.org/fhir/us/core/StructureDefinition/us-core-pulse-oximetry|9.0.0",
+      "http://hl7.org/fhir/us/core/StructureDefinition/us-core-smokingstatus|9.0.0",
+      "http://hl7.org/fhir/us/core/StructureDefinition/us-core-observation-sexual-orientation|9.0.0",
+      "http://hl7.org/fhir/us/core/StructureDefinition/us-core-head-circumference|9.0.0",
+      "http://hl7.org/fhir/us/core/StructureDefinition/us-core-body-height|9.0.0",
+      "http://hl7.org/fhir/us/core/StructureDefinition/us-core-bmi|9.0.0",
+      "http://hl7.org/fhir/us/core/StructureDefinition/us-core-observation-screening-assessment|9.0.0",
+      "http://hl7.org/fhir/us/core/StructureDefinition/us-core-average-blood-pressure|9.0.0",
+      "http://hl7.org/fhir/us/core/StructureDefinition/us-core-blood-pressure|9.0.0",
+      "http://hl7.org/fhir/us/core/StructureDefinition/us-core-observation-clinical-result|9.0.0",
+      "http://hl7.org/fhir/us/core/StructureDefinition/pediatric-bmi-for-age|9.0.0",
+      "http://hl7.org/fhir/us/core/StructureDefinition/head-occipital-frontal-circumference-percentile|9.0.0",
+      "http://hl7.org/fhir/us/core/StructureDefinition/us-core-body-weight|9.0.0",
+      "http://hl7.org/fhir/us/core/StructureDefinition/us-core-vital-signs|9.0.0"],
+      "_supportedProfile" : [{
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHALL"
+        },
+        {
+          "url" : "http://hl7.org/fhir/StructureDefinition/narrativeLink",
+          "valueUrl" : "StructureDefinition-us-core-observation-adi-documentation.html"
+        },
+        {
+          "url" : "http://hl7.org/fhir/StructureDefinition/display",
+          "valueString" : "US Core Observation ADI Documentation Profile"
+        }]
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHALL"
+        },
+        {
+          "url" : "http://hl7.org/fhir/StructureDefinition/narrativeLink",
+          "valueUrl" : "StructureDefinition-us-core-observation-lab.html"
+        },
+        {
+          "url" : "http://hl7.org/fhir/StructureDefinition/display",
+          "valueString" : "US Core Laboratory Result Observation Profile"
+        }]
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHALL"
+        },
+        {
+          "url" : "http://hl7.org/fhir/StructureDefinition/narrativeLink",
+          "valueUrl" : "StructureDefinition-us-core-observation-pregnancystatus.html"
+        },
+        {
+          "url" : "http://hl7.org/fhir/StructureDefinition/display",
+          "valueString" : "US Core Observation Pregnancy Status Profile"
+        }]
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHALL"
+        },
+        {
+          "url" : "http://hl7.org/fhir/StructureDefinition/narrativeLink",
+          "valueUrl" : "StructureDefinition-us-core-observation-pregnancyintent.html"
+        },
+        {
+          "url" : "http://hl7.org/fhir/StructureDefinition/display",
+          "valueString" : "US Core Observation Pregnancy Intent Profile"
+        }]
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHALL"
+        },
+        {
+          "url" : "http://hl7.org/fhir/StructureDefinition/narrativeLink",
+          "valueUrl" : "StructureDefinition-us-core-observation-occupation.html"
+        },
+        {
+          "url" : "http://hl7.org/fhir/StructureDefinition/display",
+          "valueString" : "US Core Observation Occupation Profile"
+        }]
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHALL"
+        },
+        {
+          "url" : "http://hl7.org/fhir/StructureDefinition/narrativeLink",
+          "valueUrl" : "StructureDefinition-us-core-respiratory-rate.html"
+        },
+        {
+          "url" : "http://hl7.org/fhir/StructureDefinition/display",
+          "valueString" : "US Core Respiratory Rate Profile"
+        }]
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHALL"
+        },
+        {
+          "url" : "http://hl7.org/fhir/StructureDefinition/narrativeLink",
+          "valueUrl" : "StructureDefinition-us-core-simple-observation.html"
+        },
+        {
+          "url" : "http://hl7.org/fhir/StructureDefinition/display",
+          "valueString" : "US Core Simple Observation Profile"
+        }]
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHALL"
+        },
+        {
+          "url" : "http://hl7.org/fhir/StructureDefinition/narrativeLink",
+          "valueUrl" : "StructureDefinition-us-core-treatment-intervention-preference.html"
+        },
+        {
+          "url" : "http://hl7.org/fhir/StructureDefinition/display",
+          "valueString" : "US Core Treatment Intervention Preference Profile"
+        }]
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHALL"
+        },
+        {
+          "url" : "http://hl7.org/fhir/StructureDefinition/narrativeLink",
+          "valueUrl" : "StructureDefinition-us-core-care-experience-preference.html"
+        },
+        {
+          "url" : "http://hl7.org/fhir/StructureDefinition/display",
+          "valueString" : "US Core Care Experience Preference Profile"
+        }]
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHALL"
+        },
+        {
+          "url" : "http://hl7.org/fhir/StructureDefinition/narrativeLink",
+          "valueUrl" : "StructureDefinition-us-core-heart-rate.html"
+        },
+        {
+          "url" : "http://hl7.org/fhir/StructureDefinition/display",
+          "valueString" : "US Core Heart Rate Profile"
+        }]
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHALL"
+        },
+        {
+          "url" : "http://hl7.org/fhir/StructureDefinition/narrativeLink",
+          "valueUrl" : "StructureDefinition-us-core-body-temperature.html"
+        },
+        {
+          "url" : "http://hl7.org/fhir/StructureDefinition/display",
+          "valueString" : "US Core Body Temperature Profile"
+        }]
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHALL"
+        },
+        {
+          "url" : "http://hl7.org/fhir/StructureDefinition/narrativeLink",
+          "valueUrl" : "StructureDefinition-pediatric-weight-for-height.html"
+        },
+        {
+          "url" : "http://hl7.org/fhir/StructureDefinition/display",
+          "valueString" : "US Core Pediatric Weight for Height Observation Profile"
+        }]
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHALL"
+        },
+        {
+          "url" : "http://hl7.org/fhir/StructureDefinition/narrativeLink",
+          "valueUrl" : "StructureDefinition-us-core-pulse-oximetry.html"
+        },
+        {
+          "url" : "http://hl7.org/fhir/StructureDefinition/display",
+          "valueString" : "US Core Pulse Oximetry Profile"
+        }]
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHALL"
+        },
+        {
+          "url" : "http://hl7.org/fhir/StructureDefinition/narrativeLink",
+          "valueUrl" : "StructureDefinition-us-core-smokingstatus.html"
+        },
+        {
+          "url" : "http://hl7.org/fhir/StructureDefinition/display",
+          "valueString" : "US Core Smoking Status Observation Profile"
+        }]
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        },
+        {
+          "url" : "http://hl7.org/fhir/StructureDefinition/narrativeLink",
+          "valueUrl" : "StructureDefinition-us-core-observation-sexual-orientation.html"
+        },
+        {
+          "url" : "http://hl7.org/fhir/StructureDefinition/display",
+          "valueString" : "US Core Observation Sexual Orientation Profile"
+        }]
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHALL"
+        },
+        {
+          "url" : "http://hl7.org/fhir/StructureDefinition/narrativeLink",
+          "valueUrl" : "StructureDefinition-us-core-head-circumference.html"
+        },
+        {
+          "url" : "http://hl7.org/fhir/StructureDefinition/display",
+          "valueString" : "US Core Head Circumference Profile"
+        }]
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHALL"
+        },
+        {
+          "url" : "http://hl7.org/fhir/StructureDefinition/narrativeLink",
+          "valueUrl" : "StructureDefinition-us-core-body-height.html"
+        },
+        {
+          "url" : "http://hl7.org/fhir/StructureDefinition/display",
+          "valueString" : "US Core Body Height Profile"
+        }]
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHALL"
+        },
+        {
+          "url" : "http://hl7.org/fhir/StructureDefinition/narrativeLink",
+          "valueUrl" : "StructureDefinition-us-core-bmi.html"
+        },
+        {
+          "url" : "http://hl7.org/fhir/StructureDefinition/display",
+          "valueString" : "US Core BMI Profile"
+        }]
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHALL"
+        },
+        {
+          "url" : "http://hl7.org/fhir/StructureDefinition/narrativeLink",
+          "valueUrl" : "StructureDefinition-us-core-observation-screening-assessment.html"
+        },
+        {
+          "url" : "http://hl7.org/fhir/StructureDefinition/display",
+          "valueString" : "US Core Observation Screening Assessment Profile"
+        }]
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHALL"
+        },
+        {
+          "url" : "http://hl7.org/fhir/StructureDefinition/narrativeLink",
+          "valueUrl" : "StructureDefinition-us-core-average-blood-pressure.html"
+        },
+        {
+          "url" : "http://hl7.org/fhir/StructureDefinition/display",
+          "valueString" : "US Core Average Blood Pressure Profile"
+        }]
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHALL"
+        },
+        {
+          "url" : "http://hl7.org/fhir/StructureDefinition/narrativeLink",
+          "valueUrl" : "StructureDefinition-us-core-blood-pressure.html"
+        },
+        {
+          "url" : "http://hl7.org/fhir/StructureDefinition/display",
+          "valueString" : "US Core Blood Pressure Profile"
+        }]
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHALL"
+        },
+        {
+          "url" : "http://hl7.org/fhir/StructureDefinition/narrativeLink",
+          "valueUrl" : "StructureDefinition-us-core-observation-clinical-result.html"
+        },
+        {
+          "url" : "http://hl7.org/fhir/StructureDefinition/display",
+          "valueString" : "US Core Observation Clinical Result Profile"
+        }]
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHALL"
+        },
+        {
+          "url" : "http://hl7.org/fhir/StructureDefinition/narrativeLink",
+          "valueUrl" : "StructureDefinition-pediatric-bmi-for-age.html"
+        },
+        {
+          "url" : "http://hl7.org/fhir/StructureDefinition/display",
+          "valueString" : "US Core Pediatric BMI for Age Observation Profile"
+        }]
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHALL"
+        },
+        {
+          "url" : "http://hl7.org/fhir/StructureDefinition/narrativeLink",
+          "valueUrl" : "StructureDefinition-head-occipital-frontal-circumference-percentile.html"
+        },
+        {
+          "url" : "http://hl7.org/fhir/StructureDefinition/display",
+          "valueString" : "US Core Pediatric Head Occipital Frontal Circumference Percentile Profile"
+        }]
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHALL"
+        },
+        {
+          "url" : "http://hl7.org/fhir/StructureDefinition/narrativeLink",
+          "valueUrl" : "StructureDefinition-us-core-body-weight.html"
+        },
+        {
+          "url" : "http://hl7.org/fhir/StructureDefinition/display",
+          "valueString" : "US Core Body Weight Profile"
+        }]
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHALL"
+        },
+        {
+          "url" : "http://hl7.org/fhir/StructureDefinition/narrativeLink",
+          "valueUrl" : "StructureDefinition-us-core-vital-signs.html"
+        },
+        {
+          "url" : "http://hl7.org/fhir/StructureDefinition/display",
+          "valueString" : "US Core Vital Signs Profile"
+        }]
+      }],
+      "interaction" : [{
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "code" : "create"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHALL"
+        }],
+        "code" : "search-type"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHALL"
+        }],
+        "code" : "read"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHOULD"
+        }],
+        "code" : "vread"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "code" : "update"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "code" : "patch"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "code" : "delete"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHOULD"
+        }],
+        "code" : "history-instance"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "code" : "history-type"
+      }],
+      "searchRevInclude" : ["Provenance:target"],
+      "_searchRevInclude" : [{
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHALL"
+        }]
+      }],
+      "searchParam" : [{
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "name" : "category",
+        "definition" : "http://hl7.org/fhir/us/core/SearchParameter/us-core-observation-category|9.0.0",
+        "type" : "token",
+        "documentation" : "The client **SHALL** provide at least a code value and **MAY** provide both the system and code values.\n\n\nThe server **SHALL** support both."
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "name" : "code",
+        "definition" : "http://hl7.org/fhir/us/core/SearchParameter/us-core-observation-code|9.0.0",
+        "type" : "token",
+        "documentation" : "The client **SHALL** provide at least a code value and **MAY** provide both the system and code values.\n\n\nThe server **SHALL** support both."
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "name" : "date",
+        "definition" : "http://hl7.org/fhir/us/core/SearchParameter/us-core-observation-date|9.0.0",
+        "type" : "date",
+        "documentation" : "A client **SHALL** provide a value precise to the *second + time offset*.\n\n\nA server **SHALL** support a value precise to the *second + time offset*."
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "name" : "_lastUpdated",
+        "definition" : "http://hl7.org/fhir/us/core/SearchParameter/us-core-observation-lastupdated|9.0.0",
+        "type" : "date",
+        "documentation" : "A server **SHALL** document the types of changes that can be detected using this parameter.\n\n\nA client **SHALL** provide a value precise to the *second + time offset*.\n\n\nA server **SHALL** support a value precise to the *second + time offset*."
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "name" : "patient",
+        "definition" : "http://hl7.org/fhir/us/core/SearchParameter/us-core-observation-patient|9.0.0",
+        "type" : "reference",
+        "documentation" : "The client **SHALL** provide at least a id value and **MAY** provide both the Type and id values.\n\n\nThe server **SHALL** support both."
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "name" : "status",
+        "definition" : "http://hl7.org/fhir/us/core/SearchParameter/us-core-observation-status|9.0.0",
+        "type" : "token",
+        "documentation" : "The client **SHALL** provide at least a code value and **MAY** provide both the system and code values.\n\n\nThe server **SHALL** support both."
+      }]
+    },
+    {
+      "extension" : [{
+        "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+        "valueCode" : "SHALL"
+      }],
+      "type" : "Organization",
+      "supportedProfile" : ["http://hl7.org/fhir/us/core/StructureDefinition/us-core-organization|9.0.0"],
+      "_supportedProfile" : [{
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHALL"
+        },
+        {
+          "url" : "http://hl7.org/fhir/StructureDefinition/narrativeLink",
+          "valueUrl" : "StructureDefinition-us-core-organization.html"
+        },
+        {
+          "url" : "http://hl7.org/fhir/StructureDefinition/display",
+          "valueString" : "US Core Organization Profile"
+        }]
+      }],
+      "interaction" : [{
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "code" : "create"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHALL"
+        }],
+        "code" : "search-type"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHALL"
+        }],
+        "code" : "read"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHOULD"
+        }],
+        "code" : "vread"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "code" : "update"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "code" : "patch"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "code" : "delete"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHOULD"
+        }],
+        "code" : "history-instance"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "code" : "history-type"
+      }],
+      "searchParam" : [{
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHALL"
+        }],
+        "name" : "address",
+        "definition" : "http://hl7.org/fhir/us/core/SearchParameter/us-core-organization-address|9.0.0",
+        "type" : "string"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHALL"
+        }],
+        "name" : "name",
+        "definition" : "http://hl7.org/fhir/us/core/SearchParameter/us-core-organization-name|9.0.0",
+        "type" : "string"
+      }]
+    },
+    {
+      "extension" : [{
+        "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+        "valueCode" : "SHALL"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHALL"
+        },
+        {
+          "url" : "required",
+          "valueString" : "birthdate"
+        },
+        {
+          "url" : "required",
+          "valueString" : "name"
+        }],
+        "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-search-parameter-combination"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHOULD"
+        },
+        {
+          "url" : "required",
+          "valueString" : "birthdate"
+        },
+        {
+          "url" : "required",
+          "valueString" : "family"
+        }],
+        "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-search-parameter-combination"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHOULD"
+        },
+        {
+          "url" : "required",
+          "valueString" : "death-date"
+        },
+        {
+          "url" : "required",
+          "valueString" : "family"
+        }],
+        "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-search-parameter-combination"
+      }],
+      "type" : "Patient",
+      "supportedProfile" : ["http://hl7.org/fhir/us/core/StructureDefinition/us-core-patient|9.0.0"],
+      "_supportedProfile" : [{
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHALL"
+        },
+        {
+          "url" : "http://hl7.org/fhir/StructureDefinition/narrativeLink",
+          "valueUrl" : "StructureDefinition-us-core-patient.html"
+        },
+        {
+          "url" : "http://hl7.org/fhir/StructureDefinition/display",
+          "valueString" : "US Core Patient Profile"
+        }]
+      }],
+      "interaction" : [{
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "code" : "create"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHALL"
+        }],
+        "code" : "search-type"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHALL"
+        }],
+        "code" : "read"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHOULD"
+        }],
+        "code" : "vread"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "code" : "update"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "code" : "patch"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "code" : "delete"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHOULD"
+        }],
+        "code" : "history-instance"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "code" : "history-type"
+      }],
+      "searchRevInclude" : ["Provenance:target"],
+      "_searchRevInclude" : [{
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHALL"
+        }]
+      }],
+      "searchParam" : [{
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHALL"
+        }],
+        "name" : "_id",
+        "definition" : "http://hl7.org/fhir/us/core/SearchParameter/us-core-patient-id|9.0.0",
+        "type" : "token"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "name" : "birthdate",
+        "definition" : "http://hl7.org/fhir/us/core/SearchParameter/us-core-patient-birthdate|9.0.0",
+        "type" : "date",
+        "documentation" : "A client **SHALL** provide a value precise to the *day*.\n\n\nA server **SHALL** support a value a value precise to the *day*."
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "name" : "death-date",
+        "definition" : "http://hl7.org/fhir/us/core/SearchParameter/us-core-patient-death-date|9.0.0",
+        "type" : "date",
+        "documentation" : "A client **SHALL** provide a value precise to the *day*.\n\n\nA server **SHALL** support a value a value precise to the *day*."
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "name" : "family",
+        "definition" : "http://hl7.org/fhir/us/core/SearchParameter/us-core-patient-family|9.0.0",
+        "type" : "string"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "name" : "given",
+        "definition" : "http://hl7.org/fhir/us/core/SearchParameter/us-core-patient-given|9.0.0",
+        "type" : "string"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHALL"
+        }],
+        "name" : "identifier",
+        "definition" : "http://hl7.org/fhir/us/core/SearchParameter/us-core-patient-identifier|9.0.0",
+        "type" : "token",
+        "documentation" : "The client **SHALL** provide at least a code value and **MAY** provide both the system and code values.\n\n\nThe server **SHALL** support both."
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHALL"
+        }],
+        "name" : "name",
+        "definition" : "http://hl7.org/fhir/us/core/SearchParameter/us-core-patient-name|9.0.0",
+        "type" : "string"
+      }]
+    },
+    {
+      "extension" : [{
+        "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+        "valueCode" : "SHALL"
+      }],
+      "type" : "Practitioner",
+      "supportedProfile" : ["http://hl7.org/fhir/us/core/StructureDefinition/us-core-practitioner|9.0.0"],
+      "_supportedProfile" : [{
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHALL"
+        },
+        {
+          "url" : "http://hl7.org/fhir/StructureDefinition/narrativeLink",
+          "valueUrl" : "StructureDefinition-us-core-practitioner.html"
+        },
+        {
+          "url" : "http://hl7.org/fhir/StructureDefinition/display",
+          "valueString" : "US Core Practitioner Profile"
+        }]
+      }],
+      "interaction" : [{
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "code" : "create"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHALL"
+        }],
+        "code" : "search-type"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHALL"
+        }],
+        "code" : "read"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHOULD"
+        }],
+        "code" : "vread"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "code" : "update"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "code" : "patch"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "code" : "delete"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHOULD"
+        }],
+        "code" : "history-instance"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "code" : "history-type"
+      }],
+      "searchParam" : [{
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHOULD"
+        }],
+        "name" : "_id",
+        "definition" : "http://hl7.org/fhir/us/core/SearchParameter/us-core-practitioner-id|9.0.0",
+        "type" : "token"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHALL"
+        }],
+        "name" : "identifier",
+        "definition" : "http://hl7.org/fhir/us/core/SearchParameter/us-core-practitioner-identifier|9.0.0",
+        "type" : "token",
+        "documentation" : "The client **SHALL** provide at least a code value and **MAY** provide both the system and code values.\n\n\nThe server **SHALL** support both."
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHALL"
+        }],
+        "name" : "name",
+        "definition" : "http://hl7.org/fhir/us/core/SearchParameter/us-core-practitioner-name|9.0.0",
+        "type" : "string"
+      }]
+    },
+    {
+      "extension" : [{
+        "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+        "valueCode" : "SHALL"
+      }],
+      "type" : "PractitionerRole",
+      "supportedProfile" : ["http://hl7.org/fhir/us/core/StructureDefinition/us-core-practitionerrole|9.0.0"],
+      "_supportedProfile" : [{
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHALL"
+        },
+        {
+          "url" : "http://hl7.org/fhir/StructureDefinition/narrativeLink",
+          "valueUrl" : "StructureDefinition-us-core-practitionerrole.html"
+        },
+        {
+          "url" : "http://hl7.org/fhir/StructureDefinition/display",
+          "valueString" : "US Core PractitionerRole Profile"
+        }]
+      }],
+      "interaction" : [{
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "code" : "create"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHALL"
+        }],
+        "code" : "search-type"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHALL"
+        }],
+        "code" : "read"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHOULD"
+        }],
+        "code" : "vread"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "code" : "update"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "code" : "patch"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "code" : "delete"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHOULD"
+        }],
+        "code" : "history-instance"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "code" : "history-type"
+      }],
+      "searchInclude" : ["PractitionerRole:endpoint", "PractitionerRole:practitioner"],
+      "_searchInclude" : [{
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHOULD"
+        }]
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHOULD"
+        }]
+      }],
+      "searchParam" : [{
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHALL"
+        }],
+        "name" : "practitioner",
+        "definition" : "http://hl7.org/fhir/us/core/SearchParameter/us-core-practitionerrole-practitioner|9.0.0",
+        "type" : "reference",
+        "documentation" : "The client **SHALL** provide at least a id value and **MAY** provide both the Type and id values.\n\n\nThe server **SHALL** support both."
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHALL"
+        }],
+        "name" : "specialty",
+        "definition" : "http://hl7.org/fhir/us/core/SearchParameter/us-core-practitionerrole-specialty|9.0.0",
+        "type" : "token",
+        "documentation" : "The client **SHALL** provide at least a code value and **MAY** provide both the system and code values.\n\n\nThe server **SHALL** support both."
+      }]
+    },
+    {
+      "extension" : [{
+        "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+        "valueCode" : "SHALL"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHOULD"
+        },
+        {
+          "url" : "required",
+          "valueString" : "patient"
+        },
+        {
+          "url" : "required",
+          "valueString" : "code"
+        },
+        {
+          "url" : "required",
+          "valueString" : "date"
+        }],
+        "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-search-parameter-combination"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHALL"
+        },
+        {
+          "url" : "required",
+          "valueString" : "patient"
+        },
+        {
+          "url" : "required",
+          "valueString" : "date"
+        }],
+        "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-search-parameter-combination"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHOULD"
+        },
+        {
+          "url" : "required",
+          "valueString" : "patient"
+        },
+        {
+          "url" : "required",
+          "valueString" : "status"
+        }],
+        "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-search-parameter-combination"
+      }],
+      "type" : "Procedure",
+      "supportedProfile" : ["http://hl7.org/fhir/us/core/StructureDefinition/us-core-procedure|9.0.0"],
+      "_supportedProfile" : [{
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHALL"
+        },
+        {
+          "url" : "http://hl7.org/fhir/StructureDefinition/narrativeLink",
+          "valueUrl" : "StructureDefinition-us-core-procedure.html"
+        },
+        {
+          "url" : "http://hl7.org/fhir/StructureDefinition/display",
+          "valueString" : "US Core Procedure Profile"
+        }]
+      }],
+      "interaction" : [{
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "code" : "create"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHALL"
+        }],
+        "code" : "search-type"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHALL"
+        }],
+        "code" : "read"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHOULD"
+        }],
+        "code" : "vread"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "code" : "update"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "code" : "patch"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "code" : "delete"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHOULD"
+        }],
+        "code" : "history-instance"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "code" : "history-type"
+      }],
+      "searchRevInclude" : ["Provenance:target"],
+      "_searchRevInclude" : [{
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHALL"
+        }]
+      }],
+      "searchParam" : [{
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "name" : "code",
+        "definition" : "http://hl7.org/fhir/us/core/SearchParameter/us-core-procedure-code|9.0.0",
+        "type" : "token",
+        "documentation" : "The client **SHALL** provide at least a code value and **MAY** provide both the system and code values.\n\n\nThe server **SHALL** support both."
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "name" : "date",
+        "definition" : "http://hl7.org/fhir/us/core/SearchParameter/us-core-procedure-date|9.0.0",
+        "type" : "date",
+        "documentation" : "A client **SHALL** provide a value precise to the *second + time offset*.\n\n\nA server **SHALL** support a value precise to the *second + time offset*."
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHALL"
+        }],
+        "name" : "patient",
+        "definition" : "http://hl7.org/fhir/us/core/SearchParameter/us-core-procedure-patient|9.0.0",
+        "type" : "reference",
+        "documentation" : "The client **SHALL** provide at least a id value and **MAY** provide both the Type and id values.\n\n\nThe server **SHALL** support both."
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "name" : "status",
+        "definition" : "http://hl7.org/fhir/us/core/SearchParameter/us-core-procedure-status|9.0.0",
+        "type" : "token",
+        "documentation" : "The client **SHALL** provide at least a code value and **MAY** provide both the system and code values.\n\n\nThe server **SHALL** support both."
+      }]
+    },
+    {
+      "extension" : [{
+        "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+        "valueCode" : "SHALL"
+      }],
+      "type" : "Provenance",
+      "supportedProfile" : ["http://hl7.org/fhir/us/core/StructureDefinition/us-core-provenance|9.0.0"],
+      "_supportedProfile" : [{
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHALL"
+        },
+        {
+          "url" : "http://hl7.org/fhir/StructureDefinition/narrativeLink",
+          "valueUrl" : "StructureDefinition-us-core-provenance.html"
+        },
+        {
+          "url" : "http://hl7.org/fhir/StructureDefinition/display",
+          "valueString" : "US Core Provenance Profile"
+        }]
+      }],
+      "interaction" : [{
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "code" : "create"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "code" : "search-type"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHALL"
+        }],
+        "code" : "read"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHOULD"
+        }],
+        "code" : "vread"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "code" : "update"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "code" : "patch"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "code" : "delete"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHOULD"
+        }],
+        "code" : "history-instance"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "code" : "history-type"
+      }]
+    },
+    {
+      "extension" : [{
+        "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+        "valueCode" : "SHOULD"
+      }],
+      "type" : "Questionnaire",
+      "supportedProfile" : ["http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire"],
+      "_supportedProfile" : [{
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHALL"
+        },
+        {
+          "url" : "http://hl7.org/fhir/StructureDefinition/narrativeLink",
+          "valueUrl" : "http://hl7.org/fhir/uv/sdc/StructureDefinition-sdc-questionnaire.html"
+        },
+        {
+          "url" : "http://hl7.org/fhir/StructureDefinition/display",
+          "valueString" : "SDC Base Questionnaire Profile"
+        }]
+      }],
+      "documentation" : "* US Core defines two ways to represent the questions and responses to screening and assessment instruments:\n    - Observation: US Core Observation Screening Assessment Profile\n    - Questionnaire/QuestionnaireResponse: SDC Base Questionnaire/US Core QuestionnaireResponse Profile\n* US Core Servers **SHALL** support US Core Observation Screening Assessment Profile and **SHOULD** support the  SDC Base Questionnaire Profile/US Core QuestionnaireResponse Profile",
+      "interaction" : [{
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "code" : "create"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "code" : "search-type"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHOULD"
+        }],
+        "code" : "read"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHOULD"
+        }],
+        "code" : "vread"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "code" : "update"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "code" : "patch"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "code" : "delete"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "code" : "history-instance"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "code" : "history-type"
+      }]
+    },
+    {
+      "extension" : [{
+        "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+        "valueCode" : "SHOULD"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHOULD"
+        },
+        {
+          "url" : "required",
+          "valueString" : "patient"
+        },
+        {
+          "url" : "required",
+          "valueString" : "questionnaire"
+        }],
+        "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-search-parameter-combination"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHOULD"
+        },
+        {
+          "url" : "required",
+          "valueString" : "patient"
+        },
+        {
+          "url" : "required",
+          "valueString" : "authored"
+        }],
+        "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-search-parameter-combination"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHOULD"
+        },
+        {
+          "url" : "required",
+          "valueString" : "patient"
+        },
+        {
+          "url" : "required",
+          "valueString" : "status"
+        }],
+        "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-search-parameter-combination"
+      }],
+      "type" : "QuestionnaireResponse",
+      "supportedProfile" : ["http://hl7.org/fhir/us/core/StructureDefinition/us-core-questionnaireresponse|9.0.0"],
+      "_supportedProfile" : [{
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHALL"
+        },
+        {
+          "url" : "http://hl7.org/fhir/StructureDefinition/narrativeLink",
+          "valueUrl" : "StructureDefinition-us-core-questionnaireresponse.html"
+        },
+        {
+          "url" : "http://hl7.org/fhir/StructureDefinition/display",
+          "valueString" : "US Core QuestionnaireResponse Profile"
+        }]
+      }],
+      "interaction" : [{
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "code" : "create"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHOULD"
+        }],
+        "code" : "search-type"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHOULD"
+        }],
+        "code" : "read"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHOULD"
+        }],
+        "code" : "vread"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "code" : "update"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "code" : "patch"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "code" : "delete"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHOULD"
+        }],
+        "code" : "history-instance"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "code" : "history-type"
+      }],
+      "searchRevInclude" : ["Provenance:target"],
+      "_searchRevInclude" : [{
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHOULD"
+        }]
+      }],
+      "searchParam" : [{
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHALL"
+        }],
+        "name" : "_id",
+        "definition" : "http://hl7.org/fhir/us/core/SearchParameter/us-core-questionnaireresponse-id|9.0.0",
+        "type" : "token"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "name" : "authored",
+        "definition" : "http://hl7.org/fhir/us/core/SearchParameter/us-core-questionnaireresponse-authored|9.0.0",
+        "type" : "date",
+        "documentation" : "A client **SHALL** provide a value precise to the *second + time offset*.\n\n\nA server **SHALL** support a value precise to the *second + time offset*."
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHALL"
+        }],
+        "name" : "patient",
+        "definition" : "http://hl7.org/fhir/us/core/SearchParameter/us-core-questionnaireresponse-patient|9.0.0",
+        "type" : "reference",
+        "documentation" : "The client **SHALL** provide at least a id value and **MAY** provide both the Type and id values.\n\n\nThe server **SHALL** support both."
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "name" : "questionnaire",
+        "definition" : "http://hl7.org/fhir/us/core/SearchParameter/us-core-questionnaireresponse-questionnaire|9.0.0",
+        "type" : "reference",
+        "documentation" : "The client **SHALL** provide at least a id value and **MAY** provide both the Type and id values.\n\n\nThe server **SHALL** support both."
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "name" : "status",
+        "definition" : "http://hl7.org/fhir/us/core/SearchParameter/us-core-questionnaireresponse-status|9.0.0",
+        "type" : "token",
+        "documentation" : "The client **SHALL** provide at least a code value and **MAY** provide both the system and code values.\n\n\nThe server **SHALL** support both."
+      }]
+    },
+    {
+      "extension" : [{
+        "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+        "valueCode" : "SHALL"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHOULD"
+        },
+        {
+          "url" : "required",
+          "valueString" : "patient"
+        },
+        {
+          "url" : "required",
+          "valueString" : "name"
+        }],
+        "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-search-parameter-combination"
+      }],
+      "type" : "RelatedPerson",
+      "supportedProfile" : ["http://hl7.org/fhir/us/core/StructureDefinition/us-core-relatedperson|9.0.0"],
+      "_supportedProfile" : [{
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHALL"
+        },
+        {
+          "url" : "http://hl7.org/fhir/StructureDefinition/narrativeLink",
+          "valueUrl" : "StructureDefinition-us-core-relatedperson.html"
+        },
+        {
+          "url" : "http://hl7.org/fhir/StructureDefinition/display",
+          "valueString" : "US Core RelatedPerson Profile"
+        }]
+      }],
+      "interaction" : [{
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "code" : "create"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHALL"
+        }],
+        "code" : "search-type"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHALL"
+        }],
+        "code" : "read"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHOULD"
+        }],
+        "code" : "vread"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "code" : "update"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "code" : "patch"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "code" : "delete"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHOULD"
+        }],
+        "code" : "history-instance"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "code" : "history-type"
+      }],
+      "searchRevInclude" : ["Provenance:target"],
+      "_searchRevInclude" : [{
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHALL"
+        }]
+      }],
+      "searchParam" : [{
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHALL"
+        }],
+        "name" : "_id",
+        "definition" : "http://hl7.org/fhir/us/core/SearchParameter/us-core-relatedperson-id|9.0.0",
+        "type" : "token"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHOULD"
+        }],
+        "name" : "name",
+        "definition" : "http://hl7.org/fhir/us/core/SearchParameter/us-core-relatedperson-name|9.0.0",
+        "type" : "string"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHOULD"
+        }],
+        "name" : "patient",
+        "definition" : "http://hl7.org/fhir/us/core/SearchParameter/us-core-relatedperson-patient|9.0.0",
+        "type" : "reference",
+        "documentation" : "The client **SHALL** provide at least a id value and **MAY** provide both the Type and id values.\n\n\nThe server **SHALL** support both."
+      }]
+    },
+    {
+      "extension" : [{
+        "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+        "valueCode" : "SHALL"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHOULD"
+        },
+        {
+          "url" : "required",
+          "valueString" : "patient"
+        },
+        {
+          "url" : "required",
+          "valueString" : "code"
+        },
+        {
+          "url" : "required",
+          "valueString" : "authored"
+        }],
+        "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-search-parameter-combination"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHALL"
+        },
+        {
+          "url" : "required",
+          "valueString" : "patient"
+        },
+        {
+          "url" : "required",
+          "valueString" : "category"
+        },
+        {
+          "url" : "required",
+          "valueString" : "authored"
+        }],
+        "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-search-parameter-combination"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHALL"
+        },
+        {
+          "url" : "required",
+          "valueString" : "patient"
+        },
+        {
+          "url" : "required",
+          "valueString" : "category"
+        }],
+        "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-search-parameter-combination"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHOULD"
+        },
+        {
+          "url" : "required",
+          "valueString" : "patient"
+        },
+        {
+          "url" : "required",
+          "valueString" : "status"
+        }],
+        "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-search-parameter-combination"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHALL"
+        },
+        {
+          "url" : "required",
+          "valueString" : "patient"
+        },
+        {
+          "url" : "required",
+          "valueString" : "code"
+        }],
+        "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-search-parameter-combination"
+      }],
+      "type" : "ServiceRequest",
+      "supportedProfile" : ["http://hl7.org/fhir/us/core/StructureDefinition/us-core-servicerequest|9.0.0"],
+      "_supportedProfile" : [{
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHALL"
+        },
+        {
+          "url" : "http://hl7.org/fhir/StructureDefinition/narrativeLink",
+          "valueUrl" : "StructureDefinition-us-core-servicerequest.html"
+        },
+        {
+          "url" : "http://hl7.org/fhir/StructureDefinition/display",
+          "valueString" : "US Core ServiceRequest Profile"
+        }]
+      }],
+      "interaction" : [{
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "code" : "create"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "code" : "search-type"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHALL"
+        }],
+        "code" : "read"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHOULD"
+        }],
+        "code" : "vread"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "code" : "update"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "code" : "patch"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "code" : "delete"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHOULD"
+        }],
+        "code" : "history-instance"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "code" : "history-type"
+      }],
+      "searchRevInclude" : ["Provenance:target"],
+      "_searchRevInclude" : [{
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHALL"
+        }]
+      }],
+      "searchParam" : [{
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHALL"
+        }],
+        "name" : "_id",
+        "definition" : "http://hl7.org/fhir/us/core/SearchParameter/us-core-servicerequest-id|9.0.0",
+        "type" : "token"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "name" : "authored",
+        "definition" : "http://hl7.org/fhir/us/core/SearchParameter/us-core-servicerequest-authored|9.0.0",
+        "type" : "date",
+        "documentation" : "A client **SHALL** provide a value precise to the *second + time offset*.\n\n\nA server **SHALL** support a value precise to the *second + time offset*."
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "name" : "category",
+        "definition" : "http://hl7.org/fhir/us/core/SearchParameter/us-core-servicerequest-category|9.0.0",
+        "type" : "token",
+        "documentation" : "The client **SHALL** provide at least a code value and **MAY** provide both the system and code values.\n\n\nThe server **SHALL** support both."
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "name" : "code",
+        "definition" : "http://hl7.org/fhir/us/core/SearchParameter/us-core-servicerequest-code|9.0.0",
+        "type" : "token",
+        "documentation" : "The client **SHALL** provide at least a code value and **MAY** provide both the system and code values.\n\n\nThe server **SHALL** support both."
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHALL"
+        }],
+        "name" : "patient",
+        "definition" : "http://hl7.org/fhir/us/core/SearchParameter/us-core-servicerequest-patient|9.0.0",
+        "type" : "reference",
+        "documentation" : "The client **SHALL** provide at least a id value and **MAY** provide both the Type and id values.\n\n\nThe server **SHALL** support both."
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "name" : "status",
+        "definition" : "http://hl7.org/fhir/us/core/SearchParameter/us-core-servicerequest-status|9.0.0",
+        "type" : "token",
+        "documentation" : "The client **SHALL** provide at least a code value and **MAY** provide both the system and code values.\n\n\nThe server **SHALL** support both."
+      }]
+    },
+    {
+      "extension" : [{
+        "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+        "valueCode" : "SHALL"
+      }],
+      "type" : "Specimen",
+      "supportedProfile" : ["http://hl7.org/fhir/us/core/StructureDefinition/us-core-specimen|9.0.0"],
+      "_supportedProfile" : [{
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHALL"
+        },
+        {
+          "url" : "http://hl7.org/fhir/StructureDefinition/narrativeLink",
+          "valueUrl" : "StructureDefinition-us-core-specimen.html"
+        },
+        {
+          "url" : "http://hl7.org/fhir/StructureDefinition/display",
+          "valueString" : "US Core Specimen Profile"
+        }]
+      }],
+      "interaction" : [{
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "code" : "create"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "code" : "search-type"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHALL"
+        }],
+        "code" : "read"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHOULD"
+        }],
+        "code" : "vread"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "code" : "update"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "code" : "patch"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "code" : "delete"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHOULD"
+        }],
+        "code" : "history-instance"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "MAY"
+        }],
+        "code" : "history-type"
+      }],
+      "searchParam" : [{
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHALL"
+        }],
+        "name" : "_id",
+        "definition" : "http://hl7.org/fhir/us/core/SearchParameter/us-core-specimen-id|9.0.0",
+        "type" : "token"
+      },
+      {
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHOULD"
+        }],
+        "name" : "patient",
+        "definition" : "http://hl7.org/fhir/us/core/SearchParameter/us-core-specimen-patient|9.0.0",
+        "type" : "reference"
+      }]
+    },
+    {
+      "extension" : [{
+        "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+        "valueCode" : "SHOULD"
+      }],
+      "type" : "ValueSet",
+      "operation" : [{
+        "extension" : [{
+          "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+          "valueCode" : "SHOULD"
+        }],
+        "name" : "expand",
+        "definition" : "http://hl7.org/fhir/OperationDefinition/ValueSet-expand",
+        "_definition" : {
+          "extension" : [{
+            "url" : "http://hl7.org/fhir/StructureDefinition/narrativeLink",
+            "valueUrl" : "http://hl7.org/fhir/R4/valueset-operation-expand.html"
+          },
+          {
+            "url" : "http://hl7.org/fhir/StructureDefinition/display",
+            "valueString" : "$expand"
+          }]
+        },
+        "documentation" : "If a server supports DocumentReference for creating, using, and sharing clinical notes, it **SHOULD** also support the `context` and `contextdirection` parameters of the $expand operation to enable clients to determine the supported note and report types, as well as the supported read/write formats for notes on the server."
+      }]
+    }],
+    "interaction" : [{
+      "extension" : [{
+        "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+        "valueCode" : "MAY"
+      }],
+      "code" : "transaction"
+    },
+    {
+      "extension" : [{
+        "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+        "valueCode" : "MAY"
+      }],
+      "code" : "batch"
+    },
+    {
+      "extension" : [{
+        "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+        "valueCode" : "MAY"
+      }],
+      "code" : "search-system"
+    },
+    {
+      "extension" : [{
+        "url" : "http://hl7.org/fhir/StructureDefinition/capabilitystatement-expectation",
+        "valueCode" : "MAY"
+      }],
+      "code" : "history-system"
+    }]
+  }]
+}
+
+```

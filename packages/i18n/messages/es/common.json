@@ -1,6 +1,5 @@
 {
   "nav": {
-    "home": "Inicio",
     "menu": "Menú",
     "open_menu": "Abrir el menú",
     "skip_to_content": "Ir al contenido",
@@ -18,10 +17,22 @@
     "ai": "IA",
     "channels": "Canales",
     "inbox": "Bandeja de entrada",
-    "posts": "Publicaciones",
     "platform_tenants": "Tenants",
     "platform_jobs": "Trabajos de plataforma",
-    "translations": "Traducciones"
+    "translations": "Traducciones",
+    "patients": "Pacientes",
+    "rounds": "Rondas",
+    "reports": "Reportes",
+    "admin": "Administración",
+    "whatsapp": "WhatsApp",
+    "organizations": "Organizaciones",
+    "organizations_hint": "Organizaciones locales y socias, vínculos y miembros.",
+    "catalogs": "Catálogos",
+    "catalogs_hint": "Listas codificadas: especialidades, motivos de espera, procedimientos, estaciones…",
+    "protocols": "Protocolos y seguimiento",
+    "protocols_hint": "Protocolo de tratamiento por edad y reglas de seguimiento tras el alta.",
+    "whatsapp_admin": "Números y plantillas de WhatsApp",
+    "whatsapp_admin_hint": "Números de envío, límites de envío y plantillas de mensajes."
   },
   "palette": {
     "open": "Buscar…",
@@ -150,6 +161,26 @@
       "platform_admin": {
         "name": "Administrador de la plataforma",
         "description": "Gestiona los tenants y los ajustes globales de la plataforma."
+      },
+      "specialist": {
+        "name": "Especialista",
+        "description": "Ve todas las pestañas de la ficha; edita solo las de sus especialidades."
+      },
+      "data_registration": {
+        "name": "Datos y registro",
+        "description": "Registra pacientes, maneja el circuito de screening y contacta familias por WhatsApp."
+      },
+      "partner_team": {
+        "name": "Equipo socio",
+        "description": "Equipo visitante: revisa pacientes en el screening y planifica cirugías."
+      },
+      "org_admin": {
+        "name": "Admin. de organización",
+        "description": "Usuarios, rondas, protocolos, plantillas y estaciones por defecto de la organización."
+      },
+      "super_admin": {
+        "name": "Superadministrador",
+        "description": "Admin. de organización sobre todas las organizaciones."
       }
     },
     "delete_title": "¿Eliminar el rol {{name}}?"
@@ -277,7 +308,6 @@
     "ai": "IA",
     "channels": "Canales",
     "inbox": "Bandeja de entrada",
-    "posts": "Publicaciones",
     "platform.tenants": "Plataforma: tenants",
     "platform.settings": "Plataforma: configuración",
     "platform.jobs": "Plataforma: tareas",
@@ -325,11 +355,6 @@
     "inbox": {
       "read": "Ver la bandeja de entrada",
       "write": "Responder en la bandeja de entrada"
-    },
-    "posts": {
-      "read": "Ver publicaciones",
-      "write": "Redactar publicaciones",
-      "publish": "Publicar"
     },
     "platform": {
       "tenants": {
@@ -435,5 +460,27 @@
     "now": "Ahora",
     "done": "Listo",
     "clear": "Borrar la fecha"
+  },
+  "shell": {
+    "organization": "Organización",
+    "all_organizations": "Todas mis organizaciones",
+    "org_count_one": "{{count}} organización",
+    "org_count_other": "{{count}} organizaciones",
+    "org_kind": {
+      "local": "Organización local",
+      "partner": "Organización socia"
+    },
+    "developed_by": "Desarrollado por"
+  },
+  "admin_page": {
+    "title": "Administración",
+    "description": "Organizaciones, listas codificadas, protocolos y la configuración de la plataforma."
+  },
+  "emr_status": {
+    "candidate": "Candidato",
+    "on_hold": "En espera",
+    "ready": "Listo",
+    "scheduled": "Programado",
+    "operated": "Operado"
   }
 }

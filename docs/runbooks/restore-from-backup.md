@@ -1,7 +1,7 @@
 # Restore from a backup
 
 The starter does not take backups; it assumes your database tooling does. This runbook covers
-what a dump must contain and how to plug a restored database back into Mjolnir. Commands shown
+what a dump must contain and how to plug a restored database back into Cleft Care EMR. Commands shown
 are for Postgres; MariaDB equivalents use `mysqldump` and `mysql` respectively (see notes below).
 
 ## What to back up
@@ -58,7 +58,7 @@ External tenant databases live wherever their DSN points; dump them there.
      `packages/crypto` with the AAD `tenants|db_url_enc|<tenant id>` and writes
      `tenants.db_url_enc` (the panel never edits the primary DSN on purpose), or
    - **Registry row lost:** create the tenant again from the wizard as *external* with the
-     restored DSN. *Test* must report that the database *already holds a Mjolnir schema*;
+     restored DSN. *Test* must report that the database *already holds a Cleft Care EMR schema*;
      provisioning then skips seeding and only migrates.
 4. `pnpm db:migrate:tenants --tenant <slug>` and `pnpm db:status --tenant <slug>` to confirm
    the schema version matches the build.

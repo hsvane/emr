@@ -33,7 +33,7 @@ costs nothing beyond an in-memory comparison. Thresholds are platform settings (
 
 ## Reading the performance dashboard
 
-Grafana → **Mjolnir** folder → **Performance: slow queries, requests, jobs, AI tokens**
+Grafana → **Cleft Care EMR** folder → **Performance: slow queries, requests, jobs, AI tokens**
 (`infra/observability/grafana/dashboards/performance.json`, provisioned automatically when
 `SERVICES_OBSERVABILITY_ENABLED=true`).
 

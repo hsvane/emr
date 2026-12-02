@@ -66,7 +66,7 @@ export function parseEnv(raw: RawEnv, release = '0.0.0'): PanelEnv {
 
   return {
     /** Shown only until `/public/config` answers; the name is a platform setting (spec §5.3). */
-    appName: 'Mjolnir',
+    appName: 'Cleft Care EMR',
     apiUrl: apiUrl.replace(/\/+$/, ''),
     tenancy: {
       mode: oneOf('VITE_TENANCY_MODE', raw.VITE_TENANCY_MODE, TENANCY_MODES, 'single'),

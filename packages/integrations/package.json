@@ -2,7 +2,7 @@
   "name": "@mjolnir/integrations",
   "version": "0.1.0",
   "private": true,
-  "description": "Connector interfaces and Meta messaging/publishing implementations (spec §13.2)",
+  "description": "Connector interfaces and Meta messaging implementations (spec §13.2)",
   "license": "MIT",
   "type": "module",
   "exports": {

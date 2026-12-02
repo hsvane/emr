@@ -4,5 +4,7 @@
   "0002_fixed_wild_pack": 6,
   "0003_clumsy_phil_sheldon": 7,
   "0004_content_translations": 8,
-  "0005_user_avatar": 9
+  "0005_user_avatar": 9,
+  "0006_drop_publishing": 10,
+  "0007_emr_core": 11
 }

@@ -154,7 +154,7 @@ export function testDbConfig(url: string, overrides: Partial<TestDbConfig> = {})
     DB_TENANT_POOL_MAX: 2,
     TENANCY_MODE: 'single',
     TENANCY_MAX_TENANT_POOLS: 8,
-    APP_NAME: 'Mjolnir test',
+    APP_NAME: 'Cleft Care EMR test',
     APP_DEFAULT_LOCALE: 'en',
     APP_OWNER_EMAIL: 'owner@example.test',
     ...overrides,

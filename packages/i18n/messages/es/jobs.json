@@ -52,14 +52,6 @@
         "description": "Comprueba la validez de los tokens de canales de WhatsApp y Meta y marca los canales que necesitan reconectarse."
       }
     },
-    "publishing": {
-      "scheduler": {
-        "description": "Encola las publicaciones programadas cuya hora ha llegado. Se ejecuta cada minuto y no se puede cambiar."
-      },
-      "insights": {
-        "description": "Actualiza impresiones, alcance e interacción de las publicaciones de los últimos treinta días."
-      }
-    },
     "ai": {
       "history_cleanup": {
         "description": "Elimina las interacciones de IA que superan el periodo de retención; las lecciones no se borran nunca."
@@ -99,6 +91,11 @@
         "export": {
           "description": "Exporta en JSONL las interacciones valoradas de un rango de fechas con sus lecciones."
         }
+      }
+    },
+    "patients": {
+      "contacts_export": {
+        "description": "Exporta los contactos de los pacientes de una lista como archivo CSV."
       }
     }
   },

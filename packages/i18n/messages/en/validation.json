@@ -25,6 +25,10 @@
   "dependencies": "Missing a field required by another field",
   "if": "Value does not satisfy the conditional rule",
   "blocked_host": "This host resolves to a private, loopback or link-local address and cannot be used",
+  "unknown_code": "Unknown code",
+  "unknown_file": "Unknown file",
+  "unknown_contact": "Unknown contact",
+  "unknown_variable": "Unknown template variable",
   "media": {
     "unsupported_format": "{mimeType} is not supported for this target",
     "too_large": "File exceeds the {limitMb} MB limit for this target",
@@ -32,17 +36,5 @@
     "dimension_too_small": "Image is narrower than the {minWidth}px minimum for this target",
     "duration_too_short": "Video is shorter than the {minSeconds}s minimum for this target",
     "duration_too_long": "Video exceeds the {maxSeconds}s maximum for this target"
-  },
-  "post": {
-    "no_targets": "Select at least one channel",
-    "media_not_found": "A media file no longer exists",
-    "empty": "Write some text or attach media",
-    "channel_not_found": "The channel no longer exists",
-    "channel_unsupported": "{type} channels cannot publish posts",
-    "channel_inactive": "The channel is {status}; reconnect it before publishing",
-    "too_many_videos": "Only one video per post is allowed",
-    "mixed_media": "Images and videos cannot be mixed in one post",
-    "media_required": "Instagram posts need at least one image or video",
-    "too_many_items": "At most {max} media items are allowed for this target"
   }
 }

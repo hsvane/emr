@@ -135,7 +135,7 @@ export const SETTINGS_TABS = {
   general: ['general', 'platform_general'],
   security: ['security', 'platform_security'],
   email: ['email', 'platform_email'],
-  messaging: ['inbox', 'publishing', 'platform_meta'],
+  messaging: ['inbox', 'platform_meta'],
   translation: ['translation', 'platform_translation'],
   ai: ['ai', 'platform_ai'],
   system: ['files', 'platform_storage', 'audit', 'jobs', 'performance', 'platform_logging'],

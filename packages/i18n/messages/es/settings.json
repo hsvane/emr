@@ -21,7 +21,6 @@
     "audit": "Auditoría",
     "translation": "Traducción",
     "inbox": "Bandeja de entrada",
-    "publishing": "Publicación",
     "performance": "Rendimiento",
     "jobs": "Trabajos",
     "ai": "IA",
@@ -204,12 +203,6 @@
       "outbound_rate_limit_messenger": {
         "label": "Límite de salida de Messenger/Instagram (msg/s)",
         "help": "Máximo de mensajes de Messenger e Instagram enviados por segundo para este espacio de trabajo."
-      }
-    },
-    "publishing": {
-      "default_timezone": {
-        "label": "Zona horaria de publicación",
-        "help": "Zona horaria usada al programar publicaciones."
       }
     },
     "perf": {

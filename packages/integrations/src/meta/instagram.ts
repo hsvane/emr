@@ -4,8 +4,6 @@
  * - Send direct messages to Instagram users
  * - Parse inbound DMs from webhooks
  * - Handle delivery and read status updates
- *
- * Publishing (Stage 8) is not implemented here.
  */
 
 import { aad, decrypt, type KeyProvider } from '@mjolnir/crypto';

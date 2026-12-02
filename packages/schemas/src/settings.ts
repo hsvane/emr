@@ -70,7 +70,7 @@ defineSetting({
   key: 'general.name',
   ...tenant(),
   schema: Type.String({ minLength: 1, maxLength: 120 }),
-  default: 'Mjolnir',
+  default: 'Cleft Care EMR',
   secret: false,
   group: 'general',
   restartRequired: false,
@@ -389,7 +389,7 @@ defineSetting({
   restartRequired: false,
 });
 
-// --- inbox / publishing -------------------------------------------------------------------
+// --- inbox -------------------------------------------------------------------------
 
 defineSetting({
   key: 'inbox.auto_assign',
@@ -418,15 +418,6 @@ defineSetting({
   default: 20,
   secret: false,
   group: 'inbox',
-  restartRequired: false,
-});
-defineSetting({
-  key: 'publishing.default_timezone',
-  ...tenant(),
-  schema: Timezone,
-  default: 'UTC',
-  secret: false,
-  group: 'publishing',
   restartRequired: false,
 });
 
@@ -522,7 +513,7 @@ export const RUNTIME_SETTINGS: readonly RuntimeSettingSpec[] = [
     envKey: 'APP_NAME',
     key: 'platform.name',
     schema: Type.String({ minLength: 1, maxLength: 120 }),
-    default: 'Mjolnir',
+    default: 'Cleft Care EMR',
     group: 'platform_general',
   },
   // security policies
@@ -703,7 +694,7 @@ export const RUNTIME_SETTINGS: readonly RuntimeSettingSpec[] = [
     envKey: 'SMTP_FROM_NAME',
     key: 'platform.smtp.from_name',
     schema: Text(120),
-    default: 'Mjolnir',
+    default: 'Cleft Care EMR',
     group: 'platform_email',
   },
   {

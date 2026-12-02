@@ -52,14 +52,6 @@
         "description": "Checks the validity of WhatsApp and Meta channel tokens and flags channels that need reconnecting."
       }
     },
-    "publishing": {
-      "scheduler": {
-        "description": "Enqueues scheduled posts whose time has come. Runs every minute and cannot be changed."
-      },
-      "insights": {
-        "description": "Refreshes impressions, reach and engagement of posts published in the last thirty days."
-      }
-    },
     "ai": {
       "history_cleanup": {
         "description": "Deletes AI interactions past the retention period; lessons are never removed."
@@ -99,6 +91,11 @@
         "export": {
           "description": "Exports the rated interactions of a date range with their lessons as JSONL."
         }
+      }
+    },
+    "patients": {
+      "contacts_export": {
+        "description": "Exports the contacts of the patients of a list as a CSV file."
       }
     }
   },

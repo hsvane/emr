@@ -13,6 +13,7 @@
     "./schema/tenant": "./src/schema/tenant/index.ts",
     "./schema/platform": "./src/schema/platform/index.ts",
     "./client": "./src/client.ts",
+    "./seed/emr-demo": "./src/seed/emr-demo.ts",
     "./testing": "./src/testing/postgres.ts",
     "./testing/mariadb": "./src/testing/mariadb.ts"
   },
@@ -23,6 +24,7 @@
     "migrate:tenants": "tsx src/cli.ts migrate:tenants",
     "status": "tsx src/cli.ts status",
     "seed": "tsx src/cli.ts seed",
+    "seed:demo": "tsx src/cli.ts seed:demo",
     "settings:import-legacy": "tsx src/cli.ts settings:import-legacy",
     "test": "vitest run",
     "lint": "eslint .",

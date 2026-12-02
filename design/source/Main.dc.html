@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sign in · EMR System</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&amp;family=IBM+Plex+Mono:wght@500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:'IBM Plex Sans',system-ui,sans-serif;color:#14202B;background:#F4F6F8}
+*{box-sizing:border-box}
+a{color:#0B5E7E}a:hover{color:#08445C}
+</style>
+</helmet>
+<div style="min-height: 100vh; display: flex; flex-wrap: wrap; background: #F4F6F8;">
+  <section style="flex: 1 1 460px; min-width: 0; background: #0B5E7E; color: #FFFFFF; padding: 56px 64px; display: flex; flex-direction: column; justify-content: space-between; gap: 48px;">
+    <div style="display: flex; align-items: center; gap: 12px;">
+      <svg width="36" height="36" viewBox="0 0 36 36" fill="none" stroke="#FFFFFF" stroke-width="2" aria-hidden="true"><rect x="2" y="2" width="32" height="32" rx="8"></rect><path d="M18 10v16M10 18h16"></path></svg>
+      <span style="font-size: 20px; font-weight: 600; letter-spacing: 0.2px;">EMR System</span>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 20px; max-width: 520px;">
+      <h1 style="margin: 0; font-size: 44px; line-height: 1.12; font-weight: 600;">Cleft lip &amp; palate care, from first visit to last follow-up</h1>
+      <p style="margin: 0; font-size: 18px; line-height: 1.55; color: #D6E9F0;">One record per child for local specialists and visiting surgical teams. Always know what was done last, what comes next, and who is ready for surgery.</p>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 24px;">
+      <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 28px;">
+        <img src="/_blob/06dfb9a07b55454b291008fe354b6dbd" alt="Healing the Children" style="height: 56px; width: auto;">
+        <span aria-hidden="true" style="width: 1px; height: 44px; background: rgba(255,255,255,0.35);"></span>
+        <img src="/_blob/aea678214c1dac07fcd9176db5bb7c70" alt="Rotary International" style="height: 46px; width: auto;">
+      </div>
+      <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; padding-top: 20px; border-top: 1px solid rgba(255,255,255,0.22);">
+        <p style="margin: 0; font-size: 13px; color: #C3DDE7;">Built on HL7 FHIR US Core · USCDI · ICD-10-CM / ICD-10 WHO</p>
+        <a href="https://www.globalnexo.com/" target="_blank" rel="noopener" style="display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: #C3DDE7; text-decoration: none;">Developed by <span style="color: #FFFFFF; font-weight: 600;">Globalnexo</span></a>
+      </div>
+    </div>
+  </section>
+  <section style="flex: 1 1 520px; min-width: 0; display: flex; align-items: center; justify-content: center; padding: 48px 24px;">
+    <form style="width: 100%; max-width: 460px; background: #FFFFFF; border: 1px solid #D9E0E6; border-radius: 12px; padding: 40px; display: flex; flex-direction: column; gap: 22px;">
+      <div style="display: flex; flex-direction: column; gap: 6px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px;">
+          <h2 style="margin: 0; font-size: 28px; font-weight: 600;">Sign in</h2>
+          <div role="group" aria-label="Language" style="display: flex; border: 1px solid #A9B6C2; border-radius: 8px; overflow: hidden; font-size: 13px; font-weight: 600;">
+            <button type="button" aria-pressed="true" style="border: 0; padding: 8px 12px; background: #0B5E7E; color: #FFFFFF; font: inherit; cursor: pointer;">EN</button>
+            <button type="button" aria-pressed="false" style="border: 0; padding: 8px 12px; background: #FFFFFF; color: #14202B; font: inherit; cursor: pointer;">ES</button>
+          </div>
+        </div>
+        <p style="margin: 0; font-size: 15px; color: #52606D;">Use the account your organization assigned to you. You will see your organization's patients only.</p>
+      </div>
+      <fieldset style="border: 0; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 10px;">
+        <legend style="font-size: 14px; font-weight: 600; margin-bottom: 10px;">Sign in as</legend>
+        <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px;">
+          <sc-for list="{{roles}}" as="r" hint-placeholder-count="4">
+            <sc-if value="{{r.on}}" hint-placeholder-val="{{false}}">
+              <button type="button" aria-pressed="true" onClick="{{r.pick}}" style="min-height: 48px; border-radius: 8px; border: 2px solid #0B5E7E; background: #E6F1F5; color: #08445C; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer;">{{r.label}}</button>
+            </sc-if>
+            <sc-if value="{{r.off}}" hint-placeholder-val="{{true}}">
+              <button type="button" aria-pressed="false" onClick="{{r.pick}}" style="min-height: 48px; border-radius: 8px; border: 1px solid #C5CFD8; background: #FFFFFF; color: #14202B; font: inherit; font-size: 15px; font-weight: 500; cursor: pointer;">{{r.label}}</button>
+            </sc-if>
+          </sc-for>
+        </div>
+        <p style="margin: 0; font-size: 13px; line-height: 1.45; color: #52606D; background: #F4F6F8; border-radius: 8px; padding: 10px 12px;">{{roleDesc}}</p>
+      </fieldset>
+      <div style="display: flex; flex-direction: column; gap: 6px;">
+        <label for="email" style="font-size: 14px; font-weight: 600;">Email</label>
+        <input id="email" type="email" placeholder="name@example.com" style="height: 46px; border: 1px solid #A9B6C2; border-radius: 8px; padding: 0 14px; font: inherit; font-size: 15px;">
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 6px;">
+        <label for="pass" style="font-size: 14px; font-weight: 600;">Password</label>
+        <input id="pass" type="password" style="height: 46px; border: 1px solid #A9B6C2; border-radius: 8px; padding: 0 14px; font: inherit; font-size: 15px;">
+      </div>
+      <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; font-size: 14px;">
+        <label style="display: flex; align-items: center; gap: 8px; color: #33414D;"><input type="checkbox" style="width: 18px; height: 18px;">Remember this device</label>
+        <a href="#">Forgot password?</a>
+      </div>
+      <a href="Patients.dc.html" style="display: flex; align-items: center; justify-content: center; height: 50px; border-radius: 8px; background: #0B5E7E; color: #FFFFFF; font-size: 16px; font-weight: 600; text-decoration: none;">Sign in</a>
+      <p style="margin: 0; font-size: 13px; color: #52606D; text-align: center;">Rotary Club Sirari · HTC Southeast · English / Español</p>
+    </form>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { role: 'specialist' }; }
+  renderVals() {
+    var defs = [
+      { id: 'specialist', label: 'Specialist', desc: 'Specialist: sees every tab of the chart, edits only their own specialty (Pediatrics, Surgery, Orthodontics, Speech therapy…).' },
+      { id: 'data', label: 'Data & registration', desc: 'Data & registration: registers patients, runs the screening circuit, contacts families by WhatsApp.' },
+      { id: 'partner', label: 'Partner team (HTC)', desc: 'Partner team: sees all patients of the organizations it is linked to; screening review and surgery planning.' },
+      { id: 'admin', label: 'Org admin', desc: 'Organization admin: users, surgery rounds, protocols and templates. Super-admins see every organization.' }
+    ];
+    var self = this;
+    var current = defs.filter(function (d) { return d.id === self.state.role; })[0];
+    return {
+      roles: defs.map(function (d) {
+        var on = d.id === self.state.role;
+        return { label: d.label, on: on, off: !on, pick: function () { self.setState({ role: d.id }); } };
+      }),
+      roleDesc: current.desc
+    };
+  }
+}
+</script>
+</body>
+</html>

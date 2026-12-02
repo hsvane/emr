@@ -18,7 +18,7 @@ import { envKeyProvider } from '@mjolnir/crypto';
 import { assertDbDriver } from './driver.js';
 import { loadDbEnv } from './env.js';
 import { migrateSystem, migrateTenants, migrationStatus } from './migrate/index.js';
-import { seedSystem } from './seed/index.js';
+import { seedDemo, seedSystem } from './seed/index.js';
 import { importLegacyConfig } from './seed/legacy-config.js';
 
 const COMMANDS = [
@@ -26,6 +26,7 @@ const COMMANDS = [
   'migrate:tenants',
   'status',
   'seed',
+  'seed:demo',
   'settings:import-legacy',
 ] as const;
 type Command = (typeof COMMANDS)[number];
@@ -122,6 +123,13 @@ async function main(argv: string[]): Promise<number> {
         console.log(`  password: ${result.ownerCreated.password}`);
         console.log('');
       }
+      return 0;
+    }
+    case 'seed:demo': {
+      // Invented patients of product SPEC §23; never real data. Single mode: the system DB is the tenant.
+      if (config.TENANCY_MODE !== 'single') throw new Error('seed:demo runs in single-tenant mode only');
+      const created = await seedDemo({ config, keys: keys(), log });
+      log.info({ created }, 'seed:demo finished');
       return 0;
     }
   }

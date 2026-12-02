@@ -1,6 +1,6 @@
 ---
 name: make-field-translatable
-description: Make a free-text field of a Mjolnir module translatable (content translation, spec §15.4) — columns with translatable(), migrations for both dialects, registerTranslatable, locale detection and the eager hook after commit, ?translate= on read routes, <TranslatableText> in the panel, translation-aware search and the isolation manifest. Use whenever someone wants a new module's notes, descriptions, comments or messages to be readable in other languages, asks to "translate user content" for an entity, or adds a text field that readers in several languages will see — even if they don't say "translatable".
+description: Make a free-text field of a Cleft Care EMR module translatable (content translation, spec §15.4) — columns with translatable(), migrations for both dialects, registerTranslatable, locale detection and the eager hook after commit, ?translate= on read routes, <TranslatableText> in the panel, translation-aware search and the isolation manifest. Use whenever someone wants a new module's notes, descriptions, comments or messages to be readable in other languages, asks to "translate user content" for an entity, or adds a text field that readers in several languages will see — even if they don't say "translatable".
 ---
 
 # Make a field translatable

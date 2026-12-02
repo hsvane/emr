@@ -17,6 +17,7 @@ import type { Logger } from 'pino';
 
 import {
   ApiKey,
+  CatalogEntry,
   CronPreview,
   CronRun,
   CronSummary,
@@ -26,10 +27,16 @@ import {
   Invitation,
   JobsOverview,
   MfaMethod,
+  NextStep,
+  Organization,
+  Patient,
+  PatientSummary,
   QueueStatsDto,
   Role,
+  Round,
   SessionSummary,
   ScheduledTask,
+  SurgeryCase,
   Task,
   TaskType,
   Tenant,
@@ -56,6 +63,7 @@ import apiKeysModule from './modules/api-keys/index.js';
 import auditModule from './modules/audit/index.js';
 import authModule from './modules/auth/index.js';
 import clientReportsModule from './modules/client-reports/index.js';
+import clinicalModule from './modules/clinical/index.js';
 import dashboardModule from './modules/dashboard/index.js';
 import devModule from './modules/dev/index.js';
 import emailModule from './modules/email/index.js';
@@ -67,13 +75,18 @@ import invitationsModule from './modules/invitations/index.js';
 import jobsModule from './modules/jobs/index.js';
 import platformJobsRoutes from './modules/jobs/platform-routes.js';
 import metricsModule from './modules/metrics/index.js';
-import postsModule from './modules/posts/index.js';
+import organizationsModule from './modules/organizations/index.js';
+import patientsModule from './modules/patients/index.js';
+import postopModule from './modules/postop/index.js';
 import publicModule from './modules/public/index.js';
+import reportsModule from './modules/reports/index.js';
 import rolesModule from './modules/roles/index.js';
+import roundsModule from './modules/rounds/index.js';
 import settingsModule from './modules/settings/index.js';
 import tenantsModule from './modules/tenants/index.js';
 import translationsModule from './modules/translations/index.js';
 import usersModule from './modules/users/index.js';
+import whatsappModule from './modules/whatsapp/index.js';
 import authPlugin from './plugins/auth.js';
 import ctxPlugin from './plugins/ctx.js';
 import errorHandlerPlugin from './plugins/error-handler.js';
@@ -226,6 +239,13 @@ export async function buildServer({
     JobsOverview,
     Tenant,
     TenantMigrationRun,
+    Organization,
+    CatalogEntry,
+    NextStep,
+    Patient,
+    PatientSummary,
+    Round,
+    SurgeryCase,
   ]) {
     app.addSchema(dto);
   }
@@ -256,7 +276,13 @@ export async function buildServer({
   await app.register(integrationsModule);
   await app.register(inboxModule);
   await app.register(translationsModule);
-  await app.register(postsModule);
+  await app.register(organizationsModule);
+  await app.register(patientsModule);
+  await app.register(clinicalModule);
+  await app.register(roundsModule);
+  await app.register(postopModule);
+  await app.register(whatsappModule);
+  await app.register(reportsModule);
   await app.register(jobsModule);
   await app.register(dashboardModule);
   // Always mounted: `platform.ai.enabled` is a live setting, so the module itself answers 404

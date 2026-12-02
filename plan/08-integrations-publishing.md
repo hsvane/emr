@@ -1,5 +1,7 @@
 # Stage 8 — Meta integrations: publishing
 
+> **Removed 2026-11-30.** The Facebook/Instagram publishing feature (posts, scheduling, insights, calendar, `posts.*` permissions, `publishing` queue and crons, `PublishingConnector`, `MediaPolicy`) was deleted because the product built on this starter (Cleft Care EMR) does not use it. The tenant tables are dropped by migration `0009_drop_publishing` (postgres) / `0006_drop_publishing` (mariadb). Everything else from Meta integrations (Stage 7: OAuth, webhooks, inbox, outbound messaging, templates, token lifecycle, WhatsApp OTP) is kept. The text below is historical and no longer describes the code.
+
 ## Goal
 
 Tenants author posts once, target Facebook Pages and Instagram accounts, publish immediately or on schedule, see per-target status and basic insights, all from a calendar in the panel.

@@ -26,7 +26,7 @@ export function termPattern(term: string): RegExp {
   return new RegExp(`(?<![\\p{L}\\p{N}])${escapeRegExp(term)}(?![\\p{L}\\p{N}])`, 'gu');
 }
 
-/** Glossary entries whose term occurs in `text`, longest first so "Mjolnir Pro" wins over "Mjolnir". */
+/** Glossary entries whose term occurs in `text`, longest first so "Cleft Care EMR Pro" wins over "Cleft Care EMR". */
 export function termsIn(
   text: string,
   glossary: Record<string, string> | undefined,

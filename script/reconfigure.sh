@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# script/reconfigure.sh — interactive setup of a Mjolnir checkout (spec §5.7). No parameters.
+# script/reconfigure.sh — interactive setup of a Cleft Care EMR checkout (spec §5.7). No parameters.
 #
 # Asks for every value, generates the secrets that are empty, writes `mjolnir.config`, creates
 # the runtime directories, installs dependencies, writes every generated file (§5.5), starts
@@ -441,7 +441,7 @@ write_config() {
       [[ -v DEF[$key] ]] || is_moved_key "$key" || unknown+=("$key")
     done
     if (( ${#unknown[@]} > 0 )); then
-      printf '\n# Keys unknown to this version of Mjolnir, kept from the previous mjolnir.config.\n'
+      printf '\n# Keys unknown to this version of Cleft Care EMR, kept from the previous mjolnir.config.\n'
       while IFS= read -r key; do
         warn "unknown key $key kept (not in mjolnir.config.example)"
         printf '%s=%s\n' "$key" "$(config_format_value "${OLD[$key]}")"

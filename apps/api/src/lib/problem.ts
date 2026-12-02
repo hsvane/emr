@@ -97,9 +97,6 @@ export const PROBLEM_TITLES: Record<string, string> = {
   db_admin_unconfigured: 'Managed databases are not configured',
   impersonation_disabled: 'Impersonation is not allowed for this tenant',
   impersonation_role_missing: 'The support access role does not exist',
-  post_status_conflict: 'The post is not in a state that allows this',
-  post_invalid: 'The post cannot be published as is',
-  scheduled_at_past: 'The scheduled time is in the past',
   ai_disabled: 'AI is not enabled for this tenant',
   ai_feature_disabled: 'This AI capability is not enabled for this tenant',
   ai_provider_not_configured: 'No AI provider is configured for this capability',
@@ -110,6 +107,13 @@ export const PROBLEM_TITLES: Record<string, string> = {
   translation_entity_not_allowed: 'This content may not be sent to the translation provider',
   translation_failed: 'The translation provider could not translate this text',
   translation_not_needed: 'There is nothing to translate',
+  guardian_required: 'A patient under 18 needs at least one legal guardian contact',
+  next_step_required: 'Every active patient needs an open next step',
+  invalid_transition: 'This status change is not allowed',
+  specialty_forbidden: 'You can only edit the tabs of your own specialties',
+  not_author: 'Only the author can edit this note',
+  invalid_link: 'Invalid link',
+  no_recipients: 'No contact of the selected patients can receive this message',
 };
 
 export interface AppErrorOptions {

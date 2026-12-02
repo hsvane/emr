@@ -412,7 +412,7 @@ export const ConfigSchema = Type.Object(
  * `config.<KEY>` working for every consumer.
  */
 export const RuntimeKeysSchema = Type.Object({
-  APP_NAME: str('Mjolnir', {
+  APP_NAME: str('Cleft Care EMR', {
     description: 'Product name shown in the panel, emails and API metadata.',
     consumers: api,
   }),
@@ -489,7 +489,7 @@ export const RuntimeKeysSchema = Type.Object({
     required: true,
     semantic: 'email',
   }),
-  SMTP_FROM_NAME: str('Mjolnir', {
+  SMTP_FROM_NAME: str('Cleft Care EMR', {
     description: 'Sender display name of platform emails.',
     consumers: api,
   }),

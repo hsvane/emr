@@ -1,0 +1,72 @@
+# Organization 2 Example - US Core Implementation Guide v9.0.0
+
+* [**Table of Contents**](toc.md)
+* [**Artifacts Summary**](artifacts.md)
+* **Organization 2 Example**
+
+## Example Organization: Organization 2 Example
+
+| |
+| :--- |
+| *Page standards status:*[Informative](http://hl7.org/fhir/R4/versions.html#std-process) |
+
+Profile: [US Core Organization Profile](StructureDefinition-us-core-organization.md) version: 9.0.0
+
+**identifier**: [United States National Provider Identifier](http://terminology.hl7.org/7.1.0/NamingSystem-npi.html)/1407071236, `http://example.org/fhir/sid/us-tin`/121111111
+
+**active**: true
+
+**type**: Healthcare Provider
+
+**name**: Acme Clinic
+
+**telecom**: ph: (+1) 734-677-7777, [customer-service@acme-clinic.org](mailto:customer-service@acme-clinic.org)
+
+**address**: 3300 WASHTENAW AVE STE 227 AMHERST MA 01002 USA 
+
+
+
+## Resource Content
+
+```json
+{
+  "resourceType" : "Organization",
+  "id" : "example-organization-2",
+  "meta" : {
+    "profile" : ["http://hl7.org/fhir/us/core/StructureDefinition/us-core-organization|9.0.0"]
+  },
+  "identifier" : [{
+    "system" : "http://hl7.org/fhir/sid/us-npi",
+    "value" : "1407071236"
+  },
+  {
+    "system" : "http://example.org/fhir/sid/us-tin",
+    "value" : "121111111"
+  }],
+  "active" : true,
+  "type" : [{
+    "coding" : [{
+      "system" : "http://terminology.hl7.org/CodeSystem/organization-type",
+      "code" : "prov",
+      "display" : "Healthcare Provider"
+    }]
+  }],
+  "name" : "Acme Clinic",
+  "telecom" : [{
+    "system" : "phone",
+    "value" : "(+1) 734-677-7777"
+  },
+  {
+    "system" : "email",
+    "value" : "customer-service@acme-clinic.org"
+  }],
+  "address" : [{
+    "line" : ["3300 WASHTENAW AVE STE 227"],
+    "city" : "AMHERST",
+    "state" : "MA",
+    "postalCode" : "01002",
+    "country" : "USA"
+  }]
+}
+
+```

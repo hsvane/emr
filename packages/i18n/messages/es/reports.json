@@ -1,0 +1,41 @@
+{
+  "title": "Informes",
+  "description": "Pacientes vistos, operados y no operados, procedimientos, esperas y complicaciones.",
+  "empty": "Sin datos para esta selección.",
+  "filters": {
+    "round": "Ronda",
+    "all_rounds": "Todas las rondas",
+    "from": "Desde",
+    "to": "Hasta"
+  },
+  "totals": {
+    "seen": "Vistos",
+    "operated": "Operados",
+    "not_operated": "No operados"
+  },
+  "sections": {
+    "by_procedure": "Operados por procedimiento",
+    "not_operated_by_reason": "No operados por motivo",
+    "holds_by_reason": "En espera por motivo",
+    "by_status": "Pacientes por estado",
+    "complications": "Complicaciones"
+  },
+  "export": {
+    "title": "Exportar contactos (CSV)",
+    "description": "Un CSV con los contactos de los pacientes de una lista, preparado en segundo plano.",
+    "list": "Lista",
+    "all_patients": "Todos los pacientes",
+    "button": "Exportar contactos (CSV)",
+    "preparing": "Preparando…",
+    "lists": {
+      "active": "Activos",
+      "minors_ready": "Menores listos",
+      "on_hold": "En espera",
+      "next_step_overdue": "Próximo paso vencido",
+      "orthodontics": "Ortodoncia",
+      "speech_therapy": "Fonoaudiología",
+      "out_of_town": "Fuera de la ciudad",
+      "needs_support": "Necesita apoyo"
+    }
+  }
+}

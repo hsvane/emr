@@ -1,0 +1,444 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Patient chart · Mateo Choque Mamani</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&amp;family=IBM+Plex+Mono:wght@500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:'IBM Plex Sans',system-ui,sans-serif;color:#14202B;background:#F4F6F8}
+*{box-sizing:border-box}
+a{color:#0B5E7E}a:hover{color:#08445C}
+</style>
+</helmet>
+<div style="min-height: 100vh; display: flex; flex-wrap: wrap; background: #F4F6F8;">
+  <nav aria-label="Main" style="flex: 1 1 220px; max-width: 100%; background: #0F2A38; color: #E6EEF2; padding: 20px 14px; display: flex; flex-direction: column; gap: 4px;">
+    <div style="display: flex; align-items: center; gap: 10px; padding: 0 8px 16px;">
+      <svg width="28" height="28" viewBox="0 0 36 36" fill="none" stroke="#FFFFFF" stroke-width="2.4" aria-hidden="true"><rect x="2" y="2" width="32" height="32" rx="8"></rect><path d="M18 10v16M10 18h16"></path></svg>
+      <span style="font-size: 17px; font-weight: 600;">EMR System</span>
+    </div>
+    <button type="button" style="display: flex; flex-direction: column; align-items: flex-start; gap: 2px; margin: 0 0 14px; padding: 10px 12px; border-radius: 8px; border: 1px solid #2C5568; background: #163545; color: #FFFFFF; font: inherit; text-align: left; cursor: pointer;">
+      <span style="font-size: 11px; color: #A9BCC6; letter-spacing: 0.4px; text-transform: uppercase;">Organization</span>
+      <span style="font-size: 14px; font-weight: 600;">Rotary Club Sirari</span>
+      <span style="font-size: 12px; color: #C9D8E0;">Santa Cruz · partner HTC Southeast</span>
+    </button>
+    <a href="Patients.dc.html" aria-current="page" style="display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 12px; border-radius: 8px; background: #1C4659; color: #FFFFFF; font-weight: 600; text-decoration: none;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="9" cy="8" r="3.5"></circle><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5"></path><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.8c2 .7 3.2 2.5 3.6 5.2"></path></svg>Patients</a>
+    <a href="Screening.dc.html" style="display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 12px; border-radius: 8px; color: #C9D8E0; text-decoration: none;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"></rect><path d="M3 10h18M8 3v4M16 3v4"></path></svg>Rounds</a>
+    <a href="#" style="display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 12px; border-radius: 8px; color: #C9D8E0; text-decoration: none;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"></path></svg>Reports</a>
+    <a href="RoundSetup.dc.html" style="display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 12px; border-radius: 8px; color: #C9D8E0; text-decoration: none;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"></path></svg>Admin</a>
+    <div style="margin-top: auto; padding-top: 24px; display: flex; flex-direction: column; gap: 16px;">
+      <div style="display: flex; align-items: center; gap: 12px; padding: 0 12px;">
+        <img src="/_blob/06dfb9a07b55454b291008fe354b6dbd" alt="Healing the Children" style="height: 28px; width: auto;">
+        <span aria-hidden="true" style="width: 1px; height: 22px; background: rgba(255,255,255,0.25);"></span>
+        <img src="/_blob/aea678214c1dac07fcd9176db5bb7c70" alt="Rotary International" style="height: 22px; width: auto;">
+      </div>
+      <div style="padding: 14px 12px 0; border-top: 1px solid #23495B; display: flex; align-items: center; justify-content: space-between; gap: 8px;">
+        <div style="display: flex; flex-direction: column; gap: 2px;">
+          <span style="font-size: 14px; font-weight: 600; color: #FFFFFF;">Dr. [First Last]</span>
+          <span style="font-size: 12px; color: #A9BCC6;">General &amp; Nutrition</span>
+        </div>
+        <div role="group" aria-label="Language" style="display: flex; flex-shrink: 0; border: 1px solid #2C5568; border-radius: 6px; overflow: hidden; font-size: 12px; font-weight: 600;">
+          <button type="button" aria-pressed="true" style="border: 0; padding: 6px 8px; background: #E6EEF2; color: #0F2A38; font: inherit; cursor: pointer;">EN</button>
+          <button type="button" aria-pressed="false" style="border: 0; padding: 6px 8px; background: transparent; color: #C9D8E0; font: inherit; cursor: pointer;">ES</button>
+        </div>
+      </div>
+      <a href="https://www.globalnexo.com/" target="_blank" rel="noopener" style="padding: 0 12px; font-size: 12px; color: #8FA6B2; text-decoration: none;">Developed by <span style="color: #DCE7EC; font-weight: 600;">Globalnexo</span></a>
+    </div>
+  </nav>
+
+  <main style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column;">
+    <header style="background: #FFFFFF; border-bottom: 1px solid #D9E0E6; padding: 12px 28px; display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between;">
+      <p style="margin: 0; font-size: 14px; color: #52606D;"><a href="Patients.dc.html" style="text-decoration: none;">Patients</a> / <span style="color: #14202B; font-weight: 600;">Mateo Alejandro Choque Mamani</span></p>
+      <div style="display: flex; flex-wrap: wrap; gap: 8px;">
+        <label for="find" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0);">Find in chart</label>
+        <input id="find" type="search" placeholder="Find in chart (e.g. zinc, weight)" style="height: 40px; width: 260px; max-width: 100%; border: 1px solid #A9B6C2; border-radius: 8px; padding: 0 12px; font: inherit; font-size: 14px;">
+        <a href="Registration.dc.html" style="display: flex; align-items: center; height: 40px; padding: 0 14px; border-radius: 8px; border: 1px solid #A9B6C2; background: #FFFFFF; color: #14202B; font-weight: 500; text-decoration: none;">Edit patient</a>
+        <button type="button" style="height: 40px; padding: 0 16px; border-radius: 8px; border: 0; background: #0B5E7E; color: #FFFFFF; font: inherit; font-weight: 600; cursor: pointer;">New note</button>
+      </div>
+    </header>
+
+    <div style="padding: 20px 28px 36px; display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start;">
+
+      <aside aria-label="Patient summary" style="flex: 1 1 300px; max-width: 100%; position: sticky; top: 12px; display: flex; flex-direction: column; gap: 12px;">
+        <section style="background: #FFFFFF; border: 1px solid #D9E0E6; border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 14px;">
+          <div style="display: flex; gap: 12px; align-items: center;">
+            <div style="width: 64px; height: 64px; border-radius: 10px; background: #E6EEF2; color: #0B5E7E; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 11px; font-weight: 600; flex-shrink: 0; text-align: center; line-height: 1.2;"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#0B5E7E" stroke-width="1.8" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"></path><circle cx="12" cy="13" r="3.5"></circle></svg>Add photo</div>
+            <div style="display: flex; flex-direction: column; gap: 2px; min-width: 0;">
+              <h1 style="margin: 0; font-size: 18px; line-height: 1.25; font-weight: 600;">Mateo Alejandro Choque Mamani</h1>
+              <span style="font-size: 13px; color: #52606D;">6 mo 17 d · Male · DOB May 13, 2026</span>
+              <span style="font-size: 13px; font-family: 'IBM Plex Mono', monospace; color: #33414D;">MRN-000412</span>
+            </div>
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 4px;">
+            <span style="font-size: 12px; color: #52606D; text-transform: uppercase; letter-spacing: 0.4px;">Cleft diagnosis</span>
+            <span style="font-size: 14px;"><span style="font-family: 'IBM Plex Mono', monospace; color: #0B5E7E;">Q37.5</span> Cleft hard and soft palate with unilateral cleft lip (left)</span>
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border-radius: 8px; background: #FDEBD3;">
+            <span style="font-size: 13px; font-weight: 700; color: #6B2C00;">On hold since Nov 3, 2026</span>
+            <span style="font-size: 13px; color: #6B2C00;"><span style="font-family: 'IBM Plex Mono', monospace;">E44.0</span> Moderate protein-calorie malnutrition · weight-for-age −2.6 SD (approx.)</span>
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 6px; padding: 12px; border-radius: 8px; border: 2px solid #0B5E7E; background: #F2F8FA;">
+            <span style="font-size: 12px; color: #0B5E7E; font-weight: 700; text-transform: uppercase; letter-spacing: 0.4px;">Next step</span>
+            <span style="font-size: 15px; font-weight: 600;">Nutritional recovery check</span>
+            <span style="font-size: 13px; color: #33414D;">General &amp; Nutrition · Dr. [Name] · review by Dec 14</span>
+            <span style="font-size: 13px; color: #33414D;">If cleared → Ready for surgery · HTC Southeast Jan 2027</span>
+            <div style="display: flex; gap: 8px; margin-top: 4px;">
+              <button type="button" style="flex: 1; height: 36px; border-radius: 8px; border: 0; background: #0B5E7E; color: #FFFFFF; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer;">Update</button>
+              <button type="button" style="flex: 1; height: 36px; border-radius: 8px; border: 1px solid #A9B6C2; background: #FFFFFF; color: #14202B; font: inherit; font-size: 13px; cursor: pointer;">Clear hold</button>
+            </div>
+          </div>
+          <dl style="margin: 0; display: grid; grid-template-columns: 96px 1fr; gap: 8px 10px; font-size: 13px;">
+            <dt style="color: #52606D;">Last done</dt><dd style="margin: 0;">Pediatric evaluation · Nov 24</dd>
+            <dt style="color: #52606D;">Stage</dt><dd style="margin: 0;">Pre-surgical · nutrition</dd>
+            <dt style="color: #52606D;">Round</dt><dd style="margin: 0;">HTC Southeast · Jan 2027 (candidate)</dd>
+            <dt style="color: #52606D;">Allergies</dt><dd style="margin: 0;">None known</dd>
+            <dt style="color: #52606D;">Weight</dt><dd style="margin: 0;">5.9 kg · Nov 24</dd>
+            <dt style="color: #52606D;">Guardian</dt><dd style="margin: 0;">Rosa Mamani (mother, legal guardian) · <a href="#" style="color: #1C6B3A; font-weight: 600; text-decoration: none;">WhatsApp +591 [phone]</a></dd>
+            <dt style="color: #52606D;">From</dt><dd style="margin: 0;">Plan 3000, Santa Cruz de la Sierra</dd>
+          </dl>
+          <div style="display: flex; flex-wrap: wrap; gap: 6px;">
+            <span style="font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 12px; background: #E9EDF1; color: #33414D;">Needs transport</span>
+            <span style="font-size: 12px; padding: 4px 10px; border-radius: 12px; background: #E9EDF1; color: #33414D;">Spanish · no interpreter</span>
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 6px; border-top: 1px solid #EDF1F4; padding-top: 12px;">
+            <span style="font-size: 12px; color: #52606D; text-transform: uppercase; letter-spacing: 0.4px;">Active medication</span>
+            <span style="font-size: 13px;">Zinc sulfate 10 mg PO daily · until Dec 8</span>
+            <span style="font-size: 13px;">High-energy infant formula · per feeding plan</span>
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 6px; border-top: 1px solid #EDF1F4; padding-top: 12px;">
+            <span style="font-size: 12px; color: #52606D; text-transform: uppercase; letter-spacing: 0.4px;">Suggested, not required</span>
+            <button type="button" onClick="{{goMedia}}" style="border: 0; background: transparent; padding: 0; text-align: left; font: inherit; font-size: 13px; color: #8A5A00; cursor: pointer;">○ Pre-op photos: 2 of 4 views</button>
+            <a href="#" style="font-size: 13px; color: #8A5A00; text-decoration: none;">○ Surgery consent: no photo yet</a>
+          </div>
+        </section>
+      </aside>
+
+      <section style="flex: 999 1 600px; min-width: 0; display: flex; flex-direction: column; gap: 16px;">
+        <div role="tablist" aria-label="Chart sections" style="display: flex; flex-wrap: wrap; gap: 4px; background: #FFFFFF; border: 1px solid #D9E0E6; border-radius: 12px; padding: 6px;">
+          <sc-for list="{{tabs}}" as="t" hint-placeholder-count="11">
+            <sc-if value="{{t.on}}" hint-placeholder-val="{{false}}">
+              <button type="button" role="tab" aria-selected="true" onClick="{{t.pick}}" style="display: inline-flex; align-items: center; gap: 6px; min-height: 38px; padding: 0 12px; border: 0; border-radius: 8px; background: #0B5E7E; color: #FFFFFF; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer;">{{t.label}}<span style="font-size: 11px; padding: 1px 6px; border-radius: 9px; background: rgba(255,255,255,0.22);">{{t.count}}</span></button>
+            </sc-if>
+            <sc-if value="{{t.off}}" hint-placeholder-val="{{true}}">
+              <button type="button" role="tab" aria-selected="false" onClick="{{t.pick}}" style="display: inline-flex; align-items: center; gap: 6px; min-height: 38px; padding: 0 12px; border: 0; border-radius: 8px; background: transparent; color: #33414D; font: inherit; font-size: 14px; cursor: pointer;">{{t.label}}<span style="font-size: 11px; padding: 1px 6px; border-radius: 9px; background: #E9EDF1; color: #52606D;">{{t.count}}</span></button>
+            </sc-if>
+          </sc-for>
+        </div>
+
+        <sc-if value="{{isOverview}}" hint-placeholder-val="{{true}}">
+          <div style="display: flex; flex-direction: column; gap: 16px;">
+            <section aria-labelledby="h-path" style="background: #FFFFFF; border: 1px solid #D9E0E6; border-radius: 12px; padding: 18px 20px; display: flex; flex-direction: column; gap: 14px;">
+              <div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; align-items: baseline;">
+                <h2 id="h-path" style="margin: 0; font-size: 17px; font-weight: 600;">Treatment pathway</h2>
+                <span style="font-size: 12px; color: #52606D;">Protocol based on ACPA Parameters of Care · ages set in Admin</span>
+              </div>
+              <ol style="list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px;">
+                <sc-for list="{{path}}" as="s" hint-placeholder-count="7">
+                  <li style="border-radius: 8px; padding: 10px; background: {{s.bg}}; border: 1px solid {{s.bd}}; display: flex; flex-direction: column; gap: 4px;">
+                    <span style="font-size: 11px; font-weight: 700; color: {{s.fg}}; text-transform: uppercase; letter-spacing: 0.4px;">{{s.state}}</span>
+                    <span style="font-size: 14px; font-weight: 600;">{{s.name}}</span>
+                    <span style="font-size: 12px; color: #52606D;">{{s.when}}</span>
+                  </li>
+                </sc-for>
+              </ol>
+            </section>
+
+            <section aria-labelledby="h-cand" style="background: #FFFFFF; border: 1px solid #D9E0E6; border-radius: 12px; padding: 18px 20px; display: flex; flex-direction: column; gap: 10px;">
+              <h2 id="h-cand" style="margin: 0; font-size: 17px; font-weight: 600;">Surgery candidacy</h2>
+              <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 13px;">
+                <span style="padding: 4px 10px; border-radius: 12px; background: #E9EDF1; color: #33414D;">Candidate · Oct 6</span><span aria-hidden="true" style="color: #A9B6C2;">→</span>
+                <span style="padding: 4px 10px; border-radius: 12px; background: #FDEBD3; color: #6B2C00; font-weight: 700;">On hold · Nov 3 (now)</span><span aria-hidden="true" style="color: #A9B6C2;">→</span>
+                <span style="padding: 4px 10px; border-radius: 12px; border: 1px dashed #A9B6C2; color: #52606D;">Ready for surgery</span><span aria-hidden="true" style="color: #A9B6C2;">→</span>
+                <span style="padding: 4px 10px; border-radius: 12px; border: 1px dashed #A9B6C2; color: #52606D;">Scheduled</span><span aria-hidden="true" style="color: #A9B6C2;">→</span>
+                <span style="padding: 4px 10px; border-radius: 12px; border: 1px dashed #A9B6C2; color: #52606D;">Operated</span>
+              </div>
+              <p style="margin: 0; font-size: 14px; color: #33414D;">Placed on hold by Pediatrics for malnutrition. When General &amp; Nutrition clears him he returns to <strong>Ready for surgery</strong> and shows up in the candidate list of any upcoming round.</p>
+            </section>
+
+            <section aria-labelledby="h-tl" style="background: #FFFFFF; border: 1px solid #D9E0E6; border-radius: 12px; padding: 18px 20px; display: flex; flex-direction: column; gap: 12px;">
+              <div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; align-items: center;">
+                <h2 id="h-tl" style="margin: 0; font-size: 17px; font-weight: 600;">Timeline</h2>
+                <div style="display: flex; flex-wrap: wrap; gap: 6px;">
+                  <sc-for list="{{filters}}" as="f" hint-placeholder-count="6">
+                    <button type="button" aria-pressed="{{f.pressed}}" onClick="{{f.pick}}" style="min-height: 32px; padding: 0 10px; border-radius: 16px; border: 1px solid {{f.bd}}; background: {{f.bg}}; color: {{f.fg}}; font: inherit; font-size: 13px; cursor: pointer;">{{f.label}} · {{f.count}}</button>
+                  </sc-for>
+                </div>
+              </div>
+              <ul style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column;">
+                <sc-for list="{{events}}" as="e" hint-placeholder-count="6">
+                  <li style="display: flex; gap: 14px; padding: 12px 0; border-top: 1px solid #EDF1F4;">
+                    <span style="min-width: 64px; font-size: 13px; font-weight: 600; color: #52606D;">{{e.date}}</span>
+                    <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px;">
+                      <div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline;"><span style="font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 10px; background: #E9EDF1; color: #33414D; text-transform: uppercase;">{{e.kind}}</span><span style="font-weight: 600;">{{e.title}}</span></div>
+                      <span style="font-size: 14px; color: #33414D;">{{e.body}}</span>
+                      <span style="font-size: 12px; color: #52606D;">{{e.by}}</span>
+                    </div>
+                  </li>
+                </sc-for>
+              </ul>
+            </section>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{isSpecialty}}" hint-placeholder-val="{{false}}">
+          <section aria-labelledby="h-spec" style="background: #FFFFFF; border: 1px solid #D9E0E6; border-radius: 12px; padding: 18px 20px; display: flex; flex-direction: column; gap: 14px;">
+            <div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; align-items: center;">
+              <h2 id="h-spec" style="margin: 0; font-size: 18px; font-weight: 600;">{{tabLabel}}</h2>
+              <sc-if value="{{canEdit}}" hint-placeholder-val="{{true}}">
+                <button type="button" style="height: 38px; padding: 0 14px; border-radius: 8px; border: 0; background: #0B5E7E; color: #FFFFFF; font: inherit; font-weight: 600; cursor: pointer;">New {{tabLabel}} note</button>
+              </sc-if>
+              <sc-if value="{{viewOnly}}" hint-placeholder-val="{{false}}">
+                <span style="font-size: 13px; padding: 6px 10px; border-radius: 8px; background: #E9EDF1; color: #33414D;">View only · edited by {{tabLabel}}</span>
+              </sc-if>
+            </div>
+            <sc-if value="{{hasGrowth}}" hint-placeholder-val="{{false}}">
+              <div style="overflow-x: auto;">
+                <table style="width: 100%; border-collapse: collapse; font-size: 14px;">
+                  <caption style="text-align: left; font-weight: 600; padding-bottom: 8px;">Growth (WHO z-scores, approximate demo values)</caption>
+                  <thead><tr style="text-align: left; color: #52606D; font-size: 12px;"><th scope="col" style="padding: 6px 8px;">Date</th><th scope="col" style="padding: 6px 8px;">Weight</th><th scope="col" style="padding: 6px 8px;">Length</th><th scope="col" style="padding: 6px 8px;">Weight-for-age</th><th scope="col" style="padding: 6px 8px;">Feeding</th></tr></thead>
+                  <tbody>
+                    <tr style="border-top: 1px solid #EDF1F4;"><td style="padding: 8px;">Oct 6</td><td style="padding: 8px;">5.1 kg</td><td style="padding: 8px;">61 cm</td><td style="padding: 8px; color: #A4161A; font-weight: 600;">−3.0 SD</td><td style="padding: 8px;">Breast + diluted formula</td></tr>
+                    <tr style="border-top: 1px solid #EDF1F4;"><td style="padding: 8px;">Oct 28</td><td style="padding: 8px;">5.6 kg</td><td style="padding: 8px;">63 cm</td><td style="padding: 8px; color: #A4161A; font-weight: 600;">−2.9 SD</td><td style="padding: 8px;">Special cleft bottle</td></tr>
+                    <tr style="border-top: 1px solid #EDF1F4;"><td style="padding: 8px;">Nov 24</td><td style="padding: 8px;">5.9 kg</td><td style="padding: 8px;">64 cm</td><td style="padding: 8px; color: #8A5A00; font-weight: 600;">−2.6 SD</td><td style="padding: 8px;">High-energy formula</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </sc-if>
+            <sc-for list="{{notes}}" as="n" hint-placeholder-count="2">
+              <article style="border: 1px solid #EDF1F4; border-radius: 10px; padding: 14px; display: flex; flex-direction: column; gap: 6px;">
+                <div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px;"><span style="font-weight: 600;">{{n.title}}</span><span style="font-size: 13px; color: #52606D;">{{n.date}} · {{n.by}}</span></div>
+                <p style="margin: 0; font-size: 14px; line-height: 1.5; color: #14202B;">{{n.text}}</p>
+                <sc-if value="{{n.translated}}" hint-placeholder-val="{{false}}">
+                  <button type="button" onClick="{{n.toggle}}" style="align-self: flex-start; border: 0; background: transparent; padding: 0; font: inherit; font-size: 12px; color: #0B5E7E; cursor: pointer;">{{n.transLabel}}</button>
+                </sc-if>
+              </article>
+            </sc-for>
+            <sc-if value="{{noNotes}}" hint-placeholder-val="{{false}}">
+              <p style="margin: 0; padding: 18px; border-radius: 10px; background: #F7F9FA; color: #52606D; text-align: center;">No {{tabLabel}} notes yet.</p>
+            </sc-if>
+            <div style="border-top: 1px solid #EDF1F4; padding-top: 12px; display: flex; flex-direction: column; gap: 6px;">
+              <h3 style="margin: 0; font-size: 14px; font-weight: 600;">Next steps for this specialty</h3>
+              <p style="margin: 0; font-size: 14px; color: #33414D;">{{specNext}}</p>
+            </div>
+          </section>
+        </sc-if>
+
+        <sc-if value="{{isStudies}}" hint-placeholder-val="{{false}}">
+          <section aria-labelledby="h-st" style="background: #FFFFFF; border: 1px solid #D9E0E6; border-radius: 12px; padding: 18px 20px; display: flex; flex-direction: column; gap: 12px;">
+            <div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; align-items: center;">
+              <h2 id="h-st" style="margin: 0; font-size: 18px; font-weight: 600;">Studies</h2>
+              <div style="display: flex; flex-wrap: wrap; gap: 6px;">
+                <button type="button" style="height: 38px; padding: 0 12px; border-radius: 8px; border: 1px solid #A9B6C2; background: #FFFFFF; font: inherit; font-size: 13px; cursor: pointer;">Upload file / scan</button>
+                <button type="button" style="height: 38px; padding: 0 12px; border-radius: 8px; border: 1px solid #A9B6C2; background: #FFFFFF; font: inherit; font-size: 13px; cursor: pointer;">Add web link</button>
+                <button type="button" style="height: 38px; padding: 0 12px; border-radius: 8px; border: 1px solid #A9B6C2; background: #FFFFFF; font: inherit; font-size: 13px; cursor: pointer;">Record physical study</button>
+              </div>
+            </div>
+            <ul style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column;">
+              <li style="display: flex; flex-wrap: wrap; gap: 12px; align-items: center; padding: 12px 0; border-top: 1px solid #EDF1F4;"><span style="font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 10px; background: #E1EEF7; color: #0B4A6E;">PDF</span><div style="flex: 1; min-width: 200px;"><div style="font-weight: 600;">Complete blood count</div><div style="font-size: 13px; color: #52606D;">Nov 25 · requested by Pediatrics · Lab [Name]</div></div><a href="#" style="font-size: 14px;">Open</a></li>
+              <li style="display: flex; flex-wrap: wrap; gap: 12px; align-items: center; padding: 12px 0; border-top: 1px solid #EDF1F4;"><span style="font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 10px; background: #DDF1E4; color: #1C5E35;">LINK</span><div style="flex: 1; min-width: 200px;"><div style="font-weight: 600;">Newborn hearing screen (OAE)</div><div style="font-size: 13px; color: #52606D;">Jun 2 · external results portal</div></div><a href="#" style="font-size: 14px;">Open link</a></li>
+              <li style="display: flex; flex-wrap: wrap; gap: 12px; align-items: center; padding: 12px 0; border-top: 1px solid #EDF1F4;"><span style="font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 10px; background: #FFF1CC; color: #5C4300;">ON FILE</span><div style="flex: 1; min-width: 200px;"><div style="font-weight: 600;">Echocardiogram</div><div style="font-size: 13px; color: #52606D;">Jul 10 · CD stored in archive, drawer B · not uploaded</div></div><span style="font-size: 13px; color: #52606D;">Physical only</span></li>
+            </ul>
+          </section>
+        </sc-if>
+
+        <sc-if value="{{isRx}}" hint-placeholder-val="{{false}}">
+          <section aria-labelledby="h-rx" style="background: #FFFFFF; border: 1px solid #D9E0E6; border-radius: 12px; padding: 18px 20px; display: flex; flex-direction: column; gap: 12px;">
+            <div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; align-items: center;">
+              <h2 id="h-rx" style="margin: 0; font-size: 18px; font-weight: 600;">Prescriptions</h2>
+              <button type="button" style="height: 38px; padding: 0 14px; border-radius: 8px; border: 0; background: #0B5E7E; color: #FFFFFF; font: inherit; font-weight: 600; cursor: pointer;">New prescription</button>
+            </div>
+            <p style="margin: 0; font-size: 13px; color: #52606D;">Records what the program prescribed. No dispensing control.</p>
+            <div style="overflow-x: auto;">
+              <table style="width: 100%; min-width: 640px; border-collapse: collapse; font-size: 14px;">
+                <thead><tr style="text-align: left; color: #52606D; font-size: 12px;"><th scope="col" style="padding: 6px 8px;">Date</th><th scope="col" style="padding: 6px 8px;">Medication</th><th scope="col" style="padding: 6px 8px;">Dose</th><th scope="col" style="padding: 6px 8px;">Duration</th><th scope="col" style="padding: 6px 8px;">Prescriber</th><th scope="col" style="padding: 6px 8px;">Status</th></tr></thead>
+                <tbody>
+                  <tr style="border-top: 1px solid #EDF1F4;"><td style="padding: 8px;">Nov 24</td><td style="padding: 8px; font-weight: 600;">Zinc sulfate</td><td style="padding: 8px;">10 mg PO daily</td><td style="padding: 8px;">14 days</td><td style="padding: 8px;">Dr. [Name] · Gen. &amp; Nutrition</td><td style="padding: 8px;"><span style="font-size: 12px; font-weight: 600; padding: 3px 9px; border-radius: 11px; background: #DDF1E4; color: #1C5E35;">Active</span></td></tr>
+                  <tr style="border-top: 1px solid #EDF1F4;"><td style="padding: 8px;">Oct 28</td><td style="padding: 8px; font-weight: 600;">High-energy infant formula</td><td style="padding: 8px;">Per feeding plan</td><td style="padding: 8px;">Until review</td><td style="padding: 8px;">Dr. [Name] · Gen. &amp; Nutrition</td><td style="padding: 8px;"><span style="font-size: 12px; font-weight: 600; padding: 3px 9px; border-radius: 11px; background: #DDF1E4; color: #1C5E35;">Active</span></td></tr>
+                  <tr style="border-top: 1px solid #EDF1F4;"><td style="padding: 8px;">Oct 6</td><td style="padding: 8px; font-weight: 600;">Paracetamol drops</td><td style="padding: 8px;">Per weight, as needed</td><td style="padding: 8px;">3 days</td><td style="padding: 8px;">Dr. [Name] · Pediatrics</td><td style="padding: 8px;"><span style="font-size: 12px; font-weight: 600; padding: 3px 9px; border-radius: 11px; background: #E9EDF1; color: #33414D;">Ended</span></td></tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+        </sc-if>
+
+        <sc-if value="{{isMedia}}" hint-placeholder-val="{{false}}">
+          <section aria-labelledby="h-media" style="background: #FFFFFF; border: 1px solid #D9E0E6; border-radius: 12px; padding: 18px 20px; display: flex; flex-direction: column; gap: 14px;">
+            <div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; align-items: center;">
+              <h2 id="h-media" style="margin: 0; font-size: 18px; font-weight: 600;">Photos &amp; videos</h2>
+              <div style="display: flex; flex-wrap: wrap; gap: 6px;">
+                <button type="button" style="height: 38px; padding: 0 12px; border-radius: 8px; border: 0; background: #0B5E7E; color: #FFFFFF; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer;">Take guided photos</button>
+                <button type="button" style="height: 38px; padding: 0 12px; border-radius: 8px; border: 1px solid #A9B6C2; background: #FFFFFF; font: inherit; font-size: 13px; cursor: pointer;">Record video</button>
+                <button type="button" style="height: 38px; padding: 0 12px; border-radius: 8px; border: 1px solid #A9B6C2; background: #FFFFFF; font: inherit; font-size: 13px; cursor: pointer;">Upload</button>
+              </div>
+            </div>
+            <div style="display: flex; flex-wrap: wrap; gap: 6px;">
+              <sc-for list="{{mediaFilters}}" as="f" hint-placeholder-count="3">
+                <button type="button" aria-pressed="{{f.pressed}}" onClick="{{f.pick}}" style="min-height: 32px; padding: 0 12px; border-radius: 16px; border: 1px solid {{f.bd}}; background: {{f.bg}}; color: {{f.fg}}; font: inherit; font-size: 13px; cursor: pointer;">{{f.label}} · {{f.count}}</button>
+              </sc-for>
+            </div>
+            <sc-for list="{{mediaGroups}}" as="g" hint-placeholder-count="2">
+              <div style="display: flex; flex-direction: column; gap: 10px; border-top: 1px solid #EDF1F4; padding-top: 12px;">
+                <div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; align-items: baseline;">
+                  <h3 style="margin: 0; font-size: 15px; font-weight: 600;">{{g.title}}</h3>
+                  <span style="font-size: 13px; color: #52606D;">{{g.meta}}</span>
+                </div>
+                <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px;">
+                  <sc-for list="{{g.items}}" as="m" hint-placeholder-count="4">
+                    <figure style="margin: 0; display: flex; flex-direction: column; gap: 6px;">
+                      <sc-if value="{{m.isPhoto}}" hint-placeholder-val="{{true}}">
+                        <div style="height: 150px; border-radius: 10px; background: #E6EEF2; display: flex; align-items: center; justify-content: center; color: #6B8796;">
+                          <svg width="56" height="56" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><ellipse cx="20" cy="18" rx="10" ry="13"></ellipse><path d="M14 26c2 2 10 2 12 0"></path><path d="M16 15h.01M24 15h.01"></path></svg>
+                        </div>
+                      </sc-if>
+                      <sc-if value="{{m.isVideo}}" hint-placeholder-val="{{false}}">
+                        <div style="height: 150px; border-radius: 10px; background: #1C3A48; display: flex; align-items: center; justify-content: center; position: relative; color: #FFFFFF;">
+                          <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M10 8.5l5.5 3.5-5.5 3.5z" fill="currentColor"></path></svg>
+                          <span style="position: absolute; right: 8px; bottom: 8px; font-size: 12px; font-weight: 600; padding: 2px 6px; border-radius: 6px; background: rgba(0,0,0,0.55);">{{m.len}}</span>
+                        </div>
+                      </sc-if>
+                      <sc-if value="{{m.isMissing}}" hint-placeholder-val="{{false}}">
+                        <button type="button" style="height: 150px; border-radius: 10px; border: 2px dashed #A9B6C2; background: #F7F9FA; color: #8A5A00; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer;">+ Take photo</button>
+                      </sc-if>
+                      <figcaption style="display: flex; flex-direction: column; gap: 1px;">
+                        <span style="font-size: 14px; font-weight: 600;">{{m.label}}</span>
+                        <span style="font-size: 12px; color: #52606D;">{{m.sub}}</span>
+                      </figcaption>
+                    </figure>
+                  </sc-for>
+                </div>
+              </div>
+            </sc-for>
+            <p style="margin: 0; padding: 10px 12px; border-radius: 8px; background: #F2F8FA; font-size: 13px; color: #08445C;">After surgery, post-op photos line up next to the pre-op views for side-by-side comparison. Photos and videos are suggested, never required.</p>
+          </section>
+        </sc-if>
+      </section>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":2100}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { tab: 'overview', filter: 'all', orig: {}, mf: 'all' }; }
+  renderVals() {
+    var self = this;
+    var NOTES = {
+      nutrition: [
+        { id: 'n1', title: 'Nutrition follow-up', date: 'Nov 24', by: 'Dr. [Name]', text: 'Gaining weight on high-energy formula. Mother feeds with cleft bottle every 3 h. Continue zinc 14 days and review in 3 weeks.' },
+        { id: 'n2', title: 'Initial nutrition assessment', date: 'Oct 28', by: 'Dr. [Name]', text: 'Low weight for age. Diluted formula at home. Started feeding plan and special bottle. Family needs help with transport to come every 2–3 weeks.' }
+      ],
+      pediatrics: [
+        { id: 'p1', title: 'Pre-surgical pediatric evaluation', date: 'Nov 24', by: 'Dr. [Name] · local', text: 'Weight still below target for surgery. Keep on hold until nutrition clears. No respiratory symptoms; heart sounds normal.', orig: 'Peso aún por debajo de lo esperado para cirugía. Mantener en espera hasta alta de nutrición. Sin síntomas respiratorios; ruidos cardíacos normales.' },
+        { id: 'p2', title: 'Pediatric evaluation', date: 'Nov 3', by: 'Dr. [Name] · local', text: 'Moderate malnutrition (E44.0). Not fit for cheiloplasty now. Refer to General & Nutrition. Hold candidacy.', orig: 'Desnutrición moderada (E44.0). No apto para queiloplastia por ahora. Derivar a Medicina general y Nutrición. Candidatura en espera.' }
+      ],
+      anesthesia: [], surgery: [
+        { id: 's1', title: 'Surgical assessment (pre-mission review)', date: 'Oct 10', by: 'Dr. [Name] · HTC Southeast', text: 'Left unilateral complete cleft lip with complete palate cleft. Plan cheiloplasty at January mission if weight allows; palate later per protocol.' }
+      ], ortho: [], speech: [], psych: [], ent: []
+    };
+    var NEXT = {
+      nutrition: 'Nutritional recovery check · Dec 14 · you',
+      pediatrics: 'Pre-op clearance after nutrition release · to assign',
+      anesthesia: 'Pre-anesthesia evaluation at screening · Jan 17, 2027',
+      surgery: 'Cheiloplasty · HTC Southeast Jan 2027 (pending hold)',
+      ortho: 'None yet · per protocol later in childhood',
+      speech: 'Speech & hearing evaluation · per protocol',
+      psych: 'Family support session · optional',
+      ent: 'Hearing re-check · per protocol'
+    };
+    var TABS = [
+      { id: 'overview', label: 'Overview', count: 14 },
+      { id: 'nutrition', label: 'General & Nutrition' },
+      { id: 'pediatrics', label: 'Pediatrics' },
+      { id: 'anesthesia', label: 'Anesthesia' },
+      { id: 'surgery', label: 'Surgery' },
+      { id: 'ortho', label: 'Orthodontics' },
+      { id: 'speech', label: 'Speech therapy' },
+      { id: 'psych', label: 'Psychology' },
+      { id: 'ent', label: 'ENT' },
+      { id: 'studies', label: 'Studies', count: 3 },
+      { id: 'rx', label: 'Prescriptions', count: 3 },
+      { id: 'media', label: 'Photos & videos', count: 7 }
+    ];
+    var tab = this.state.tab;
+    var cur = TABS.filter(function (t) { return t.id === tab; })[0];
+    var isSpec = ['overview', 'studies', 'rx', 'media'].indexOf(tab) === -1;
+    var notes = (NOTES[tab] || []).map(function (n) {
+      var showOrig = !!self.state.orig[n.id];
+      return {
+        title: n.title, date: n.date, by: n.by,
+        text: showOrig && n.orig ? n.orig : n.text,
+        translated: !!n.orig,
+        transLabel: showOrig ? 'Original (Spanish) · Show translation' : 'Translated from Spanish · View original',
+        toggle: function () { var o = Object.assign({}, self.state.orig); o[n.id] = !o[n.id]; self.setState({ orig: o }); }
+      };
+    });
+    var EV = [
+      { k: 'notes', kind: 'Note', date: 'Nov 24', title: 'Nutrition follow-up', body: 'Gaining weight on high-energy formula; zinc 14 days.', by: 'General & Nutrition · Dr. [Name]' },
+      { k: 'vitals', kind: 'Vitals', date: 'Nov 24', title: 'Weight 5.9 kg · length 64 cm', body: 'Weight-for-age −2.6 SD (approx.)', by: 'Triage' },
+      { k: 'notes', kind: 'Note', date: 'Nov 24', title: 'Pre-surgical pediatric evaluation', body: 'Keep on hold until nutrition clears.', by: 'Pediatrics · translated from Spanish' },
+      { k: 'studies', kind: 'Study', date: 'Nov 25', title: 'Complete blood count (PDF)', body: 'Uploaded by data team.', by: 'Studies' },
+      { k: 'rx', kind: 'Rx', date: 'Nov 24', title: 'Zinc sulfate 10 mg daily · 14 d', body: '', by: 'Prescriptions' },
+      { k: 'status', kind: 'Status', date: 'Nov 3', title: 'Candidate → On hold', body: 'E44.0 moderate malnutrition · next step assigned to General & Nutrition.', by: 'Pediatrics · Dr. [Name]' },
+      { k: 'notes', kind: 'Note', date: 'Oct 10', title: 'Surgical assessment', body: 'Plan cheiloplasty at January mission if weight allows.', by: 'Surgery · HTC Southeast' },
+      { k: 'status', kind: 'Status', date: 'Oct 6', title: 'Registered as candidate', body: 'Assigned to HTC Southeast · Jan 2027 round.', by: 'Data team' }
+    ];
+
+    var MG = [
+      { title: 'Screening · pre-op standard views', meta: 'Nov 24, 2026 · Data team · 2 of 4 views', items: [
+        { k: 'photo', label: 'Frontal', sub: 'Nov 24' }, { k: 'photo', label: 'Profile (left)', sub: 'Nov 24' },
+        { k: 'missing', label: 'Nasal base', sub: 'Suggested' }, { k: 'missing', label: 'Intraoral', sub: 'Suggested' } ] },
+      { title: 'Feeding & speech', meta: 'Videos for Nutrition and Speech therapy', items: [
+        { k: 'video', label: 'Feeding with cleft bottle', sub: 'Oct 28 · Gen. & Nutrition', len: '0:48' },
+        { k: 'video', label: 'Feeding follow-up', sub: 'Nov 24 · Gen. & Nutrition', len: '1:12' } ] },
+      { title: 'Registration', meta: 'Oct 6, 2026 · first visit', items: [
+        { k: 'photo', label: 'Frontal', sub: 'Oct 6' }, { k: 'photo', label: 'Profile (left)', sub: 'Oct 6' }, { k: 'photo', label: 'Lip close-up', sub: 'Oct 6' } ] }
+    ];
+    var mf = this.state.mf;
+    var mediaGroups = MG.map(function (g) {
+      var items = g.items.filter(function (m) { return mf === 'all' || (mf === 'photo' ? m.k !== 'video' : m.k === 'video'); }).map(function (m) {
+        return { label: m.label, sub: m.sub, len: m.len || '', isPhoto: m.k === 'photo', isVideo: m.k === 'video', isMissing: m.k === 'missing' };
+      });
+      return { title: g.title, meta: g.meta, items: items, has: items.length > 0 };
+    }).filter(function (g) { return g.has; });
+    var allM = []; MG.forEach(function (g) { g.items.forEach(function (m) { if (m.k !== 'missing') allM.push(m); }); });
+    var mediaFilters = [{ id: 'all', label: 'All' }, { id: 'photo', label: 'Photos' }, { id: 'video', label: 'Videos' }].map(function (f) {
+      var on = f.id === mf;
+      var n = allM.filter(function (m) { return f.id === 'all' || m.k === f.id; }).length;
+      return { label: f.label, count: n, pressed: on ? 'true' : 'false', bg: on ? '#0B5E7E' : '#FFFFFF', fg: on ? '#FFFFFF' : '#33414D', bd: on ? '#0B5E7E' : '#C5CFD8', pick: function () { self.setState({ mf: f.id }); } };
+    });
+    var F = [{ id: 'all', label: 'All' }, { id: 'notes', label: 'Notes' }, { id: 'vitals', label: 'Vitals' }, { id: 'studies', label: 'Studies' }, { id: 'rx', label: 'Rx' }, { id: 'status', label: 'Status' }];
+    return {
+      tabs: TABS.map(function (t) {
+        var on = t.id === tab;
+        var c = t.count != null ? t.count : (NOTES[t.id] || []).length;
+        return { label: t.label, count: c, on: on, off: !on, pick: function () { self.setState({ tab: t.id }); } };
+      }),
+      tabLabel: cur.label,
+      isOverview: tab === 'overview', isSpecialty: isSpec, isStudies: tab === 'studies', isRx: tab === 'rx', isMedia: tab === 'media', goMedia: function () { self.setState({ tab: 'media' }); }, mediaGroups: mediaGroups, mediaFilters: mediaFilters,
+      canEdit: tab === 'nutrition', viewOnly: isSpec && tab !== 'nutrition',
+      hasGrowth: tab === 'nutrition',
+      notes: notes, noNotes: notes.length === 0, specNext: NEXT[tab] || '',
+      path: [
+        { name: 'Newborn team evaluation', when: 'Done Jun 2, 2026', state: 'Done', bg: '#F2F8F4', bd: '#BFE0CB', fg: '#1C5E35' },
+        { name: 'Feeding & nutrition', when: 'In progress · on hold', state: 'Now', bg: '#FFF6EA', bd: '#F2C894', fg: '#6B2C00' },
+        { name: 'Cheiloplasty', when: 'Protocol 3–6 mo · Jan 2027', state: 'Blocked', bg: '#FFFFFF', bd: '#D9E0E6', fg: '#A4161A' },
+        { name: 'Palatoplasty', when: 'Protocol 9–18 mo', state: 'Planned', bg: '#FFFFFF', bd: '#D9E0E6', fg: '#52606D' },
+        { name: 'Speech & hearing', when: 'Per protocol', state: 'Planned', bg: '#FFFFFF', bd: '#D9E0E6', fg: '#52606D' },
+        { name: 'Alveolar bone graft', when: 'Protocol 8–11 y', state: 'Planned', bg: '#FFFFFF', bd: '#D9E0E6', fg: '#52606D' },
+        { name: 'Orthodontics', when: 'As needed', state: 'Planned', bg: '#FFFFFF', bd: '#D9E0E6', fg: '#52606D' }
+      ],
+      filters: F.map(function (f) {
+        var on = f.id === self.state.filter;
+        var n = f.id === 'all' ? EV.length : EV.filter(function (e) { return e.k === f.id; }).length;
+        return { label: f.label, count: n, pressed: on ? 'true' : 'false', bg: on ? '#0B5E7E' : '#FFFFFF', fg: on ? '#FFFFFF' : '#33414D', bd: on ? '#0B5E7E' : '#C5CFD8', pick: function () { self.setState({ filter: f.id }); } };
+      }),
+      events: EV.filter(function (e) { return self.state.filter === 'all' || e.k === self.state.filter; })
+    };
+  }
+}
+</script>
+</body>
+</html>

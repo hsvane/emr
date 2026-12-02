@@ -169,7 +169,7 @@ export class MetaGraphClient {
         const options: GraphHttpRequestInit = {
           method: req.method,
           headers: {
-            'User-Agent': `Meta-Graph-Client/1.0 (via Mjolnir)`,
+            'User-Agent': `Meta-Graph-Client/1.0 (via Cleft Care EMR)`,
             'Content-Type': 'application/json',
           },
         };

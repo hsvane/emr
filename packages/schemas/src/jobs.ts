@@ -16,7 +16,6 @@ export const QUEUE_NAMES = [
   'email',
   'webhooks',
   'messaging',
-  'publishing',
   'translation',
   'maintenance',
   'tenant',

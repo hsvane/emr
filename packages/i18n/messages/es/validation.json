@@ -25,6 +25,10 @@
   "dependencies": "Falta un campo requerido por otro campo",
   "if": "El valor no cumple la regla condicional",
   "blocked_host": "Este host resuelve a una dirección privada, de loopback o de link-local y no se puede usar",
+  "unknown_code": "Código desconocido",
+  "unknown_file": "Archivo desconocido",
+  "unknown_contact": "Contacto desconocido",
+  "unknown_variable": "Variable de plantilla desconocida",
   "media": {
     "unsupported_format": "{mimeType} no es compatible con este destino",
     "too_large": "El archivo supera el límite de {limitMb} MB para este destino",
@@ -32,17 +36,5 @@
     "dimension_too_small": "La imagen es más angosta que el mínimo de {minWidth}px para este destino",
     "duration_too_short": "El video dura menos que el mínimo de {minSeconds}s para este destino",
     "duration_too_long": "El video supera el máximo de {maxSeconds}s para este destino"
-  },
-  "post": {
-    "no_targets": "Selecciona al menos un canal",
-    "media_not_found": "Un archivo multimedia ya no existe",
-    "empty": "Escribe un texto o adjunta contenido multimedia",
-    "channel_not_found": "El canal ya no existe",
-    "channel_unsupported": "Los canales de {type} no pueden publicar",
-    "channel_inactive": "El canal está en estado {status}; vuelve a conectarlo antes de publicar",
-    "too_many_videos": "Solo se permite un vídeo por publicación",
-    "mixed_media": "No se pueden mezclar imágenes y vídeos en una publicación",
-    "media_required": "Las publicaciones de Instagram necesitan al menos una imagen o un vídeo",
-    "too_many_items": "Se permiten como máximo {max} elementos multimedia para este destino"
   }
 }

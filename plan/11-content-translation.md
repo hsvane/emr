@@ -59,7 +59,7 @@ Stages 5, 7 and 12.
 2. With `mode = eager` and `target_locales = en,es`, a new contact note in Spanish gets an English row within the job's SLA; editing the note replaces the machine translation; a previously reviewed translation becomes `stale` instead of being overwritten.
 3. A reviewer edits a translation; it shows as `reviewed`; the original text is byte-identical to what was written.
 4. `mode = off` hides every translation control and enqueues nothing; `provider = none` at platform level with no tenant override behaves the same.
-5. The glossary term "Mjolnir" is never translated by any driver (post-check test).
+5. The glossary term "Cleft Care EMR" is never translated by any driver (post-check test).
 6. Search for a Spanish word finds a message whose original is English but whose Spanish translation contains it, and says so.
 7. Isolation suite green; provider requests never include tenant, user or entity identifiers (asserted on the mock).
 
@@ -81,7 +81,7 @@ Real-time translation of the UI catalogs (those are static), speech and image un
 | 2 | Pass. In `eager` mode with `en,es`, a Spanish note produces exactly one `en` machine row; the job runs inline on the test queue. Editing the note replaces it. After a review, a further edit leaves the reviewed text intact and marks it `stale`, and the provider is not called. |
 | 3 | Pass. The review shows as `reviewed` with `reviewedBy`, and `contacts.notes` equals the written text byte for byte. |
 | 4 | Pass. With `mode = off`, `/auth/me` reports `enabled: false`, nothing is enqueued, no row is written and the route answers 409. With the platform set to `none` and no tenant override, the result is the same: `enabled: false`, health `none`/not ok. The panel hides the review nav entry and `TranslatableText` controls when `enabled` is false. |
-| 5 | Pass. Package tests show the term never reaches `libretranslate`/`deepl` (it is masked and restored), and an `llm` output that translates it is rejected. The API test shows the translated note keeps "Mjolnir" and the provider request lacks it. |
+| 5 | Pass. Package tests show the term never reaches `libretranslate`/`deepl` (it is masked and restored), and an `llm` output that translates it is rejected. The API test shows the translated note keeps "Cleft Care EMR" and the provider request lacks it. |
 | 6 | Pass. Searching `entrega` as a Spanish viewer finds an English message through its Spanish translation (`searchMatch: translation`). Searching `delivery` finds it as `original`. |
 | 7 | Pass. The isolation suite passes (180) with `/v1/translations/*` and `translate-reply` in the manifest. The provider wire contains none of the tenant, message, conversation, contact, user or channel ids. |
 

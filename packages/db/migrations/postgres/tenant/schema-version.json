@@ -7,5 +7,7 @@
   "0005_chilly_wither": 6,
   "0006_noisy_william_stryker": 7,
   "0007_content_translations": 8,
-  "0008_user_avatar": 9
+  "0008_user_avatar": 9,
+  "0009_drop_publishing": 10,
+  "0010_emr_core": 11
 }

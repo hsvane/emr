@@ -72,7 +72,7 @@ describe('settings', () => {
     const name = acme.find((s) => s.key === 'general.name');
     expect(name).toMatchObject({
       isDefault: true,
-      value: 'Mjolnir',
+      value: 'Cleft Care EMR',
       canWrite: true,
       readonly: false,
     });
@@ -102,7 +102,7 @@ describe('settings', () => {
     );
     // The system tenant is untouched.
     expect((await listSettings(t, owner)).find((s) => s.key === 'general.name')?.value).toBe(
-      'Mjolnir',
+      'Cleft Care EMR',
     );
     const audit = await call(t, acmeOwner, { url: '/v1/audit?action=settings.update' });
     const items = (
@@ -220,13 +220,13 @@ describe('settings', () => {
 
     it('serves a platform setting on config.<KEY> as soon as it is saved, without a restart', async () => {
       const admin = await stepUp(t, owner, t.owner.password);
-      expect(t.config.SMTP_FROM_NAME).toBe('Mjolnir');
+      expect(t.config.SMTP_FROM_NAME).toBe('Cleft Care EMR');
       const saved = await put(t, admin, 'platform.smtp.from_name', 'Ops desk');
       expect(saved.statusCode).toBe(200);
       expect(t.config.SMTP_FROM_NAME).toBe('Ops desk');
       // Tenants never see nor write platform keys.
       expect((await put(t, acmeOwner, 'platform.smtp.from_name', 'x')).statusCode).toBe(404);
-      const reset = await put(t, admin, 'platform.smtp.from_name', 'Mjolnir');
+      const reset = await put(t, admin, 'platform.smtp.from_name', 'Cleft Care EMR');
       expect(reset.statusCode).toBe(200);
     });
 

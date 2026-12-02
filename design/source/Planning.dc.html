@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Surgery planning · Jan 2027 mission</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&amp;family=IBM+Plex+Mono:wght@500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:'IBM Plex Sans',system-ui,sans-serif;color:#14202B;background:#F4F6F8}
+*{box-sizing:border-box}
+a{color:#0B5E7E}a:hover{color:#08445C}
+</style>
+</helmet>
+<div style="min-height: 100vh; display: flex; flex-wrap: wrap; background: #F4F6F8;">
+  <nav aria-label="Main" style="flex: 1 1 220px; max-width: 100%; background: #0F2A38; color: #E6EEF2; padding: 20px 14px; display: flex; flex-direction: column; gap: 4px;">
+    <div style="display: flex; align-items: center; gap: 10px; padding: 0 8px 16px;">
+      <svg width="28" height="28" viewBox="0 0 36 36" fill="none" stroke="#FFFFFF" stroke-width="2.4" aria-hidden="true"><rect x="2" y="2" width="32" height="32" rx="8"></rect><path d="M18 10v16M10 18h16"></path></svg>
+      <span style="font-size: 17px; font-weight: 600;">EMR System</span>
+    </div>
+    <button type="button" style="display: flex; flex-direction: column; align-items: flex-start; gap: 2px; margin: 0 0 14px; padding: 10px 12px; border-radius: 8px; border: 1px solid #2C5568; background: #163545; color: #FFFFFF; font: inherit; text-align: left; cursor: pointer;">
+      <span style="font-size: 11px; color: #A9BCC6; letter-spacing: 0.4px; text-transform: uppercase;">Organization</span>
+      <span style="font-size: 14px; font-weight: 600;">Rotary Club Sirari</span>
+      <span style="font-size: 12px; color: #C9D8E0;">Santa Cruz · partner HTC Southeast</span>
+    </button>
+    <a href="Patients.dc.html" style="display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 12px; border-radius: 8px; color: #C9D8E0; text-decoration: none;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="9" cy="8" r="3.5"></circle><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5"></path><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.8c2 .7 3.2 2.5 3.6 5.2"></path></svg>Patients</a>
+    <a href="Screening.dc.html" aria-current="page" style="display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 12px; border-radius: 8px; background: #1C4659; color: #FFFFFF; font-weight: 600; text-decoration: none;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"></rect><path d="M3 10h18M8 3v4M16 3v4"></path></svg>Rounds</a>
+    <a href="#" style="display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 12px; border-radius: 8px; color: #C9D8E0; text-decoration: none;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"></path></svg>Reports</a>
+    <a href="RoundSetup.dc.html" style="display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 12px; border-radius: 8px; color: #C9D8E0; text-decoration: none;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"></path></svg>Admin</a>
+    <div style="margin-top: auto; padding-top: 24px; display: flex; flex-direction: column; gap: 16px;">
+      <div style="display: flex; align-items: center; gap: 12px; padding: 0 12px;">
+        <img src="/_blob/06dfb9a07b55454b291008fe354b6dbd" alt="Healing the Children" style="height: 28px; width: auto;">
+        <span aria-hidden="true" style="width: 1px; height: 22px; background: rgba(255,255,255,0.25);"></span>
+        <img src="/_blob/aea678214c1dac07fcd9176db5bb7c70" alt="Rotary International" style="height: 22px; width: auto;">
+      </div>
+      <div style="padding: 14px 12px 0; border-top: 1px solid #23495B; display: flex; align-items: center; justify-content: space-between; gap: 8px;">
+        <div style="display: flex; flex-direction: column; gap: 2px;">
+          <span style="font-size: 14px; font-weight: 600; color: #FFFFFF;">Dr. [First Last]</span>
+          <span style="font-size: 12px; color: #A9BCC6;">Surgery · HTC Southeast</span>
+        </div>
+        <div role="group" aria-label="Language" style="display: flex; flex-shrink: 0; border: 1px solid #2C5568; border-radius: 6px; overflow: hidden; font-size: 12px; font-weight: 600;">
+          <button type="button" aria-pressed="true" style="border: 0; padding: 6px 8px; background: #E6EEF2; color: #0F2A38; font: inherit; cursor: pointer;">EN</button>
+          <button type="button" aria-pressed="false" style="border: 0; padding: 6px 8px; background: transparent; color: #C9D8E0; font: inherit; cursor: pointer;">ES</button>
+        </div>
+      </div>
+      <a href="https://www.globalnexo.com/" target="_blank" rel="noopener" style="padding: 0 12px; font-size: 12px; color: #8FA6B2; text-decoration: none;">Developed by <span style="color: #DCE7EC; font-weight: 600;">Globalnexo</span></a>
+    </div>
+  </nav>
+
+  <main style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column;">
+    <header style="background: #FFFFFF; border-bottom: 1px solid #D9E0E6; padding: 16px 28px 0; display: flex; flex-direction: column; gap: 12px;">
+      <div style="display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; align-items: flex-start;">
+        <div style="display: flex; flex-direction: column; gap: 2px;">
+          <span style="font-size: 12px; font-weight: 700; color: #0B5E7E; text-transform: uppercase; letter-spacing: 0.5px;">Surgery round · HTC mission</span>
+          <h1 style="margin: 0; font-size: 22px; font-weight: 600;">HTC Southeast · January 2027</h1>
+          <p style="margin: 0; font-size: 14px; color: #52606D;">3 tables · first case 08:00 · close 17:00 · turnover 10 min between cases</p>
+        </div>
+        <div style="display: flex; flex-wrap: wrap; gap: 8px;">
+          <a href="DailyPlan.dc.html" style="display: flex; align-items: center; height: 42px; padding: 0 14px; border-radius: 8px; border: 1px solid #A9B6C2; background: #FFFFFF; color: #14202B; font-weight: 500; text-decoration: none;">Print daily OR plan</a>
+          <button type="button" style="height: 42px; padding: 0 16px; border-radius: 8px; border: 0; background: #0B5E7E; color: #FFFFFF; font: inherit; font-weight: 600; cursor: pointer;">Notify families</button>
+        </div>
+      </div>
+      <nav aria-label="Round sections" style="display: flex; flex-wrap: wrap; gap: 4px; font-size: 14px;">
+        <a href="RoundSetup.dc.html" style="padding: 10px 14px; text-decoration: none; color: #33414D;">Setup</a>
+        <a href="Screening.dc.html" style="padding: 10px 14px; text-decoration: none; color: #33414D;">Screening</a>
+        <a href="Planning.dc.html" aria-current="page" style="padding: 10px 14px; text-decoration: none; color: #0B5E7E; font-weight: 600; border-bottom: 3px solid #0B5E7E;">Surgery planning</a>
+        <a href="DailyPlan.dc.html" style="padding: 10px 14px; text-decoration: none; color: #33414D;">Daily OR plan</a>
+        <a href="#" style="padding: 10px 14px; text-decoration: none; color: #33414D;">Post-op</a>
+        <a href="RoundSetup.dc.html" style="padding: 10px 14px; text-decoration: none; color: #33414D;">Documents</a>
+      </nav>
+    </header>
+
+    <div style="padding: 16px 28px 32px; display: flex; flex-direction: column; gap: 14px;">
+      <div role="tablist" aria-label="Surgery day" style="display: flex; flex-wrap: wrap; gap: 6px;">
+        <sc-for list="{{days}}" as="d" hint-placeholder-count="5">
+          <button type="button" role="tab" aria-selected="{{d.sel}}" onClick="{{d.pick}}" onDragOver="{{allow}}" onDrop="{{d.drop}}" style="min-height: 44px; padding: 0 16px; border-radius: 10px; border: 1px solid {{d.bd}}; background: {{d.bg}}; color: {{d.fg}}; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer;">{{d.label}} <span style="font-weight: 400; opacity: 0.85;">· {{d.n}} cases</span></button>
+        </sc-for>
+      </div>
+
+      <div style="display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-start;">
+        <section aria-labelledby="h-pool" onDragOver="{{allow}}" onDrop="{{dropPool}}" style="flex: 1 1 260px; max-width: 100%; background: #FFFFFF; border: 1px dashed #A9B6C2; border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 8px; min-height: 420px;">
+          <div style="display: flex; justify-content: space-between; align-items: center;">
+            <h2 id="h-pool" style="margin: 0; font-size: 15px; font-weight: 600;">Ready, not scheduled</h2>
+            <span style="font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 10px; background: #E9EDF1;">{{poolCount}}</span>
+          </div>
+          <span style="font-size: 12px; color: #52606D;">Out-of-town patients first. Drag onto a table, or onto a day tab.</span>
+          <sc-for list="{{pool}}" as="p" hint-placeholder-count="2">
+            <article draggable="true" onDragStart="{{p.dragStart}}" style="background: #F7F9FA; border: 1px solid #D9E0E6; border-radius: 10px; padding: 10px; display: flex; flex-direction: column; gap: 4px; cursor: grab;">
+              <div style="display: flex; gap: 8px; align-items: center;">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="#8796A3" aria-hidden="true"><circle cx="9" cy="6" r="1.6"></circle><circle cx="15" cy="6" r="1.6"></circle><circle cx="9" cy="12" r="1.6"></circle><circle cx="15" cy="12" r="1.6"></circle><circle cx="9" cy="18" r="1.6"></circle><circle cx="15" cy="18" r="1.6"></circle></svg>
+                <span style="font-size: 14px; font-weight: 600;">{{p.name}}</span>
+              </div>
+              <span style="font-size: 12px; color: #33414D;">{{p.age}} · {{p.proc}} · {{p.dur}}</span>
+              <div style="display: flex; flex-wrap: wrap; gap: 4px;">
+                <sc-if value="{{p.oot}}" hint-placeholder-val="{{false}}"><span style="font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 9px; background: #FFF1CC; color: #5C4300;">OUT OF TOWN · {{p.town}}</span></sc-if>
+                <sc-if value="{{p.hasFlag}}" hint-placeholder-val="{{false}}"><span style="font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 9px; background: #FBE4E4; color: #8A1C1C;">{{p.flag}}</span></sc-if>
+              </div>
+              <button type="button" onClick="{{p.add}}" style="align-self: flex-start; height: 30px; padding: 0 10px; border-radius: 6px; border: 1px solid #C5CFD8; background: #FFFFFF; font: inherit; font-size: 12px; cursor: pointer;">Add to {{dayShort}} · Table 1</button>
+            </article>
+          </sc-for>
+        </section>
+
+        <div style="flex: 999 1 720px; min-width: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 12px;">
+          <sc-for list="{{tables}}" as="t" hint-placeholder-count="3">
+            <section aria-label="{{t.label}}" onDragOver="{{allow}}" onDrop="{{t.drop}}" style="background: #EEF2F5; border: 1px solid #D9E0E6; border-radius: 12px; padding: 10px; display: flex; flex-direction: column; gap: 8px; min-height: 620px;">
+              <div style="display: flex; justify-content: space-between; align-items: baseline; padding: 2px 4px;">
+                <h2 style="margin: 0; font-size: 15px; font-weight: 600;">{{t.label}}</h2>
+                <span style="font-size: 12px; font-weight: 600; color: {{t.endFg}};">{{t.summary}}</span>
+              </div>
+              <sc-for list="{{t.cases}}" as="c" hint-placeholder-count="3">
+                <div style="display: flex; flex-direction: column; gap: 4px;">
+                  <article draggable="true" onDragStart="{{c.dragStart}}" onDragOver="{{allow}}" onDrop="{{c.dropBefore}}" style="background: #FFFFFF; border: 1px solid {{c.bd}}; border-radius: 10px; padding: 10px; display: flex; flex-direction: column; gap: 6px; cursor: grab;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; gap: 6px;">
+                      <span style="font-family: 'IBM Plex Mono', monospace; font-size: 14px; font-weight: 500; color: #0B5E7E;">{{c.start}}–{{c.end}}</span>
+                      <div style="display: flex; gap: 2px;">
+                        <button type="button" aria-label="Move up" onClick="{{c.up}}" style="width: 28px; height: 28px; border-radius: 6px; border: 1px solid #D9E0E6; background: #FFFFFF; cursor: pointer; font: inherit; font-size: 13px;">↑</button>
+                        <button type="button" aria-label="Move down" onClick="{{c.down}}" style="width: 28px; height: 28px; border-radius: 6px; border: 1px solid #D9E0E6; background: #FFFFFF; cursor: pointer; font: inherit; font-size: 13px;">↓</button>
+                      </div>
+                    </div>
+                    <div style="display: flex; gap: 8px; align-items: center;">
+                      <div aria-hidden="true" style="width: 34px; height: 34px; border-radius: 8px; background: #E6EEF2; color: #0B5E7E; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600; flex-shrink: 0;">{{c.ini}}</div>
+                      <div style="display: flex; flex-direction: column; min-width: 0;">
+                        <span style="font-size: 14px; font-weight: 600; line-height: 1.2;">{{c.name}}</span>
+                        <span style="font-size: 12px; color: #52606D;">{{c.age}} · <span style="font-family: 'IBM Plex Mono', monospace;">{{c.code}}</span></span>
+                      </div>
+                    </div>
+                    <span style="font-size: 13px; color: #14202B;">{{c.proc}}</span>
+                    <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+                      <button type="button" aria-label="Shorten 15 minutes" onClick="{{c.minus}}" style="width: 28px; height: 28px; border-radius: 6px; border: 1px solid #C5CFD8; background: #FFFFFF; cursor: pointer; font: inherit;">−</button>
+                      <span style="font-size: 13px; font-weight: 600; min-width: 54px; text-align: center;">{{c.dur}}</span>
+                      <button type="button" aria-label="Lengthen 15 minutes" onClick="{{c.plus}}" style="width: 28px; height: 28px; border-radius: 6px; border: 1px solid #C5CFD8; background: #FFFFFF; cursor: pointer; font: inherit;">+</button>
+                      <sc-if value="{{c.adjusted}}" hint-placeholder-val="{{false}}"><span style="font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 9px; background: #E1EEF7; color: #0B4A6E;">ADJUSTED · std {{c.std}}</span></sc-if>
+                    </div>
+                    <div style="display: flex; flex-wrap: wrap; gap: 4px;">
+                      <sc-if value="{{c.oot}}" hint-placeholder-val="{{false}}"><span style="font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 9px; background: #FFF1CC; color: #5C4300;">OUT OF TOWN · {{c.town}}</span></sc-if>
+                      <sc-if value="{{c.hasFlag}}" hint-placeholder-val="{{false}}"><span style="font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 9px; background: #E9EDF1; color: #33414D;">{{c.flag}}</span></sc-if>
+                      <sc-if value="{{c.over}}" hint-placeholder-val="{{false}}"><span style="font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 9px; background: #FBE4E4; color: #8A1C1C;">ENDS AFTER 17:00</span></sc-if>
+                    </div>
+                    <button type="button" onClick="{{c.notOp}}" style="align-self: flex-start; height: 30px; padding: 0 10px; border-radius: 6px; border: 1px solid #B86A1A; background: #FFFFFF; color: #8A4B00; font: inherit; font-size: 12px; font-weight: 600; cursor: pointer;">Not operated…</button>
+                  </article>
+                  <span style="font-size: 11px; color: #6B7884; padding-left: 8px;">{{c.turnover}}</span>
+                </div>
+              </sc-for>
+              <div style="margin-top: auto; border: 1px dashed #A9B6C2; border-radius: 10px; padding: 14px; text-align: center; font-size: 13px; color: #52606D;">Drop a patient here</div>
+            </section>
+          </sc-for>
+        </div>
+      </div>
+      <p style="margin: 0; font-size: 13px; color: #52606D;">Times recalculate on every move: table start + case duration + turnover. Standard durations come from round setup; surgeons adjust per patient. Every change is logged.</p>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1200}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.drag = null;
+    this.state = {
+      day: 'mon',
+      board: {
+        mon: { t1: ['valentina', 'sofia', 'lucas'], t2: ['emma', 'luciana', 'mia'], t3: ['benjamin', 'camila'] },
+        tue: { t1: ['thiago'], t2: [], t3: [] },
+        wed: { t1: [], t2: [], t3: [] }, thu: { t1: [], t2: [], t3: [] }, fri: { t1: [], t2: [], t3: [] }
+      },
+      pool: ['jhoel', 'gael'],
+      dur: { sofia: 150, lucas: 120 },
+      flag: { thiago: 'Moved from Mon · ate before surgery' }
+    };
+  }
+  renderVals() {
+    var self = this;
+    var START = 480, CLOSE = 1020, TURN = 10;
+    var P = {
+      valentina: { name: 'Valentina Rojas Flores', ini: 'VR', age: '1 y', code: 'Q35.5', proc: 'Palatoplasty', std: 90, oot: 'Montero' },
+      sofia: { name: 'Sofía Aguilera Rocha', ini: 'SA', age: '10 mo', code: 'Q36.0', proc: 'Cheiloplasty, bilateral', std: 120 },
+      lucas: { name: 'Lucas Gutiérrez Paz', ini: 'LG', age: '2 y', code: 'Q37.4', proc: 'Palatoplasty', std: 90 },
+      emma: { name: 'Emma Salvatierra Lima', ini: 'ES', age: '1 y', code: 'Q35.3', proc: 'Palatoplasty', std: 90, oot: 'Portachuelo' },
+      luciana: { name: 'Luciana Peña Rivas', ini: 'LP', age: '5 mo', code: 'Q36.9', proc: 'Cheiloplasty + frenuloplasty', std: 90 },
+      mia: { name: 'Mía Justiniano Soria', ini: 'MJ', age: '1 y 2 mo', code: 'Q35.5', proc: 'Palatoplasty', std: 90 },
+      benjamin: { name: 'Benjamín Ortiz Arteaga', ini: 'BO', age: '7 y', code: 'Q37.5', proc: 'Oronasal fistula repair', std: 60, oot: 'Camiri' },
+      camila: { name: 'Camila Vargas', ini: 'CV', age: '4 mo', code: 'Q36.9', proc: 'Cheiloplasty', std: 90, walkin: true },
+      thiago: { name: 'Thiago Rivero Suárez', ini: 'TR', age: '6 mo', code: 'Q36.9', proc: 'Cheiloplasty', std: 90 },
+      jhoel: { name: 'Jhoel Mendoza Arce', ini: 'JM', age: '4 mo', code: 'Q37.1', proc: 'Cheiloplasty', std: 90, oot: 'Riberalta' },
+      gael: { name: 'Gael Romero Antelo', ini: 'GR', age: '6 mo', code: 'Q36.9', proc: 'Cheiloplasty', std: 90, walkin: true }
+    };
+    var DAYS = [{ id: 'mon', label: 'Mon Jan 18', s: 'Mon' }, { id: 'tue', label: 'Tue Jan 19', s: 'Tue' }, { id: 'wed', label: 'Wed Jan 20', s: 'Wed' }, { id: 'thu', label: 'Thu Jan 21', s: 'Thu' }, { id: 'fri', label: 'Fri Jan 22', s: 'Fri' }];
+    var st = this.state;
+    var clone = function (o) { return JSON.parse(JSON.stringify(o)); };
+    var fmt = function (m) { var h = Math.floor(m / 60), mm = m % 60; return (h < 10 ? '0' : '') + h + ':' + (mm < 10 ? '0' : '') + mm; };
+    var hm = function (m) { var h = Math.floor(m / 60), mm = m % 60; return (h ? h + ' h' : '') + (h && mm ? ' ' : '') + (mm || !h ? mm + ' min' : ''); };
+    var durOf = function (id) { return st.dur[id] != null ? st.dur[id] : P[id].std; };
+    var strip = function (b, pool, id) {
+      Object.keys(b).forEach(function (d) { Object.keys(b[d]).forEach(function (t) { b[d][t] = b[d][t].filter(function (x) { return x !== id; }); }); });
+      return pool.filter(function (x) { return x !== id; });
+    };
+    var place = function (day, table, beforeId) {
+      var id = self.drag; if (!id) return;
+      var b = clone(st.board); var pool = strip(b, st.pool.slice(), id);
+      var list = b[day][table];
+      var i = beforeId ? list.indexOf(beforeId) : -1;
+      if (i < 0) list.push(id); else list.splice(i, 0, id);
+      var f = Object.assign({}, st.flag); if (f[id] && f[id].indexOf('Not operated') === 0) { f[id] = f[id].replace('Not operated', 'Moved from'); }
+      self.drag = null; self.setState({ board: b, pool: pool, flag: f });
+    };
+    var allow = function (e) { e.preventDefault(); };
+    var startDrag = function (id) { return function (e) { self.drag = id; try { e.dataTransfer.setData('text/plain', id); e.dataTransfer.effectAllowed = 'move'; } catch (x) {} }; };
+    var day = st.day;
+    var dayObj = DAYS.filter(function (d) { return d.id === day; })[0];
+    var tables = ['t1', 't2', 't3'].map(function (tk, ti) {
+      var ids = st.board[day][tk];
+      var cur = START, end = START;
+      var cases = ids.map(function (id, i) {
+        var p = P[id], d = durOf(id), s = cur, e = s + d; cur = e + TURN; end = e;
+        var over = e > CLOSE;
+        var move = function (delta) { return function () { var b = clone(st.board); var l = b[day][tk]; var j = i + delta; if (j < 0 || j >= l.length) return; var tmp = l[i]; l[i] = l[j]; l[j] = tmp; self.setState({ board: b }); }; };
+        var setDur = function (delta) { return function () { var o = Object.assign({}, st.dur); o[id] = Math.max(0, d + delta); self.setState({ dur: o }); }; };
+        return {
+          name: p.name, ini: p.ini, age: p.age, code: p.code, proc: p.proc, start: fmt(s), end: fmt(e), dur: hm(d), std: hm(p.std), adjusted: d !== p.std,
+          oot: !!p.oot, town: p.oot || '', hasFlag: !!(st.flag[id] || p.walkin), flag: st.flag[id] || 'Walk-in', over: over, bd: over ? '#D64545' : '#D9E0E6',
+          turnover: i < ids.length - 1 ? '+ ' + TURN + ' min turnover' : '',
+          dragStart: startDrag(id), dropBefore: function (e) { e.preventDefault(); e.stopPropagation(); place(day, tk, id); },
+          up: move(-1), down: move(1), minus: setDur(-15), plus: setDur(15),
+          notOp: function () { var b = clone(st.board); var pool = strip(b, st.pool.slice(), id); pool.unshift(id); var f = Object.assign({}, st.flag); f[id] = 'Not operated ' + dayObj.s + ' · ate before surgery'; self.setState({ board: b, pool: pool, flag: f }); }
+        };
+      });
+      return { label: 'Table ' + (ti + 1), cases: cases, summary: ids.length ? ids.length + ' cases · ends ' + fmt(end) : 'Empty', endFg: end > CLOSE ? '#A4161A' : '#52606D', drop: function (e) { e.preventDefault(); place(day, tk, null); } };
+    });
+    var poolSorted = st.pool.slice().sort(function (a, b) { return (P[b].oot ? 1 : 0) - (P[a].oot ? 1 : 0); });
+    return {
+      allow: allow,
+      dayShort: dayObj.s,
+      days: DAYS.map(function (d) {
+        var on = d.id === day; var n = ['t1', 't2', 't3'].reduce(function (s, t) { return s + st.board[d.id][t].length; }, 0);
+        return { label: d.label, n: n, sel: on ? 'true' : 'false', bg: on ? '#0B5E7E' : '#FFFFFF', fg: on ? '#FFFFFF' : '#14202B', bd: on ? '#0B5E7E' : '#C5CFD8', pick: function () { self.setState({ day: d.id }); }, drop: function (e) { e.preventDefault(); place(d.id, 't1', null); self.setState({ day: d.id }); } };
+      }),
+      tables: tables,
+      poolCount: st.pool.length,
+      dropPool: function (e) { e.preventDefault(); var id = self.drag; if (!id) return; var b = clone(st.board); var pool = strip(b, st.pool.slice(), id); pool.push(id); self.drag = null; self.setState({ board: b, pool: pool }); },
+      pool: poolSorted.map(function (id) {
+        var p = P[id];
+        return { name: p.name, age: p.age, proc: p.proc, dur: hm(durOf(id)), oot: !!p.oot, town: p.oot || '', hasFlag: !!(st.flag[id] || p.walkin), flag: st.flag[id] || 'Walk-in', dragStart: startDrag(id), add: function () { self.drag = id; place(day, 't1', null); } };
+      })
+    };
+  }
+}
+</script>
+</body>
+</html>

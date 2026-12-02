@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Daily OR plan · print</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&amp;family=IBM+Plex+Mono:wght@500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:'IBM Plex Sans',system-ui,sans-serif;color:#111111;background:#FFFFFF}
+*{box-sizing:border-box}
+a{color:#0B5E7E}a:hover{color:#08445C}
+</style>
+</helmet>
+<div style="width: 1056px; height: 816px; background: #FFFFFF; padding: 40px 44px; display: flex; flex-direction: column; gap: 12px; overflow: hidden;">
+  <header style="display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; border-bottom: 2px solid #111111; padding-bottom: 10px;">
+    <div style="display: flex; flex-direction: column; gap: 2px;">
+      <h1 style="margin: 0; font-size: 24px; font-weight: 700;">Daily OR plan · Monday, January 18, 2027</h1>
+      <p style="margin: 0; font-size: 13px; color: #333333;">HTC Southeast · Rotary Club Sirari · [Hospital name], Santa Cruz de la Sierra · 3 tables · first case 08:00 · turnover 10 min</p>
+    </div>
+    <div style="display: flex; flex-direction: column; align-items: flex-end; gap: 4px;">
+      <span style="font-size: 16px; font-weight: 700; padding: 4px 12px; border: 2px solid #111111; border-radius: 6px;">COPY: {{copy}}</span>
+      <span style="font-size: 12px; color: #555555;">Provisional layout · waiting for HTC sample</span>
+    </div>
+  </header>
+
+  <table style="width: 100%; border-collapse: collapse; font-size: 13px;">
+    <thead>
+      <tr style="text-align: left; font-size: 12px; text-transform: uppercase; letter-spacing: 0.3px; border-bottom: 1px solid #111111;">
+        <th scope="col" style="padding: 6px 6px 6px 0; width: 82px;">Time</th>
+        <th scope="col" style="padding: 6px; width: 52px;">Photo</th>
+        <th scope="col" style="padding: 6px;">Patient</th>
+        <th scope="col" style="padding: 6px; width: 62px;">Dx</th>
+        <th scope="col" style="padding: 6px;">Procedure</th>
+        <th scope="col" style="padding: 6px;">Alerts</th>
+        <th scope="col" style="padding: 6px 0 6px 6px;">Guardian · phone</th>
+      </tr>
+    </thead>
+    <tbody>
+      <sc-for list="{{rows}}" as="r" hint-placeholder-count="11">
+        <sc-if value="{{r.isHead}}" hint-placeholder-val="{{false}}">
+          <tr><th scope="rowgroup" colspan="7" style="text-align: left; padding: 8px 0 4px; font-size: 14px; font-weight: 700; border-bottom: 1px solid #111111;">{{r.table}}</th></tr>
+        </sc-if>
+        <sc-if value="{{r.isCase}}" hint-placeholder-val="{{true}}">
+          <tr style="border-bottom: 1px solid #BBBBBB; vertical-align: middle;">
+            <td style="padding: 5px 6px 5px 0; font-family: 'IBM Plex Mono', monospace; font-size: 13px; font-weight: 500;">{{r.time}}</td>
+            <td style="padding: 5px 6px;"><div style="width: 40px; height: 40px; border: 1px solid #777777; border-radius: 4px; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; color: #333333;">{{r.ini}}</div></td>
+            <td style="padding: 5px 6px;"><div style="font-weight: 700;">{{r.name}}</div><div style="font-size: 12px; color: #333333;">{{r.meta}}</div></td>
+            <td style="padding: 5px 6px; font-family: 'IBM Plex Mono', monospace; font-size: 12px;">{{r.code}}</td>
+            <td style="padding: 5px 6px;">{{r.proc}}<div style="font-size: 12px; color: #333333;">{{r.dur}}</div></td>
+            <td style="padding: 5px 6px; font-size: 12px; font-weight: 600;">{{r.alerts}}</td>
+            <td style="padding: 5px 0 5px 6px; font-size: 12px;">{{r.guardian}}<div style="font-family: 'IBM Plex Mono', monospace;">{{r.phone}}</div></td>
+          </tr>
+        </sc-if>
+      </sc-for>
+    </tbody>
+  </table>
+
+  <footer style="margin-top: auto; display: flex; justify-content: space-between; gap: 16px; font-size: 12px; color: #444444; border-top: 1px solid #111111; padding-top: 8px;">
+    <span>Printed Sun Jan 17, 2027 · 21:40 · by [Name]. Changes after printing live in the system.</span>
+    <span>Page 1 of 1</span>
+  </footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"copy":{"editor":"enum","options":["PACU","Surgery","HTC admin","Rotary"],"default":"PACU"},"$preview":{"width":1056,"height":816}}'>
+class Component extends DCLogic {
+  renderVals() {
+    var C = [
+      { h: 'Table 1' },
+      { time: '08:00–09:30', ini: 'VR', name: 'Valentina Rojas Flores', meta: '1 y · F · 8.1 kg', code: 'Q35.5', proc: 'Palatoplasty', dur: '1 h 30', alerts: 'Out of town (Montero) · lodging', guardian: 'Mónica Flores (mother)', phone: '+591 7••• ••12' },
+      { time: '09:40–12:10', ini: 'SA', name: 'Sofía Aguilera Rocha', meta: '10 mo · F · 7.4 kg', code: 'Q36.0', proc: 'Cheiloplasty, bilateral', dur: '2 h 30 (adjusted)', alerts: '—', guardian: 'Carla Rocha (mother)', phone: '+591 7••• ••48' },
+      { time: '12:20–14:20', ini: 'LG', name: 'Lucas Gutiérrez Paz', meta: '2 y · M · 11.2 kg', code: 'Q37.4', proc: 'Palatoplasty', dur: '2 h (adjusted)', alerts: 'Allergy: [demo]', guardian: 'Javier Gutiérrez (father)', phone: '+591 6••• ••03' },
+      { h: 'Table 2' },
+      { time: '08:00–09:30', ini: 'ES', name: 'Emma Salvatierra Lima', meta: '1 y · F · 7.9 kg', code: 'Q35.3', proc: 'Palatoplasty', dur: '1 h 30', alerts: 'Out of town (Portachuelo) · lodging', guardian: 'Rocío Lima (mother)', phone: '+591 7••• ••77' },
+      { time: '09:40–11:10', ini: 'LP', name: 'Luciana Peña Rivas', meta: '5 mo · F · 6.3 kg', code: 'Q36.9', proc: 'Cheiloplasty + frenuloplasty', dur: '1 h 30', alerts: '—', guardian: 'Andrea Rivas (mother)', phone: '+591 7••• ••25' },
+      { time: '11:20–12:50', ini: 'MJ', name: 'Mía Justiniano Soria', meta: '1 y 2 mo · F · 8.8 kg', code: 'Q35.5', proc: 'Palatoplasty', dur: '1 h 30', alerts: '—', guardian: 'Patricia Soria (mother)', phone: '+591 6••• ••61' },
+      { h: 'Table 3' },
+      { time: '08:00–09:00', ini: 'BO', name: 'Benjamín Ortiz Arteaga', meta: '7 y · M · 21 kg', code: 'Q37.5', proc: 'Oronasal fistula repair', dur: '1 h', alerts: 'Out of town (Camiri) · lodging · financial', guardian: 'Rosa Arteaga (grandmother, guardian)', phone: '+591 7••• ••90' },
+      { time: '09:10–10:40', ini: 'CV', name: 'Camila Vargas', meta: '4 mo · F · 5.8 kg', code: 'Q36.9', proc: 'Cheiloplasty', dur: '1 h 30', alerts: 'Walk-in · no phone on file', guardian: 'Daniela Vargas (mother)', phone: '—' }
+    ];
+    return {
+      copy: this.props.copy ?? 'PACU',
+      rows: C.map(function (c) { return c.h ? { isHead: true, isCase: false, table: c.h } : Object.assign({ isHead: false, isCase: true }, c); })
+    };
+  }
+}
+</script>
+</body>
+</html>

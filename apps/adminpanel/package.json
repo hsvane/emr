@@ -2,7 +2,7 @@
   "name": "@mjolnir/adminpanel",
   "version": "0.1.0",
   "private": true,
-  "description": "Mjolnir administration panel (React SPA).",
+  "description": "Cleft Care EMR administration panel (React SPA).",
   "license": "MIT",
   "type": "module",
   "scripts": {

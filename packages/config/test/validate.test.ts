@@ -40,7 +40,7 @@ describe('validateConfig', () => {
     const result = validateConfig(example);
     expect(result.problems).toEqual([]);
     expect(result.warnings).toEqual([]);
-    expect(result.config?.APP_NAME).toBe('Mjolnir');
+    expect(result.config?.APP_NAME).toBe('Cleft Care EMR');
     expect(result.config?.SERVICES_API_PORT).toBe(3000);
     expect(result.config?.LOG_PRETTY).toBe(true);
   });

@@ -7,22 +7,26 @@ import { DEFAULT_LOCALE, flattenCatalog, type Catalog } from '@mjolnir/i18n';
 import enAuth from '@mjolnir/i18n/messages/en/auth.json' with { type: 'json' };
 import enErrors from '@mjolnir/i18n/messages/en/errors.json' with { type: 'json' };
 import enValidation from '@mjolnir/i18n/messages/en/validation.json' with { type: 'json' };
+import enWhatsapp from '@mjolnir/i18n/messages/en/whatsapp.json' with { type: 'json' };
 import esAuth from '@mjolnir/i18n/messages/es/auth.json' with { type: 'json' };
 import esErrors from '@mjolnir/i18n/messages/es/errors.json' with { type: 'json' };
 import esValidation from '@mjolnir/i18n/messages/es/validation.json' with { type: 'json' };
+import esWhatsapp from '@mjolnir/i18n/messages/es/whatsapp.json' with { type: 'json' };
 
-export type ServerNamespace = 'errors' | 'auth' | 'validation';
+export type ServerNamespace = 'errors' | 'auth' | 'validation' | 'whatsapp';
 
 const catalogs: Record<string, Partial<Record<ServerNamespace, Record<string, string>>>> = {
   en: {
     errors: flattenCatalog(enErrors as Catalog),
     auth: flattenCatalog(enAuth as Catalog),
     validation: flattenCatalog(enValidation as Catalog),
+    whatsapp: flattenCatalog(enWhatsapp as Catalog),
   },
   es: {
     errors: flattenCatalog(esErrors as Catalog),
     auth: flattenCatalog(esAuth as Catalog),
     validation: flattenCatalog(esValidation as Catalog),
+    whatsapp: flattenCatalog(esWhatsapp as Catalog),
   },
 };
 

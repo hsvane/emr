@@ -1,0 +1,78 @@
+# Electronic Cigarette User Example - US Core Implementation Guide v9.0.0
+
+* [**Table of Contents**](toc.md)
+* [**Artifacts Summary**](artifacts.md)
+* **Electronic Cigarette User Example**
+
+## Example Observation: Electronic Cigarette User Example
+
+| |
+| :--- |
+| *Page standards status:*[Informative](http://hl7.org/fhir/R4/versions.html#std-process) |
+
+Profile: [US Core Smoking Status Observation Profile](StructureDefinition-us-core-smokingstatus.md) version: 9.0.0
+
+**status**: Final
+
+**category**: Social History
+
+**code**: E cig use
+
+**subject**: [Amy Shaw](Patient-example.md)
+
+**effective**: 2024-01 --> (ongoing)
+
+**performer**: [Nurse Nancy RN](Practitioner-practitioner-3.md)
+
+**value**: Nicotine-filled electronic cigarette user
+
+
+
+## Resource Content
+
+```json
+{
+  "resourceType" : "Observation",
+  "id" : "e-cig-user",
+  "meta" : {
+    "profile" : ["http://hl7.org/fhir/us/core/StructureDefinition/us-core-smokingstatus|9.0.0"]
+  },
+  "status" : "final",
+  "category" : [{
+    "coding" : [{
+      "system" : "http://terminology.hl7.org/CodeSystem/observation-category",
+      "code" : "social-history",
+      "display" : "Social History"
+    }],
+    "text" : "Social History"
+  }],
+  "code" : {
+    "coding" : [{
+      "system" : "http://loinc.org",
+      "code" : "105045-9",
+      "display" : "Electronic cigarette status"
+    }],
+    "text" : "E cig use"
+  },
+  "subject" : {
+    "reference" : "Patient/example",
+    "display" : "Amy Shaw"
+  },
+  "effectivePeriod" : {
+    "start" : "2024-01"
+  },
+  "performer" : [{
+    "reference" : "Practitioner/practitioner-3",
+    "display" : "Nurse Nancy RN"
+  }],
+  "valueCodeableConcept" : {
+    "coding" : [{
+      "system" : "http://snomed.info/sct",
+      "version" : "http://snomed.info/sct/731000124108",
+      "code" : "785889008"
+    }],
+    "text" : "Nicotine-filled electronic cigarette user"
+  }
+}
+
+```

@@ -15,7 +15,7 @@ Stage 6.
 ## Tasks
 
 ### Package core (§13.2)
-- [x] `packages/integrations/src/core`: interfaces `OAuthConnector`, `MessagingConnector`, `PublishingConnector`, `WebhookVerifier`, `connectorRegistry`, typed errors (`ProviderError` with `retryable`), `MediaPolicy` skeleton.
+- [x] `packages/integrations/src/core`: interfaces `OAuthConnector`, `MessagingConnector`, `WebhookVerifier`, `connectorRegistry`, typed errors (`ProviderError` with `retryable`), `MediaPolicy` skeleton.
 - [x] `MetaGraphClient` over `undici` through `safeFetch`: version pinning, `appsecret_proof`, usage-header backoff, retries on 429/5xx, structured logging without tokens; contract tests with `MockAgent` fixtures.
 
 ### Schema (§7.5, §7.6)

@@ -21,7 +21,6 @@
     "audit": "Audit",
     "translation": "Translation",
     "inbox": "Inbox",
-    "publishing": "Publishing",
     "performance": "Performance",
     "jobs": "Jobs",
     "ai": "AI",
@@ -204,12 +203,6 @@
       "outbound_rate_limit_messenger": {
         "label": "Messenger/Instagram outbound limit (msg/s)",
         "help": "Maximum Messenger and Instagram messages sent per second for this workspace."
-      }
-    },
-    "publishing": {
-      "default_timezone": {
-        "label": "Publishing time zone",
-        "help": "Time zone used when scheduling posts."
       }
     },
     "perf": {

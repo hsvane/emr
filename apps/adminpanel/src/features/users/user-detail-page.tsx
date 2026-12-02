@@ -20,6 +20,7 @@ import { useFormatters } from '@/lib/format';
 import { userKeys, userQuery, usersApi, type User } from './api.js';
 import { AvatarField } from './avatar-field.js';
 import { UserSessions } from './user-sessions.js';
+import { UserSpecialties } from '../admin/user-specialties.js';
 import { authKeys } from '../auth/api.js';
 import { useAuth } from '../auth/session.js';
 import { rolesQuery } from '../roles/api.js';
@@ -202,6 +203,7 @@ function UserDetail({ user }: { user: User }) {
             </form>
           </CardContent>
         </Card>
+        <UserSpecialties userId={user.id} />
         {canWrite ? (
           <Card>
             <CardHeader>

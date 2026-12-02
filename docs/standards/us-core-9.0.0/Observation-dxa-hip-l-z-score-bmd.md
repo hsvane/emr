@@ -1,0 +1,79 @@
+# DXA Hip-L Z-score BMD Example - US Core Implementation Guide v9.0.0
+
+* [**Table of Contents**](toc.md)
+* [**Artifacts Summary**](artifacts.md)
+* **DXA Hip-L Z-score BMD Example**
+
+## Example Observation: DXA Hip-L Z-score BMD Example
+
+| |
+| :--- |
+| *Page standards status:*[Informative](http://hl7.org/fhir/R4/versions.html#std-process) |
+
+Profile: [US Core Observation Clinical Result Profile](StructureDefinition-us-core-observation-clinical-result.md) version: 9.0.0
+
+**status**: Final
+
+**category**: Imaging
+
+**code**: DXA Hip-L Z-score BMD
+
+**subject**: [Amy Shaw](Patient-example.md)
+
+**encounter**: Bone Scan
+
+**effective**: 2021-11-10 19:14:41-0800
+
+**performer**: [Dr Ronald Bone](Practitioner-practitioner-1.md)
+
+**value**: -0.19 Z-Score (Details: UCUM code1 = '1')
+
+
+
+## Resource Content
+
+```json
+{
+  "resourceType" : "Observation",
+  "id" : "dxa-hip-l-z-score-bmd",
+  "meta" : {
+    "profile" : ["http://hl7.org/fhir/us/core/StructureDefinition/us-core-observation-clinical-result|9.0.0"]
+  },
+  "status" : "final",
+  "category" : [{
+    "coding" : [{
+      "system" : "http://terminology.hl7.org/CodeSystem/observation-category",
+      "code" : "imaging",
+      "display" : "Imaging"
+    }],
+    "text" : "Imaging"
+  }],
+  "code" : {
+    "coding" : [{
+      "system" : "http://loinc.org",
+      "code" : "80938-4",
+      "display" : "DXA Hip-L Z-score BMD"
+    }],
+    "text" : "DXA Hip-L Z-score BMD"
+  },
+  "subject" : {
+    "reference" : "Patient/example",
+    "display" : "Amy Shaw"
+  },
+  "encounter" : {
+    "display" : "Bone Scan"
+  },
+  "effectiveDateTime" : "2021-11-10T19:14:41.088720-08:00",
+  "performer" : [{
+    "reference" : "Practitioner/practitioner-1",
+    "display" : "Dr Ronald Bone"
+  }],
+  "valueQuantity" : {
+    "value" : -0.19,
+    "unit" : "Z-Score",
+    "system" : "http://unitsofmeasure.org",
+    "code" : "1"
+  }
+}
+
+```

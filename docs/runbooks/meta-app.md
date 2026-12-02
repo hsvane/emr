@@ -1,6 +1,6 @@
 # Meta App Setup & Operations
 
-This runbook covers setting up a Meta app for Mjolnir, managing permissions, App Review, webhooks, and privacy compliance.
+This runbook covers setting up a Meta app for Cleft Care EMR, managing permissions, App Review, webhooks, and privacy compliance.
 
 ## Quick Start
 
@@ -42,14 +42,11 @@ Request these permissions in the Meta app; note the approval status for each in 
 ### Facebook Pages
 - `pages_show_list` — list pages the user can access
 - `pages_messaging` — send and receive Page messages
-- `pages_manage_posts` — publish posts to pages
-- `pages_read_engagement` — read page insights
+- `pages_read_engagement` — read Page conversations and engagement metadata
 
 ### Instagram
 - `instagram_basic` — access Instagram profile info
 - `instagram_manage_messages` — send and receive DMs
-- `instagram_content_publish` — publish to Instagram
-- `instagram_manage_insights` — read Instagram insights
 
 ### Business Management
 - `business_management` — manage business accounts, assets and webhooks
@@ -77,7 +74,7 @@ Update `APP_API_URL` in `mjolnir.config` to ensure these URLs are publicly acces
 
 ### Webhook Subscription
 
-After asset selection (OAuth → asset picker), Mjolnir subscribes to webhooks for:
+After asset selection (OAuth → asset picker), Cleft Care EMR subscribes to webhooks for:
 - WhatsApp: `messages`, `message_template_status_update`
 - Messenger: `messages`, `messaging_postbacks`, `message_reads`
 - Instagram: `messages`, `messaging_postbacks`, `message_reads`
@@ -108,7 +105,7 @@ Meta requires explicit data deletion capabilities:
 - How requests are processed (confirmation within 30 days)
 - What data is deleted (messages, contacts, conversation history)
 
-In Mjolnir, the data deletion webhook callback at `GET/POST /webhooks/meta/data-deletion` accepts deletion requests with:
+In Cleft Care EMR, the data deletion webhook callback at `GET/POST /webhooks/meta/data-deletion` accepts deletion requests with:
 ```json
 {
   "object": "user",
@@ -159,7 +156,7 @@ Tenants see only their own channels and conversations in the inbox.
 
 Meta signs webhooks with `X-Hub-Signature-256: sha256=<hmac>`.
 
-Verification (done automatically in Mjolnir):
+Verification (done automatically in Cleft Care EMR):
 ```
 1. Get raw request body as bytes
 2. Compute HMAC-SHA256(app_secret, body)
@@ -173,9 +170,9 @@ Verification (done automatically in Mjolnir):
 ### OAuth Exchange
 1. User redirects to `GET /v1/integrations/meta/authorize?type=whatsapp`
 2. Returns to `GET /v1/integrations/meta/callback?code=...&state=...`
-3. Mjolnir exchanges code for long-lived token, fetches user's assets
+3. Cleft Care EMR exchanges code for long-lived token, fetches user's assets
 4. User selects assets in panel
-5. Mjolnir creates channels and subscribes to webhooks
+5. Cleft Care EMR creates channels and subscribes to webhooks
 
 ### Token Expiry Check (Daily Cron)
 - Cron: `channels.token_check` (runs daily, tenant-scoped)

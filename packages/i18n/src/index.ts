@@ -22,9 +22,15 @@ export const NAMESPACES = [
   'platform',
   'inbox',
   'channels',
-  'publishing',
   'ai',
   'translations',
+  'whatsapp',
+  'patients',
+  'rounds',
+  'admin',
+  'reports',
+  'chart',
+  'surgery',
 ] as const;
 export type Namespace = (typeof NAMESPACES)[number];
 

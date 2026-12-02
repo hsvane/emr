@@ -3,10 +3,8 @@
  *
  * - `OAuthConnector`: authorization and asset listing/subscription
  * - `MessagingConnector`: send and receive messages, manage templates
- * - `PublishingConnector`: publish content (Stage 8)
  * - `WebhookVerifier`: verify inbound webhook signatures
  * - `ProviderError`: structured error with retryability
- * - `MediaPolicy`: asset validation (Stage 8 full implementation)
  * - `connectorRegistry`: factory to get a connector by provider, capability and channel type
  */
 
@@ -210,30 +208,6 @@ export interface ChannelRecord {
 }
 
 /**
- * Publishing (Stage 8): a provider can publish content to Pages, Instagram, etc.
- * Skeleton here; full implementation in Stage 8.
- */
-export interface PublishingConnector {
-  publish(channel: ChannelRecord, post: Record<string, unknown>): Promise<PublishResult>;
-  delete(channel: ChannelRecord, externalId: string): Promise<void>;
-  insights?(channel: ChannelRecord, externalId: string): Promise<Insights>;
-}
-
-export interface PublishResult {
-  externalId: string;
-  url?: string;
-}
-
-export interface Insights {
-  impressions?: number;
-  reach?: number;
-  engagement?: number;
-  likes?: number;
-  comments?: number;
-  saves?: number;
-}
-
-/**
  * Verifies inbound webhook signatures and challenge strings.
  */
 export interface WebhookVerifier {
@@ -267,54 +241,10 @@ export class ProviderError extends Error {
 }
 
 /**
- * The publishing surface a media asset is validated against; limits differ per surface
- * (spec §13.7 "MediaPolicy per target type").
- */
-export type PublishingTargetType =
-  'facebook_feed' | 'instagram_feed' | 'instagram_carousel_item' | 'instagram_reel';
-
-/** Media metadata as probed by the caller (apps/api, from the stored file); no network access here. */
-export interface MediaAsset {
-  mimeType: string;
-  size: number;
-  width?: number;
-  height?: number;
-  durationMs?: number;
-}
-
-/**
- * A single policy violation, as a catalog key + interpolation params rather than pre-localized
- * text: this package cannot import `apps/api`'s `t()` (a package boundary, same reason
- * `GraphFetch` is injected instead of importing `safeFetch`), so the caller resolves
- * `t(ctx.locale, 'validation', "media.${code}", params)` against `packages/i18n` (CLAUDE.md rule 9).
- */
-export interface MediaPolicyViolation {
-  code: string;
-  params?: Record<string, string | number>;
-}
-
-/** Thrown by `MediaPolicy.validate`; carries every violation found, not just the first. */
-export class MediaPolicyError extends Error {
-  constructor(readonly violations: MediaPolicyViolation[]) {
-    super(`Media policy violation: ${violations.map((v) => v.code).join(', ')}`);
-    this.name = 'MediaPolicyError';
-  }
-}
-
-/**
- * Policies for media uploads and attachments. Validates format, size, dimensions/aspect ratio
- * and duration for a given publishing target type (spec §13.7).
- */
-export interface MediaPolicy {
-  /** Returns every violation found; an empty array means the asset is acceptable for `targetType`. */
-  validate(targetType: PublishingTargetType, asset: MediaAsset): MediaPolicyViolation[];
-}
-
-/**
  * Connector registry: get a connector by provider, capability and channel type.
  */
 export interface ConnectorRegistry {
-  get<T extends 'oauth' | 'messaging' | 'publishing'>(
+  get<T extends 'oauth' | 'messaging'>(
     provider: string,
     capability: T,
     type: string,
@@ -322,9 +252,7 @@ export interface ConnectorRegistry {
     ? OAuthConnector
     : T extends 'messaging'
       ? MessagingConnector
-      : T extends 'publishing'
-        ? PublishingConnector
-        : never;
+      : never;
 }
 
 /**
@@ -348,7 +276,7 @@ export class DefaultConnectorRegistry implements ConnectorRegistry {
     }
   }
 
-  get<T extends 'oauth' | 'messaging' | 'publishing'>(
+  get<T extends 'oauth' | 'messaging'>(
     provider: string,
     capability: T,
     type: string,
@@ -356,9 +284,7 @@ export class DefaultConnectorRegistry implements ConnectorRegistry {
     ? OAuthConnector
     : T extends 'messaging'
       ? MessagingConnector
-      : T extends 'publishing'
-        ? PublishingConnector
-        : never {
+      : never {
     const connector = this.connectors.get(provider)?.get(capability)?.get(type);
     if (!connector) {
       throw new Error(`No connector found for ${provider}/${capability}/${type}`);
