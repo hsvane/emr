@@ -16,7 +16,8 @@
     "yours": "Your station on this device",
     "placeholder": "Choose…",
     "supervisor": "Supervisor",
-    "device_hint": "Saved on this device only: every computer or phone keeps its own station."
+    "device_hint": "Saved on this device only: every computer or phone keeps its own station.",
+    "circuit": "Circuit"
   },
   "stats": {
     "not_arrived": "Not arrived",
@@ -113,5 +114,21 @@
     "unlink_card": "Unlink",
     "general": "General data",
     "stations": "Station status"
+  },
+  "circuit": {
+    "title": "Circuit",
+    "go_to": "Send the patient to",
+    "next": "Next",
+    "missing_one": "{{count}} station missing",
+    "missing_other": "{{count}} stations missing",
+    "skipped_one": "Skipped {{count}} required station",
+    "skipped_other": "Skipped {{count}} required stations",
+    "done": "All stations done.",
+    "optional": "(optional)",
+    "state": {
+      "covered": "Done",
+      "missing": "Missing",
+      "skipped": "Skipped"
+    }
   }
 }

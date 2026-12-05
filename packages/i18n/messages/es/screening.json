@@ -16,7 +16,8 @@
     "yours": "Tu estación en este equipo",
     "placeholder": "Elegir…",
     "supervisor": "Supervisor",
-    "device_hint": "Se guarda solo en este equipo: cada computadora o celular tiene su propia estación."
+    "device_hint": "Se guarda solo en este equipo: cada computadora o celular tiene su propia estación.",
+    "circuit": "Circuito"
   },
   "stats": {
     "not_arrived": "No llegaron",
@@ -113,5 +114,21 @@
     "unlink_card": "Desvincular",
     "general": "Datos generales",
     "stations": "Estado de las estaciones"
+  },
+  "circuit": {
+    "title": "Circuito",
+    "go_to": "Enviar al paciente a",
+    "next": "Sigue",
+    "missing_one": "Falta {{count}} estación",
+    "missing_other": "Faltan {{count}} estaciones",
+    "skipped_one": "Se saltó {{count}} estación requerida",
+    "skipped_other": "Se saltó {{count}} estaciones requeridas",
+    "done": "Pasó por todas las estaciones.",
+    "optional": "(opcional)",
+    "state": {
+      "covered": "Pasó",
+      "missing": "Falta",
+      "skipped": "Se saltó"
+    }
   }
 }

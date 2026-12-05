@@ -36,7 +36,8 @@ import { cn } from '@/lib/utils';
 
 import { entryQuery, screeningApi, screeningKeys, type ScreeningEntry } from './api';
 import { unlockAudio } from './beep';
-import { SUPERVISOR } from './device';
+import { CircuitPanel } from './circuit-panel';
+import { CIRCUIT, SUPERVISOR } from './device';
 import { GeneralDataForm } from './general-form';
 import { useStationLabel, useValidStation } from './station-hooks';
 import { StationPicker } from './station-picker';
@@ -74,6 +75,12 @@ export function ScreeningPatientPage() {
         <section className="min-w-0 space-y-4">
           {!station ? (
             <StationPicker round={entry.data.round} />
+          ) : station === CIRCUIT ? (
+            card.visitId ? (
+              <CircuitPanel entry={entry.data} />
+            ) : (
+              <p className="rounded-lg border p-4 text-sm">{t('not_in_screening')}</p>
+            )
           ) : !card.visitId ? (
             <NotInScreening round={entry.data.round} card={card} />
           ) : station === SUPERVISOR ? (

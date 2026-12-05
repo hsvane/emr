@@ -7,7 +7,7 @@ import { Select } from '@/components/ui/input';
 import { useAuth } from '@/features/auth/session';
 import { cn } from '@/lib/utils';
 
-import { SUPERVISOR, useDeviceStation } from './device';
+import { CIRCUIT, SUPERVISOR, useDeviceStation } from './device';
 import { useStationLabel } from './station-hooks';
 
 export function StationPicker({ round, className }: { round: Round; className?: string }) {
@@ -20,7 +20,9 @@ export function StationPicker({ round, className }: { round: Round; className?: 
   // A station removed from the round (or Supervisor without the permission) counts as unchosen.
   const valid =
     station !== null &&
-    ((station === SUPERVISOR && supervisor) || active.some((s) => s.code === station));
+    (station === CIRCUIT ||
+      (station === SUPERVISOR && supervisor) ||
+      active.some((s) => s.code === station));
   const value = valid ? station : '';
 
   return (
@@ -48,6 +50,7 @@ export function StationPicker({ round, className }: { round: Round; className?: 
       >
         <option value="">{t('station.placeholder')}</option>
         {supervisor ? <option value={SUPERVISOR}>{label(SUPERVISOR)}</option> : null}
+        <option value={CIRCUIT}>{label(CIRCUIT)}</option>
         {active.map((s) => (
           <option key={s.code} value={s.code}>
             {label(s.code)}

@@ -6,6 +6,8 @@ import { useCallback, useSyncExternalStore } from 'react';
 
 /** The Supervisor station: outside the circuit, never a round station code (those match `Code`). */
 export const SUPERVISOR = '@supervisor';
+/** The Circuit station: read-only guide that shows where a patient goes next (always offered). */
+export const CIRCUIT = '@circuit';
 
 const ROUND_KEY = 'emr.screening.round';
 const stationKey = (roundId: string) => `emr.screening.station.${roundId}`;
