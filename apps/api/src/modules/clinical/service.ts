@@ -164,7 +164,7 @@ export async function createNote(
     bodyLocale: locale,
     encounterDate: body.encounterDate ?? today(),
     roundId: body.roundId ?? null,
-    specialistName: other ? (body.specialistName?.trim() ?? null) : null,
+    specialistName: body.specialistName?.trim() || null,
     specialtyLabel: other ? (body.specialtyLabel?.trim() ?? null) : null,
     createdAt: now,
     updatedAt: now,
@@ -211,9 +211,7 @@ export async function updateNote(
     ...(body.title !== undefined ? { title: body.title } : {}),
     ...(body.body !== undefined ? { body: body.body, bodyLocale: locale } : {}),
     ...(body.encounterDate !== undefined ? { encounterDate: body.encounterDate } : {}),
-    ...(before.specialtyCode === OTHER_SPECIALTY && body.specialistName?.trim()
-      ? { specialistName: body.specialistName.trim() }
-      : {}),
+    ...(body.specialistName?.trim() ? { specialistName: body.specialistName.trim() } : {}),
     ...(before.specialtyCode === OTHER_SPECIALTY && body.specialtyLabel?.trim()
       ? { specialtyLabel: body.specialtyLabel.trim() }
       : {}),
@@ -690,7 +688,7 @@ export async function timeline(
           ? [note.specialtyLabel, note.title].filter(Boolean).join(' · ')
           : (note.title ?? note.noteType),
       detail: note.body ? note.body.slice(0, 280) : null,
-      actorName: note.specialtyCode === OTHER_SPECIALTY ? (note.specialistName ?? author) : author,
+      actorName: note.specialistName ?? author,
     })),
     ...s.obs.map((o) => ({
       id: o.id,

@@ -50,7 +50,12 @@ function NoteDialog({
   const add = useAddNote(patientId);
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
-  const [noteType, setNoteType] = useState<(typeof NOTE_TYPES)[number]>('progress');
+  const [specialist, setSpecialist] = useState('');
+  // Screening: a consult is an evaluation, and the professional is named (shared volunteer user).
+  const screening = roundId !== undefined;
+  const [noteType, setNoteType] = useState<(typeof NOTE_TYPES)[number]>(
+    screening ? 'evaluation' : 'progress',
+  );
   const [date, setDate] = useState(todayIso());
   return (
     <FormDialog
@@ -62,11 +67,13 @@ function NoteDialog({
       title={t('note_new')}
       onSubmit={() =>
         body.trim() !== '' &&
+        (!screening || specialist.trim() !== '') &&
         add.mutate(
           {
             specialtyCode,
             noteType,
             body: body.trim(),
+            ...(specialist.trim() ? { specialistName: specialist.trim() } : {}),
             ...(title.trim() ? { title: title.trim() } : {}),
             ...(date ? { encounterDate: date } : {}),
             ...(roundId ? { roundId } : {}),
@@ -75,6 +82,7 @@ function NoteDialog({
             onSuccess: () => {
               setTitle('');
               setBody('');
+              setSpecialist('');
               onOpenChange(false);
               onSaved?.();
             },
@@ -105,6 +113,19 @@ function NoteDialog({
           {(props) => <DatePicker id={props.id} mode="date" value={date} onChange={setDate} />}
         </Field>
       </div>
+      <Field label={t('note_specialist')}>
+        {(props) => (
+          <Input
+            {...props}
+            className={controlClass}
+            maxLength={200}
+            required={screening}
+            autoComplete="name"
+            value={specialist}
+            onChange={(event) => setSpecialist(event.target.value)}
+          />
+        )}
+      </Field>
       <Field label={t('note_title')}>
         {(props) => (
           <Input
@@ -214,10 +235,13 @@ export function SpecialtyTab({
   translate,
   roundId,
   onSaved,
+  autoOpenNote = false,
 }: {
   chart: PatientChart;
   specialtyCode: string;
   label: string;
+  /** Screening section: open "New note" right away (the station's consult). */
+  autoOpenNote?: boolean;
   /** Viewer language to request translated notes in, or `''` when translation is off. */
   translate: string;
   /** Screening section: records are tagged with the round and `onSaved` covers the station. */
@@ -230,9 +254,9 @@ export function SpecialtyTab({
   const id = chart.patient.id;
   const notes = useQuery(notesQuery(id, translate));
   const observations = useQuery(observationsQuery(id));
-  const [noteOpen, setNoteOpen] = useState(false);
-  const [observationOpen, setObservationOpen] = useState(false);
   const canEdit = chart.editableSpecialties.includes(specialtyCode);
+  const [noteOpen, setNoteOpen] = useState(autoOpenNote && canEdit);
+  const [observationOpen, setObservationOpen] = useState(false);
 
   const own = (notes.data ?? []).filter((n: ClinicalNote) => n.specialtyCode === specialtyCode);
   const measures = (observations.data ?? []).filter((o) => o.specialtyCode === specialtyCode);
@@ -269,7 +293,9 @@ export function SpecialtyTab({
                   </h3>
                   <span className="text-xs text-muted-foreground">
                     {fmt.wall.date(note.encounterDate)}
-                    {note.authorName ? ` · ${note.authorName}` : ''}
+                    {(note.specialistName ?? note.authorName)
+                      ? ` · ${note.specialistName ?? note.authorName}`
+                      : ''}
                   </span>
                 </div>
                 <TranslatableText

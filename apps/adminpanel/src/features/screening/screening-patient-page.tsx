@@ -273,6 +273,7 @@ function StationSection({
         translate={translate}
         roundId={entry.round.id}
         onSaved={onSaved}
+        autoOpenNote={!already}
       />
     );
 

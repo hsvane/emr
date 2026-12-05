@@ -107,6 +107,7 @@
   "note_new": "Nueva nota",
   "note_new_for": "Nueva nota de {{specialty}}",
   "note_type": "Tipo",
+  "note_specialist": "Nombre del profesional",
   "note_title": "Título (opcional)",
   "note_body": "Nota",
   "encounter_date": "Fecha",
