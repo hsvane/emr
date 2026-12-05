@@ -13,6 +13,7 @@ import {
   CardBody,
   CardLookupParams,
   CoverBody,
+  StationStateBody,
   CreateRoundBody,
   DailyPlan,
   DailyPlanQuery,
@@ -291,6 +292,21 @@ const roundsRoutes: FastifyPluginAsyncTypebox = async (app) => {
       },
     },
     async (request) => screening.setCard(request, urls, request.params.id, request.body),
+  );
+
+  app.put(
+    '/v1/screening-visits/:id/station-state',
+    {
+      config: { permission: 'screening.supervise' },
+      schema: {
+        tags,
+        summary: 'Mark a station of a visit as covered or pending (Supervisor)',
+        params: IdParams,
+        body: StationStateBody,
+        response: { 200: ScreeningEntry, ...errorResponses },
+      },
+    },
+    async (request) => screening.setStationState(request, urls, request.params.id, request.body),
   );
 
   app.post(

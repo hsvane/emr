@@ -7,7 +7,7 @@
  * carries a pre-printed card whose code is linked to their visit for this round only (the card
  * is reused in later rounds). Saving a station's data "covers" it and moves the patient on.
  */
-import { and, eq, isNull } from 'drizzle-orm';
+import { and, eq, isNotNull, isNull } from 'drizzle-orm';
 import type { FastifyRequest } from 'fastify';
 
 import { newId, type Db } from '@mjolnir/db';
@@ -18,6 +18,7 @@ import {
   type ArriveBody,
   type CardBody,
   type CoverBody,
+  type StationStateBody,
   type ScreeningBoard,
   type ScreeningCard,
   type ScreeningEntry,
@@ -290,6 +291,85 @@ export async function setCard(
       after: { cardCode },
     });
   });
+  return entry(ctx, urls, round, visit.patientId, ctx.db.write);
+}
+
+/**
+ * The Supervisor corrects a station of a patient: covered (as if its data were saved, without
+ * moving the patient) or pending again (its finished events are removed; the audit entry keeps
+ * them). The patient's current station is left alone.
+ */
+export async function setStationState(
+  request: FastifyRequest,
+  urls: UrlDeps,
+  visitId: string,
+  body: StationStateBody,
+): Promise<ScreeningEntry> {
+  const ctx = request.ctx;
+  const visit = await findVisit(ctx.db.write, visitId);
+  if (!visit) throw new AppError({ status: 404, code: 'not_found' });
+  const round = await roundInScope(ctx, visit.roundId, ctx.db.write);
+  await patientInScope(ctx, visit.patientId, ctx.db.write);
+  const stations = (await stationsOf(ctx.db.write, [visit.roundId])).get(visit.roundId) ?? [];
+  if (!stations.some((station) => station.code === body.stationCode)) {
+    throw fieldError('/body/stationCode', 'unknown_code', body.stationCode);
+  }
+  const wasCovered = ((await coveredStations(ctx.db.write, [visitId])).get(visitId) ?? []).includes(
+    body.stationCode,
+  );
+  if (wasCovered !== body.covered) {
+    await ctx.db.transaction(async (tx) => {
+      const now = new Date();
+      const ofStation = and(
+        eq(screeningStationEvents.visitId, visitId),
+        eq(screeningStationEvents.stationCode, body.stationCode),
+      );
+      if (body.covered) {
+        const [open] = await tx
+          .select({ id: screeningStationEvents.id })
+          .from(screeningStationEvents)
+          .where(and(ofStation, isNull(screeningStationEvents.finishedAt)))
+          .limit(1);
+        if (open) {
+          await tx
+            .update(screeningStationEvents)
+            .set({ finishedAt: now, userId: actorId(ctx) })
+            .where(eq(screeningStationEvents.id, open.id));
+        } else {
+          await tx.insert(screeningStationEvents).values({
+            id: newId(),
+            visitId,
+            stationCode: body.stationCode,
+            userId: actorId(ctx),
+            startedAt: now,
+            finishedAt: now,
+            notes: null,
+          });
+        }
+      } else {
+        const removed = await tx
+          .select()
+          .from(screeningStationEvents)
+          .where(and(ofStation, isNotNull(screeningStationEvents.finishedAt)));
+        await tx
+          .delete(screeningStationEvents)
+          .where(and(ofStation, isNotNull(screeningStationEvents.finishedAt)));
+        await ctx.audit({
+          action: 'screening.station_events.delete',
+          entityType: 'screening_visit',
+          entityId: visitId,
+          before: { events: removed },
+        });
+      }
+      await ctx.audit({
+        action: 'screening.station_state',
+        entityType: 'screening_visit',
+        entityId: visitId,
+        before: { station: body.stationCode, covered: wasCovered },
+        after: { station: body.stationCode, covered: body.covered },
+      });
+    });
+  }
   return entry(ctx, urls, round, visit.patientId, ctx.db.write);
 }
 

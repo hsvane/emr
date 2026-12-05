@@ -22,6 +22,7 @@ import { fieldErrorsOf } from '@/lib/request';
 import { cn } from '@/lib/utils';
 
 import { patientKeys, patientsApi } from './api.js';
+import { CityInput } from './city-input';
 import { activeEntries, catalogQuery, labelOf, organizationsQuery } from '../emr/api.js';
 import { useOrg } from '../emr/org-context.js';
 import { roundQuery } from '../rounds/api.js';
@@ -51,6 +52,8 @@ interface FormValues {
   country: string;
   regionCode: string;
   municipalityCode: string;
+  cityName: string;
+  locality: string;
   neighborhoodReference: string;
   addressLine: string;
   contacts: ContactValues[];
@@ -91,6 +94,8 @@ function toBody(values: FormValues): unknown {
     country: values.country,
     regionCode: orNull(values.regionCode),
     municipalityCode: orNull(values.municipalityCode),
+    cityName: values.municipalityCode ? null : orNull(values.cityName),
+    locality: orNull(values.locality),
     neighborhoodReference: orNull(values.neighborhoodReference),
     addressLine: orNull(values.addressLine),
     needsLodging: values.needsLodging,
@@ -198,6 +203,8 @@ export function NewPatientPage() {
       country: 'BO',
       regionCode: '',
       municipalityCode: '',
+      cityName: '',
+      locality: '',
       neighborhoodReference: '',
       addressLine: '',
       // The first contact starts as the legal guardian (the usual case: a parent registers).
@@ -216,6 +223,7 @@ export function NewPatientPage() {
   const birthDate = watch('birthDate');
   const country = watch('country');
   const regionCode = watch('regionCode');
+  const cityValue = { code: watch('municipalityCode'), name: watch('cityName') };
   const watchedContacts = watch('contacts');
 
   const age = useMemo(() => {
@@ -487,18 +495,27 @@ export function NewPatientPage() {
             )}
           </Field>
         </div>
-        <Field label={t('new.municipality')} error={fieldError('municipalityCode')}>
-          {(props) => (
-            <Select className="min-h-11" {...props} {...register('municipalityCode')}>
-              <option value="">{t('new.choose')}</option>
-              {municipalityOptions.map((entry) => (
-                <option key={entry.code} value={entry.code}>
-                  {labelOf(entry.labels, i18n.language, entry.code)}
-                </option>
-              ))}
-            </Select>
-          )}
-        </Field>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label={t('new.municipality')} error={fieldError('municipalityCode')}>
+            {(props) => (
+              <CityInput
+                id={props.id}
+                value={cityValue}
+                options={municipalityOptions}
+                locale={i18n.language}
+                onChange={(city) => {
+                  setValue('municipalityCode', city.code);
+                  setValue('cityName', city.name);
+                }}
+              />
+            )}
+          </Field>
+          <Field label={t('new.locality')} error={fieldError('locality')}>
+            {(props) => (
+              <Input className="min-h-11" maxLength={200} {...props} {...register('locality')} />
+            )}
+          </Field>
+        </div>
         <Field label={t('new.neighborhood')} error={fieldError('neighborhoodReference')}>
           {(props) => (
             <Input className="min-h-11" {...props} {...register('neighborhoodReference')} />

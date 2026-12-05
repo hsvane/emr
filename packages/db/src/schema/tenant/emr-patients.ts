@@ -63,6 +63,10 @@ export const patients = t.table(
     country: t.text('country', { length: 2 }).notNull(),
     regionCode: t.text('region_code', { length: 16 }),
     municipalityCode: t.text('municipality_code', { length: 64 }),
+    /** FHIR `address.city` as typed when the city is not in the municipality catalog. */
+    cityName: t.text('city_name', { length: 200 }),
+    /** Town, community or locality within the municipality (FHIR `address.district`), free text. */
+    locality: t.text('locality', { length: 200 }),
     addressLine: t.text('address_line', { length: 300 }),
     neighborhoodReference: t.text('neighborhood_reference', { length: 300 }),
     postalCode: t.text('postal_code', { length: 20 }),

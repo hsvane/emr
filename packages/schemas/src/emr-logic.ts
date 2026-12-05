@@ -248,7 +248,10 @@ const STATION_SECTIONS: Record<string, FixedChartSection> = {
  * Section of a station without an explicit one: the built-in mapping, else the specialty with
  * the same code, else "Other specialties".
  */
-export function defaultChartSection(stationCode: string, specialtyCodes: readonly string[]): string {
+export function defaultChartSection(
+  stationCode: string,
+  specialtyCodes: readonly string[],
+): string {
   return (
     STATION_SECTIONS[stationCode] ??
     (specialtyCodes.includes(stationCode) ? stationCode : OTHER_SPECIALTY)

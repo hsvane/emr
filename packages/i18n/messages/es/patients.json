@@ -91,7 +91,7 @@
     "identifier_value": "Número de documento",
     "country": "País",
     "region": "Departamento / región",
-    "municipality": "Municipio",
+    "municipality": "Ciudad / municipio",
     "neighborhood": "Barrio / comunidad y referencia",
     "address": "Calle y número",
     "guardian_hint": "Menores de 18: se requiere al menos un tutor legal para guardar.",
@@ -112,6 +112,7 @@
     "needs_financial": "Necesita ayuda económica",
     "support_notes": "Qué se entregó",
     "clinical_later": "El diagnóstico de fisura, las fotos clínicas, los documentos firmados y los próximos pasos los carga después el equipo clínico desde la ficha. El paciente inicia como Candidato con una evaluación en el tamizaje pendiente.",
-    "submit": "Guardar paciente"
+    "submit": "Guardar paciente",
+    "locality": "Localidad / comunidad"
   }
 }

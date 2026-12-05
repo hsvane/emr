@@ -32,6 +32,7 @@ import { SpecialtyTab } from '@/features/chart/specialty-tab';
 import { roundKeys } from '@/features/rounds/api';
 import { HoldDialog } from '@/features/rounds/screening-tab';
 import { baseLanguage } from '@/features/translations/display';
+import { cn } from '@/lib/utils';
 
 import { entryQuery, screeningApi, screeningKeys, type ScreeningEntry } from './api';
 import { unlockAudio } from './beep';
@@ -322,6 +323,11 @@ function SupervisorPanel({ entry, chart }: { entry: ScreeningEntry; chart: Patie
     mutationFn: () => screeningApi.approve(visitId),
     onSuccess: () => refresh(),
   });
+  const stationState = useMutation({
+    mutationFn: (args: { stationCode: string; covered: boolean }) =>
+      screeningApi.setStationState(visitId, args.stationCode, args.covered),
+    onSuccess: (next) => refresh(next),
+  });
   const relink = useMutation({
     mutationFn: (value: string | null) => screeningApi.setCard(visitId, value),
     onSuccess: (next) => refresh(next),
@@ -363,6 +369,44 @@ function SupervisorPanel({ entry, chart }: { entry: ScreeningEntry; chart: Patie
             </Button>
           </div>
         ) : null}
+      </section>
+
+      <section className="space-y-3 rounded-lg border p-4">
+        <h3 className="font-semibold">{t('supervisor.stations')}</h3>
+        <ul className="divide-y">
+          {entry.round.stations
+            .filter((s) => s.active)
+            .map((s) => {
+              const covered = card.coveredStations.includes(s.code);
+              return (
+                <li key={s.code} className="flex flex-wrap items-center justify-between gap-2 py-2">
+                  <span className="text-sm">
+                    {label(s.code)}
+                    {card.stationCode === s.code ? ` · ${t('cell.here')}` : ''}
+                  </span>
+                  <Select
+                    aria-label={label(s.code)}
+                    className={cn(
+                      'min-h-11 w-auto',
+                      covered && 'border-emerald-600 text-emerald-700 dark:text-emerald-400',
+                    )}
+                    value={covered ? 'covered' : 'pending'}
+                    disabled={stationState.isPending}
+                    onChange={(e) =>
+                      stationState.mutate({
+                        stationCode: s.code,
+                        covered: e.target.value === 'covered',
+                      })
+                    }
+                  >
+                    <option value="pending">{t('cell.pending')}</option>
+                    <option value="covered">{t('cell.covered')}</option>
+                  </Select>
+                </li>
+              );
+            })}
+        </ul>
+        <ErrorAlert error={stationState.error} />
       </section>
 
       <section className="space-y-3 rounded-lg border p-4">

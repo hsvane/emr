@@ -198,6 +198,13 @@ export type CardBody = Static<typeof CardBody>;
 export const CoverBody = Type.Object({ stationCode: Code }, { additionalProperties: false });
 export type CoverBody = Static<typeof CoverBody>;
 
+/** The Supervisor marks a station of a patient as covered or pending, without moving them. */
+export const StationStateBody = Type.Object(
+  { stationCode: Code, covered: Type.Boolean() },
+  { additionalProperties: false },
+);
+export type StationStateBody = Static<typeof StationStateBody>;
+
 export const CardLookupParams = Type.Object({ id: Id, code: CardCode });
 
 /** One patient of the Screening section (a scanned card, or a row of the dashboard). */

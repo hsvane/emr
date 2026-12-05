@@ -111,6 +111,7 @@
     "card": "QR card",
     "link_card": "Link card",
     "unlink_card": "Unlink",
-    "general": "General data"
+    "general": "General data",
+    "stations": "Station status"
   }
 }

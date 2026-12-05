@@ -105,6 +105,8 @@ export function toPatient(
     country: row.country,
     regionCode: row.regionCode,
     municipalityCode: row.municipalityCode,
+    cityName: row.cityName,
+    locality: row.locality,
     addressLine: row.addressLine,
     neighborhoodReference: row.neighborhoodReference,
     postalCode: row.postalCode,
@@ -386,6 +388,7 @@ export async function summarize(
       nextStep: step ? toNextStep(step.step, step.assignee, options.on) : null,
       lastDone,
       municipalityCode: row.municipalityCode,
+      cityName: row.cityName,
       outOfTown: isOutOfTown(row, city),
       support: {
         lodging: row.needsLodging,

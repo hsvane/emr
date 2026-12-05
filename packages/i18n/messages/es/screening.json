@@ -111,6 +111,7 @@
     "card": "Tarjeta QR",
     "link_card": "Vincular tarjeta",
     "unlink_card": "Desvincular",
-    "general": "Datos generales"
+    "general": "Datos generales",
+    "stations": "Estado de las estaciones"
   }
 }

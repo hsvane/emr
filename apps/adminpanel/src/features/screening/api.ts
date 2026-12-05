@@ -53,6 +53,13 @@ export const screeningApi = {
         body: { cardCode },
       }),
     ),
+  setStationState: (visitId: string, stationCode: string, covered: boolean) =>
+    request(
+      api.PUT('/v1/screening-visits/{id}/station-state', {
+        params: { path: { id: visitId } },
+        body: { stationCode, covered },
+      }),
+    ),
   move: (visitId: string, toStation: string) =>
     request(
       api.POST('/v1/screening-visits/{id}/advance', {

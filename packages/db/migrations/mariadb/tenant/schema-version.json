@@ -9,5 +9,6 @@
   "0007_emr_core": 11,
   "0008_icd10_search_text": 12,
   "0009_round_optional_surgery_dates": 13,
-  "0010_screening_section": 14
+  "0010_screening_section": 14,
+  "0011_patient_city_locality": 15
 }

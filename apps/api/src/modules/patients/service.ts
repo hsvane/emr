@@ -536,6 +536,8 @@ export async function create(
       country: body.country,
       regionCode: body.regionCode ?? null,
       municipalityCode: body.municipalityCode ?? null,
+      cityName: body.cityName?.trim() || null,
+      locality: body.locality?.trim() || null,
       addressLine: body.addressLine ?? null,
       neighborhoodReference: body.neighborhoodReference ?? null,
       postalCode: body.postalCode ?? null,

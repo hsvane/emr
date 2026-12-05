@@ -400,7 +400,7 @@ export function PatientsPage() {
                             {row.municipalityCode
                               ? (municipalityLabels.get(row.municipalityCode) ??
                                 row.municipalityCode)
-                              : '—'}
+                              : (row.cityName ?? '—')}
                           </span>
                           {row.outOfTown ? (
                             <FlagBadge tone="out_of_town">{t('out_of_town')}</FlagBadge>

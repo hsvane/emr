@@ -1095,6 +1095,15 @@ export const manifest: IsolationEntry[] = [
     snapshot: roundSnapshot('screening'),
   },
   {
+    method: 'PUT',
+    url: '/v1/screening-visits/:id/station-state',
+    factory: async (t, tenant) => ({
+      ...(await aVisit(t, tenant)),
+      body: { stationCode: 'registration', covered: true },
+    }),
+    snapshot: roundSnapshot('screening'),
+  },
+  {
     method: 'POST',
     url: '/v1/screening-visits/:id/cover',
     factory: async (t, tenant) => ({

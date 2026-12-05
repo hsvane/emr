@@ -19,6 +19,7 @@ import { Input, Select, Textarea } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { chartKeys } from '@/features/chart/api';
 import { activeEntries, catalogQuery, labelOf } from '@/features/emr/api';
+import { CityInput } from '@/features/patients/city-input';
 import { api } from '@/lib/api';
 import { todayIso } from '@/lib/format';
 import { request } from '@/lib/request';
@@ -84,7 +85,11 @@ export function GeneralDataForm({
   const [birthDate, setBirthDate] = useState(patient.birthDate);
   const [sex, setSex] = useState(patient.sex);
   const [regionCode, setRegionCode] = useState(patient.regionCode ?? '');
-  const [municipalityCode, setMunicipalityCode] = useState(patient.municipalityCode ?? '');
+  const [city, setCity] = useState({
+    code: patient.municipalityCode ?? '',
+    name: patient.cityName ?? '',
+  });
+  const [locality, setLocality] = useState(patient.locality ?? '');
   const [neighborhood, setNeighborhood] = useState(patient.neighborhoodReference ?? '');
   const [addressLine, setAddressLine] = useState(patient.addressLine ?? '');
   const [needsLodging, setNeedsLodging] = useState(patient.support.lodging);
@@ -153,7 +158,9 @@ export function GeneralDataForm({
             sex,
             country: patient.country,
             regionCode: orNull(regionCode),
-            municipalityCode: orNull(municipalityCode),
+            municipalityCode: orNull(city.code),
+            cityName: city.code ? null : orNull(city.name),
+            locality: orNull(locality),
             neighborhoodReference: orNull(neighborhood),
             addressLine: orNull(addressLine),
             needsLodging,
@@ -284,7 +291,7 @@ export function GeneralDataForm({
                 value={regionCode}
                 onChange={(e) => {
                   setRegionCode(e.target.value);
-                  setMunicipalityCode('');
+                  setCity({ code: '', name: city.name });
                 }}
               >
                 <option value="">{t('new.choose')}</option>
@@ -298,19 +305,24 @@ export function GeneralDataForm({
           </Field>
           <Field label={t('new.municipality')}>
             {(props) => (
-              <Select
+              <CityInput
+                id={props.id}
+                value={city}
+                options={municipalityOptions}
+                locale={i18n.language}
+                onChange={setCity}
+              />
+            )}
+          </Field>
+          <Field label={t('new.locality')}>
+            {(props) => (
+              <Input
                 {...props}
                 className="min-h-11"
-                value={municipalityCode}
-                onChange={(e) => setMunicipalityCode(e.target.value)}
-              >
-                <option value="">{t('new.choose')}</option>
-                {municipalityOptions.map((entry) => (
-                  <option key={entry.code} value={entry.code}>
-                    {labelOf(entry.labels, i18n.language, entry.code)}
-                  </option>
-                ))}
-              </Select>
+                maxLength={200}
+                value={locality}
+                onChange={(e) => setLocality(e.target.value)}
+              />
             )}
           </Field>
         </div>

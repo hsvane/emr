@@ -338,6 +338,10 @@ const PatientCore = {
   country: Type.String({ pattern: '^[A-Z]{2}$' }),
   regionCode: Type.Optional(Nullable(Type.String({ maxLength: 16 }))),
   municipalityCode: Type.Optional(Nullable(Code)),
+  /** City as typed when it is not in the municipality catalog (then `municipalityCode` is null). */
+  cityName: Type.Optional(Nullable(Type.String({ maxLength: 200 }))),
+  /** Town, community or locality, free text. */
+  locality: Type.Optional(Nullable(Type.String({ maxLength: 200 }))),
   addressLine: Type.Optional(Nullable(Type.String({ maxLength: 300 }))),
   neighborhoodReference: Type.Optional(Nullable(Type.String({ maxLength: 300 }))),
   postalCode: Type.Optional(Nullable(Type.String({ maxLength: 20 }))),
@@ -403,6 +407,7 @@ export const PatientSummary = Type.Object(
     nextStep: Nullable(NextStep),
     lastDone: LastDone,
     municipalityCode: NullableString,
+    cityName: NullableString,
     outOfTown: Type.Boolean(),
     support: SupportFlags,
     guardian: Nullable(
@@ -455,6 +460,8 @@ export const Patient = Type.Object(
     country: Type.String(),
     regionCode: NullableString,
     municipalityCode: NullableString,
+    cityName: NullableString,
+    locality: NullableString,
     addressLine: NullableString,
     neighborhoodReference: NullableString,
     postalCode: NullableString,

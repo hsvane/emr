@@ -91,7 +91,7 @@
     "identifier_value": "Document number",
     "country": "Country",
     "region": "Department / region",
-    "municipality": "Municipality",
+    "municipality": "City / municipality",
     "neighborhood": "Neighborhood / community and reference",
     "address": "Street and number",
     "guardian_hint": "Under 18: at least one legal guardian is required to save.",
@@ -112,6 +112,7 @@
     "needs_financial": "Needs financial assistance",
     "support_notes": "What was given",
     "clinical_later": "The cleft diagnosis, clinical photos, signed documents and next steps are added later from the chart by the clinical team. The patient starts as Candidate with a screening evaluation pending.",
-    "submit": "Save patient"
+    "submit": "Save patient",
+    "locality": "Locality / community"
   }
 }
