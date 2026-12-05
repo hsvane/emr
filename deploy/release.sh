@@ -95,7 +95,14 @@ ln -sfn "$ROOT/shared/logs" "$REL/logs"
 
 log "install workspace dependencies (hoisted, as in apps/api/Dockerfile: workspace packages are inlined into dist/)"
 cd "$REL"
+# tsup inlines packages/db into apps/api/dist, so its third-party imports (mysql2, pg) must resolve
+# from the root node_modules. Set the hoist in this release's copy of the workspace file, not only
+# as a CLI flag: the first production release installed without public hoisting despite the flag.
+printf '\n# Added by deploy/release.sh on the host only.\nshamefullyHoist: true\n' >> pnpm-workspace.yaml
 pnpm install --frozen-lockfile --shamefully-hoist
+for pkg in mysql2 pg; do
+  [[ -e "node_modules/$pkg" ]] || die "node_modules/$pkg missing after install: dependencies were not hoisted"
+done
 
 log "migrate system database (spec §8.5 step 2)"
 (cd packages/db && pnpm run migrate:system)
