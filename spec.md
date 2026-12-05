@@ -923,6 +923,14 @@ platform.tenants.delete  platform.tenants.impersonate  platform.settings.write
 platform.jobs.manage  platform.migrations.run
 ```
 
+Cleft Care EMR adds 14 tenant permissions (plan `14-emr-foundation.md`, EMR roles there):
+
+```
+organizations.manage  orgs.all  catalogs.manage  patients.read  patients.write
+clinical.write  rounds.read  rounds.manage  screening.run  planning.manage
+postop.write  reports.read  whatsapp.send  whatsapp.manage
+```
+
 - `platform.*` permissions can be granted only to roles of the system tenant and are ignored elsewhere.
 - Seeded roles per tenant: `owner` (all non-platform permissions, cannot be deleted or stripped from the last owner), `admin`, `member`, `viewer`. The system tenant also seeds `platform_admin` (all `platform.*` permissions). `jobs.manage`, `ai.use` and `ai.manage` are seeded to `owner` and `admin`; `member` and `viewer` receive neither.
 - Route handlers declare permissions statically: `{ config: { permission: 'users.write' } }`; the auth plugin enforces them before the handler runs. Handlers MAY refine with `ctx.can()` for row-level rules.

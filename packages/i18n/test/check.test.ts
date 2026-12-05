@@ -15,7 +15,7 @@ describe('catalogs', () => {
 
   it('load lazily by locale and namespace', async () => {
     const es = await loadCatalog('es', 'common');
-    expect(flattenCatalog(es)['nav.home']).toBe('Inicio');
+    expect(flattenCatalog(es)['nav.users']).toBe('Usuarios');
   });
 });
 

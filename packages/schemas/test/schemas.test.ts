@@ -13,8 +13,8 @@ import {
 } from '../src/index.js';
 
 describe('permission catalog (§9.7)', () => {
-  it('lists the 26 permissions of the spec without duplicates', () => {
-    expect(PERMISSIONS).toHaveLength(26);
+  it('lists the 40 permissions of the spec (26 platform + 14 EMR) without duplicates', () => {
+    expect(PERMISSIONS).toHaveLength(40);
     expect(new Set(PERMISSIONS).size).toBe(PERMISSIONS.length);
     expect(isPermission('users.read')).toBe(true);
     expect(isPermission('users.delete')).toBe(false);
