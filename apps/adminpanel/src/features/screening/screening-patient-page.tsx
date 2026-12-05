@@ -307,6 +307,13 @@ function StationSection({
       <ErrorAlert error={cover.error} />
       {covered ? <CoveredNotice entry={entry} /> : null}
       {body}
+      {/* Data saved elsewhere (the full chart) or a cover that failed: finish the station by hand. */}
+      {!already && !covered && section !== 'media' ? (
+        <Button variant="outline" className="min-h-11" disabled={cover.isPending} onClick={onSaved}>
+          <Check aria-hidden="true" />
+          {t('section.finish_station')}
+        </Button>
+      ) : null}
     </div>
   );
 }
