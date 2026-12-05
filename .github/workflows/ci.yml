@@ -5,7 +5,9 @@ name: ci
 
 on:
   push:
-    branches: [main]
+    # develop is the main branch; production is only fast-forwarded from it and runs this
+    # workflow through cd.yml.
+    branches: [develop]
   pull_request:
   # Called by cd.yml so a release never ships without the same checks (plan 09 / spec §18).
   workflow_call:
