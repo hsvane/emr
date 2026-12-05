@@ -7,6 +7,8 @@ on:
   push:
     branches: [main]
   pull_request:
+  # Called by cd.yml so a release never ships without the same checks (plan 09 / spec §18).
+  workflow_call:
 
 concurrency:
   group: ci-${{ github.ref }}

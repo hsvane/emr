@@ -1,0 +1,6 @@
+# deploy/known_hosts — public host keys of the production server, pinned for .github/workflows/cd.yml.
+# Not secret. Taken from a workstation that already trusted the host; update only after checking the
+# new fingerprint on the server itself (ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub).
+server.vishwara.org ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIHISZCKw2c59Y2hBgolDux9JxoFPA/k22PFGHkKhQxZv
+server.vishwara.org ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABgQCcK/T+HAeRMkh1rDN+SM9iSWe5zTvkuoV8XmqJcYGacpaC+rRWYKD1WcNEXKDoUHoBYAk4RHg4V8WQG0qYuCInPzASSW47KqpvkOmBS0J4Ntd4UjZEO0EN9cjHNiMhOm9amJ+YpVfMbFCaKsuGH7qdRkiS0DAgE8SIEh/8XRghyFdxlOC/5bGfIgQ0Ut9V7H5hgHZhk7MKxuqr2/HpB57JBvUhH344EYW328ixmQRadcJY/A9kYs9UeKH42qUjA63p76qvShK1uzdt6cauSp9hV9BNMvsX1m5gD38NiK/DAAqWfVqMFITEJxFoFOJVgG5DqZV1DtzkpSrkbjWRxLI15cMQP5e7u2fVgH+nv+JFHA3RiWvK2CBGO/nbcY6uyk6iDrPin0ZFaOxVpGEqu+ZB4Wd5GVC33x+FlTidqdPXPIvH1BVlqc4J57Xbp79Z7apqA3qF0KgfAwqMC5dAy7q9gkw0OFW6BKU+GUMNwgQkyG4yCJKCGKj4QmbuAtDpC1s=
+server.vishwara.org ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYAAAAIbmlzdHAyNTYAAABBBNMPRiUzxmqC63sphvNfbjo0j74LvMCzEBXmzAvmuMrYIAXVzqMgbsy4Ws8qD+89rUZ2XcjUwztSoXeA4Q5f3Z8=

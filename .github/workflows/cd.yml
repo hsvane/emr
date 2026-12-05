@@ -1,0 +1,126 @@
+# Continuous delivery to the production host (Virtualmin, no containers). Runs on every push to
+# the `production` branch (work is merged there from `develop`) and on demand. Flow: the full CI suite (ci.yml, reused) → build the API bundle and the
+# panel on the runner → upload the release over SSH → deploy/release.sh on the host installs the
+# workspace, migrates the databases (spec §8.5 order), switches the `current` link and reloads the
+# processes with PM2. Apache serves the panel and proxies the API (see docs/runbooks/deploy-production.md).
+#
+# Only two repository secrets (Settings → Secrets and variables → Actions → Secrets):
+#   MJOLNIR_CONFIG_PRODUCTION  full production mjolnir.config (single source of truth, CLAUDE.md
+#                              rule 1). Used on the runner to build the panel (VITE_* values are
+#                              baked in) and to generate the api and db .env files copied to the host.
+#   DEPLOY_SSH_PRIVATE_KEY     private key authorised for DEPLOY_USER (no passphrase)
+# Everything else is public and lives here: host, user, port, path below, and the pinned host
+# keys in deploy/known_hosts.
+name: cd
+
+on:
+  push:
+    branches: [production]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    uses: ./.github/workflows/ci.yml
+
+  release:
+    name: build, upload and release
+    needs: verify
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      TAG: ${{ github.sha }}
+      DEPLOY_HOST: server.vishwara.org
+      DEPLOY_USER: rotafeliz
+      DEPLOY_PORT: '22'
+      DEPLOY_PATH: cleft-emr # relative to the deploy user's home
+      DEPLOY_KEY: ${{ secrets.DEPLOY_SSH_PRIVATE_KEY }}
+      MJOLNIR_CONFIG: ${{ secrets.MJOLNIR_CONFIG_PRODUCTION }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Enable pnpm (version from package.json#packageManager)
+        run: corepack enable
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      # The production configuration is written only to the runner's workspace (git-ignored) and
+      # is never echoed. config:validate fails the release before anything is built or shipped.
+      - name: Write production configuration
+        run: |
+          set -euo pipefail
+          if [ -z "$MJOLNIR_CONFIG" ]; then
+            echo "::error::secret MJOLNIR_CONFIG_PRODUCTION is not set"; exit 1
+          fi
+          umask 077
+          printf '%s\n' "$MJOLNIR_CONFIG" > mjolnir.config
+          pnpm config:validate mjolnir.config
+          pnpm config:generate
+
+      - name: Build API and panel
+        run: pnpm exec turbo run build --filter=@mjolnir/api --filter=@mjolnir/adminpanel
+
+      # The release is the source tree (tracked files, so no node_modules, no secrets) plus the two
+      # build outputs and the generated .env files. The .env files are shipped separately below
+      # into the host's shared env directory, so they are not part of the tarball.
+      - name: Package release
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/release"
+          # Apache rules of the panel docroot (API proxy, SPA fallback, HTTPS, CSP).
+          cp deploy/panel.htaccess apps/adminpanel/dist/.htaccess
+          { git ls-files
+            find apps/api/dist apps/adminpanel/dist -type f
+          } | tar -czf "$RUNNER_TEMP/release/$TAG.tgz" -T -
+          ls -lh "$RUNNER_TEMP/release/$TAG.tgz"
+
+      - name: Prepare SSH (pinned host key, key-only)
+        run: |
+          set -euo pipefail
+          if [ -z "$DEPLOY_KEY" ]; then
+            echo "::error::secret DEPLOY_SSH_PRIVATE_KEY is not set"; exit 1
+          fi
+          install -d -m 700 "$HOME/.ssh"
+          printf '%s\n' "$DEPLOY_KEY" > "$HOME/.ssh/deploy_key"
+          cp deploy/known_hosts "$HOME/.ssh/known_hosts"
+          chmod 600 "$HOME/.ssh/deploy_key" "$HOME/.ssh/known_hosts"
+          echo "SSH_OPTS=-i $HOME/.ssh/deploy_key -o IdentitiesOnly=yes -o PasswordAuthentication=no -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$HOME/.ssh/known_hosts" >> "$GITHUB_ENV"
+
+      - name: Upload release to the host
+        run: |
+          set -euo pipefail
+          remote="$DEPLOY_USER@$DEPLOY_HOST"
+          # shellcheck disable=SC2086
+          ssh $SSH_OPTS -p "$DEPLOY_PORT" "$remote" "mkdir -p '$DEPLOY_PATH/incoming' '$DEPLOY_PATH/env' && chmod 700 '$DEPLOY_PATH/env'"
+          # shellcheck disable=SC2086
+          scp $SSH_OPTS -P "$DEPLOY_PORT" \
+            "$RUNNER_TEMP/release/$TAG.tgz" \
+            deploy/release.sh \
+            "$remote:$DEPLOY_PATH/incoming/"
+          # shellcheck disable=SC2086
+          scp $SSH_OPTS -P "$DEPLOY_PORT" apps/api/.env "$remote:$DEPLOY_PATH/env/api.env"
+          # shellcheck disable=SC2086
+          scp $SSH_OPTS -P "$DEPLOY_PORT" packages/db/.env "$remote:$DEPLOY_PATH/env/db.env"
+
+      - name: Release on the host (spec §8.5 order)
+        run: |
+          set -euo pipefail
+          remote="$DEPLOY_USER@$DEPLOY_HOST"
+          # shellcheck disable=SC2086
+          ssh $SSH_OPTS -p "$DEPLOY_PORT" "$remote" "cd '$DEPLOY_PATH' && bash incoming/release.sh '$TAG'"
+
+      - name: Remove key material
+        if: always()
+        run: rm -f "$HOME/.ssh/deploy_key"

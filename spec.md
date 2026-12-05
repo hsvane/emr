@@ -855,6 +855,8 @@ Schema changes are backwards compatible with the previous release: add columns n
 
 Rollback is code-only; migrations are never rolled back automatically.
 
+Automated (pilot host, Virtualmin, no containers): `.github/workflows/cd.yml` runs the CI workflow, builds the API bundle and the panel on the runner and uploads the release over SSH; `deploy/release.sh` on the host runs the steps above in order: installs the workspace, migrates the system database, switches the `current` release and reloads the api and worker with PM2 (`deploy/ecosystem.config.cjs`), migrates the tenant databases, then points the Apache docroot at the panel build. The images above remain the container option. Runbook: `docs/runbooks/deploy-production.md`.
+
 ---
 
 ## 9. Authentication, MFA & authorization

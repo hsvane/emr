@@ -106,6 +106,13 @@ When delegating work to the Agent tool, pass `model: "haiku"` for simple, mechan
 17. Every date field in the panel uses `DatePicker` (`components/date-picker.tsx`): `mode="date"` for a day, `mode="datetime"` for a day and time, `kind="birthdate"` for dates far in the past (fast year navigation). Never `<input type="date">`/`datetime-local`. Every printed date goes through `useFormatters()`, which applies the tenant's `general.date_format`/`general.time_format` (§16.5).
 18. New settings go in a tab of the settings page: add their `group` to `SETTINGS_TABS` next to related groups (§16.5).
 
+## Branches and releases
+
+- `develop` is the main branch: all work is committed and pushed there.
+- `production` is updated **only from `develop`**, by fast-forward, and never committed or pushed to directly: no hotfixes, cherry-picks or merges from other branches. A fix lands on `develop` first, then goes to `production`:
+  `git checkout production && git merge --ff-only develop && git push origin production && git checkout develop`
+- Every push to `production` deploys to the production host (`.github/workflows/cd.yml`, runbook `docs/runbooks/deploy-production.md`).
+
 ## Working on a stage
 
 - Read `plan/00-overview.md`, then the stage file. Implement in the order of its checklist; each task is meant to be one reviewable change.

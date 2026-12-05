@@ -1,0 +1,44 @@
+# deploy/panel.htaccess — copied to apps/adminpanel/dist/.htaccess by .github/workflows/cd.yml.
+# Apache (Virtualmin vhost with AllowOverride All) serves the panel build from the docroot and
+# proxies the API, so no root-owned configuration changes with a release. Single mode, path
+# topology (spec §4.4): panel at /, API at /api with the prefix stripped.
+
+Options -Indexes
+DirectoryIndex index.html
+RewriteEngine On
+
+# One origin: www → bare domain, so session cookies and CORS always match APP_URL.
+RewriteCond %{HTTP_HOST} ^www\.(.+)$ [NC]
+RewriteCond %{REQUEST_URI} !^/\.well-known/
+RewriteRule ^ https://%1%{REQUEST_URI} [R=301,L]
+
+# HTTPS only. Let's Encrypt renewals under /.well-known keep working over plain HTTP.
+RewriteCond %{HTTPS} !=on
+RewriteCond %{REQUEST_URI} !^/\.well-known/
+RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [R=301,L]
+
+# API → Node on loopback (deploy/ecosystem.config.cjs). mod_proxy adds X-Forwarded-For and
+# X-Forwarded-Host; the API trusts them because SECURITY_TRUST_PROXY=127.0.0.1.
+RequestHeader set X-Forwarded-Proto "https"
+RewriteRule ^api/(.*)$ http://127.0.0.1:3000/$1 [P,L]
+
+# SPA: any path that is not a file serves index.html.
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule ^ index.html [L]
+
+<IfModule mod_headers.c>
+  # Same policy as infra/caddy/Caddyfile.panel-image: same-origin only.
+  Header always set Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; base-uri 'self'; form-action 'self'; object-src 'none'; frame-ancestors 'none'"
+  Header always set Strict-Transport-Security "max-age=31536000"
+  Header always set X-Content-Type-Options "nosniff"
+  Header always set Referrer-Policy "strict-origin-when-cross-origin"
+
+  # Hashed assets are immutable; index.html must always be revalidated.
+  <FilesMatch "\.html$">
+    Header set Cache-Control "no-cache"
+  </FilesMatch>
+  <If "%{REQUEST_URI} =~ m#^/assets/#">
+    Header set Cache-Control "public, max-age=31536000, immutable"
+  </If>
+</IfModule>
