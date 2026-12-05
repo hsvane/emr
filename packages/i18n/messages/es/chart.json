@@ -18,8 +18,16 @@
   "born": "Nació el {{date}}",
   "age_months": "{{months}} m",
   "age_years_months": "{{years}} a {{months}} m",
-  "sex": { "female": "Femenino", "male": "Masculino", "unknown": "Desconocido" },
-  "side": { "left": "izquierda", "right": "derecha", "bilateral": "bilateral" },
+  "sex": {
+    "female": "Femenino",
+    "male": "Masculino",
+    "unknown": "Desconocido"
+  },
+  "side": {
+    "left": "izquierda",
+    "right": "derecha",
+    "bilateral": "bilateral"
+  },
   "cleft_diagnosis": "Diagnóstico de fisura",
   "on_hold_reason": "En espera",
   "next_step": "Próximo paso",
@@ -142,7 +150,11 @@
   "study_url": "Enlace web",
   "study_location": "Dónde se guarda",
   "physical_only": "Solo físico",
-  "study_kind": { "file": "Archivo", "link": "Enlace", "physical": "En archivo" },
+  "study_kind": {
+    "file": "Archivo",
+    "link": "Enlace",
+    "physical": "En archivo"
+  },
   "rx_new": "Nueva receta",
   "rx_hint": "Registra lo que el programa recetó. Sin control de dispensación.",
   "rx_medication": "Medicamento",
@@ -151,7 +163,10 @@
   "rx_prescriber": "Prescriptor",
   "rx_end": "Finalizar",
   "rx_empty": "Aún no hay recetas.",
-  "rx_status": { "active": "Activa", "ended": "Finalizada" },
+  "rx_status": {
+    "active": "Activa",
+    "ended": "Finalizada"
+  },
   "media_upload": "Subir",
   "media_file": "Foto o video",
   "media_session": "Sesión",
@@ -164,7 +179,10 @@
   "media_empty": "Aún no hay fotos ni videos.",
   "media_photo": "Foto",
   "media_never_required": "Las fotos, los videos y los consentimientos son sugeridos, nunca obligatorios.",
-  "media_kind": { "photo": "Foto", "video": "Video" },
+  "media_kind": {
+    "photo": "Foto",
+    "video": "Video"
+  },
   "media_sessions": {
     "registration": "Registro",
     "screening": "Screening",
@@ -181,5 +199,14 @@
   "consent_signed": "Firmado el",
   "consent_file": "Foto o PDF (opcional)",
   "consent_no_file": "Sin archivo",
-  "consent_types": { "surgery": "Cirugía", "photo_data_use": "Uso de fotos y datos" }
+  "consent_types": {
+    "surgery": "Cirugía",
+    "photo_data_use": "Uso de fotos y datos"
+  },
+  "delete_patient": {
+    "button": "Eliminar paciente",
+    "title": "¿Eliminar a {{name}}?",
+    "description": "El paciente {{mrn}} desaparece de todas las listas, búsquedas y reportes. Úsalo para duplicados o registros creados por error; la auditoría conserva el registro.",
+    "confirm": "Eliminar"
+  }
 }

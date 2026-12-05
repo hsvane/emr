@@ -400,7 +400,8 @@
     },
     "patients": {
       "read": "Ver pacientes e historias",
-      "write": "Registrar y editar pacientes"
+      "write": "Registrar y editar pacientes",
+      "delete": "Eliminar pacientes"
     },
     "clinical": {
       "write": "Escribir en las pestañas de sus especialidades"

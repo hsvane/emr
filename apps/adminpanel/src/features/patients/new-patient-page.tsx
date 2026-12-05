@@ -327,7 +327,12 @@ export function NewPatientPage() {
 
   const onSubmit = handleSubmit((values) => {
     // Minors need a legal guardian; the API enforces it too (`guardian_required`).
-    if (guardianMissing) return;
+    if (guardianMissing) {
+      document
+        .getElementById('guardian-required')
+        ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return;
+    }
     create.mutate(toBody(values) as CreatePatientBody);
   });
 
@@ -531,7 +536,10 @@ export function NewPatientPage() {
           {t('new.guardian_hint')}
         </p>
         {guardianMissing ? (
-          <Alert variant={formState.submitCount > 0 ? 'destructive' : 'default'}>
+          <Alert
+            id="guardian-required"
+            variant={formState.submitCount > 0 ? 'destructive' : 'default'}
+          >
             <AlertDescription>{t('new.guardian_required')}</AlertDescription>
           </Alert>
         ) : null}

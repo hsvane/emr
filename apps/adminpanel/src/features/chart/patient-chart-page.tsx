@@ -1,11 +1,15 @@
 /** Patient chart (plan/15, screen 05): side card + Overview, specialty, Studies, Rx, Media tabs. */
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { Link, useParams, useSearchParams } from 'react-router';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 
+import { useConfirm } from '@/components/confirm-dialog';
 import { ErrorAlert } from '@/components/form';
+import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useAuth } from '@/features/auth/session';
+import { patientKeys, patientsApi } from '@/features/patients/api';
 import { baseLanguage } from '@/features/translations/display';
 import { cn } from '@/lib/utils';
 
@@ -24,7 +28,17 @@ const SPECIALTY_PREFIX = 'spec-';
 export function PatientChartPage() {
   const { t, i18n } = useTranslation('chart');
   const { id = '' } = useParams();
-  const { me } = useAuth();
+  const { me, can } = useAuth();
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const { confirm, dialog } = useConfirm();
+  const remove = useMutation({
+    mutationFn: () => patientsApi.remove(id),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: patientKeys.all });
+      void navigate('/patients', { replace: true });
+    },
+  });
   const [params, setParams] = useSearchParams();
   const chart = useQuery(chartQuery(id));
   const specialty = useCatalog('specialty', chart.data?.patient.organizationId);
@@ -64,12 +78,35 @@ export function PatientChartPage() {
 
   return (
     <div className="space-y-4">
-      <p className="text-sm text-muted-foreground">
-        <Link to="/patients" className="text-primary underline">
-          {t('patients')}
-        </Link>{' '}
-        / <span className="text-foreground">{data.patient.displayName}</span>
-      </p>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-sm text-muted-foreground">
+          <Link to="/patients" className="text-primary underline">
+            {t('patients')}
+          </Link>{' '}
+          / <span className="text-foreground">{data.patient.displayName}</span>
+        </p>
+        {can('patients.delete') ? (
+          <Button
+            variant="outline"
+            size="sm"
+            className="min-h-11 text-destructive md:min-h-8"
+            disabled={remove.isPending}
+            onClick={async () => {
+              const ok = await confirm({
+                title: t('delete_patient.title', { name: data.patient.displayName }),
+                description: t('delete_patient.description', { mrn: data.patient.mrn }),
+                confirmLabel: t('delete_patient.confirm'),
+              });
+              if (ok) remove.mutate();
+            }}
+          >
+            <Trash2 aria-hidden="true" />
+            {t('delete_patient.button')}
+          </Button>
+        ) : null}
+      </div>
+      <ErrorAlert error={remove.error} />
+      {dialog}
       <div className="grid gap-4 lg:grid-cols-[22rem_minmax(0,1fr)] lg:items-start">
         <div className="lg:sticky lg:top-4">
           <SideCard chart={data} />

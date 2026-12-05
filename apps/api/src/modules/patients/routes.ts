@@ -108,7 +108,7 @@ const patientsRoutes: FastifyPluginAsyncTypebox = async (app) => {
   app.delete(
     '/v1/patients/:id',
     {
-      config: { permission: 'patients.write' },
+      config: { permission: 'patients.delete' },
       schema: {
         tags,
         summary: 'Delete a patient (soft)',

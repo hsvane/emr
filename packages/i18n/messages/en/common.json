@@ -400,7 +400,8 @@
     },
     "patients": {
       "read": "View patients and charts",
-      "write": "Register and edit patients"
+      "write": "Register and edit patients",
+      "delete": "Delete patients"
     },
     "clinical": {
       "write": "Write in the chart tabs of own specialties"

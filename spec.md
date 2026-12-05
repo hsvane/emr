@@ -925,15 +925,16 @@ platform.tenants.delete  platform.tenants.impersonate  platform.settings.write
 platform.jobs.manage  platform.migrations.run
 ```
 
-Cleft Care EMR adds 16 tenant permissions (plan `14-emr-foundation.md`, EMR roles there):
+Cleft Care EMR adds 17 tenant permissions (plan `14-emr-foundation.md`, EMR roles there):
 
 ```
-organizations.manage  orgs.all  catalogs.manage  patients.read  patients.write
+organizations.manage  orgs.all  catalogs.manage  patients.read  patients.write  patients.delete
 clinical.write  rounds.read  rounds.manage  screening.run  screening.record
 screening.supervise  planning.manage  postop.write  reports.read  whatsapp.send
 whatsapp.manage
 ```
 
+- `patients.delete` (soft delete of a patient, e.g. a duplicate): `owner`, `admin`, `org_admin` and `super_admin` only; `patients.write` no longer deletes.
 - `screening.record` (seeded role `screening`, plan `16-emr-rounds.md` "Screening section"): notes and vital signs of any specialty tab, and "Other specialties", while the patient has a screening visit in a round that is not closed, also after Approve/Hold (the stations still missing keep being filled in; the dashboard shows "Approved · N stations missing"). The screening station is chosen per device, not per user (volunteers often share one account), so the grant is not tied to a station. Prescriptions and studies keep the specialty rule. `screening.supervise`: the Supervisor station (card relink, and marking any station of a patient covered or pending: `PUT /v1/screening-visits/:id/station-state`).
 
 - `platform.*` permissions can be granted only to roles of the system tenant and are ignored elsewhere.

@@ -3,7 +3,7 @@
  * an alert that renders any error thrown by `request`, and a submit button with a busy state.
  */
 import { AlertCircle, Loader2 } from 'lucide-react';
-import { type ReactNode, useId } from 'react';
+import { type ReactNode, useEffect, useId, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -56,13 +56,37 @@ export function Field({
 }
 
 /** Renders an error thrown by `request` (or nothing). Field errors are shown next to the fields. */
+/**
+ * Moves the user to a new error: the first invalid field of the surrounding form (scrolled to the
+ * middle and focused), or this alert when no field is marked. Runs after paint, so field errors
+ * set in the same mutation callback are already rendered.
+ */
+function useRevealError(error: unknown) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!error) return;
+    const frame = requestAnimationFrame(() => {
+      const alert = ref.current;
+      if (!alert) return;
+      const scope = alert.closest('form, [role="dialog"]') ?? document;
+      const field = scope.querySelector<HTMLElement>('[aria-invalid="true"]');
+      const target = field ?? alert;
+      target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      if (field) field.focus({ preventScroll: true });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [error]);
+  return ref;
+}
+
 export function ErrorAlert({ error, className }: { error: unknown; className?: string }) {
   const { t } = useTranslation();
+  const ref = useRevealError(error);
   if (!error) return null;
   const problem = problemOf(error);
   const message = t(errorKey(error), { defaultValue: problem?.title ?? t('errors:unknown') });
   return (
-    <Alert variant="destructive" className={className}>
+    <Alert ref={ref} variant="destructive" className={className}>
       <AlertCircle />
       <AlertTitle>{message}</AlertTitle>
       {problem?.detail && problem.detail !== problem.title ? (

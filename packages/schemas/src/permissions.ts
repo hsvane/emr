@@ -30,6 +30,8 @@ export const PERMISSIONS = [
   'catalogs.manage',
   'patients.read',
   'patients.write',
+  // Delete a patient (soft): admins and owners only, never the registration or screening roles.
+  'patients.delete',
   'clinical.write',
   'rounds.read',
   'rounds.manage',
@@ -116,6 +118,7 @@ const ADMIN_PERMISSIONS: readonly Permission[] = [
   'channels.manage',
   'inbox.read',
   'inbox.write',
+  'patients.delete',
 ];
 
 const MEMBER_PERMISSIONS: readonly Permission[] = [
@@ -201,6 +204,7 @@ const ORG_ADMIN_PERMISSIONS: readonly Permission[] = [
     'catalogs.manage',
     'whatsapp.manage',
     'organizations.manage',
+    'patients.delete',
   ]),
 ];
 

@@ -18,8 +18,16 @@
   "born": "Born {{date}}",
   "age_months": "{{months}} mo",
   "age_years_months": "{{years}} y {{months}} mo",
-  "sex": { "female": "Female", "male": "Male", "unknown": "Unknown" },
-  "side": { "left": "left", "right": "right", "bilateral": "bilateral" },
+  "sex": {
+    "female": "Female",
+    "male": "Male",
+    "unknown": "Unknown"
+  },
+  "side": {
+    "left": "left",
+    "right": "right",
+    "bilateral": "bilateral"
+  },
   "cleft_diagnosis": "Cleft diagnosis",
   "on_hold_reason": "On hold",
   "next_step": "Next step",
@@ -142,7 +150,11 @@
   "study_url": "Web link",
   "study_location": "Where it is stored",
   "physical_only": "Physical only",
-  "study_kind": { "file": "File", "link": "Link", "physical": "On file" },
+  "study_kind": {
+    "file": "File",
+    "link": "Link",
+    "physical": "On file"
+  },
   "rx_new": "New prescription",
   "rx_hint": "Records what the program prescribed. No dispensing control.",
   "rx_medication": "Medication",
@@ -151,7 +163,10 @@
   "rx_prescriber": "Prescriber",
   "rx_end": "End",
   "rx_empty": "No prescriptions yet.",
-  "rx_status": { "active": "Active", "ended": "Ended" },
+  "rx_status": {
+    "active": "Active",
+    "ended": "Ended"
+  },
   "media_upload": "Upload",
   "media_file": "Photo or video",
   "media_session": "Session",
@@ -164,7 +179,10 @@
   "media_empty": "No photos or videos yet.",
   "media_photo": "Photo",
   "media_never_required": "Photos, videos and consents are suggested, never required.",
-  "media_kind": { "photo": "Photo", "video": "Video" },
+  "media_kind": {
+    "photo": "Photo",
+    "video": "Video"
+  },
   "media_sessions": {
     "registration": "Registration",
     "screening": "Screening",
@@ -181,5 +199,14 @@
   "consent_signed": "Signed on",
   "consent_file": "Photo or PDF (optional)",
   "consent_no_file": "No file",
-  "consent_types": { "surgery": "Surgery", "photo_data_use": "Use of photos and data" }
+  "consent_types": {
+    "surgery": "Surgery",
+    "photo_data_use": "Use of photos and data"
+  },
+  "delete_patient": {
+    "button": "Delete patient",
+    "title": "Delete {{name}}?",
+    "description": "Patient {{mrn}} leaves every list, search and report. Use it for duplicates or records created by mistake; the audit log keeps the record.",
+    "confirm": "Delete"
+  }
 }

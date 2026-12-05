@@ -90,6 +90,7 @@ export function roundsQuery(organizationId?: string) {
 
 export const patientsApi = {
   create: (body: CreatePatientBody) => request(api.POST('/v1/patients', { body })),
+  remove: (id: string) => request(api.DELETE('/v1/patients/{id}', { params: { path: { id } } })),
   saveList: (body: SavedListBody) => request(api.POST('/v1/saved-lists', { body })),
   deleteList: (id: string) =>
     request(api.DELETE('/v1/saved-lists/{id}', { params: { path: { id } } })),
