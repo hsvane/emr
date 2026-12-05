@@ -141,7 +141,13 @@ pm2 status
 pm2 logs emr-api --lines 100
 curl -fsS http://127.0.0.1:3000/health/ready
 readlink ~/cleft-emr/current
+readlink /proc/$(pm2 pid emr-api)/cwd   # must be the same release as `current`
 ```
+
+PM2 must run the processes from `~/cleft-emr/current/apps/api` (`pm2 describe emr-api`, "exec cwd"),
+never from a `releases/<tag>` directory: PM2 keeps the path a process was registered with, and a
+reload would restart the old code. `deploy/ecosystem.config.cjs` uses the `current` link and
+`release.sh` re-registers and checks both processes on every release.
 
 ## Rollback
 

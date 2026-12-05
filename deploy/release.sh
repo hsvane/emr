@@ -37,9 +37,24 @@ point_panel() {
 }
 
 reload_processes() {
+  local app
+  # PM2 keeps the script path a process was first registered with and a reload does not change
+  # it. Processes registered under another path (a release directory, as before the ecosystem
+  # file used the `current` link) are deleted and started again, once.
+  for app in emr-api emr-worker; do
+    if pm2 describe "$app" >/dev/null 2>&1 &&
+      ! pm2 describe "$app" | grep -q "exec cwd .*$ROOT/current/apps/api"; then
+      log "re-registering $app with PM2 under $ROOT/current"
+      pm2 delete "$app" >/dev/null
+    fi
+  done
   # --update-env is not used: the .env files are read by the app itself, not from the environment.
   pm2 startOrReload "$ROOT/current/deploy/ecosystem.config.cjs"
   pm2 save >/dev/null
+  for app in emr-api emr-worker; do
+    pm2 describe "$app" | grep -q "exec cwd .*$ROOT/current/apps/api" ||
+      die "$app is not running from $ROOT/current; check: pm2 describe $app"
+  done
 }
 
 # wait_healthy live|ready — /health/live once the process answers, /health/ready once every

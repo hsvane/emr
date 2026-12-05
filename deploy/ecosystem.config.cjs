@@ -6,7 +6,12 @@
 // on 127.0.0.1 only; Apache proxies to them (docs/runbooks/deploy-production.md).
 const path = require('node:path');
 
-const apiDir = path.join(__dirname, '..', 'apps', 'api');
+// Run from the stable `current` link, never from this file's own directory: Node resolves
+// __dirname to the real releases/<tag>/deploy, and PM2 keeps the cwd and script path it was first
+// started with, so a reload would restart the old release forever. A link path is resolved
+// again at every (re)spawn. This file lives in <deploy root>/releases/<tag>/deploy.
+const deployRoot = path.resolve(__dirname, '..', '..', '..');
+const apiDir = path.join(deployRoot, 'current', 'apps', 'api');
 
 module.exports = {
   apps: [
