@@ -193,7 +193,9 @@ export function OtherSpecialtiesTab({
                   </h3>
                   <span className="text-xs text-muted-foreground">
                     {fmt.wall.date(note.encounterDate)}
-                    {note.authorName ? ` · ${t('other.recorded_by', { name: note.authorName })}` : ''}
+                    {note.authorName
+                      ? ` · ${t('other.recorded_by', { name: note.authorName })}`
+                      : ''}
                   </span>
                 </div>
                 <TranslatableText

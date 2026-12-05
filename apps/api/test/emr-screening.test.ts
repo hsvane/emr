@@ -271,9 +271,9 @@ describe('EMR screening section', () => {
     expect(res.statusCode, res.body).toBe(201);
     const timeline = await call(t, volunteer, { url: `/v1/patients/${ana}/timeline` });
     const entries = timeline.json() as { title: string; actorName: string | null }[];
-    expect(entries.some((e) => e.title === 'Odontología' && e.actorName === 'Dra. Paula Vaca')).toBe(
-      true,
-    );
+    expect(
+      entries.some((e) => e.title === 'Odontología' && e.actorName === 'Dra. Paula Vaca'),
+    ).toBe(true);
   });
 
   it('keeps the card relink for the Supervisor permission', async () => {

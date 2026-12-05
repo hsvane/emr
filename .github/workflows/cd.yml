@@ -26,12 +26,14 @@ permissions:
   contents: read
 
 jobs:
-  verify:
-    uses: ./.github/workflows/ci.yml
+  # TEMPORARY (until 2026-12-14, owner request for the screening pilot): deploy without the CI
+  # suite. Restore the `verify` job and `needs: verify` below after that date.
+  # verify:
+  #   uses: ./.github/workflows/ci.yml
 
   release:
     name: build, upload and release
-    needs: verify
+    # needs: verify
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     env:

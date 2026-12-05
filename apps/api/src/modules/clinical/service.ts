@@ -690,8 +690,7 @@ export async function timeline(
           ? [note.specialtyLabel, note.title].filter(Boolean).join(' · ')
           : (note.title ?? note.noteType),
       detail: note.body ? note.body.slice(0, 280) : null,
-      actorName:
-        note.specialtyCode === OTHER_SPECIALTY ? (note.specialistName ?? author) : author,
+      actorName: note.specialtyCode === OTHER_SPECIALTY ? (note.specialistName ?? author) : author,
     })),
     ...s.obs.map((o) => ({
       id: o.id,

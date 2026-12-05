@@ -191,9 +191,7 @@ function CoveredNotice({ entry }: { entry: ScreeningEntry }) {
     <Alert className="border-emerald-600">
       <AlertDescription className="space-y-2">
         <p className="font-medium">
-          {allCovered
-            ? t('covered.all')
-            : t('covered.next', { station: label(card.stationCode) })}
+          {allCovered ? t('covered.all') : t('covered.next', { station: label(card.stationCode) })}
         </p>
         <Button
           className="min-h-11"
@@ -292,7 +290,9 @@ function StationSection({
       </div>
       {entry.card.result ? (
         <Alert>
-          <AlertDescription>{t('section.finished', { result: t(`result.${entry.card.result}`) })}</AlertDescription>
+          <AlertDescription>
+            {t('section.finished', { result: t(`result.${entry.card.result}`) })}
+          </AlertDescription>
         </Alert>
       ) : null}
       <ErrorAlert error={cover.error} />

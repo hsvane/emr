@@ -309,9 +309,7 @@ function Dashboard({ round, station }: { round: Round; station: string | null })
         value={q}
         onChange={(e) => setQ(e.target.value)}
       />
-      {rows.length === 0 ? (
-        <p className="text-sm text-muted-foreground">{t('empty')}</p>
-      ) : null}
+      {rows.length === 0 ? <p className="text-sm text-muted-foreground">{t('empty')}</p> : null}
 
       {/* Phones: one card per patient with a chip per station. */}
       <ul className="space-y-2 md:hidden">

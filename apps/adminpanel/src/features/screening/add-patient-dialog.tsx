@@ -138,13 +138,13 @@ export function AddPatientDialog({
               <li className="px-3 py-2 text-sm text-muted-foreground">{t('add.no_results')}</li>
             ) : null}
           </ul>
-          {!cardCode ? <p className="text-xs text-muted-foreground">{t('add.card_first')}</p> : null}
+          {!cardCode ? (
+            <p className="text-xs text-muted-foreground">{t('add.card_first')}</p>
+          ) : null}
           {can('patients.write') ? (
             cardCode ? (
               <Button asChild variant="outline" className="min-h-11 w-full">
-                <Link
-                  to={`/patients/new?roundId=${round.id}&card=${encodeURIComponent(cardCode)}`}
-                >
+                <Link to={`/patients/new?roundId=${round.id}&card=${encodeURIComponent(cardCode)}`}>
                   {t('add.register_new')}
                 </Link>
               </Button>
