@@ -1,7 +1,9 @@
 /**
  * Request rate limits (spec §12.4): `@fastify/rate-limit` over the `RateLimitStore` selected at
  * boot. Keys follow the principal once one is known (session or API key) and the client IP
- * otherwise; `/auth/*` is always keyed by IP. Routes may tighten their own budget with
+ * otherwise, `/auth/*` included: many devices of one venue (a screening day) share a public IP,
+ * so a signed-in device must not spend the others' budget. Only `/auth/mfa/verify` is always
+ * keyed by IP. Routes may tighten their own budget with
  * `config.rateLimit`, which the plugin applies on top of the global one.
  */
 import rateLimit, {
@@ -17,8 +19,11 @@ import type { RateLimitStore } from '../stores/rate-limit-store.js';
 export const RATE_LIMITS = {
   /** Per session or API key, per minute. */
   principal: 600,
-  /** Per IP on `/auth/*`, per minute. */
-  auth: 60,
+  /**
+   * Per IP (or session, once signed in) on `/auth/*`, per minute. Sized for a venue where a
+   * dozen or more devices sign in from behind one router.
+   */
+  auth: 240,
   /** Per IP on `/auth/mfa/verify`, per minute. */
   mfaVerify: 10,
 } as const;
@@ -101,8 +106,10 @@ const rateLimitPlugin: FastifyPluginAsync = async (app) => {
     allowList: (request) => request.url.startsWith('/health/'),
     keyGenerator(request) {
       const kind = classify(request.routeOptions.url);
-      if (kind !== 'default') return `${kind}:ip:${request.ip}`;
-      return principalKey(request) ?? `ip:${request.ip}`;
+      if (kind === 'mfa_verify') return `${kind}:ip:${request.ip}`;
+      const principal = principalKey(request);
+      if (kind === 'auth') return principal ? `${kind}:${principal}` : `${kind}:ip:${request.ip}`;
+      return principal ?? `ip:${request.ip}`;
     },
     max(request) {
       switch (classify(request.routeOptions.url)) {

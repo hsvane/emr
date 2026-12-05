@@ -52,6 +52,7 @@ import {
   verify,
 } from './service.js';
 import { errorResponses, NoContent, ref } from '../../lib/schemas.js';
+import { RATE_LIMITS } from '../../plugins/rate-limit.js';
 import { acceptInvitation, inspectInvitation } from '../invitations/service.js';
 
 const IdParams = Type.Object({ id: Id });
@@ -66,7 +67,7 @@ const authRoutes: FastifyPluginAsyncTypebox = async (app) => {
   app.post(
     '/auth/login',
     {
-      config: { public: true, rateLimit: { max: 60, timeWindow: 60_000 } },
+      config: { public: true, rateLimit: { max: RATE_LIMITS.auth, timeWindow: 60_000 } },
       schema: {
         tags: ['auth'],
         summary: 'Log in with email and password',
