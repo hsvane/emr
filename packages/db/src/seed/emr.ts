@@ -1,7 +1,7 @@
 /**
  * Cleft Care EMR reference seed (plan/14): translated catalogs from
  * `seed-data/reference-data.json`, the ACPA-based default protocol, and the ICD-10-CM FY2027
- * catalog from `docs/standards/icd10cm/`. Insert-if-missing, like the rest of the seed: running it
+ * catalog from `docs/standards/icd10cm/` with the CIE-10-ES Spanish descriptions. Insert-if-missing, like the rest of the seed: running it
  * again after an operator edited a label keeps the edit.
  */
 import { readFileSync } from 'node:fs';
@@ -14,6 +14,7 @@ import { REPO_ROOT } from '@mjolnir/config';
 
 import { DB_PACKAGE_ROOT } from '../env.js';
 import { newId } from '../ids.js';
+import { icd10SearchText } from '../search-text.js';
 import { catalogEntries, icd10Codes } from '../schema/tenant/emr-orgs.js';
 import { protocolSteps } from '../schema/tenant/emr-postop.js';
 import type { Db } from '../types.js';
@@ -249,28 +250,78 @@ function readCsv(file: string): Record<string, string>[] {
 
 const ICD_DIR = resolve(REPO_ROOT, 'docs/standards/icd10cm');
 
+/** CIE-10-ES 2026 descriptions by code (`cie10es_2026_descriptions.csv`). */
+function spanishDescriptions(): Map<string, string> {
+  return new Map(
+    readCsv(resolve(ICD_DIR, 'cie10es_2026_descriptions.csv')).map((r) => [
+      r.code as string,
+      (r.description_es ?? '').slice(0, 512),
+    ]),
+  );
+}
+
 async function seedIcd10(db: Db, log: Logger): Promise<number> {
   const [row] = await db.select({ n: count() }).from(icd10Codes);
-  if (Number(row?.n ?? 0) > 0) return 0;
+  if (Number(row?.n ?? 0) > 0) return backfillIcd10Spanish(db, log);
   const subset = new Set(
     readCsv(resolve(ICD_DIR, 'icd10cm_2027_cleft_program_subset.csv')).map((r) => r.code),
   );
+  const es = spanishDescriptions();
   const codes = readCsv(resolve(ICD_DIR, 'icd10cm_2027_codes.csv'));
   for (let i = 0; i < codes.length; i += 1000) {
     await db.insert(icd10Codes).values(
-      codes.slice(i, i + 1000).map((r) => ({
-        code: r.code as string,
-        descriptionEn: (r.description ?? '').slice(0, 512),
-        descriptionEs: null,
-        billable: r.billable === 'Y',
-        chapter: Number(r.chapter) || 0,
-        needs7thChar: r.needs_7th_char === 'Y',
-        programSubset: subset.has(r.code as string),
-      })),
+      codes.slice(i, i + 1000).map((r) => {
+        const code = r.code as string;
+        const descriptionEn = (r.description ?? '').slice(0, 512);
+        const descriptionEs = es.get(code) ?? null;
+        return {
+          code,
+          descriptionEn,
+          descriptionEs,
+          billable: r.billable === 'Y',
+          chapter: Number(r.chapter) || 0,
+          needs7thChar: r.needs_7th_char === 'Y',
+          programSubset: subset.has(code),
+          searchText: icd10SearchText(code, descriptionEn, descriptionEs),
+        };
+      }),
     );
   }
-  log.info({ codes: codes.length, subset: subset.size }, 'ICD-10-CM catalog seeded');
+  log.info(
+    { codes: codes.length, subset: subset.size, spanish: es.size },
+    'ICD-10-CM catalog seeded',
+  );
   return codes.length;
+}
+
+/**
+ * Databases seeded before the Spanish descriptions existed: fill `description_es` and
+ * `search_text` of the rows whose `search_text` is still empty. Runs once; afterwards no row
+ * matches. Only reference data, so no audit entry (like the rest of the seed).
+ */
+export async function backfillIcd10Spanish(db: Db, log: Logger): Promise<number> {
+  const pending = await db
+    .select({ code: icd10Codes.code, descriptionEn: icd10Codes.descriptionEn })
+    .from(icd10Codes)
+    .where(eq(icd10Codes.searchText, ''));
+  if (pending.length === 0) return 0;
+  const es = spanishDescriptions();
+  for (let i = 0; i < pending.length; i += 1000) {
+    await db.transaction(async (tx) => {
+      for (const row of pending.slice(i, i + 1000)) {
+        const descriptionEs = es.get(row.code) ?? null;
+        await tx
+          .update(icd10Codes)
+          .set({
+            descriptionEs,
+            searchText: icd10SearchText(row.code, row.descriptionEn, descriptionEs),
+          })
+          .where(eq(icd10Codes.code, row.code));
+      }
+    });
+  }
+  log.info({ codes: pending.length }, 'ICD-10-CM Spanish descriptions backfilled');
+  return pending.length;
 }
 
 /** Seeds every EMR reference table of one database; safe to run repeatedly. */

@@ -4,7 +4,7 @@
  */
 import { and, asc, eq, inArray, isNull, like, or, sql } from 'drizzle-orm';
 
-import { newId, type Db } from '@mjolnir/db';
+import { foldForSearch, newId, type Db } from '@mjolnir/db';
 import {
   catalogEntries,
   icd10Codes,
@@ -327,40 +327,71 @@ export function toIcd10(row: typeof icd10Codes.$inferSelect): Icd10Code {
   };
 }
 
-/** Code prefix or description words; program subset first, then by code. */
+/**
+ * Code prefix, or every word of the query anywhere in the English or Spanish description (any
+ * order, accents and case ignored: `labio fisura`, `PALADAR`, `anemia hierro`, `iron`). Ranked:
+ * program subset, then the codes whose words all match at a word start ("iron" before
+ * "environment"), then by code.
+ */
 export async function searchIcd10(db: Db, q: string, limit: number): Promise<Icd10Code[]> {
   const term = q.trim();
-  const codeLike = `${term.toUpperCase().replace(/[%_]/g, '')}%`;
-  const words = term
-    .toLowerCase()
-    .replace(/[%_]/g, '')
-    .split(/\s+/)
-    .filter((word) => word.length > 1)
-    .slice(0, 5);
+  if (!term) {
+    const rows = await db
+      .select()
+      .from(icd10Codes)
+      .where(eq(icd10Codes.programSubset, true))
+      .orderBy(asc(icd10Codes.code))
+      .limit(limit);
+    return rows.map(toIcd10);
+  }
+  const codeLike = `${term.toUpperCase().replace(/[%_\s]/g, '')}%`;
+  const words = [
+    ...new Set(
+      foldForSearch(term)
+        .split(' ')
+        .filter((word) => word.length > 1),
+    ),
+  ].slice(0, 6);
   const textMatch =
     words.length > 0
-      ? and(...words.map((word) => like(sql`lower(${icd10Codes.descriptionEn})`, `%${word}%`)))
+      ? and(...words.map((word) => like(icd10Codes.searchText, `%${word}%`)))
+      : undefined;
+  const wordStart =
+    words.length > 0
+      ? and(...words.map((word) => like(icd10Codes.searchText, `% ${word}%`)))
       : undefined;
   const rows = await db
     .select()
     .from(icd10Codes)
-    .where(
-      term ? or(like(icd10Codes.code, codeLike), textMatch) : eq(icd10Codes.programSubset, true),
+    .where(or(like(icd10Codes.code, codeLike), textMatch))
+    .orderBy(
+      sql`case when ${icd10Codes.programSubset} then 0 else 1 end`,
+      ...(wordStart ? [sql`case when ${wordStart} then 0 else 1 end`] : []),
+      asc(icd10Codes.code),
     )
-    .orderBy(sql`case when ${icd10Codes.programSubset} then 0 else 1 end`, asc(icd10Codes.code))
     .limit(limit);
   return rows.map(toIcd10);
 }
 
-export async function icd10Descriptions(db: Db, codes: string[]): Promise<Map<string, string>> {
+/** Description of each code in `locale`; English when the code has no text in that language. */
+export async function icd10Descriptions(
+  db: Db,
+  codes: string[],
+  locale: string,
+): Promise<Map<string, string>> {
   const map = new Map<string, string>();
   const unique = [...new Set(codes)];
   if (unique.length === 0) return map;
+  const spanish = locale.startsWith('es');
   const rows = await db
-    .select({ code: icd10Codes.code, description: icd10Codes.descriptionEn })
+    .select({
+      code: icd10Codes.code,
+      en: icd10Codes.descriptionEn,
+      es: icd10Codes.descriptionEs,
+    })
     .from(icd10Codes)
     .where(inArray(icd10Codes.code, unique));
-  for (const row of rows) map.set(row.code, row.description);
+  for (const row of rows) map.set(row.code, (spanish ? row.es : null) ?? row.en);
   return map;
 }
 

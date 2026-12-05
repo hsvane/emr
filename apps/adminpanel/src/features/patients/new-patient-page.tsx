@@ -1,12 +1,12 @@
 /** New patient: the mobile-first registration form (plan/15, wireframe "Registration"). */
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Plus, Trash2 } from 'lucide-react';
-import { useMemo, useState, type ReactNode } from 'react';
+import { useMemo, type ReactNode } from 'react';
 import { Controller, useFieldArray, useForm, type Resolver } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
 
-import { ageOn, CreatePatientBody, IDENTIFIER_TYPES, SEXES, SIDES } from '@mjolnir/schemas';
+import { ageOn, CreatePatientBody, IDENTIFIER_TYPES, SEXES } from '@mjolnir/schemas';
 
 import { DatePicker } from '@/components/date-picker';
 import { ErrorAlert, Field, PageHeader, SubmitButton } from '@/components/form';
@@ -22,7 +22,7 @@ import { fieldErrorsOf } from '@/lib/request';
 import { cn } from '@/lib/utils';
 
 import { patientKeys, patientsApi } from './api.js';
-import { activeEntries, catalogQuery, icd10Query, labelOf } from '../emr/api.js';
+import { activeEntries, catalogQuery, labelOf } from '../emr/api.js';
 import { useOrg } from '../emr/org-context.js';
 
 interface ContactValues {
@@ -45,8 +45,6 @@ interface FormValues {
   sex: (typeof SEXES)[number] | '';
   identifierType: string;
   identifierValue: string;
-  icd10Code: string;
-  side: string;
   country: string;
   regionCode: string;
   municipalityCode: string;
@@ -57,9 +55,6 @@ interface FormValues {
   needsTransport: boolean;
   needsFinancial: boolean;
   supportNotes: string;
-  nextWhat: string;
-  nextSpecialty: string;
-  nextDue: string;
 }
 
 const COUNTRIES = ['BO', 'CO', 'US'] as const;
@@ -77,7 +72,11 @@ const blankContact = (): ContactValues => ({
 
 const orNull = (value: string) => (value.trim() ? value.trim() : null);
 
-/** The API body of a form state; blank optionals become absent or null. */
+/**
+ * The API body of a form state; blank optionals become absent or null. Registration is done by
+ * non-clinical staff, so it sends no diagnosis and no next step: the API opens the default first
+ * step (screening evaluation) and the clinical team completes the rest from the chart.
+ */
 function toBody(values: FormValues): unknown {
   return {
     organizationId: values.organizationId,
@@ -105,15 +104,6 @@ function toBody(values: FormValues): unknown {
             },
           ]
         : [],
-    ...(values.icd10Code
-      ? {
-          cleftDiagnosis: {
-            icd10Code: values.icd10Code,
-            isCleftDiagnosis: true,
-            ...(values.side ? { side: values.side } : {}),
-          },
-        }
-      : {}),
     contacts: values.contacts.map((contact) => ({
       relationshipCode: contact.relationshipCode,
       name: contact.name.trim(),
@@ -124,24 +114,14 @@ function toBody(values: FormValues): unknown {
       livesWithPatient: contact.livesWithPatient,
       sameAddress: contact.sameAddress,
     })),
-    nextStep: {
-      what: values.nextWhat.trim(),
-      specialtyCode: values.nextSpecialty,
-      dueDate: orNull(values.nextDue),
-    },
   };
 }
 
 /** API field (dotted path) → form field name. */
 function formFieldOf(field: string): string {
   const map: Record<string, string> = {
-    'cleftDiagnosis.icd10Code': 'icd10Code',
-    'cleftDiagnosis.side': 'side',
     'identifiers.0.value': 'identifierValue',
     'identifiers.0.type': 'identifierType',
-    'nextStep.what': 'nextWhat',
-    'nextStep.specialtyCode': 'nextSpecialty',
-    'nextStep.dueDate': 'nextDue',
   };
   return map[field] ?? field;
 }
@@ -198,9 +178,8 @@ export function NewPatientPage() {
   const { t, i18n } = useTranslation('patients');
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const { organizations, defaultOrganizationId, specialties: mySpecialties } = useOrg();
+  const { organizations, defaultOrganizationId } = useOrg();
   const locals = organizations.filter((org) => org.kind === 'local');
-  const [icdSearch, setIcdSearch] = useState('');
 
   const form = useForm<FormValues>({
     resolver,
@@ -213,8 +192,6 @@ export function NewPatientPage() {
       sex: '',
       identifierType: '',
       identifierValue: '',
-      icd10Code: '',
-      side: '',
       country: 'BO',
       regionCode: '',
       municipalityCode: '',
@@ -225,9 +202,6 @@ export function NewPatientPage() {
       needsTransport: false,
       needsFinancial: false,
       supportNotes: '',
-      nextWhat: '',
-      nextSpecialty: mySpecialties[0] ?? '',
-      nextDue: '',
     },
   });
   const { control, register, handleSubmit, setError, setValue, watch, formState } = form;
@@ -238,7 +212,6 @@ export function NewPatientPage() {
   const birthDate = watch('birthDate');
   const country = watch('country');
   const regionCode = watch('regionCode');
-  const icd10Code = watch('icd10Code');
   const watchedContacts = watch('contacts');
 
   const age = useMemo(() => {
@@ -254,10 +227,8 @@ export function NewPatientPage() {
 
   const sexes = SEXES;
   const relationships = useQuery(catalogQuery('relationship', organizationId));
-  const specialties = useQuery(catalogQuery('specialty', organizationId));
   const regions = useQuery(catalogQuery('region', organizationId));
   const municipalities = useQuery(catalogQuery('municipality', organizationId));
-  const icd = useQuery(icd10Query(icdSearch.trim()));
 
   const regionOptions = activeEntries(regions.data).filter((entry) =>
     entry.code.startsWith(`${country}-`),
@@ -422,60 +393,7 @@ export function NewPatientPage() {
         </div>
       </Section>
 
-      <Section step={2} title={t('new.sections.diagnosis')}>
-        <Input
-          type="search"
-          className="min-h-11"
-          aria-label={t('new.icd_search')}
-          placeholder={t('new.icd_search')}
-          value={icdSearch}
-          onChange={(event) => setIcdSearch(event.target.value)}
-        />
-        <div
-          role="radiogroup"
-          aria-label={t('new.sections.diagnosis')}
-          className="grid gap-2 sm:grid-cols-2"
-        >
-          {(icd.data ?? []).slice(0, 12).map((entry) => {
-            const on = icd10Code === entry.code;
-            return (
-              <button
-                key={entry.code}
-                type="button"
-                role="radio"
-                aria-checked={on}
-                onClick={() => setValue('icd10Code', on ? '' : entry.code, { shouldDirty: true })}
-                className={cn(
-                  'min-h-11 rounded-md border px-3 py-2 text-left text-sm',
-                  on ? 'border-2 border-primary bg-primary/10' : 'bg-card hover:bg-muted',
-                )}
-              >
-                <span className="font-mono font-semibold">{entry.code}</span>{' '}
-                {i18n.language.startsWith('es') && entry.descriptionEs
-                  ? entry.descriptionEs
-                  : entry.descriptionEn}
-              </button>
-            );
-          })}
-        </div>
-        {fieldError('icd10Code') ? (
-          <p className="text-xs text-destructive">{fieldError('icd10Code')}</p>
-        ) : null}
-        <Field label={t('new.side')} error={fieldError('side')}>
-          {(props) => (
-            <Select className="min-h-11" {...props} {...register('side')}>
-              <option value="">{t('new.choose')}</option>
-              {SIDES.map((side) => (
-                <option key={side} value={side}>
-                  {t(`sides.${side}`)}
-                </option>
-              ))}
-            </Select>
-          )}
-        </Field>
-      </Section>
-
-      <Section step={3} title={t('new.sections.location')}>
+      <Section step={2} title={t('new.sections.location')}>
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label={t('new.country')} error={fieldError('country')}>
             {(props) => (
@@ -532,7 +450,7 @@ export function NewPatientPage() {
         </Field>
       </Section>
 
-      <Section step={4} title={t('new.sections.contacts')}>
+      <Section step={3} title={t('new.sections.contacts')}>
         <p className={cn('text-sm', minor ? 'font-semibold' : 'text-muted-foreground')}>
           {t('new.guardian_hint')}
         </p>
@@ -634,7 +552,7 @@ export function NewPatientPage() {
         </Button>
       </Section>
 
-      <Section step={5} title={t('new.sections.support')}>
+      <Section step={4} title={t('new.sections.support')}>
         <div className="flex flex-wrap gap-x-4">
           {(
             [
@@ -658,54 +576,7 @@ export function NewPatientPage() {
         </Field>
       </Section>
 
-      <Section step={6} title={t('new.sections.photos')}>
-        <p className="text-sm text-muted-foreground">{t('new.photos_hint')}</p>
-      </Section>
-
-      <Section step={7} title={t('new.sections.documents')}>
-        <p className="text-sm text-muted-foreground">{t('new.documents_hint')}</p>
-      </Section>
-
-      <Section step={8} title={t('new.sections.program')}>
-        <p className="text-sm text-muted-foreground">{t('new.program_hint')}</p>
-        <Field label={`${t('new.next_what')} *`} error={fieldError('nextWhat')}>
-          {(props) => (
-            <Input className="min-h-11" maxLength={300} {...props} {...register('nextWhat')} />
-          )}
-        </Field>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Field label={`${t('new.next_specialty')} *`} error={fieldError('nextSpecialty')}>
-            {(props) => (
-              <Select className="min-h-11" {...props} {...register('nextSpecialty')}>
-                <option value="">{t('new.choose')}</option>
-                {activeEntries(specialties.data).map((entry) => (
-                  <option key={entry.code} value={entry.code}>
-                    {labelOf(entry.labels, i18n.language, entry.code)}
-                  </option>
-                ))}
-              </Select>
-            )}
-          </Field>
-          <Field label={t('new.next_due')} error={fieldError('nextDue')}>
-            {(props) => (
-              <Controller
-                control={control}
-                name="nextDue"
-                render={({ field }) => (
-                  <DatePicker
-                    {...props}
-                    mode="date"
-                    clearable
-                    className="min-h-11"
-                    value={field.value}
-                    onChange={field.onChange}
-                  />
-                )}
-              />
-            )}
-          </Field>
-        </div>
-      </Section>
+      <p className="text-sm text-muted-foreground">{t('new.clinical_later')}</p>
 
       <ErrorAlert error={create.error} />
       <div className="flex justify-end gap-2">

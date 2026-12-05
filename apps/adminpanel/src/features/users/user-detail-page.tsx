@@ -1,4 +1,4 @@
-/** One user (spec §11.1): profile, status, roles and forced logout. */
+/** One user (spec §11.1): profile, status, roles, password and forced logout. */
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
 import { Controller, useForm } from 'react-hook-form';
@@ -19,6 +19,7 @@ import { useFormatters } from '@/lib/format';
 
 import { userKeys, userQuery, usersApi, type User } from './api.js';
 import { AvatarField } from './avatar-field.js';
+import { UserPassword } from './user-password.js';
 import { UserSessions } from './user-sessions.js';
 import { UserSpecialties } from '../admin/user-specialties.js';
 import { authKeys } from '../auth/api.js';
@@ -204,6 +205,7 @@ function UserDetail({ user }: { user: User }) {
           </CardContent>
         </Card>
         <UserSpecialties userId={user.id} />
+        {canWrite ? <UserPassword userId={user.id} isSelf={isSelf} /> : null}
         {canWrite ? (
           <Card>
             <CardHeader>

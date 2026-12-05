@@ -1,27 +1,44 @@
 /**
- * User management (spec §11.1): listing, detail, profile and status edits, role assignment by
- * key, force logout. The last active `owner` cannot be disabled or demoted (`last_owner`);
- * disabling a user revokes their sessions; every change is audited with `before`/`after` and
- * invalidates the permission cache of the user.
+ * User management (spec §11.1): listing, detail, direct creation with a password, profile and
+ * status edits, role assignment by key, setting another user's password, force logout. The last
+ * active `owner` cannot be disabled or demoted (`last_owner`); disabling a user or setting their
+ * password revokes their sessions; creating a user and setting a password need a step-up; every
+ * change is audited with `before`/`after` and invalidates the permission cache of the user.
  */
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 
+import { hashPassword } from '@mjolnir/crypto';
 import type {
+  CreateUserBody,
   ListUsersQuery,
   SessionSummary,
+  SetUserPasswordBody,
   UpdateUserBody,
   UserWithRoles,
 } from '@mjolnir/schemas';
 
 import { avatarUrlOf, avatarUrls } from './avatar.js';
-import { listActiveOwnerIds, listUsers } from './repository.js';
+import { insertUser, listActiveOwnerIds, listUsers } from './repository.js';
 import type { RequestContext } from '../../lib/context.js';
 import { cursorCodec, type CursorCodec } from '../../lib/cursor.js';
 import { invalidatePermissions } from '../../lib/permissions.js';
 import { AppError } from '../../lib/problem.js';
 import { iso, isoOrNull } from '../../lib/schemas.js';
-import { findUserById, toUser, updateUser, type UserRow } from '../auth/repository.js';
+import {
+  findUserByEmail,
+  findUserById,
+  normalizeEmail,
+  toUser,
+  updateUser,
+  type UserRow,
+} from '../auth/repository.js';
+import { assertPasswordAllowed } from '../auth/service.js';
 import type { UrlDeps } from '../files/service.js';
+import {
+  deleteInvitation,
+  findPendingInvitationByEmail,
+  toInvitation,
+} from '../invitations/repository.js';
 import {
   findRolesByKeys,
   listUserRoleKeys,
@@ -100,6 +117,96 @@ export async function get(
   );
 }
 
+/** Ids of the roles named by key; an unknown key is a `422` on `/body/roles`. */
+async function roleIdsOf(ctx: RequestContext, roleKeys: string[]): Promise<string[]> {
+  const keys = [...new Set(roleKeys)];
+  const rows = await findRolesByKeys(ctx.db.read, keys);
+  const missing = keys.filter((key) => !rows.some((row) => row.key === key));
+  if (missing.length > 0) {
+    throw new AppError({
+      status: 422,
+      code: 'validation_failed',
+      errors: missing.map((key) => ({ path: '/body/roles', code: 'unknown_role', message: key })),
+    });
+  }
+  return rows.map((row) => row.id);
+}
+
+/**
+ * Creates an active account with the password the administrator chose (no invitation email).
+ * The email is not marked verified: nobody proved they own it. A pending invitation for the
+ * same address is superseded and deleted in the same transaction.
+ */
+export async function create(request: FastifyRequest, body: CreateUserBody): Promise<UserWithRoles> {
+  const ctx = request.ctx;
+  ctx.requireStepUp();
+  const email = normalizeEmail(body.email);
+  const roleIds = await roleIdsOf(ctx, body.roles);
+  if (await findUserByEmail(ctx.db.write, email)) {
+    throw new AppError({ status: 409, code: 'conflict', detail: 'a user with this email exists' });
+  }
+  assertPasswordAllowed(ctx, body.password, email);
+  const passwordHash = await hashPassword(body.password);
+  const now = new Date();
+  const pending = await findPendingInvitationByEmail(ctx.db.write, email, now);
+
+  return ctx.db.transaction(async (tx) => {
+    const user = await insertUser(tx, {
+      email,
+      name: body.name,
+      passwordHash,
+      locale: null,
+      timezone: null,
+      status: 'active',
+      emailVerifiedAt: null,
+    });
+    await replaceUserRoles(tx, user.id, roleIds);
+    if (pending) {
+      await deleteInvitation(tx, pending.id);
+      await ctx.audit({
+        action: 'invitations.delete',
+        entityType: 'invitation',
+        entityId: pending.id,
+        before: toInvitation(pending),
+      });
+    }
+    const result = withRoles(user, [...new Set(body.roles)].sort(), null);
+    await ctx.audit({ action: 'users.create', entityType: 'user', entityId: user.id, after: result });
+    return result;
+  });
+}
+
+/**
+ * Sets another user's password (an administrator's reset, no email involved) and revokes every
+ * session of that user, except the caller's own when they set their own password. The user is
+ * looked up first, so another tenant's id is `404`.
+ */
+export async function setPassword(
+  app: FastifyInstance,
+  request: FastifyRequest,
+  id: string,
+  body: SetUserPasswordBody,
+): Promise<void> {
+  const ctx = request.ctx;
+  const user = await userOr404(ctx, id);
+  ctx.requireStepUp();
+  assertPasswordAllowed(ctx, body.password, user.email);
+  const passwordHash = await hashPassword(body.password);
+  await ctx.db.transaction(async (tx) => {
+    await updateUser(tx, user.id, { passwordHash });
+    // No before/after: the hash never goes into the audit log.
+    await ctx.audit({ action: 'users.password.set', entityType: 'user', entityId: user.id });
+  });
+  const own =
+    ctx.principal.kind === 'user' && ctx.principal.id === user.id
+      ? ctx.principal.sessionId
+      : undefined;
+  const revoked = app.sessions
+    ? await app.sessions.deleteByUser(ctx.tenant.id, user.id, own)
+    : 0;
+  ctx.log.info({ userId: user.id, revoked }, 'password set by an administrator; sessions revoked');
+}
+
 /** Throws `last_owner` when `change` would leave the tenant without an active owner. */
 async function assertNotLastOwner(
   ctx: RequestContext,
@@ -130,20 +237,7 @@ export async function update(
   const avatarUrl = await avatarUrlOf(ctx, urls, user);
   const before = withRoles(user, currentRoles, null);
 
-  let roleIds: string[] | undefined;
-  if (body.roles !== undefined) {
-    const keys = [...new Set(body.roles)];
-    const rows = await findRolesByKeys(ctx.db.read, keys);
-    const missing = keys.filter((key) => !rows.some((row) => row.key === key));
-    if (missing.length > 0) {
-      throw new AppError({
-        status: 422,
-        code: 'validation_failed',
-        errors: missing.map((key) => ({ path: '/body/roles', code: 'unknown_role', message: key })),
-      });
-    }
-    roleIds = rows.map((row) => row.id);
-  }
+  const roleIds = body.roles !== undefined ? await roleIdsOf(ctx, body.roles) : undefined;
   if (body.status === 'disabled' && ctx.principal.kind === 'user' && ctx.principal.id === user.id) {
     throw new AppError({ status: 409, code: 'conflict', detail: 'you cannot disable yourself' });
   }

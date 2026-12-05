@@ -747,6 +747,85 @@ describe('auth (spec §9)', () => {
     expect(filtered.json().items.map((u: { id: string }) => u.id)).toEqual([bob.id]);
   });
 
+  it('creates users directly and sets their password, behind a step-up', async () => {
+    const plain = await asOwner(t);
+    const payload = {
+      email: 'Direct@Example.test',
+      name: 'Direct',
+      password: 'Direct-Account-Pass-77',
+      roles: ['viewer'],
+    };
+
+    // Both actions are sensitive: without a recent re-authentication they are refused.
+    const noStepUp = await call(t, plain, { method: 'POST', url: '/v1/users', payload });
+    expect(noStepUp.statusCode).toBe(403);
+    expect(noStepUp.json().code).toBe('step_up_required');
+
+    const owner = await stepUp(t, plain, t.owner.password);
+    const weak = await call(t, owner, {
+      method: 'POST',
+      url: '/v1/users',
+      payload: { ...payload, password: 'password123456' },
+    });
+    expect(weak.statusCode).toBe(422);
+    expect(weak.json().code).toBe('password_policy');
+    const unknownRole = await call(t, owner, {
+      method: 'POST',
+      url: '/v1/users',
+      payload: { ...payload, roles: ['ghost'] },
+    });
+    expect(unknownRole.statusCode).toBe(422);
+
+    // A pending invitation for the same address is superseded by the direct creation.
+    const viewer = (
+      (await call(t, owner, { url: '/v1/roles' })).json() as { id: string; key: string }[]
+    ).find((r) => r.key === 'viewer');
+    await call(t, owner, {
+      method: 'POST',
+      url: '/v1/invitations',
+      payload: { email: 'direct@example.test', roleId: viewer?.id },
+    });
+
+    const created = await call(t, owner, { method: 'POST', url: '/v1/users', payload });
+    expect(created.statusCode, created.body).toBe(201);
+    const user = created.json() as { id: string; email: string; status: string; roles: string[] };
+    expect(user).toMatchObject({ email: 'direct@example.test', status: 'active', roles: ['viewer'] });
+    const invitations = (await call(t, owner, { url: '/v1/invitations' })).json() as {
+      email: string;
+    }[];
+    expect(invitations.map((i) => i.email)).not.toContain('direct@example.test');
+    const duplicate = await call(t, owner, { method: 'POST', url: '/v1/users', payload });
+    expect(duplicate.statusCode).toBe(409);
+
+    // The new user signs in right away with the password the administrator chose.
+    const session = await login(t, { email: 'direct@example.test', password: payload.password });
+    expect((await call(t, session, { url: '/auth/me' })).statusCode).toBe(200);
+
+    // Setting the password ends the user's sessions; the old password stops working.
+    const newPassword = 'Changed-By-Admin-Pass-88';
+    const set = await call(t, owner, {
+      method: 'PUT',
+      url: `/v1/users/${user.id}/password`,
+      payload: { password: newPassword },
+    });
+    expect(set.statusCode, set.body).toBe(204);
+    expect((await call(t, session, { url: '/auth/me' })).statusCode).toBe(401);
+    const oldLogin = await call(t, anonymous(), {
+      method: 'POST',
+      url: '/auth/login',
+      payload: { email: 'direct@example.test', password: payload.password },
+    });
+    expect(oldLogin.statusCode).toBe(401);
+    await login(t, { email: 'direct@example.test', password: newPassword });
+
+    const missing = await call(t, owner, {
+      method: 'PUT',
+      url: '/v1/users/00000000-0000-4000-8000-000000000000/password',
+      payload: { password: newPassword },
+    });
+    expect(missing.statusCode).toBe(404);
+  });
+
   it('manages custom roles and protects the seeded ones', async () => {
     const owner = await asOwner(t);
     const bad = await call(t, owner, {

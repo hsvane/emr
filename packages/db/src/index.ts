@@ -2,6 +2,7 @@ import * as mariadbAdmin from './dialects/mariadb/admin.js';
 import * as postgresAdmin from './dialects/postgres/admin.js';
 
 export * from './ids.js';
+export * from './search-text.js';
 export * from './types.js';
 export * from './translatable.js';
 export { createSystemPools, createTenantPool } from './client.js';

@@ -119,12 +119,17 @@ export const icd10Codes = t.table(
   {
     code: t.text('code', { length: 8 }).primaryKey(),
     descriptionEn: t.text('description_en', { length: 512 }).notNull(),
-    /** From the WHO/PAHO CIE-10 once its CSV exists; null until then. */
+    /**
+     * CIE-10-ES 2026 (Spain's official translation of ICD-10-CM); null for the codes it does not
+     * have yet (new in FY2026–2027), which then show the English text.
+     */
     descriptionEs: t.text('description_es', { length: 512 }),
     billable: t.boolean('billable').notNull(),
     chapter: t.integer('chapter').notNull(),
     needs7thChar: t.boolean('needs_7th_char').notNull(),
     programSubset: t.boolean('program_subset').notNull().default(false),
+    /** `icd10SearchText(code, en, es)`: folded code and descriptions in both languages. */
+    searchText: t.text('search_text', { length: 1100 }).notNull().default(''),
   },
   (cols) => [t.index('icd10_codes_subset_idx').on(cols.programSubset, cols.code)],
 );

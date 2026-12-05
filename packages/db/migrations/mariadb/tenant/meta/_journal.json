@@ -57,6 +57,13 @@
       "when": 1796094966680,
       "tag": "0007_emr_core",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "5",
+      "when": 1796462398410,
+      "tag": "0008_icd10_search_text",
+      "breakpoints": true
     }
   ]
 }

@@ -1,6 +1,7 @@
 /**
- * `/v1/users` (spec §11.1): cursor-paginated listing with search, detail, edits (profile, status,
- * roles), the user's sessions and force logout. Reads need `users.read`, writes `users.write`;
+ * `/v1/users` (spec §11.1): cursor-paginated listing with search, detail, direct creation with a
+ * password, edits (profile, status, roles), setting the password, the user's sessions and force
+ * logout. Reads need `users.read`, writes `users.write` (creation and passwords also a step-up);
  * sessions (IP and browser of each device) need `users.write` too. Avatars (multipart upload,
  * removal) exist for any user under `users.write` and for the caller's own under `/auth/me`.
  */
@@ -13,21 +14,25 @@ import { Type } from '@sinclair/typebox';
 
 import {
   Avatar,
+  CreateUserBody,
   Id,
   ListUsersQuery,
   Paginated,
   SessionSummary,
+  SetUserPasswordBody,
   UpdateUserBody,
   UserWithRoles,
 } from '@mjolnir/schemas';
 
 import { removeAvatar, setAvatar } from './avatar.js';
 import {
+  create,
   forceLogout,
   get,
   list,
   listUserSessions,
   revokeUserSession,
+  setPassword,
   update,
   usersCursor,
 } from './service.js';
@@ -58,6 +63,20 @@ const usersRoutes: FastifyPluginAsyncTypebox = async (app) => {
     async (request) => list(request, cursor, urls, request.query),
   );
 
+  app.post(
+    '/v1/users',
+    {
+      config: { permission: 'users.write' },
+      schema: {
+        tags: ['users'],
+        summary: 'Create a user with a password, without an invitation (needs a step-up)',
+        body: CreateUserBody,
+        response: { 201: ref(UserWithRoles), ...errorResponses },
+      },
+    },
+    async (request, reply) => reply.code(201).send(await create(request, request.body)),
+  );
+
   app.get(
     '/v1/users/:id',
     {
@@ -85,6 +104,24 @@ const usersRoutes: FastifyPluginAsyncTypebox = async (app) => {
       },
     },
     async (request) => update(app, request, urls, request.params.id, request.body),
+  );
+
+  app.put(
+    '/v1/users/:id/password',
+    {
+      config: { permission: 'users.write' },
+      schema: {
+        tags: ['users'],
+        summary: "Set a user's password and end their sessions (needs a step-up)",
+        params: IdParams,
+        body: SetUserPasswordBody,
+        response: { 204: NoContent, ...errorResponses },
+      },
+    },
+    async (request, reply) => {
+      await setPassword(app, request, request.params.id, request.body);
+      return reply.code(204).send(null);
+    },
   );
 
   app.get(

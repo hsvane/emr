@@ -67,6 +67,7 @@
     "other": "Otro"
   },
   "empty": "Ningún paciente coincide con esta lista y búsqueda.",
+  "default_next_step": "Evaluación en el tamizaje",
   "new": {
     "title": "Nuevo paciente",
     "description": "El registro funciona en el teléfono. Solo los campos con asterisco son necesarios para guardar.",
@@ -74,13 +75,9 @@
     "choose": "Elegir…",
     "sections": {
       "patient": "Paciente",
-      "diagnosis": "Diagnóstico de fisura",
       "location": "Dónde vive",
       "contacts": "Tutor y contactos",
-      "support": "Apoyo social",
-      "photos": "Fotos clínicas",
-      "documents": "Documentos firmados",
-      "program": "Programa"
+      "support": "Apoyo social"
     },
     "given_names": "Nombres",
     "father_family": "Apellido paterno",
@@ -92,8 +89,6 @@
     "identifier_type": "Documento de identidad",
     "identifier_none": "Ninguno todavía",
     "identifier_value": "Número de documento",
-    "icd_search": "Buscar en todos los códigos CIE-10-CM",
-    "side": "Lado",
     "country": "País",
     "region": "Departamento / región",
     "municipality": "Municipio",
@@ -116,12 +111,7 @@
     "needs_transport": "Necesita transporte",
     "needs_financial": "Necesita ayuda económica",
     "support_notes": "Qué se entregó",
-    "photos_hint": "Sugerido, nunca obligatorio: agregá las fotos clínicas desde la ficha después de guardar. Las vistas faltantes se muestran como un recordatorio suave.",
-    "documents_hint": "Sugerido, nunca obligatorio: el consentimiento de cirugía y el de uso de fotos y datos se pueden subir desde la ficha después de guardar.",
-    "program_hint": "El estado inicial es Candidato. Todo paciente necesita un primer próximo paso.",
-    "next_what": "Próximo paso",
-    "next_specialty": "Especialidad",
-    "next_due": "Fecha límite",
+    "clinical_later": "El diagnóstico de fisura, las fotos clínicas, los documentos firmados y los próximos pasos los carga después el equipo clínico desde la ficha. El paciente inicia como Candidato con una evaluación en el tamizaje pendiente.",
     "submit": "Guardar paciente"
   }
 }

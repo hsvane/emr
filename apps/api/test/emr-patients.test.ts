@@ -159,6 +159,31 @@ describe('EMR patients', () => {
     patientId = body.patient.id;
   });
 
+  it('registers without diagnosis or next step and opens the default screening step', async () => {
+    // Registration staff are not clinicians: no diagnosis, no next step. Another family (phone,
+    // no support needs) so the list and search counts below stay as they are.
+    const { cleftDiagnosis: _dx, nextStep: _step, ...registration } = babyBody(rotary.id, [
+      { ...mother, name: 'Lucía Vaca', phone: '+59170000009' },
+    ]);
+    const res = await call(t, owner, {
+      method: 'POST',
+      url: '/v1/patients',
+      payload: { ...registration, givenNames: 'Valentina', needsTransport: false },
+    });
+    expect(res.statusCode, res.body).toBe(201);
+    const id = (res.json() as { patient: { id: string } }).patient.id;
+    const steps = (
+      await call(t, owner, { url: `/v1/patients/${id}/next-steps` })
+    ).json() as { what: string; specialtyCode: string; status: string; createdFrom: string }[];
+    expect(steps).toHaveLength(1);
+    expect(steps[0]).toMatchObject({
+      specialtyCode: 'surgery',
+      status: 'open',
+      createdFrom: 'protocol',
+    });
+    expect(steps[0]?.what.length).toBeGreaterThan(0);
+  });
+
   it('shows the patient to the linked partner and hides it from an unlinked organization', async () => {
     const forPartner = await call(t, partner, { url: '/v1/patients' });
     expect(forPartner.statusCode).toBe(200);
@@ -288,5 +313,27 @@ describe('EMR patients', () => {
       programSubset: boolean;
     }[];
     expect(icd[0]?.programSubset).toBe(true);
+
+    // Every word, any order, either language, accents and case ignored.
+    const search = async (q: string) =>
+      (
+        (await call(t, owner, { url: `/v1/icd10?q=${encodeURIComponent(q)}&limit=50` })).json() as {
+          code: string;
+          descriptionEs: string | null;
+        }[]
+      ).map((row) => row.code);
+    expect(await search('leporino BILATERAL')).toContain('Q36.0');
+    expect(await search('bilateral labio')).toContain('Q36.0');
+    expect(await search('paladar hendido')).toContain('Q35.9');
+    expect(await search('anemia hierro')).toContain('D50');
+    expect(await search('ferropenica')).toContain('D50.9');
+    expect(await search('úvula')).toContain('Q35.7');
+    expect(await search('uvula')).toContain('Q35.7');
+    expect(await search('cleft palate unspecified')).toContain('Q35.9');
+    expect(await search('hendido zzzz')).toEqual([]);
+    const es = (await call(t, owner, { url: '/v1/icd10?q=Q36.0' })).json() as {
+      descriptionEs: string | null;
+    }[];
+    expect(es[0]?.descriptionEs).toBe('Labio leporino bilateral');
   });
 });

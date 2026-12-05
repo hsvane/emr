@@ -77,6 +77,11 @@ async function aUser(t: TestApp, tenant: string): Promise<IsolationFixture> {
   return { params: { id: user.id }, body: { name: 'renamed' } };
 }
 
+/** A user of tenant A and a valid new password: tenant B must not be able to set it. */
+async function aUserPassword(t: TestApp, tenant: string): Promise<IsolationFixture> {
+  return { ...(await aUser(t, tenant)), body: { password: 'Isolation-Passw0rd-42' } };
+}
+
 /** A user of tenant A signed in once, so it has a session to list or revoke. */
 async function aUserSession(t: TestApp, tenant: string): Promise<IsolationFixture> {
   const owner = await asOwner(t, tenant);
@@ -692,8 +697,10 @@ export const manifest: IsolationEntry[] = [
   { method: 'PATCH', url: '/v1/roles/:id', factory: aRole },
   { method: 'DELETE', url: '/v1/roles/:id', factory: aRole },
   { method: 'GET', url: '/v1/users', factory: null },
+  { method: 'POST', url: '/v1/users', factory: null },
   { method: 'GET', url: '/v1/users/:id', factory: aUser },
   { method: 'PATCH', url: '/v1/users/:id', factory: aUser },
+  { method: 'PUT', url: '/v1/users/:id/password', factory: aUserPassword },
   { method: 'POST', url: '/v1/users/:id/logout', factory: aUser },
   { method: 'PUT', url: '/v1/users/:id/avatar', factory: aUser },
   { method: 'DELETE', url: '/v1/users/:id/avatar', factory: aUser },

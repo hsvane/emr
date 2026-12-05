@@ -41,9 +41,13 @@
   --sidebar-ring: #2c5568;
   --font-sans: 'IBM Plex Sans', ui-sans-serif, system-ui, sans-serif;
   --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+  /* Native controls (the open list of a <select>, scrollbars) follow the panel's theme, not the
+     OS: without it a dark Windows draws the list black under dark option text. */
+  color-scheme: light;
 }
 
 .dark {
+  color-scheme: dark;
   --background: oklch(0.145 0 0);
   --foreground: oklch(0.985 0 0);
   --card: oklch(0.205 0 0);
@@ -121,5 +125,10 @@
   }
   body {
     @apply bg-background text-foreground;
+  }
+  /* The select itself is transparent; its options take the popover colors explicitly. */
+  select option,
+  select optgroup {
+    @apply bg-popover text-popover-foreground;
   }
 }

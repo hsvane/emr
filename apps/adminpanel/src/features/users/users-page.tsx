@@ -1,6 +1,6 @@
-/** Users of the tenant (spec §11.1): search, filter, invite, and pending invitations. */
+/** Users of the tenant (spec §11.1): search, filter, create, invite, and pending invitations. */
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Plus, Search } from 'lucide-react';
+import { Plus, Search, UserPlus } from 'lucide-react';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
@@ -43,7 +43,9 @@ import {
   type UserFilters,
   type UserStatus,
 } from './api.js';
+import { NewPasswordFields } from '../auth/password-fields.js';
 import { useAuth } from '../auth/session.js';
+import { StepUpCancelled, useStepUp } from '../auth/step-up.js';
 import { rolesQuery } from '../roles/api.js';
 
 const STATUSES: UserStatus[] = ['active', 'invited', 'disabled'];
@@ -57,6 +59,7 @@ export function UsersPage() {
   const { can } = useAuth();
   const [params, setParams] = useSearchParams();
   const [inviting, setInviting] = useState(false);
+  const [creating, setCreating] = useState(false);
   const status = params.get('status');
   const filters: UserFilters = {
     q: params.get('q') ?? undefined,
@@ -86,10 +89,16 @@ export function UsersPage() {
         description={t('users.description')}
         actions={
           canWrite ? (
-            <Button onClick={() => setInviting(true)}>
-              <Plus />
-              {t('users.invite')}
-            </Button>
+            <div className="flex flex-wrap gap-2">
+              <Button variant="outline" onClick={() => setCreating(true)}>
+                <UserPlus />
+                {t('users.create')}
+              </Button>
+              <Button onClick={() => setInviting(true)}>
+                <Plus />
+                {t('users.invite')}
+              </Button>
+            </div>
           ) : null
         }
       />
@@ -216,6 +225,7 @@ export function UsersPage() {
 
       {canWrite ? <InvitationsCard /> : null}
       {canWrite ? <InviteDialog open={inviting} onOpenChange={setInviting} /> : null}
+      {canWrite ? <CreateUserDialog open={creating} onOpenChange={setCreating} /> : null}
     </div>
   );
 }
@@ -345,6 +355,120 @@ function InviteDialog({
               {t('actions.cancel')}
             </Button>
             <SubmitButton busy={invite.isPending}>{t('users.send_invitation')}</SubmitButton>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+interface CreateUserValues {
+  email: string;
+  name: string;
+  roleKey: string;
+  password: string;
+  confirm: string;
+}
+
+const EMPTY_USER: CreateUserValues = { email: '', name: '', roleKey: '', password: '', confirm: '' };
+
+/** Creates an account with a password chosen by the administrator: no invitation email. */
+function CreateUserDialog({
+  open,
+  onOpenChange,
+}: {
+  open: boolean;
+  onOpenChange: (v: boolean) => void;
+}) {
+  const { t } = useTranslation();
+  const { run } = useStepUp();
+  const queryClient = useQueryClient();
+  const roles = useQuery(rolesQuery());
+  const form = useForm<CreateUserValues>({ defaultValues: EMPTY_USER });
+  const create = useMutation({
+    mutationFn: (values: CreateUserValues) =>
+      run(() =>
+        usersApi.create({
+          email: values.email.trim(),
+          name: values.name.trim(),
+          password: values.password,
+          roles: [values.roleKey],
+        }),
+      ),
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: userKeys.all }),
+        // A pending invitation for the same address is replaced by the new account.
+        queryClient.invalidateQueries({ queryKey: userKeys.invitations }),
+      ]);
+      form.reset(EMPTY_USER);
+      onOpenChange(false);
+    },
+    onError: (error) => {
+      applyServerErrors(form.setError, error);
+    },
+  });
+  // Cancelling the password prompt is not an error worth showing.
+  const error = create.error instanceof StepUpCancelled ? null : create.error;
+  const assignable = (roles.data ?? []).filter((role) => role.key !== 'owner');
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-h-[90svh] overflow-y-auto">
+        <form onSubmit={form.handleSubmit((v) => create.mutate(v))} className="space-y-4">
+          <DialogHeader>
+            <DialogTitle>{t('users.create')}</DialogTitle>
+            <DialogDescription>{t('users.create_description')}</DialogDescription>
+          </DialogHeader>
+          <ErrorAlert error={error ?? roles.error} />
+          <Field label={t('auth:fields.email')} error={form.formState.errors.email?.message}>
+            {(props) => (
+              <Input
+                {...props}
+                type="email"
+                autoFocus
+                autoComplete="off"
+                {...form.register('email', { required: t('auth:validation.required') })}
+              />
+            )}
+          </Field>
+          <Field label={t('auth:fields.name')} error={form.formState.errors.name?.message}>
+            {(props) => (
+              <Input
+                {...props}
+                autoComplete="off"
+                {...form.register('name', {
+                  required: t('auth:validation.required'),
+                  maxLength: { value: 200, message: t('auth:validation.too_long') },
+                })}
+              />
+            )}
+          </Field>
+          <Field label={t('users.role')} error={form.formState.errors.roleKey?.message}>
+            {(props) => (
+              <Select
+                {...props}
+                {...form.register('roleKey', { required: t('auth:validation.required') })}
+              >
+                <option value="">—</option>
+                {assignable.map((role) => (
+                  <option key={role.id} value={role.key}>
+                    {role.name}
+                  </option>
+                ))}
+              </Select>
+            )}
+          </Field>
+          <NewPasswordFields
+            register={form.register}
+            watch={form.watch}
+            errors={form.formState.errors}
+          />
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+              {t('actions.cancel')}
+            </Button>
+            <SubmitButton busy={create.isPending}>{t('users.create_submit')}</SubmitButton>
           </DialogFooter>
         </form>
       </DialogContent>

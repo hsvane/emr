@@ -28,7 +28,7 @@
 - `organization_members`: user_id, organization_id, created_at · PK(user, org).
 - `user_specialties`: user_id, specialty_code · PK.
 - `catalog_entries`: id, catalog, code, organization_id (null = global), labels (json `{en, es}`), sort, active, meta (json) · unique(catalog, organization_id, code).
-- `icd10_codes`: code (PK), description_en, description_es (null until the PAHO CSV exists), billable, chapter, needs_7th_char, program_subset.
+- `icd10_codes`: code (PK), description_en, description_es (CIE-10-ES 2026, Spain's official ICD-10-CM translation; null for the 533 newer codes), search_text (folded code + both descriptions), billable, chapter, needs_7th_char, program_subset.
 
 ## Permissions (`packages/schemas/src/permissions.ts`)
 
@@ -54,7 +54,7 @@
 | `PUT /v1/users/:id/specialties` | users.write | |
 | `GET /v1/catalogs/:catalog?organizationId=` | patients.read | Global entries merged with the org's overrides |
 | `POST /v1/catalogs/:catalog`, `PATCH /v1/catalogs/:catalog/:id` | catalogs.manage | |
-| `GET /v1/icd10?q=&limit=` | patients.read | Code prefix or text; program subset first |
+| `GET /v1/icd10?q=&limit=` | patients.read | Code prefix, or every word of the query in the English or Spanish description (any order, accents and case ignored); program subset first, then word-start matches |
 
 ## Tasks
 

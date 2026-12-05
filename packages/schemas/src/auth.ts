@@ -257,6 +257,23 @@ export const UpdateUserBody = Type.Object({
 });
 export type UpdateUserBody = Static<typeof UpdateUserBody>;
 
+/**
+ * An administrator creates an account directly, with its password (no invitation email). The
+ * user signs in right away; the password is checked against the policy (spec §14.3).
+ */
+export const CreateUserBody = Type.Object({
+  email: Email,
+  name: Type.String({ minLength: 1, maxLength: 200 }),
+  password: Password,
+  /** Role keys, as in `UpdateUserBody`. */
+  roles: Type.Array(Type.String({ minLength: 1, maxLength: 64 }), { minItems: 1, maxItems: 50 }),
+});
+export type CreateUserBody = Static<typeof CreateUserBody>;
+
+/** An administrator sets another user's password; the user's sessions are revoked. */
+export const SetUserPasswordBody = Type.Object({ password: Password });
+export type SetUserPasswordBody = Static<typeof SetUserPasswordBody>;
+
 /** Response of an avatar upload (multipart `file`): the signed URL of the stored picture. */
 export const Avatar = Type.Object({ avatarUrl: Type.String() }, { $id: 'Avatar' });
 export type Avatar = Static<typeof Avatar>;

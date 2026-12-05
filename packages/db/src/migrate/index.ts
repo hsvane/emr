@@ -9,9 +9,10 @@ import type { Logger } from 'pino';
 import type { MjolnirConfig } from '@mjolnir/config';
 import type { KeyProvider } from '@mjolnir/crypto';
 
-import { createSystemPools } from '../client.js';
+import { createSystemPools, createTenantPool } from '../client.js';
 import { newId } from '../ids.js';
 import { tenantMigrationRuns, tenants } from '../schema/platform/tenants.js';
+import { backfillIcd10Spanish } from '../seed/emr.js';
 import { decryptDbUrls, listTenants } from '../tenant/registry.js';
 import type { Db } from '../types.js';
 import { type Dialect, type MigrationGroup, loadMigrations, migrationsDir } from './files.js';
@@ -117,6 +118,8 @@ export async function migrateSystem(options: MigrateOptions): Promise<SystemMigr
       .update(tenants)
       .set({ schemaVersion: summary.tenant.version })
       .where(eq(tenants.isSystem, true));
+    // Reference data that came with a schema change (releases migrate but do not seed).
+    await backfillIcd10Spanish(pools.primary.db, log);
   } finally {
     await pools.primary.close();
     await pools.replica?.close();
@@ -167,6 +170,20 @@ export async function migrateTenantDatabase(
       (executor) =>
         applyMigrations(executor, 'tenant', files('tenant', dialect, options.migrationsRoot), log),
     )) as { version: number; applied: string[] };
+    // Reference data that came with a schema change (releases migrate but do not seed).
+    const pool = createTenantPool({
+      name: `migrate:${tenant.slug}`,
+      url,
+      max: 1,
+      config,
+      service,
+      log,
+    });
+    try {
+      await backfillIcd10Spanish(pool.db, log);
+    } finally {
+      await pool.close();
+    }
     await systemDb.transaction(async (tx) => {
       await tx
         .update(tenants)

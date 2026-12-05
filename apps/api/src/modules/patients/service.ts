@@ -87,6 +87,7 @@ import {
 } from './repository.js';
 import type { RequestContext } from '../../lib/context.js';
 import type { CursorCodec } from '../../lib/cursor.js';
+import { t } from '../../lib/i18n.js';
 import {
   assertOrgInScope,
   inScope,
@@ -100,6 +101,7 @@ import type { UrlDeps } from '../files/service.js';
 import {
   catalogHas,
   findOrganization,
+  listCatalog,
   icd10Descriptions,
   icd10Exists,
 } from '../organizations/repository.js';
@@ -386,6 +388,7 @@ export async function chart(
   const descriptions = await icd10Descriptions(
     db,
     conditions.map((c) => c.icd10Code),
+    ctx.locale,
   );
   const suggestions: string[] = [];
   const views = new Set(media.map((m) => m.view).filter(Boolean));
@@ -454,6 +457,29 @@ function contactValues(
   };
 }
 
+/** Specialty preferred for the default first step: the screening circuit is led by surgery. */
+const FIRST_STEP_SPECIALTY = 'surgery';
+
+/**
+ * The first next step of a patient registered without one (registration is done by non-clinical
+ * staff): a screening evaluation, owned by surgery or, if the organization turned surgery off,
+ * by its first active specialty. Keeps the "every active patient has an open next step" rule.
+ */
+async function defaultFirstStep(
+  ctx: RequestContext,
+  organizationId: string,
+): Promise<NextStepBody> {
+  const active = (await listCatalog(ctx.db.read, 'specialty', organizationId)).filter(
+    (row) => row.active,
+  );
+  const specialty = active.find((row) => row.code === FIRST_STEP_SPECIALTY) ?? active[0];
+  if (!specialty) throw new AppError({ status: 422, code: 'next_step_required' });
+  return {
+    what: t(ctx.locale, 'patients', 'default_next_step'),
+    specialtyCode: specialty.code,
+  };
+}
+
 export async function create(
   request: FastifyRequest,
   urls: UrlDeps,
@@ -474,7 +500,8 @@ export async function create(
   if (body.birthDate > today()) throw fieldError('/body/birthDate', 'future_date');
   if (body.cleftDiagnosis)
     await assertIcd10(ctx, body.cleftDiagnosis.icd10Code, '/body/cleftDiagnosis/icd10Code');
-  await checkNextStep(ctx, org.id, body.nextStep, '/body/nextStep');
+  const firstStep = body.nextStep ?? (await defaultFirstStep(ctx, org.id));
+  if (body.nextStep) await checkNextStep(ctx, org.id, body.nextStep, '/body/nextStep');
   if (body.photoFileId) await assertFile(ctx, body.photoFileId, '/body/photoFileId');
   if (!body.photoFileId) warnings.push('no_photo');
   const id = newId();
@@ -548,7 +575,7 @@ export async function create(
       changedBy: userId,
       changedAt: now,
     });
-    await addNextStep(ctx, tx, values, body.nextStep, 'manual');
+    await addNextStep(ctx, tx, values, firstStep, body.nextStep ? 'manual' : 'protocol');
     await ctx.audit({
       action: 'patients.create',
       entityType: 'patient',
@@ -703,7 +730,7 @@ export async function addCondition(
       after: values,
     });
   });
-  return conditionDto(values, await icd10Descriptions(ctx.db.read, [values.icd10Code]));
+  return conditionDto(values, await icd10Descriptions(ctx.db.read, [values.icd10Code], ctx.locale));
 }
 
 export async function updateCondition(
@@ -742,7 +769,7 @@ export async function updateCondition(
       after,
     });
   });
-  return conditionDto(after, await icd10Descriptions(ctx.db.read, [after.icd10Code]));
+  return conditionDto(after, await icd10Descriptions(ctx.db.read, [after.icd10Code], ctx.locale));
 }
 
 export async function deleteChild(

@@ -92,6 +92,12 @@ export const usersApi = {
     ),
   invite: (body: { email: string; roleId: string }) =>
     request(api.POST('/v1/invitations', { body })),
+  /** Needs a step-up: call it through `useStepUp().run`. */
+  create: (body: { email: string; name: string; password: string; roles: string[] }) =>
+    request(api.POST('/v1/users', { body })),
+  /** Needs a step-up: call it through `useStepUp().run`. Ends the user's sessions. */
+  setPassword: (id: string, password: string) =>
+    request(api.PUT('/v1/users/{id}/password', { params: { path: { id } }, body: { password } })),
   setAvatar: (id: string, file: File) =>
     sendMultipart<Avatar>('PUT', `/v1/users/${encodeURIComponent(id)}/avatar`, avatarForm(file)),
   removeAvatar: (id: string) =>

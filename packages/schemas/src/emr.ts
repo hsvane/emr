@@ -354,7 +354,11 @@ export const CreatePatientBody = Type.Object(
     contacts: Type.Array(PatientContactBody, { maxItems: 20 }),
     identifiers: Type.Optional(Type.Array(PatientIdentifierBody, { maxItems: 10 })),
     cleftDiagnosis: Type.Optional(PatientConditionBody),
-    nextStep: NextStepBody,
+    /**
+     * Optional: registration is done by non-clinical staff. Without one the service opens the
+     * default first step (screening evaluation), so no active patient is left without a step.
+     */
+    nextStep: Type.Optional(NextStepBody),
   },
   { additionalProperties: false },
 );

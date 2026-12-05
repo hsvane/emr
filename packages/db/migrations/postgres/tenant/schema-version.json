@@ -9,5 +9,6 @@
   "0007_content_translations": 8,
   "0008_user_avatar": 9,
   "0009_drop_publishing": 10,
-  "0010_emr_core": 11
+  "0010_emr_core": 11,
+  "0011_icd10_search_text": 12
 }
