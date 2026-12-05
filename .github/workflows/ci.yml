@@ -31,6 +31,10 @@ jobs:
       CI: 'true'
       MJOLNIR_ASSUME_DEFAULTS: '1'
       DB_DRIVER: ${{ matrix.db_driver }}
+      # MariaDB-dialect integration tests need a live admin connection (packages/db/src/testing/
+      # mariadb.ts). It is the MariaDB that reconfigure.sh starts with its defaults; the compose
+      # image gives root the same throwaway password as the `mjolnir` user. Not a secret.
+      TEST_MARIADB_ADMIN_URL: ${{ matrix.db_driver == 'mariadb' && 'mysql://root:mjolnir@127.0.0.1:3306/' || '' }}
     steps:
       - uses: actions/checkout@v4
 
