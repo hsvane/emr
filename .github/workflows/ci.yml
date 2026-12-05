@@ -48,6 +48,11 @@ jobs:
       - name: Validate the example configuration
         run: pnpm config:validate mjolnir.config.example
 
+      # Before reconfigure.sh: once the managed database runs, Docker owns data/db/* (mode 700)
+      # and prettier's directory walk, which applies .prettierignore only afterwards, fails on it.
+      - name: Format check
+        run: pnpm format:check
+
       # Acceptance criterion 1: a clean clone plus the defaults is a working checkout. The script
       # writes mjolnir.config, generates the secrets and the four generated files, creates the
       # runtime directories and, because the runner has docker compose, starts the database.
@@ -74,9 +79,6 @@ jobs:
 
       - name: Typecheck
         run: pnpm typecheck
-
-      - name: Format check
-        run: pnpm format:check
 
       - name: Message catalogs
         run: pnpm i18n:check
