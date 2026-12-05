@@ -37,5 +37,29 @@
       "out_of_town": "Out of town",
       "needs_support": "Needs support"
     }
+  },
+  "ages": {
+    "title": "Patients by age",
+    "description": "Age today. With a round or dates: the patients seen in screening there; otherwise every patient.",
+    "download": "Download CSV",
+    "total": "Total",
+    "years_one": "{{count}} year",
+    "years_other": "{{count}} years",
+    "months_one": "{{count}} month",
+    "months_other": "{{count}} months",
+    "col_name": "Patient",
+    "col_mrn": "MRN",
+    "col_birth_date": "Date of birth",
+    "col_age": "Age",
+    "col_age_years": "Age (years)",
+    "col_age_months": "Age (months)",
+    "col_range": "Age range",
+    "ranges": {
+      "under_1": "Under 1 year",
+      "1_3": "1 to 3 years",
+      "3_10": "3 to 10 years",
+      "10_18": "10 to 18 years",
+      "over_18": "18 years and over"
+    }
   }
 }

@@ -18,12 +18,12 @@ import type { RateLimitStore } from '../stores/rate-limit-store.js';
 
 export const RATE_LIMITS = {
   /** Per session or API key, per minute. */
-  principal: 600,
+  principal: 840,
   /**
    * Per IP (or session, once signed in) on `/auth/*`, per minute. Sized for a venue where a
    * dozen or more devices sign in from behind one router.
    */
-  auth: 240,
+  auth: 336,
   /** Per IP on `/auth/mfa/verify`, per minute. */
   mfaVerify: 10,
 } as const;

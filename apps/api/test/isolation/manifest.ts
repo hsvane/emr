@@ -1267,4 +1267,5 @@ export const manifest: IsolationEntry[] = [
   { method: 'GET', url: '/v1/wa/campaigns/:id', factory: aCampaign, snapshot: waSnapshot },
   // Reports (Stage 19).
   { method: 'GET', url: '/v1/reports/program', factory: null },
+  { method: 'GET', url: '/v1/reports/ages', factory: null },
 ];

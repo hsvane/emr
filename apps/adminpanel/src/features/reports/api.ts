@@ -30,6 +30,25 @@ export function programReportQuery(filters: ReportFilters) {
   });
 }
 
+export function ageReportQuery(filters: ReportFilters) {
+  return queryOptions({
+    queryKey: ['reports', 'ages', filters] as const,
+    queryFn: () =>
+      request(
+        api.GET('/v1/reports/ages', {
+          params: {
+            query: {
+              ...(filters.organizationId ? { organizationId: filters.organizationId } : {}),
+              ...(filters.roundId ? { roundId: filters.roundId } : {}),
+              ...(filters.from ? { from: filters.from } : {}),
+              ...(filters.to ? { to: filters.to } : {}),
+            },
+          },
+        }),
+      ),
+  });
+}
+
 export function roundsListQuery(organizationId?: string) {
   return queryOptions({
     queryKey: ['reports', 'rounds', organizationId ?? null] as const,

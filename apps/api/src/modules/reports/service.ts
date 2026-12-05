@@ -27,10 +27,18 @@ import {
   surgeryCases,
   surgeryRounds,
 } from '@mjolnir/db/schema/tenant';
-import type { ProgramReport, ReportQuery } from '@mjolnir/schemas';
+import {
+  AGE_RANGES,
+  ageOn,
+  ageRange,
+  type AgeReport,
+  type ProgramReport,
+  type ReportQuery,
+} from '@mjolnir/schemas';
 
 import type { RequestContext } from '../../lib/context.js';
 import { narrowScope, orgScope, scopeFilter, type OrgScope } from '../../lib/org-scope.js';
+import { today } from '../patients/access.js';
 import { displayName } from '../patients/repository.js';
 import { roundInScope } from '../rounds/service.js';
 
@@ -146,5 +154,61 @@ export async function programReport(
         text: row.text as string,
       })),
     byStatus: byStatus.map((row) => ({ status: row.status, count: Number(row.n) })),
+  };
+}
+
+export async function ageReport(ctx: RequestContext, query: ReportQuery): Promise<AgeReport> {
+  const db: Db = ctx.db.read;
+  const scope = narrowScope(await orgScope(ctx), query.organizationId);
+  const byRounds = Boolean(query.roundId || query.from || query.to);
+  const roundIds = byRounds ? await roundIdsFor(ctx, scope, query) : [];
+  const columns = {
+    id: patients.id,
+    mrn: patients.mrn,
+    givenNames: patients.givenNames,
+    family: patients.family,
+    birthDate: patients.birthDate,
+  };
+  const rows = byRounds
+    ? roundIds.length === 0
+      ? []
+      : await db
+          .selectDistinct(columns)
+          .from(patients)
+          .innerJoin(screeningVisits, eq(screeningVisits.patientId, patients.id))
+          .where(
+            and(
+              isNull(patients.deletedAt),
+              scopeFilter(patients.organizationId, scope),
+              inArray(screeningVisits.roundId, roundIds),
+            ),
+          )
+    : await db
+        .select(columns)
+        .from(patients)
+        .where(and(isNull(patients.deletedAt), scopeFilter(patients.organizationId, scope)));
+  const on = today();
+  const list = rows
+    .map((row) => {
+      const age = ageOn(row.birthDate, on);
+      return {
+        id: row.id,
+        mrn: row.mrn,
+        name: displayName(row),
+        birthDate: row.birthDate,
+        ageYears: age.years,
+        ageMonths: age.totalMonths,
+        range: ageRange(age.years),
+      };
+    })
+    .sort((a, b) => a.ageMonths - b.ageMonths || a.name.localeCompare(b.name));
+  return {
+    on,
+    total: list.length,
+    byRange: AGE_RANGES.map((range) => ({
+      range,
+      count: list.filter((row) => row.range === range).length,
+    })),
+    patients: list,
   };
 }

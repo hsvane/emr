@@ -19,6 +19,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useAuth } from '@/features/auth/session';
 import { useFormatters } from '@/lib/format';
 
+import { AgeReportCard } from './age-report.js';
 import { programReportQuery, reportsApi, roundsListQuery } from './api.js';
 import { catalogLabels, catalogQuery } from '../emr/api.js';
 import { useOrgFilter } from '../emr/org-context.js';
@@ -242,6 +243,8 @@ export function ReportsPage() {
           </Card>
         </>
       ) : null}
+
+      <AgeReportCard filters={{ organizationId, roundId, from, to }} />
 
       {/* Tasks need `jobs.read` besides the type's permission (§12.6): org admins, not every reader. */}
       {can('reports.read') && can('jobs.read') ? (

@@ -4,7 +4,7 @@
  */
 import type { FastifyPluginAsyncTypebox } from '@fastify/type-provider-typebox';
 
-import { ProgramReport, ReportQuery } from '@mjolnir/schemas';
+import { AgeReport, ProgramReport, ReportQuery } from '@mjolnir/schemas';
 
 import * as service from './service.js';
 import { errorResponses } from '../../lib/schemas.js';
@@ -22,6 +22,20 @@ const reportsRoutes: FastifyPluginAsyncTypebox = async (app) => {
       },
     },
     async (request) => service.programReport(request.ctx, request.query),
+  );
+
+  app.get(
+    '/v1/reports/ages',
+    {
+      config: { permission: 'reports.read' },
+      schema: {
+        tags: ['reports'],
+        summary: 'Patients with their age and the count per age range',
+        querystring: ReportQuery,
+        response: { 200: AgeReport, ...errorResponses },
+      },
+    },
+    async (request) => service.ageReport(request.ctx, request.query),
   );
 };
 

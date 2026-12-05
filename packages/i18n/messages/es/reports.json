@@ -37,5 +37,29 @@
       "out_of_town": "Fuera de la ciudad",
       "needs_support": "Necesita apoyo"
     }
+  },
+  "ages": {
+    "title": "Pacientes por edad",
+    "description": "Edad a hoy. Con una ronda o fechas: los pacientes vistos en el screening de esas rondas; si no, todos los pacientes.",
+    "download": "Descargar CSV",
+    "total": "Total",
+    "years_one": "{{count}} año",
+    "years_other": "{{count}} años",
+    "months_one": "{{count}} mes",
+    "months_other": "{{count}} meses",
+    "col_name": "Paciente",
+    "col_mrn": "N.º de historia",
+    "col_birth_date": "Fecha de nacimiento",
+    "col_age": "Edad",
+    "col_age_years": "Edad (años)",
+    "col_age_months": "Edad (meses)",
+    "col_range": "Rango de edad",
+    "ranges": {
+      "under_1": "Menores de 1 año",
+      "1_3": "De 1 a 3 años",
+      "3_10": "De 3 a 10 años",
+      "10_18": "De 10 a 18 años",
+      "over_18": "18 años o más"
+    }
   }
 }

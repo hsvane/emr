@@ -622,3 +622,37 @@ export const ProgramReport = Type.Object({
   byStatus: Type.Array(Type.Object({ status: Type.String(), count: Type.Integer() })),
 });
 export type ProgramReport = Static<typeof ProgramReport>;
+
+/** Age ranges of the age report: < 1, 1–<3, 3–<10, 10–<18 and ≥ 18 years. */
+export const AGE_RANGES = ['under_1', '1_3', '3_10', '10_18', 'over_18'] as const;
+export type AgeRange = (typeof AGE_RANGES)[number];
+
+export function ageRange(years: number): AgeRange {
+  if (years < 1) return 'under_1';
+  if (years < 3) return '1_3';
+  if (years < 10) return '3_10';
+  if (years < 18) return '10_18';
+  return 'over_18';
+}
+
+/**
+ * Patients with their age today and the count per age range. With a round or a date range, the
+ * patients seen in screening in those rounds; otherwise every patient in scope.
+ */
+export const AgeReport = Type.Object({
+  on: IsoDate,
+  total: Type.Integer(),
+  byRange: Type.Array(Type.Object({ range: Enum(AGE_RANGES), count: Type.Integer() })),
+  patients: Type.Array(
+    Type.Object({
+      id: Id,
+      mrn: Type.String(),
+      name: Type.String(),
+      birthDate: IsoDate,
+      ageYears: Type.Integer(),
+      ageMonths: Type.Integer(),
+      range: Enum(AGE_RANGES),
+    }),
+  ),
+});
+export type AgeReport = Static<typeof AgeReport>;
