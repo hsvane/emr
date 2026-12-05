@@ -57,6 +57,12 @@ jobs:
       - name: Format check
         run: pnpm format:check
 
+      # reconfigure.sh takes its answers from mjolnir.config or the example defaults, never from the
+      # environment. Seed the driver so the mariadb leg really starts and tests MariaDB (until now
+      # both legs ran Postgres); every other key keeps its example default.
+      - name: Select the database driver
+        run: printf 'DB_DRIVER=%s\n' "$DB_DRIVER" > mjolnir.config
+
       # Acceptance criterion 1: a clean clone plus the defaults is a working checkout. The script
       # writes mjolnir.config, generates the secrets and the four generated files, creates the
       # runtime directories and, because the runner has docker compose, starts the database.
