@@ -22,10 +22,11 @@ import { fieldErrorsOf } from '@/lib/request';
 import { cn } from '@/lib/utils';
 
 import { patientKeys, patientsApi } from './api.js';
-import { activeEntries, catalogQuery, labelOf } from '../emr/api.js';
+import { activeEntries, catalogQuery, labelOf, organizationsQuery } from '../emr/api.js';
 import { useOrg } from '../emr/org-context.js';
 import { roundQuery } from '../rounds/api.js';
 import { screeningApi } from '../screening/api.js';
+import { useDeviceRound } from '../screening/device.js';
 
 interface ContactValues {
   relationshipCode: string;
@@ -199,7 +200,8 @@ export function NewPatientPage() {
       municipalityCode: '',
       neighborhoodReference: '',
       addressLine: '',
-      contacts: [blankContact()],
+      // The first contact starts as the legal guardian (the usual case: a parent registers).
+      contacts: [{ ...blankContact(), isLegalGuardian: true }],
       needsLodging: false,
       needsTransport: false,
       needsFinancial: false,
@@ -232,18 +234,36 @@ export function NewPatientPage() {
   const regions = useQuery(catalogQuery('region', organizationId));
   const municipalities = useQuery(catalogQuery('municipality', organizationId));
 
-  // Opened from a round (`?roundId=`): the patient belongs to the round's organization and the
-  // address starts at the round's city (country and region follow from the municipality).
+  // Opened from a round (`?roundId=`), else the round this device works on in Screening: the
+  // patient belongs to the round's organization and the address starts at the round's city
+  // (the organization's city when the round has none; country and region follow from it).
   const [searchParams] = useSearchParams();
+  const [deviceRoundId] = useDeviceRound();
   const roundId = searchParams.get('roundId');
   const cardCode = searchParams.get('card');
-  const round = useQuery({ ...roundQuery(roundId ?? ''), enabled: Boolean(roundId) });
+  const prefillRoundId = roundId ?? deviceRoundId;
+  const prefillRound = useQuery({
+    ...roundQuery(prefillRoundId ?? ''),
+    enabled: Boolean(prefillRoundId),
+  });
+  const orgs = useQuery(organizationsQuery());
+  // A closed round only prefills when it was named explicitly.
+  const round =
+    prefillRound.data && (roundId || prefillRound.data.status !== 'closed')
+      ? prefillRound.data
+      : undefined;
+  const roundCity = round
+    ? (round.cityMunicipalityCode ??
+      orgs.data?.find((org) => org.id === round.organizationId)?.cityMunicipalityCode ??
+      null)
+    : null;
   const prefilled = useRef(false);
   useEffect(() => {
-    if (prefilled.current || !round.data) return;
-    const city = round.data.cityMunicipalityCode;
-    if (organizationId !== round.data.organizationId) {
-      setValue('organizationId', round.data.organizationId);
+    if (prefilled.current || !round) return;
+    if (!round.cityMunicipalityCode && !orgs.data) return;
+    const city = roundCity;
+    if (organizationId !== round.organizationId) {
+      setValue('organizationId', round.organizationId);
       if (!city) prefilled.current = true;
       return;
     }
@@ -260,7 +280,7 @@ export function NewPatientPage() {
       setValue('regionCode', region);
     }
     setValue('municipalityCode', city);
-  }, [round.data, organizationId, municipalities.data, setValue]);
+  }, [round, roundCity, orgs.data, organizationId, municipalities.data, setValue]);
 
   const regionOptions = activeEntries(regions.data).filter((entry) =>
     entry.code.startsWith(`${country}-`),
@@ -558,7 +578,20 @@ export function NewPatientPage() {
                     control={control}
                     name={`contacts.${index}.${name}`}
                     render={({ field }) => (
-                      <CheckField label={label} checked={field.value} onChange={field.onChange} />
+                      <CheckField
+                        label={label}
+                        checked={field.value}
+                        onChange={(value) => {
+                          // One legal guardian: the last one ticked wins.
+                          if (name === 'isLegalGuardian' && value) {
+                            contacts.fields.forEach((_, other) => {
+                              if (other !== index)
+                                setValue(`contacts.${other}.isLegalGuardian`, false);
+                            });
+                          }
+                          field.onChange(value);
+                        }}
+                      />
                     )}
                   />
                 ))}

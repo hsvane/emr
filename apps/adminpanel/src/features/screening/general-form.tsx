@@ -103,7 +103,7 @@ export function GeneralDataForm({
           livesWithPatient: c.livesWithPatient,
           sameAddress: c.sameAddress,
         }))
-      : [blankContact()],
+      : [{ ...blankContact(), isLegalGuardian: true }],
   );
   const [saved, setSaved] = useState(false);
 
@@ -128,8 +128,17 @@ export function GeneralDataForm({
   const filledContacts = contacts.filter((c) => c.name.trim() || c.relationshipCode);
   const guardianMissing = minor && !filledContacts.some((c) => c.isLegalGuardian);
 
+  // One legal guardian: ticking one unticks the others (the last one ticked wins).
   const setContact = (index: number, patch: Partial<ContactRow>) =>
-    setContacts((rows) => rows.map((row, i) => (i === index ? { ...row, ...patch } : row)));
+    setContacts((rows) =>
+      rows.map((row, i) =>
+        i === index
+          ? { ...row, ...patch }
+          : patch.isLegalGuardian
+            ? { ...row, isLegalGuardian: false }
+            : row,
+      ),
+    );
 
   const save = useMutation({
     mutationFn: async () => {
