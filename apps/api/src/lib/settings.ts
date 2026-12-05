@@ -103,6 +103,12 @@ export async function upsertSetting(
   actorId: string | null,
   at: Date,
 ): Promise<void> {
+  // `value` is NOT NULL and both drivers send a JS `null` as SQL NULL, so clearing a nullable
+  // setting (every one of them defaults to `null`) removes the row: it reads its default again.
+  if (encoded === null) {
+    await deleteSetting(db, definition.key);
+    return;
+  }
   const [existing] = await db
     .select({ key: settings.key })
     .from(settings)

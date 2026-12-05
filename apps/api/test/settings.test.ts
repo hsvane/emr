@@ -115,6 +115,24 @@ describe('settings', () => {
     });
   });
 
+  it('clears a nullable setting back to its default (the value column is NOT NULL)', async () => {
+    const stepped = await stepUp(t, await asOwner(t, 'acme'), t.owners.acme?.password ?? '');
+    expect((await put(t, stepped, 'email.smtp.from_name', 'Clinic desk')).statusCode).toBe(200);
+    const cleared = await put(t, stepped, 'email.smtp.from_name', null);
+    expect(cleared.statusCode).toBe(200);
+    expect(cleared.json()).toMatchObject({ value: null, isDefault: true });
+    // Clearing a key that was never stored is a no-op, not an error.
+    expect((await put(t, stepped, 'email.smtp.from_name', null)).statusCode).toBe(200);
+    const tenant = await t.data.tenants.resolve({ slug: 'acme' });
+    if (!tenant) throw new Error('acme missing');
+    const db = await t.data.tenants.routerFor(tenant);
+    const row = await db.read
+      .select({ key: settingsTable.key })
+      .from(settingsTable)
+      .where(eq(settingsTable.key, 'email.smtp.from_name'));
+    expect(row).toHaveLength(0);
+  });
+
   it('encrypts secrets at rest, masks them in responses and redacts them in the audit log', async () => {
     // Re-authentication rotates the session cookie, so a dedicated login is stepped up here.
     const stepped = await stepUp(t, await asOwner(t, 'acme'), t.owners.acme?.password ?? '');
