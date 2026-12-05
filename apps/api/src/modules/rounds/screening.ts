@@ -32,18 +32,48 @@ import {
   findVisitOf,
   finishOpenEvent,
   stationsOf,
+  stationsWithData,
+  toStation,
   visitedStations,
   visitsOf,
   type RoundRow,
   type VisitRow,
 } from './repository.js';
-import { addCandidate, roundCity, roundDto, roundInScope } from './service.js';
+import { addCandidate, roundCity, roundDto, roundInScope, specialtyCodes } from './service.js';
 import type { RequestContext } from '../../lib/context.js';
 import { AppError } from '../../lib/problem.js';
 import { iso } from '../../lib/schemas.js';
 import type { UrlDeps } from '../files/service.js';
 import { actorId, patientInScope } from '../patients/access.js';
 import { applyCandidacy, fieldError, summariesOf } from '../patients/service.js';
+
+/**
+ * Covered stations of each visit: a finished station event, or data of the station's chart
+ * section saved for the patient in this round (`stationsWithData`).
+ */
+async function coverageOf(
+  db: Db,
+  round: RoundRow,
+  visits: readonly VisitRow[],
+): Promise<Map<string, string[]>> {
+  const [events, rows, specialties] = await Promise.all([
+    coveredStations(
+      db,
+      visits.map((visit) => visit.id),
+    ),
+    stationsOf(db, [round.id]),
+    specialtyCodes(db, round.organizationId),
+  ]);
+  const stations = (rows.get(round.id) ?? []).map((row) => toStation(row, specialties));
+  const withData = await stationsWithData(db, round.id, visits, stations);
+  const out = new Map<string, string[]>();
+  for (const visit of visits) {
+    out.set(visit.id, [
+      ...new Set([...(events.get(visit.id) ?? []), ...(withData.get(visit.id) ?? [])]),
+    ]);
+  }
+  return out;
+}
 
 /** Cards of the given visits (or of one candidate without a visit yet). */
 async function cardsOf(
@@ -53,7 +83,8 @@ async function cardsOf(
   rows: { patientId: string; visit: VisitRow | undefined; source: 'preloaded' | 'walk_in' }[],
   db: Db,
 ): Promise<Map<string, ScreeningCard>> {
-  const visitIds = rows.flatMap((row) => (row.visit ? [row.visit.id] : []));
+  const visits = rows.flatMap((row) => (row.visit ? [row.visit] : []));
+  const visitIds = visits.map((visit) => visit.id);
   const [summaries, visited, covered] = await Promise.all([
     summariesOf(
       ctx,
@@ -62,7 +93,7 @@ async function cardsOf(
       await roundCity(db, round),
     ),
     visitedStations(db, visitIds),
-    coveredStations(db, visitIds),
+    coverageOf(db, round, visits),
   ]);
   const out = new Map<string, ScreeningCard>();
   for (const { patientId, visit, source } of rows) {
@@ -396,7 +427,7 @@ export async function cover(
   if (!active.some((station) => station.code === body.stationCode)) {
     throw fieldError('/body/stationCode', 'unknown_code', body.stationCode);
   }
-  const covered = new Set((await coveredStations(ctx.db.write, [visitId])).get(visitId) ?? []);
+  const covered = new Set((await coverageOf(ctx.db.write, round, [visit])).get(visitId) ?? []);
   covered.add(body.stationCode);
   const atStation = visit.currentStationCode === body.stationCode;
   const next =

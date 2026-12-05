@@ -61,7 +61,11 @@ export function screeningQuery(id: string) {
   return queryOptions({
     queryKey: roundKeys.screening(id),
     queryFn: () => request(api.GET('/v1/rounds/{id}/screening', { params: { path: { id } } })),
-    refetchInterval: 30_000,
+    // Many devices write at once during screening: never show a cached board.
+    staleTime: 0,
+    refetchOnMount: 'always',
+    refetchOnWindowFocus: 'always',
+    refetchInterval: 15_000,
   });
 }
 

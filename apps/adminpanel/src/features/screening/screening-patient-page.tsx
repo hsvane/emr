@@ -47,7 +47,7 @@ export function ScreeningPatientPage() {
   const { t } = useTranslation('screening');
   const { roundId = '', patientId = '' } = useParams();
   const entry = useQuery(entryQuery(roundId, patientId));
-  const chart = useQuery(chartQuery(patientId));
+  const chart = useQuery({ ...chartQuery(patientId), staleTime: 0, refetchOnMount: 'always' });
   const round = entry.data?.round;
   const station = useValidStation(round);
 
@@ -243,6 +243,8 @@ function StationSection({
       refresh(next);
       setCovered(true);
     },
+    // The data saved already counts the station as covered on the server: refresh anyway.
+    onError: () => refresh(),
   });
   const onSaved = () => cover.mutate();
   const already = entry.card.coveredStations.includes(stationCode);
@@ -307,13 +309,6 @@ function StationSection({
       <ErrorAlert error={cover.error} />
       {covered ? <CoveredNotice entry={entry} /> : null}
       {body}
-      {/* Data saved elsewhere (the full chart) or a cover that failed: finish the station by hand. */}
-      {!already && !covered && section !== 'media' ? (
-        <Button variant="outline" className="min-h-11" disabled={cover.isPending} onClick={onSaved}>
-          <Check aria-hidden="true" />
-          {t('section.finish_station')}
-        </Button>
-      ) : null}
     </div>
   );
 }

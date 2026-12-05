@@ -22,6 +22,10 @@ export function entryQuery(roundId: string, patientId: string) {
           params: { path: { id: roundId, patientId } },
         }),
       ),
+    // Every scan reads the patient fresh: other stations may have just saved data.
+    staleTime: 0,
+    refetchOnMount: 'always',
+    refetchOnWindowFocus: 'always',
   });
 }
 

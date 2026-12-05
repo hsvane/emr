@@ -8,6 +8,7 @@ import {
   count,
   desc,
   eq,
+  gte,
   inArray,
   isNotNull,
   isNull,
@@ -19,8 +20,12 @@ import {
 
 import type { Db } from '@mjolnir/db';
 import {
+  clinicalNotes,
   files,
   observations,
+  patientMedia,
+  prescriptions,
+  studies,
   patientAllergies,
   roundCandidates,
   roundDocuments,
@@ -33,7 +38,12 @@ import {
   surgeryRounds,
   users,
 } from '@mjolnir/db/schema/tenant';
-import { defaultChartSection, type Round, type RoundStation } from '@mjolnir/schemas';
+import {
+  defaultChartSection,
+  sectionSpecialty,
+  type Round,
+  type RoundStation,
+} from '@mjolnir/schemas';
 
 export type RoundRow = typeof surgeryRounds.$inferSelect;
 export type StationRow = typeof roundStations.$inferSelect;
@@ -241,6 +251,126 @@ export async function coveredStations(db: Db, visitIds: string[]): Promise<Map<s
   for (const row of rows) {
     const list = map.get(row.visitId) ?? [];
     if (!list.includes(row.code)) map.set(row.visitId, [...list, row.code]);
+  }
+  return map;
+}
+
+const fold = (text: string) => text.normalize('NFD').replace(/[̀-ͯ]/g, '').trim().toLowerCase();
+
+/**
+ * Stations of each visit that already hold data (plan/16 "Covered"): a record of the station's
+ * chart section tagged with the round, or saved for the patient after they arrived. The station
+ * counts as covered even when the separate cover call never ran (data saved from the full chart,
+ * a failed request), so having the data is what finishes a station. The general data (Registration)
+ * is not derived: the patient row always exists.
+ */
+export async function stationsWithData(
+  db: Db,
+  roundId: string,
+  visits: readonly VisitRow[],
+  stations: readonly RoundStation[],
+): Promise<Map<string, string[]>> {
+  const map = new Map<string, string[]>();
+  const active = stations.filter((s) => s.active && s.chartSection !== 'general');
+  if (visits.length === 0 || active.length === 0) return map;
+  const patientIds = visits.map((v) => v.patientId);
+  const since = new Date(Math.min(...visits.map((v) => v.arrivedAt.getTime())));
+  const [notes, obs, rx, st, media] = await Promise.all([
+    db
+      .select({
+        patientId: clinicalNotes.patientId,
+        specialtyCode: clinicalNotes.specialtyCode,
+        label: clinicalNotes.specialtyLabel,
+        roundId: clinicalNotes.roundId,
+        createdAt: clinicalNotes.createdAt,
+      })
+      .from(clinicalNotes)
+      .where(
+        and(
+          inArray(clinicalNotes.patientId, patientIds),
+          or(eq(clinicalNotes.roundId, roundId), gte(clinicalNotes.createdAt, since)),
+        ),
+      ),
+    db
+      .select({
+        patientId: observations.patientId,
+        specialtyCode: observations.specialtyCode,
+        roundId: observations.roundId,
+        createdAt: observations.createdAt,
+      })
+      .from(observations)
+      .where(
+        and(
+          inArray(observations.patientId, patientIds),
+          or(eq(observations.roundId, roundId), gte(observations.createdAt, since)),
+        ),
+      ),
+    db
+      .select({
+        patientId: prescriptions.patientId,
+        specialtyCode: prescriptions.specialtyCode,
+        createdAt: prescriptions.createdAt,
+      })
+      .from(prescriptions)
+      .where(
+        and(inArray(prescriptions.patientId, patientIds), gte(prescriptions.createdAt, since)),
+      ),
+    db
+      .select({
+        patientId: studies.patientId,
+        specialtyCode: studies.specialtyCode,
+        createdAt: studies.createdAt,
+      })
+      .from(studies)
+      .where(and(inArray(studies.patientId, patientIds), gte(studies.createdAt, since))),
+    db
+      .select({
+        patientId: patientMedia.patientId,
+        roundId: patientMedia.roundId,
+        createdAt: patientMedia.createdAt,
+      })
+      .from(patientMedia)
+      .where(
+        and(
+          inArray(patientMedia.patientId, patientIds),
+          or(eq(patientMedia.roundId, roundId), gte(patientMedia.createdAt, since)),
+        ),
+      ),
+  ]);
+  const others = active.filter((s) => s.chartSection === 'other');
+  for (const visit of visits) {
+    const mine = <R extends { patientId: string; createdAt: Date; roundId?: string | null }>(
+      rows: R[],
+    ) =>
+      rows.filter(
+        (r) =>
+          r.patientId === visit.patientId &&
+          (r.roundId === roundId || r.createdAt.getTime() >= visit.arrivedAt.getTime()),
+      );
+    const specialties = new Set(
+      [...mine(notes), ...mine(obs), ...mine(rx), ...mine(st)].map((r) => r.specialtyCode),
+    );
+    const vitals = mine(obs).length > 0;
+    const hasMedia = mine(media).length > 0;
+    const otherLabels = mine(notes)
+      .filter((n) => n.specialtyCode === 'other')
+      .map((n) => fold(n.label ?? ''));
+    const codes = active
+      .filter((s) => {
+        if (s.chartSection === 'media') return hasMedia;
+        if (s.chartSection === 'vitals') return vitals;
+        if (s.chartSection === 'other') {
+          if (otherLabels.length === 0) return false;
+          // One "other" station takes any such consult; several are told apart by the label.
+          if (others.length === 1) return true;
+          const names = [s.code, ...Object.values(s.labels)].map((v) => fold(String(v)));
+          return otherLabels.some((l) => names.includes(l));
+        }
+        const specialty = sectionSpecialty(s.chartSection);
+        return specialty !== null && specialties.has(specialty);
+      })
+      .map((s) => s.code);
+    if (codes.length > 0) map.set(visit.id, codes);
   }
   return map;
 }
