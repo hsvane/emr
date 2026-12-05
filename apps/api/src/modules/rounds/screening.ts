@@ -320,7 +320,8 @@ export async function cover(
   covered.add(body.stationCode);
   const atStation = visit.currentStationCode === body.stationCode;
   const next =
-    visit.result === null && (atStation || visit.currentStationCode === null)
+    // A result does not end data collection: the patient still walks the uncovered stations.
+    atStation || visit.currentStationCode === null
       ? active.find((station) => !covered.has(station.code))
       : undefined;
 

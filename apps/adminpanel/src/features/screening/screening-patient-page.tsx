@@ -107,7 +107,7 @@ function StationStrip({ entry }: { entry: ScreeningEntry }) {
           .filter((s) => s.active)
           .map((s) => {
             const covered = card.coveredStations.includes(s.code);
-            const here = card.result === null && card.stationCode === s.code;
+            const here = card.stationCode === s.code;
             return (
               <li
                 key={s.code}

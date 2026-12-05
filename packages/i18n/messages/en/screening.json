@@ -37,7 +37,9 @@
   "status": {
     "at": "At {{station}}",
     "all_covered": "All stations covered",
-    "not_arrived": "Not arrived"
+    "not_arrived": "Not arrived",
+    "missing_one": "{{count}} station missing",
+    "missing_other": "{{count}} stations missing"
   },
   "result": {
     "approved": "Approved",
@@ -90,7 +92,7 @@
     "finish_station": "Station done",
     "view_only": "View only: you cannot edit this section.",
     "recorded_this_round": "Recorded in this round",
-    "finished": "The screening of this patient is finished: {{result}}."
+    "finished": "This patient already has a result ({{result}}); keep filling in the stations it is missing."
   },
   "covered": {
     "next": "Station covered. Next: {{station}}.",

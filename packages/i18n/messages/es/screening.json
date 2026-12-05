@@ -37,7 +37,9 @@
   "status": {
     "at": "En {{station}}",
     "all_covered": "Todas las estaciones cubiertas",
-    "not_arrived": "No llegó"
+    "not_arrived": "No llegó",
+    "missing_one": "Falta {{count}} estación",
+    "missing_other": "Faltan {{count}} estaciones"
   },
   "result": {
     "approved": "Aprobado",
@@ -90,7 +92,7 @@
     "finish_station": "Estación terminada",
     "view_only": "Solo lectura: no puedes editar esta sección.",
     "recorded_this_round": "Registrado en esta ronda",
-    "finished": "El screening de este paciente terminó: {{result}}."
+    "finished": "Este paciente ya tiene resultado ({{result}}); sigan cargando los datos de las estaciones que faltan."
   },
   "covered": {
     "next": "Estación cubierta. Siguiente: {{station}}.",

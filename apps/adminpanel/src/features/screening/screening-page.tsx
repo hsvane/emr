@@ -214,7 +214,7 @@ type CellState = 'covered' | 'here' | 'pending';
 
 function cellState(card: ScreeningCard, code: string): CellState {
   if (card.coveredStations.includes(code)) return 'covered';
-  if (card.visitId && card.result === null && card.stationCode === code) return 'here';
+  if (card.visitId && card.stationCode === code) return 'here';
   return 'pending';
 }
 
@@ -277,14 +277,17 @@ function Dashboard({ round, station }: { round: Round; station: string | null })
   ];
   const open = (card: ScreeningCard) =>
     void navigate(`/screening/${round.id}/patients/${card.patient.id}`);
-  const status = (card: ScreeningCard) =>
-    card.result
-      ? t(`result.${card.result}`)
-      : card.visitId
-        ? card.coveredStations.length >= stations.length
-          ? t('status.all_covered')
-          : t('status.at', { station: label(card.stationCode) })
-        : t('status.not_arrived');
+  const status = (card: ScreeningCard) => {
+    if (!card.visitId) return t('status.not_arrived');
+    const missing = stations.filter((s) => !card.coveredStations.includes(s.code)).length;
+    const progress =
+      missing === 0
+        ? t('status.all_covered')
+        : card.result
+          ? t('status.missing', { count: missing })
+          : t('status.at', { station: label(card.stationCode) });
+    return card.result ? `${t(`result.${card.result}`)} · ${progress}` : progress;
+  };
 
   return (
     <section aria-labelledby="screening-dashboard" className="space-y-3">

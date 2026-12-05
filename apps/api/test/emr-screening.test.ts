@@ -292,7 +292,7 @@ describe('EMR screening section', () => {
     expect((res.json() as Entry).card.cardCode).toBe('Zz9yX8wV7uT6');
   });
 
-  it('closes the write window once the Supervisor decides', async () => {
+  it('keeps the write window open after the Supervisor decides, while the round is open', async () => {
     const approved = await call(t, owner, {
       method: 'POST',
       url: `/v1/screening-visits/${visitId}/advance`,
@@ -304,6 +304,6 @@ describe('EMR screening section', () => {
       url: `/v1/patients/${ana}/notes`,
       payload: { specialtyCode: 'surgery', body: 'Nota tardía.' },
     });
-    expect(late.statusCode).toBe(403);
+    expect(late.statusCode, late.body).toBe(201);
   });
 });

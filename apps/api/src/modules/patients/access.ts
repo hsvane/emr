@@ -60,8 +60,8 @@ export function callerSpecialties(ctx: RequestContext): Promise<string[]> {
 }
 
 /**
- * True while the patient has a screening visit in progress (no result yet) in a round that is
- * not closed: the window in which `screening.record` lets volunteers write their station's
+ * True while the patient has a screening visit in a round that is not closed, with or without a
+ * result (an approved or held patient still gets the stations it is missing filled in): the window in which `screening.record` lets volunteers write their station's
  * chart section. The station itself is chosen per device (volunteers often share one user), so
  * the grant covers every specialty section, not one station.
  */
@@ -70,13 +70,7 @@ export async function inScreening(ctx: RequestContext, patientId: string): Promi
     .select({ id: screeningVisits.id })
     .from(screeningVisits)
     .innerJoin(surgeryRounds, eq(surgeryRounds.id, screeningVisits.roundId))
-    .where(
-      and(
-        eq(screeningVisits.patientId, patientId),
-        isNull(screeningVisits.result),
-        ne(surgeryRounds.status, 'closed'),
-      ),
-    )
+    .where(and(eq(screeningVisits.patientId, patientId), ne(surgeryRounds.status, 'closed')))
     .limit(1);
   return Boolean(row);
 }
