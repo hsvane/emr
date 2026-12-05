@@ -61,6 +61,8 @@ pnpm db:migrate:system | db:migrate:tenants | db:status | seed
 pnpm openapi:emit                       # regenerate openapi.json + typed client
 pnpm i18n:check                         # missing/unused message keys
 pnpm config:validate | config:generate  # normally run by reconfigure.sh
+./script/dev.sh setup|start|smoke|pnpm … # same dev environment in Docker, for machines without Node
+./script/local-release.sh               # rehearse a production release on a Docker replica of the host + smoke test
 ```
 
 ## Agent delegation
@@ -112,6 +114,7 @@ When delegating work to the Agent tool, pass `model: "haiku"` for simple, mechan
 - `production` is updated **only from `develop`**, by fast-forward, and never committed or pushed to directly: no hotfixes, cherry-picks or merges from other branches. A fix lands on `develop` first, then goes to `production`:
   `git checkout production && git merge --ff-only develop && git push origin production && git checkout develop`
 - Every push to `production` deploys to the production host (`.github/workflows/cd.yml`, runbook `docs/runbooks/deploy-production.md`).
+- Before pushing `production`, run `./script/local-release.sh`: it releases the tree on a local replica of the host with the same `deploy/package.sh` → `deploy/ship.sh` → `deploy/release.sh` as CD and must end with `smoke: N/N passed` (`docs/runbooks/local-release.md`). A change to the release path (`deploy/*`, `cd.yml`) is verified there first.
 
 ## Working on a stage
 

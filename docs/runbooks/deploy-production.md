@@ -17,15 +17,19 @@ git checkout production && git merge --ff-only develop && git push origin produc
 If `--ff-only` refuses, `production` has a commit that `develop` lacks, which this rule forbids.
 Find out how it got there before doing anything else.
 
+Rehearse it first on the local replica of this host: `./script/local-release.sh` builds and
+releases the working tree with the same scripts and must end with `smoke: N/N passed`
+(docs/runbooks/local-release.md).
 
 1. `verify` runs the full CI workflow (`ci.yml`, reused via `workflow_call`).
 2. `release` on the runner:
-   - writes `mjolnir.config` from the secret `MJOLNIR_CONFIG_PRODUCTION`, runs
-     `pnpm config:validate` and `pnpm config:generate`;
-   - builds `@mjolnir/api` (tsup bundle) and `@mjolnir/adminpanel` (static SPA);
-   - packs the tracked source plus both `dist/` folders into `<sha>.tgz` and uploads it with
-     `deploy/release.sh` to `~/cleft-emr/incoming/`, and the generated `apps/api/.env` and
-     `packages/db/.env` to `~/cleft-emr/env/`.
+   - writes `mjolnir.config` from the secret `MJOLNIR_CONFIG_PRODUCTION`;
+   - `deploy/package.sh` runs `pnpm config:validate` and `pnpm config:generate`, builds
+     `@mjolnir/api` (tsup bundle) and `@mjolnir/adminpanel` (static SPA), and packs the source
+     tree plus both `dist/` folders into `<sha>.tgz`;
+   - `deploy/ship.sh` uploads it with `deploy/release.sh` to `~/cleft-emr/incoming/`, and the
+     generated `apps/api/.env` and `packages/db/.env` to `~/cleft-emr/env/`, then runs the
+     release over SSH.
 3. `release.sh <sha>` on the host follows spec §8.5: unpacks into `releases/<sha>` and runs
    `pnpm install --frozen-lockfile --shamefully-hoist`; runs `migrate:system`; switches the
    `current` link and reloads `emr-api` and `emr-worker` with PM2 (waits for `/health/live`); runs

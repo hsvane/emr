@@ -1,0 +1,39 @@
+# deploy/local/compose.yml — the local replica of the production host (script/local-release.sh).
+#
+#   https://emr.localhost:8443   panel and API through Apache, as https://rotafeliz.online
+#   127.0.0.1:2222               SSH of the deploy user `rotafeliz` (key in .local-release/)
+#   http://localhost:8026        Mailpit: every email the replica's worker sends
+#
+# The host's own mail server is replaced by Mailpit on 127.0.0.1:1025, which is also the platform
+# SMTP default, so invitations work without configuring anything. Data survives restarts in the
+# two volumes; `script/local-release.sh --reset` removes them.
+name: emr-local
+
+services:
+  server:
+    build: .
+    hostname: emr-replica
+    restart: unless-stopped
+    extra_hosts:
+      - 'emr.localhost:127.0.0.1'
+    ports:
+      - '127.0.0.1:8443:8443'
+      - '127.0.0.1:2222:22'
+      - '127.0.0.1:8026:8025'
+    volumes:
+      - home:/home/rotafeliz
+      - mysql:/var/lib/mysql
+      - ../../.local-release/replica:/run/emr-local:ro
+
+  # Shares the server's network, so the worker reaches it on 127.0.0.1:1025 as on a real host.
+  mailpit:
+    image: axllent/mailpit:latest
+    restart: unless-stopped
+    network_mode: service:server
+    environment:
+      MP_SMTP_AUTH_ACCEPT_ANY: '1'
+      MP_SMTP_AUTH_ALLOW_INSECURE: '1'
+
+volumes:
+  home:
+  mysql:

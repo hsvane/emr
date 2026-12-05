@@ -855,7 +855,7 @@ Schema changes are backwards compatible with the previous release: add columns n
 
 Rollback is code-only; migrations are never rolled back automatically.
 
-Automated (pilot host, Virtualmin, no containers): `.github/workflows/cd.yml` runs the CI workflow, builds the API bundle and the panel on the runner and uploads the release over SSH; `deploy/release.sh` on the host runs the steps above in order: installs the workspace, migrates the system database, switches the `current` release and reloads the api and worker with PM2 (`deploy/ecosystem.config.cjs`), migrates the tenant databases, then points the Apache docroot at the panel build. The images above remain the container option. Runbook: `docs/runbooks/deploy-production.md`.
+Automated (pilot host, Virtualmin, no containers): `.github/workflows/cd.yml` runs the CI workflow, builds the API bundle and the panel on the runner and uploads the release over SSH; `deploy/release.sh` on the host runs the steps above in order: installs the workspace, migrates the system database, switches the `current` release and reloads the api and worker with PM2 (`deploy/ecosystem.config.cjs`), migrates the tenant databases, then points the Apache docroot at the panel build. Building and packaging (`deploy/package.sh`) and shipping (`deploy/ship.sh`) are scripts shared with `script/local-release.sh`, which rehearses the release on a Docker replica of the host (`deploy/local/`: Debian 13, Apache with the panel `.htaccess`, PM2, MariaDB, SSH) and runs `deploy/smoke.mjs` before `production` is pushed. The images above remain the container option. Runbook: `docs/runbooks/deploy-production.md`. Local rehearsal: `docs/runbooks/local-release.md`.
 
 ---
 
@@ -999,6 +999,8 @@ Each module lives in `apps/api/src/modules/<name>/` and, when it has UI, `apps/a
 ### 11.1 Users
 
 CRUD under `/v1/users`, invitations (`/v1/invitations`), role assignment, disable/enable, force logout (`POST /v1/users/:id/logout`), the user's active sessions (`GET /v1/users/:id/sessions`, one row per device with browser, IP, sign-in and last activity) and signing out one of them (`DELETE /v1/users/:id/sessions/:sessionId`, audited as `users.session_revoke`; a session of another user or tenant is `404`) — all with `users.write` —, per-user locale and timezone, profile self-service under `/auth/me`. The last `owner` cannot be disabled or demoted.
+
+**Direct creation and administrator passwords.** Besides inviting, an administrator can create an account directly: `POST /v1/users` (`email`, `name`, `password`, role keys in `roles`) creates an `active` user who signs in right away; no email is sent and the email is not marked verified. A pending invitation for the same address is deleted in the same transaction (audited as `invitations.delete`); an existing user is `409`. `PUT /v1/users/:id/password` sets another user's password and revokes every session of that user (the caller's own session survives when they set their own). Both need `users.write` **and a step-up** (§9.3, `step_up_required` otherwise), check the password policy (§14.3, `422 password_policy`) and are audited as `users.create` / `users.password.set` (no password or hash in the entry). The user is looked up before the step-up check, so another tenant's id is `404`.
 
 **Avatars.** `PUT /v1/users/:id/avatar` (multipart `file`, `users.write`) and `PUT /auth/me/avatar` (the caller's own, any session) accept PNG, JPEG, GIF or WebP by magic bytes (SVG is refused), bounded by the upload limit of §11.5; the image is cropped to a 512×512 square, re-encoded as WebP (first frame, metadata dropped) and stored as a `private` file owned by the uploader. The user is looked up before the body is read, so another tenant's id is `404`. `DELETE` on either path removes it. Replacing or removing an avatar soft-deletes the previous file in the same transaction, audited as `users.avatar.update`/`users.avatar.remove`. Users (`/v1/users`, `/auth/me`) expose `avatarUrl`: a signed, short-lived URL (`platform.storage.signed_url_ttl_seconds`) or `null`; the panel falls back to initials when it is missing or expired.
 
@@ -1588,6 +1590,8 @@ git clone … mjolnir.js && cd mjolnir.js
 
 Open `APP_URL` (default `http://localhost:5173`). Mailpit UI at `http://localhost:8025`. API docs at `http://localhost:5173/api/docs`.
 
+Without Node on the machine, `./script/dev.sh setup` then `./script/dev.sh start` run the same scripts inside a container (`infra/dev/`: Node 24, MariaDB and Mailpit on the container's 127.0.0.1, polling file watchers for Windows bind mounts, one volume per `node_modules`); same URLs. `./script/dev.sh pnpm <args>` runs any command of §19.3 inside it. See `docs/runbooks/local-release.md`.
+
 ### 19.2 Multi-tenant locally
 
 Path mode works out of the box: `http://localhost:5173/admin` and `http://localhost:5173/site/<slug>`. Subdomain mode uses `APP_BASE_DOMAIN=localhost` and `http://admin.localhost:5173`, `http://<slug>.localhost:5173` (modern browsers resolve `*.localhost` to loopback). In development the Vite dev server proxies `/api` to the API, so panel and API are always same-origin locally. Vite's own CORS handling is off (`server.cors: false`): it would answer `/api` preflights itself without `Access-Control-Allow-Credentials`, so the API's allow-list (§14.2) decides, as behind the production reverse proxy. Vite prints `http://127.0.0.1:<port>` as its local URL, but the panel only works at `APP_URL` (from another host its API calls are cross-site and the `SameSite` session cookie is never set), so the dev server redirects page loads on a loopback IP to `APP_URL`; `./script/service.sh status` prints that URL.
@@ -1606,7 +1610,7 @@ Path mode works out of the box: `http://localhost:5173/admin` and `http://localh
 
 ### 19.4 Runbooks (`docs/runbooks/`)
 
-`first-deploy.md`, `provision-tenant.md`, `suspend-restore-tenant.md`, `rotate-encryption-keys.md`, `restore-from-backup.md`, `meta-app.md`, `switch-tenancy-mode.md`, `switch-resolution-topology.md`, `enable-redis.md`, `enable-readonly-replica.md`, `logs-and-grafana.md`.
+`first-deploy.md`, `provision-tenant.md`, `suspend-restore-tenant.md`, `rotate-encryption-keys.md`, `restore-from-backup.md`, `meta-app.md`, `switch-tenancy-mode.md`, `switch-resolution-topology.md`, `enable-redis.md`, `enable-readonly-replica.md`, `logs-and-grafana.md`, `deploy-production.md`, `local-release.md`.
 
 ### 19.5 Backups
 

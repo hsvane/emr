@@ -1,0 +1,57 @@
+# infra/dev/compose.yml — development environment in Docker, for machines without Node
+# (script/dev.sh). Not used when Node is installed: then ./script/reconfigure.sh and
+# ./script/service.sh run on the machine and start infra/docker-compose.yml themselves.
+#
+#   http://localhost:5173   panel (Vite, hot reload) with the API behind /api
+#   http://localhost:8025   Mailpit: every email the API and the worker send
+#   127.0.0.1:3306          MariaDB (user/password/database mjolnir, root password mjolnir)
+#
+# MariaDB and Mailpit share the dev container's network, so everything is on 127.0.0.1 inside it,
+# exactly where the default mjolnir.config looks. script/dev.sh adds one named volume per
+# workspace node_modules (.dev-docker/volumes.yml) on top of this file.
+name: emr-dev
+
+services:
+  dev:
+    build: .
+    hostname: emr-dev
+    init: true
+    environment:
+      COREPACK_ENABLE_DOWNLOAD_PROMPT: '0'
+      # Docker Desktop does not forward file-change events of a Windows bind mount into the
+      # container: the watchers (tsx for the API and worker, Vite for the panel) poll instead.
+      CHOKIDAR_USEPOLLING: 'true'
+      CHOKIDAR_INTERVAL: '500'
+      # MariaDB-dialect integration tests (packages/db/src/testing/mariadb.ts), as in CI.
+      TEST_MARIADB_ADMIN_URL: mysql://root:mjolnir@127.0.0.1:3306/
+    ports:
+      - '127.0.0.1:5173:5173'
+      - '127.0.0.1:8025:8025'
+      - '127.0.0.1:3306:3306'
+    volumes:
+      - ../..:/workspace
+      - pnpm-store:/home/node/.local/share/pnpm
+
+  mariadb:
+    image: mariadb:11
+    restart: unless-stopped
+    network_mode: service:dev
+    environment:
+      MARIADB_ROOT_PASSWORD: mjolnir
+      MARIADB_USER: mjolnir
+      MARIADB_PASSWORD: mjolnir
+      MARIADB_DATABASE: mjolnir
+    volumes:
+      - mariadb:/var/lib/mysql
+
+  mailpit:
+    image: axllent/mailpit:latest
+    restart: unless-stopped
+    network_mode: service:dev
+    environment:
+      MP_SMTP_AUTH_ACCEPT_ANY: '1'
+      MP_SMTP_AUTH_ALLOW_INSECURE: '1'
+
+volumes:
+  pnpm-store:
+  mariadb:
