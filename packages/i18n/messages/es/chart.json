@@ -51,6 +51,16 @@
   "tab_studies": "Estudios",
   "tab_prescriptions": "Recetas",
   "tab_media": "Fotos y videos",
+  "tab_other": "Otras especialidades",
+  "other": {
+    "new": "Nueva consulta",
+    "hint": "Consultas de una especialidad sin pestaña propia (por ejemplo una estación del screening). Forman parte de la historia clínica como cualquier otra nota.",
+    "empty": "Todavía no hay consultas de otras especialidades.",
+    "specialist": "Especialista",
+    "specialty": "Especialidad",
+    "detail": "Detalle de la consulta",
+    "recorded_by": "registrado por {{name}}"
+  },
   "view_only": "Solo lectura · lo edita {{specialty}}",
   "view_only_short": "solo lectura",
   "path_title": "Ruta de tratamiento",

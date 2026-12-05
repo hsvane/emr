@@ -18,6 +18,7 @@ import {
   studies,
 } from '@mjolnir/db/schema/tenant';
 import {
+  OTHER_SPECIALTY,
   type ClinicalNote,
   type ClinicalNoteBody,
   type Consent,
@@ -63,6 +64,7 @@ import {
   signFiles,
   today,
 } from '../patients/access.js';
+import { fieldError } from '../patients/service.js';
 import { afterTranslatableWrite, detectSourceLocale } from '../translations/hooks.js';
 import { translatableTexts } from '../translations/service.js';
 
@@ -98,6 +100,8 @@ function noteDto(row: NoteRow, author: string | null, body: ClinicalNote['body']
     bodyLocale: row.bodyLocale,
     encounterDate: row.encounterDate,
     roundId: row.roundId,
+    specialistName: row.specialistName,
+    specialtyLabel: row.specialtyLabel,
     createdAt: iso(row.createdAt),
     updatedAt: iso(row.updatedAt),
   };
@@ -137,8 +141,15 @@ export async function createNote(
 ): Promise<ClinicalNote> {
   const ctx = request.ctx;
   const patient = await patientInScope(ctx, patientId);
-  await assertSpecialtyCode(ctx, body.specialtyCode, patient.organizationId);
-  await assertSpecialtyWrite(ctx, body.specialtyCode);
+  const other = body.specialtyCode === OTHER_SPECIALTY;
+  if (other) {
+    // "Other specialties": a specialty without its own tab, named by the author.
+    if (!body.specialistName?.trim()) throw fieldError('/body/specialistName', 'required');
+    if (!body.specialtyLabel?.trim()) throw fieldError('/body/specialtyLabel', 'required');
+  } else {
+    await assertSpecialtyCode(ctx, body.specialtyCode, patient.organizationId);
+  }
+  await assertSpecialtyWrite(ctx, body.specialtyCode, patientId);
   const { locale } = await detectSourceLocale(ctx, deps.config, body.body);
   const now = new Date();
   const row: NoteRow = {
@@ -153,6 +164,8 @@ export async function createNote(
     bodyLocale: locale,
     encounterDate: body.encounterDate ?? today(),
     roundId: body.roundId ?? null,
+    specialistName: other ? (body.specialistName?.trim() ?? null) : null,
+    specialtyLabel: other ? (body.specialtyLabel?.trim() ?? null) : null,
     createdAt: now,
     updatedAt: now,
   };
@@ -184,7 +197,7 @@ export async function updateNote(
   const found = await findNote(ctx.db.write, id);
   if (!found) throw new AppError({ status: 404, code: 'not_found' });
   await patientInScope(ctx, found.note.patientId);
-  await assertSpecialtyWrite(ctx, found.note.specialtyCode);
+  await assertSpecialtyWrite(ctx, found.note.specialtyCode, found.note.patientId);
   // Only the author edits a note; others add their own.
   if (found.note.authorId !== actorId(ctx)) throw new AppError({ status: 403, code: 'not_author' });
   const before = found.note;
@@ -198,6 +211,12 @@ export async function updateNote(
     ...(body.title !== undefined ? { title: body.title } : {}),
     ...(body.body !== undefined ? { body: body.body, bodyLocale: locale } : {}),
     ...(body.encounterDate !== undefined ? { encounterDate: body.encounterDate } : {}),
+    ...(before.specialtyCode === OTHER_SPECIALTY && body.specialistName?.trim()
+      ? { specialistName: body.specialistName.trim() }
+      : {}),
+    ...(before.specialtyCode === OTHER_SPECIALTY && body.specialtyLabel?.trim()
+      ? { specialtyLabel: body.specialtyLabel.trim() }
+      : {}),
     updatedAt: new Date(),
   };
   await ctx.db.transaction(async (tx) => {
@@ -251,7 +270,7 @@ export async function createObservation(
   const ctx = request.ctx;
   const patient = await patientInScope(ctx, patientId);
   await assertSpecialtyCode(ctx, body.specialtyCode, patient.organizationId);
-  await assertSpecialtyWrite(ctx, body.specialtyCode);
+  await assertSpecialtyWrite(ctx, body.specialtyCode, patientId);
   const now = new Date();
   const row = {
     id: newId(),
@@ -665,9 +684,14 @@ export async function timeline(
       kind: 'note' as const,
       at: iso(new Date(`${note.encounterDate}T12:00:00Z`)),
       specialtyCode: note.specialtyCode,
-      title: note.title ?? note.noteType,
+      // "Other specialties": the typed specialty and specialist stand in for the catalog ones.
+      title:
+        note.specialtyCode === OTHER_SPECIALTY && note.specialtyLabel
+          ? [note.specialtyLabel, note.title].filter(Boolean).join(' · ')
+          : (note.title ?? note.noteType),
       detail: note.body ? note.body.slice(0, 280) : null,
-      actorName: author,
+      actorName:
+        note.specialtyCode === OTHER_SPECIALTY ? (note.specialistName ?? author) : author,
     })),
     ...s.obs.map((o) => ({
       id: o.id,

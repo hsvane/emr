@@ -15,17 +15,18 @@ import {
   roundStations,
   surgeryRounds,
 } from '@mjolnir/db/schema/tenant';
-import type {
-  CandidatesBody,
-  CreateRoundBody,
-  DurationsBody,
-  PatientSummary,
-  Round,
-  RoundDocument,
-  RoundDocumentBody,
-  RoundListQuery,
-  StationsBody,
-  UpdateRoundBody,
+import {
+  FIXED_CHART_SECTIONS,
+  type CandidatesBody,
+  type CreateRoundBody,
+  type DurationsBody,
+  type PatientSummary,
+  type Round,
+  type RoundDocument,
+  type RoundDocumentBody,
+  type RoundListQuery,
+  type StationsBody,
+  type UpdateRoundBody,
 } from '@mjolnir/schemas';
 
 import {
@@ -98,6 +99,13 @@ export async function effectiveDurations(
   return { ...out, ...((await durationOverrides(db, [round.id])).get(round.id) ?? {}) };
 }
 
+/** Active specialty codes of an organization (its catalog, else the global one). */
+export async function specialtyCodes(db: Db, organizationId: string): Promise<string[]> {
+  return (await listCatalog(db, 'specialty', organizationId))
+    .filter((row) => row.active)
+    .map((row) => row.code);
+}
+
 export async function roundDtos(db: Db, rows: RoundRow[]): Promise<Round[]> {
   const ids = rows.map((row) => row.id);
   const [stations, counts] = await Promise.all([stationsOf(db, ids), candidateCounts(db, ids)]);
@@ -107,6 +115,7 @@ export async function roundDtos(db: Db, rows: RoundRow[]): Promise<Round[]> {
         candidateCount: counts.get(row.id) ?? 0,
         durations: await effectiveDurations(db, row),
         stations: stations.get(row.id) ?? [],
+        specialtyCodes: await specialtyCodes(db, row.organizationId),
       }),
     ),
   );
@@ -117,11 +126,23 @@ export async function roundDto(db: Db, row: RoundRow): Promise<Round> {
   return dto as Round;
 }
 
+/**
+ * A mission always has surgery days. A local round may have none (check-ups or data collection
+ * only), and then its screening day is the date of the round. Surgery dates go in pairs.
+ */
 function checkDates(
-  round: Pick<RoundRow, 'surgeryStartDate' | 'surgeryEndDate' | 'firstCaseTime' | 'closeTime'>,
+  round: Pick<
+    RoundRow,
+    'type' | 'screeningDate' | 'surgeryStartDate' | 'surgeryEndDate' | 'firstCaseTime' | 'closeTime'
+  >,
 ) {
-  if (round.surgeryEndDate < round.surgeryStartDate)
-    throw fieldError('/body/surgeryEndDate', 'invalid');
+  const { surgeryStartDate: start, surgeryEndDate: end } = round;
+  if (!start && (round.type === 'mission' || end))
+    throw fieldError('/body/surgeryStartDate', 'required');
+  if (!end && (round.type === 'mission' || start))
+    throw fieldError('/body/surgeryEndDate', 'required');
+  if (!start && !round.screeningDate) throw fieldError('/body/screeningDate', 'required');
+  if (start && end && end < start) throw fieldError('/body/surgeryEndDate', 'invalid');
   if (round.closeTime <= round.firstCaseTime) throw fieldError('/body/closeTime', 'invalid');
 }
 
@@ -141,7 +162,11 @@ async function defaultStations(db: Db, round: Pick<RoundRow, 'id' | 'organizatio
   return catalog
     .filter((row) => row.active)
     .map((row, index) => {
-      const meta = (row.meta ?? {}) as { kind?: string; missionOnly?: boolean };
+      const meta = (row.meta ?? {}) as {
+        kind?: string;
+        missionOnly?: boolean;
+        chartSection?: unknown;
+      };
       return {
         id: newId(),
         roundId: round.id,
@@ -151,6 +176,7 @@ async function defaultStations(db: Db, round: Pick<RoundRow, 'id' | 'organizatio
         active: !(meta.missionOnly && round.type === 'local'),
         sort: index,
         isCustom: false,
+        chartSection: typeof meta.chartSection === 'string' ? meta.chartSection : null,
       };
     });
 }
@@ -200,8 +226,8 @@ export async function create(request: FastifyRequest, body: CreateRoundBody): Pr
     hospital: body.hospital,
     cityMunicipalityCode: body.cityMunicipalityCode ?? org.cityMunicipalityCode ?? null,
     screeningDate: body.screeningDate ?? null,
-    surgeryStartDate: body.surgeryStartDate,
-    surgeryEndDate: body.surgeryEndDate,
+    surgeryStartDate: body.surgeryStartDate ?? null,
+    surgeryEndDate: body.surgeryEndDate ?? null,
     tablesCount: body.tablesCount ?? ROUND_DEFAULTS.tablesCount,
     firstCaseTime: body.firstCaseTime ?? ROUND_DEFAULTS.firstCaseTime,
     closeTime: body.closeTime ?? ROUND_DEFAULTS.closeTime,
@@ -319,6 +345,19 @@ export async function putStations(
       (row) => row.code,
     ),
   );
+  const sections = new Set<string>([
+    ...FIXED_CHART_SECTIONS,
+    ...(await specialtyCodes(ctx.db.read, round.organizationId)),
+  ]);
+  body.stations.forEach((station, index) => {
+    if (station.chartSection && !sections.has(station.chartSection)) {
+      throw fieldError(
+        `/body/stations/${index}/chartSection`,
+        'unknown_code',
+        station.chartSection,
+      );
+    }
+  });
   const before = (await stationsOf(ctx.db.write, [id])).get(id) ?? [];
   await ctx.db.transaction(async (tx) => {
     await tx.delete(roundStations).where(eq(roundStations.roundId, id));
@@ -332,14 +371,25 @@ export async function putStations(
         active: station.active,
         sort: index,
         isCustom: !catalogCodes.has(station.code),
+        chartSection: station.chartSection ?? null,
       })),
     );
     await ctx.audit({
       action: 'rounds.stations',
       entityType: 'surgery_round',
       entityId: id,
-      before: before.map((s) => ({ code: s.code, active: s.active, kind: s.kind })),
-      after: body.stations.map((s) => ({ code: s.code, active: s.active, kind: s.kind })),
+      before: before.map((s) => ({
+        code: s.code,
+        active: s.active,
+        kind: s.kind,
+        chartSection: s.chartSection,
+      })),
+      after: body.stations.map((s) => ({
+        code: s.code,
+        active: s.active,
+        kind: s.kind,
+        chartSection: s.chartSection ?? null,
+      })),
     });
   });
   return roundDto(ctx.db.write, round);

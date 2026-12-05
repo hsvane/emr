@@ -3,10 +3,16 @@
  * caller's org scope (else 404), clinical writes need the target specialty among the author's
  * `user_specialties`, and file ids attached to a chart must be live files of this tenant.
  */
-import { and, eq, isNull } from 'drizzle-orm';
+import { and, eq, isNull, ne } from 'drizzle-orm';
 
 import type { Db } from '@mjolnir/db';
-import { patients, userSpecialties } from '@mjolnir/db/schema/tenant';
+import {
+  patients,
+  screeningVisits,
+  surgeryRounds,
+  userSpecialties,
+} from '@mjolnir/db/schema/tenant';
+import { OTHER_SPECIALTY } from '@mjolnir/schemas';
 
 import type { RequestContext } from '../../lib/context.js';
 import { inScope, orgScope } from '../../lib/org-scope.js';
@@ -54,17 +60,61 @@ export function callerSpecialties(ctx: RequestContext): Promise<string[]> {
 }
 
 /**
+ * True while the patient has a screening visit in progress (no result yet) in a round that is
+ * not closed: the window in which `screening.record` lets volunteers write their station's
+ * chart section. The station itself is chosen per device (volunteers often share one user), so
+ * the grant covers every specialty section, not one station.
+ */
+export async function inScreening(ctx: RequestContext, patientId: string): Promise<boolean> {
+  const [row] = await ctx.db.read
+    .select({ id: screeningVisits.id })
+    .from(screeningVisits)
+    .innerJoin(surgeryRounds, eq(surgeryRounds.id, screeningVisits.roundId))
+    .where(
+      and(
+        eq(screeningVisits.patientId, patientId),
+        isNull(screeningVisits.result),
+        ne(surgeryRounds.status, 'closed'),
+      ),
+    )
+    .limit(1);
+  return Boolean(row);
+}
+
+/** `screening.record` and the patient in screening (see `inScreening`). */
+export async function screeningGrant(ctx: RequestContext, patientId: string): Promise<boolean> {
+  return ctx.can('screening.record') && (await inScreening(ctx, patientId));
+}
+
+/**
  * Everyone sees every chart tab; only the specialists of a tab edit it (product SPEC §3).
- * Needs `clinical.write` and the specialty; organization admins are not exempt.
+ * Needs `clinical.write` and the specialty; organization admins are not exempt. "Other
+ * specialties" (`OTHER_SPECIALTY`) is open to any specialist. With `patientId`, notes and
+ * vital signs are also allowed through the screening grant (`screeningGrant`).
  */
 export async function assertSpecialtyWrite(
   ctx: RequestContext,
   specialtyCode: string,
+  patientId?: string,
 ): Promise<void> {
   ctx.require('clinical.write');
-  if (!(await callerSpecialties(ctx)).includes(specialtyCode)) {
-    throw new AppError({ status: 403, code: 'specialty_forbidden', detail: specialtyCode });
-  }
+  const own = await callerSpecialties(ctx);
+  if (own.includes(specialtyCode)) return;
+  if (specialtyCode === OTHER_SPECIALTY && own.length > 0) return;
+  if (patientId && (await screeningGrant(ctx, patientId))) return;
+  throw new AppError({ status: 403, code: 'specialty_forbidden', detail: specialtyCode });
+}
+
+/** Specialty tabs (and `other`) the caller may write for this patient, for the chart DTO. */
+export async function editableSpecialties(
+  ctx: RequestContext,
+  patientId: string,
+  catalogCodes: readonly string[],
+): Promise<string[]> {
+  if (!ctx.can('clinical.write')) return [];
+  if (await screeningGrant(ctx, patientId)) return [...catalogCodes, OTHER_SPECIALTY];
+  const own = await callerSpecialties(ctx);
+  return own.length > 0 ? [...own, OTHER_SPECIALTY] : [];
 }
 
 export function actorId(ctx: RequestContext): string | null {

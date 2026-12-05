@@ -36,10 +36,10 @@ export const surgeryRounds = t.table(
     name: t.text('name', { length: 200 }).notNull(),
     hospital: t.text('hospital', { length: 200 }).notNull(),
     cityMunicipalityCode: t.text('city_municipality_code', { length: 64 }),
-    /** `YYYY-MM-DD` dates. */
+    /** `YYYY-MM-DD` dates. Surgery dates are null for a local round without surgery (check-ups, data collection). */
     screeningDate: t.text('screening_date', { length: 10 }),
-    surgeryStartDate: t.text('surgery_start_date', { length: 10 }).notNull(),
-    surgeryEndDate: t.text('surgery_end_date', { length: 10 }).notNull(),
+    surgeryStartDate: t.text('surgery_start_date', { length: 10 }),
+    surgeryEndDate: t.text('surgery_end_date', { length: 10 }),
     tablesCount: t.integer('tables_count').notNull(),
     /** `HH:MM`, local time of the round. */
     firstCaseTime: t.text('first_case_time', { length: 5 }).notNull(),
@@ -75,6 +75,12 @@ export const roundStations = t.table(
     active: t.boolean('active').notNull().default(true),
     sort: t.integer('sort').notNull(),
     isCustom: t.boolean('is_custom').notNull().default(false),
+    /**
+     * Chart section the station opens in the Screening section: `general`, `vitals`, `media`,
+     * `other` (other specialties) or a specialty code. Null = derived from the code
+     * (`defaultChartSection`), so rows created before the column existed need no backfill.
+     */
+    chartSection: t.text('chart_section', { length: 64 }),
   },
   (cols) => [t.unique('round_stations_uq').on(cols.roundId, cols.code)],
 );
@@ -103,8 +109,16 @@ export const screeningVisits = t.table(
     result: t.enum('result', ['approved', 'on_hold']),
     arrivedAt: t.timestamp('arrived_at').notNull().defaultNow(),
     finishedAt: t.timestamp('finished_at'),
+    /**
+     * Code of the pre-printed QR card handed to the patient for this round (case-sensitive). The
+     * same physical card is reused in later rounds, so it is unique per round, not globally.
+     */
+    cardCode: t.text('card_code', { length: 64 }),
   },
-  (cols) => [t.unique('screening_visits_uq').on(cols.roundId, cols.patientId)],
+  (cols) => [
+    t.unique('screening_visits_uq').on(cols.roundId, cols.patientId),
+    t.unique('screening_visits_card_uq').on(cols.roundId, cols.cardCode),
+  ],
 );
 
 export const screeningStationEvents = t.table(

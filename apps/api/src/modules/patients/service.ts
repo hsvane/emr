@@ -54,7 +54,7 @@ import {
 import {
   actorId,
   assertFile,
-  callerSpecialties,
+  editableSpecialties,
   patientInScope,
   signFiles,
   today,
@@ -398,7 +398,13 @@ export async function chart(
   if (['ready', 'scheduled'].includes(row.candidacyStatus) && !consentTypes.has('surgery')) {
     suggestions.push('consent:surgery');
   }
-  const specialties = await callerSpecialties(ctx);
+  const editable = await editableSpecialties(
+    ctx,
+    id,
+    (await listCatalog(db, 'specialty', row.organizationId))
+      .filter((entry) => entry.active)
+      .map((entry) => entry.code),
+  );
   return {
     patient: await patientDto(ctx, urls, row),
     contacts: contacts.map(contactDto),
@@ -424,7 +430,7 @@ export async function chart(
       : null,
     rounds,
     suggestions,
-    editableSpecialties: ctx.can('clinical.write') ? specialties : [],
+    editableSpecialties: editable,
     canEditDemographics: ctx.can('patients.write'),
   };
 }

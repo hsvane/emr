@@ -165,7 +165,13 @@ export function PatientsPage() {
             ) : null}
             {can('patients.write') ? (
               <Button asChild className="min-h-11">
-                <Link to="/patients/new">
+                <Link
+                  to={
+                    params.get('roundId')
+                      ? `/patients/new?roundId=${encodeURIComponent(params.get('roundId') ?? '')}`
+                      : '/patients/new'
+                  }
+                >
                   <Plus aria-hidden="true" />
                   {t('new_patient')}
                 </Link>

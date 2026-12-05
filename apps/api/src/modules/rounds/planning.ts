@@ -44,8 +44,9 @@ import type { UrlDeps } from '../files/service.js';
 import { patientInScope } from '../patients/access.js';
 import { applyCandidacy, assertCode, fieldError, summariesOf } from '../patients/service.js';
 
-/** Every surgery day of the round, `YYYY-MM-DD`. */
+/** Every surgery day of the round, `YYYY-MM-DD`; none for a local round without surgery. */
 export function roundDays(round: Pick<RoundRow, 'surgeryStartDate' | 'surgeryEndDate'>): string[] {
+  if (!round.surgeryStartDate || !round.surgeryEndDate) return [];
   const days: string[] = [];
   const cursor = new Date(`${round.surgeryStartDate}T00:00:00Z`);
   const end = new Date(`${round.surgeryEndDate}T00:00:00Z`);
@@ -455,7 +456,7 @@ export async function dailyPlan(
   const date = requested ?? round.surgeryStartDate;
   const db = ctx.db.read;
   const rows = (await casesOf(db, roundId)).filter(
-    (row) => row.caseDate === date && row.status !== 'not_operated',
+    (row) => date !== null && row.caseDate === date && row.status !== 'not_operated',
   );
   const patientIds = rows.map((row) => row.patientId);
   const [summaries, procedures, weights, allergies] = await Promise.all([
@@ -495,5 +496,6 @@ export async function dailyPlan(
       }),
     });
   }
-  return { round: await roundDto(db, round), date, tables };
+  // No surgery days: no plan to print, not even empty tables.
+  return { round: await roundDto(db, round), date, tables: date ? tables : [] };
 }

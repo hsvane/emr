@@ -13,6 +13,7 @@ import { createSystemPools, createTenantPool } from '../client.js';
 import { newId } from '../ids.js';
 import { tenantMigrationRuns, tenants } from '../schema/platform/tenants.js';
 import { backfillIcd10Spanish } from '../seed/emr.js';
+import { seedRoles } from '../seed/roles.js';
 import { decryptDbUrls, listTenants } from '../tenant/registry.js';
 import type { Db } from '../types.js';
 import { type Dialect, type MigrationGroup, loadMigrations, migrationsDir } from './files.js';
@@ -120,6 +121,7 @@ export async function migrateSystem(options: MigrateOptions): Promise<SystemMigr
       .where(eq(tenants.isSystem, true));
     // Reference data that came with a schema change (releases migrate but do not seed).
     await backfillIcd10Spanish(pools.primary.db, log);
+    await seedRoles(pools.primary.db, log, { includePlatform: true });
   } finally {
     await pools.primary.close();
     await pools.replica?.close();
@@ -181,6 +183,7 @@ export async function migrateTenantDatabase(
     });
     try {
       await backfillIcd10Spanish(pool.db, log);
+      await seedRoles(pool.db, log, { includePlatform: false });
     } finally {
       await pool.close();
     }

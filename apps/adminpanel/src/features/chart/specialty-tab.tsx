@@ -36,11 +36,15 @@ function NoteDialog({
   onOpenChange,
   patientId,
   specialtyCode,
+  roundId,
+  onSaved,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   patientId: string;
   specialtyCode: string;
+  roundId?: string;
+  onSaved?: () => void;
 }) {
   const { t } = useTranslation('chart');
   const add = useAddNote(patientId);
@@ -65,12 +69,14 @@ function NoteDialog({
             body: body.trim(),
             ...(title.trim() ? { title: title.trim() } : {}),
             ...(date ? { encounterDate: date } : {}),
+            ...(roundId ? { roundId } : {}),
           },
           {
             onSuccess: () => {
               setTitle('');
               setBody('');
               onOpenChange(false);
+              onSaved?.();
             },
           },
         )
@@ -130,11 +136,15 @@ function ObservationDialog({
   onOpenChange,
   patientId,
   specialtyCode,
+  roundId,
+  onSaved,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   patientId: string;
   specialtyCode: string;
+  roundId?: string;
+  onSaved?: () => void;
 }) {
   const { t } = useTranslation('chart');
   const add = useAddObservation(patientId);
@@ -152,11 +162,12 @@ function ObservationDialog({
       onSubmit={() =>
         value.trim() !== '' &&
         add.mutate(
-          { code, value: value.trim(), unit, specialtyCode },
+          { code, value: value.trim(), unit, specialtyCode, ...(roundId ? { roundId } : {}) },
           {
             onSuccess: () => {
               setValue('');
               onOpenChange(false);
+              onSaved?.();
             },
           },
         )
@@ -201,12 +212,17 @@ export function SpecialtyTab({
   specialtyCode,
   label,
   translate,
+  roundId,
+  onSaved,
 }: {
   chart: PatientChart;
   specialtyCode: string;
   label: string;
   /** Viewer language to request translated notes in, or `''` when translation is off. */
   translate: string;
+  /** Screening section: records are tagged with the round and `onSaved` covers the station. */
+  roundId?: string;
+  onSaved?: () => void;
 }) {
   const { t } = useTranslation('chart');
   const fmt = useFormatters();
@@ -344,12 +360,16 @@ export function SpecialtyTab({
             onOpenChange={setNoteOpen}
             patientId={id}
             specialtyCode={specialtyCode}
+            {...(roundId ? { roundId } : {})}
+            {...(onSaved ? { onSaved } : {})}
           />
           <ObservationDialog
             open={observationOpen}
             onOpenChange={setObservationOpen}
             patientId={id}
             specialtyCode={specialtyCode}
+            {...(roundId ? { roundId } : {})}
+            {...(onSaved ? { onSaved } : {})}
           />
         </>
       ) : null}

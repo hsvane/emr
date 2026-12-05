@@ -22,17 +22,21 @@ function MediaDialog({
   open,
   onOpenChange,
   chart,
+  roundId,
+  onSaved,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   chart: PatientChart;
+  roundId?: string;
+  onSaved?: () => void;
 }) {
   const { t } = useTranslation('chart');
   const add = useAddMedia(chart.patient.id);
   const views = useCatalog('photo_view', chart.patient.organizationId);
   const [file, setFile] = useState<File | null>(null);
   const [view, setView] = useState('');
-  const [session, setSession] = useState<Session>('registration');
+  const [session, setSession] = useState<Session>(roundId ? 'screening' : 'registration');
   const [busy, setBusy] = useState(false);
   const [uploadError, setUploadError] = useState<unknown>(null);
   const isVideo = file?.type.startsWith('video/') ?? false;
@@ -44,8 +48,18 @@ function MediaDialog({
     try {
       const record = await uploadFile(file);
       add.mutate(
-        { fileId: record.id, session, ...(view && !isVideo ? { viewCode: view } : {}) },
-        { onSuccess: () => onOpenChange(false) },
+        {
+          fileId: record.id,
+          session,
+          ...(view && !isVideo ? { viewCode: view } : {}),
+          ...(roundId ? { roundId } : {}),
+        },
+        {
+          onSuccess: () => {
+            onOpenChange(false);
+            onSaved?.();
+          },
+        },
       );
     } catch (error) {
       setUploadError(error);
@@ -215,7 +229,16 @@ function ConsentDialog({
   );
 }
 
-export function MediaTab({ chart }: { chart: PatientChart }) {
+export function MediaTab({
+  chart,
+  roundId,
+  onSaved,
+}: {
+  chart: PatientChart;
+  /** Screening section: media are tagged with the round and `onSaved` covers the station. */
+  roundId?: string;
+  onSaved?: () => void;
+}) {
   const { t } = useTranslation('chart');
   const fmt = useFormatters();
   const id = chart.patient.id;
@@ -372,7 +395,13 @@ export function MediaTab({ chart }: { chart: PatientChart }) {
           <p className="text-sm text-muted-foreground">{t('consents_empty')}</p>
         )}
       </Panel>
-      <MediaDialog open={uploading} onOpenChange={setUploading} chart={chart} />
+      <MediaDialog
+        open={uploading}
+        onOpenChange={setUploading}
+        chart={chart}
+        {...(roundId ? { roundId } : {})}
+        {...(onSaved ? { onSaved } : {})}
+      />
       <ConsentDialog open={consentOpen} onOpenChange={setConsentOpen} patientId={id} />
     </div>
   );

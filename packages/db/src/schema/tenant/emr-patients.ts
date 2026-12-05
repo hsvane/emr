@@ -243,6 +243,12 @@ export const clinicalNotes = t.table(
     /** `YYYY-MM-DD`. */
     encounterDate: t.text('encounter_date', { length: 10 }).notNull(),
     roundId: t.uuidRef('round_id'),
+    /**
+     * Only on `specialty_code = 'other'` (a consult of a specialty without its own chart tab,
+     * e.g. a screening station): who saw the patient and in which specialty, as typed.
+     */
+    specialistName: t.text('specialist_name', { length: 200 }),
+    specialtyLabel: t.text('specialty_label', { length: 200 }),
     ...timestamps(),
   },
   (cols) => [

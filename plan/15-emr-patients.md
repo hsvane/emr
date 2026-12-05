@@ -43,7 +43,7 @@ Every table has `organization_id` (denormalized from the patient so the org scop
 | Method & path | Permission |
 |---|---|
 | `GET /v1/patients?list=&q=&specialty=&ageGroup=&roundId=&organizationId=&cursor=` | patients.read |
-| `POST /v1/patients` (patient + contacts + identifiers + cleft diagnosis + social support + first next step) | patients.write |
+| `POST /v1/patients` (patient + contacts + identifiers + social support; cleft diagnosis and first next step optional: without a next step the service opens the default "Screening evaluation", owned by surgery or the first active specialty, `created_from = protocol`) | patients.write |
 | `GET /v1/patients/:id` (chart: patient, side card, contacts, conditions, allergies, active meds, open next step, last done, suggestions) | patients.read |
 | `PATCH /v1/patients/:id`, `DELETE /v1/patients/:id` | patients.write |
 | `PUT /v1/patients/:id/contacts` | patients.write |
@@ -69,7 +69,7 @@ Built-in smart lists (`list=`): `active`, `minors_ready`, `on_hold`, `next_step_
 - [x] Module `patients` (CRUD, contacts, identifiers, conditions, allergies, candidacy, timeline, smart lists, saved lists, external providers, next steps).
 - [x] Module `clinical` (notes with content translation, observations, prescriptions, studies, media, consents); `make-field-translatable` skill for `clinical_notes.body`.
 - [x] Tests: guardian rule, next-step invariant, hold rule, transitions, specialty permission, org visibility (member, partner, unlinked), out-of-town.
-- [x] Panel: Patients page (smart lists left, compact table, filters, search, "Message this list"), New patient (mobile-first 8-step form), Patient chart (side card + tabs Overview · specialties · Studies · Prescriptions · Photos & videos; "View only" on tabs the user cannot edit; "Translated from Spanish · View original").
+- [x] Panel: Patients page (smart lists left, compact table, filters, search, "Message this list"), New patient (mobile-first 4-step form: patient, where they live, guardian and contacts, social support; registration staff are not clinicians, so diagnosis, photos, documents and the next step are completed from the chart), Patient chart (side card + tabs Overview · specialties · Studies · Prescriptions · Photos & videos; "View only" on tabs the user cannot edit; "Translated from Spanish · View original").
   Follow-ups (not built yet): per-list counts (the API returns none), Edit patient page, "Find in chart", growth table with z-scores, guided photo capture; `suggestions` are `photo:<view>`/`consent:<type>` strings the chart parses — a structured DTO would be sturdier.
 - [x] Demo seed: SPEC §23 patients.
 - [x] Isolation manifest entries.

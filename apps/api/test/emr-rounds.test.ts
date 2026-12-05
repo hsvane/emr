@@ -108,6 +108,41 @@ describe('EMR rounds, screening and planning', () => {
     expect((durations.json() as RoundDto).durations.fistula_repair).toBe(30);
   });
 
+  it('lets a local round skip surgery days, but never a mission', async () => {
+    const base = {
+      organizationId: orgId,
+      name: 'Revisiones febrero',
+      hospital: 'Hospital de Niños',
+    };
+    const post = (payload: Record<string, unknown>) =>
+      call(t, owner, { method: 'POST', url: '/v1/rounds', payload: { ...base, ...payload } });
+
+    const checkups = await post({ type: 'local', screeningDate: '2027-02-06' });
+    expect(checkups.statusCode, checkups.body).toBe(201);
+    const dto = checkups.json() as RoundDto & {
+      surgeryStartDate: string | null;
+      surgeryEndDate: string | null;
+    };
+    expect(dto.surgeryStartDate).toBeNull();
+    expect(dto.surgeryEndDate).toBeNull();
+    const plan = await call(t, owner, {
+      method: 'GET',
+      url: `/v1/rounds/${dto.id}/daily-plan`,
+    });
+    expect(plan.statusCode, plan.body).toBe(200);
+    expect(plan.json()).toMatchObject({ date: null, tables: [] });
+
+    // Without surgery days, the screening day is the date of the round.
+    expect((await post({ type: 'local' })).statusCode).toBe(422);
+    // Surgery dates go in pairs.
+    expect(
+      (await post({ type: 'local', screeningDate: '2027-02-06', surgeryStartDate: '2027-02-08' }))
+        .statusCode,
+    ).toBe(422);
+    // A mission always operates.
+    expect((await post({ type: 'mission', screeningDate: '2027-02-06' })).statusCode).toBe(422);
+  });
+
   it('screens: approves to ready and refuses a hold without a next step', async () => {
     const added = await call(t, owner, {
       method: 'POST',

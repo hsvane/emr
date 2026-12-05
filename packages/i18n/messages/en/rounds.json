@@ -3,6 +3,7 @@
     "title": "Rounds",
     "description": "Surgery missions and local rounds: screening, planning and post-op in one place.",
     "review_days": "Review days",
+    "no_surgery": "no surgery",
     "new": "New round",
     "empty": "No rounds yet.",
     "name": "Round",
@@ -14,7 +15,10 @@
   },
   "types": { "mission": "Mission", "local": "Local" },
   "statuses": { "planning": "Planning", "active": "Active", "closed": "Closed" },
-  "form": { "required": "Required" },
+  "form": {
+    "required": "Required",
+    "screening_required": "Required when the round has no surgery days"
+  },
   "new": {
     "title": "New round",
     "description": "Each round has its own dates, hospital, tables and timings. Stations and durations start from the defaults.",
@@ -34,12 +38,17 @@
     "tables": "Operating tables",
     "turnover": "Turnover (minutes)",
     "first_case": "First case at",
-    "close_time": "Close time"
+    "close_time": "Close time",
+    "city": "City",
+    "city_hint": "Pre-selected as the municipality when registering patients from this round.",
+    "choose_city": "Choose a city",
+    "surgery_optional_hint": "Leave both empty for check-ups or data collection only."
   },
   "header": {
     "screening": "Screening {{date}}",
     "surgery": "Surgery {{from}} – {{to}}",
-    "tables": "Tables: {{count}}"
+    "tables": "Tables: {{count}}",
+    "no_surgery": "No surgery"
   },
   "tabs": {
     "label": "Round sections",
@@ -62,6 +71,13 @@
     "stations_hint": "Circuit order. Drag to reorder or use the arrows. The default stations come from Admin; add your own for this round.",
     "use_station": "Use {{name}}",
     "kinds": { "required": "Required", "optional": "Optional" },
+    "chart_section": "Chart section that {{name}} opens in Screening",
+    "sections": {
+      "general": "General data",
+      "vitals": "Vital signs",
+      "media": "Photos & videos",
+      "other": "Other specialties"
+    },
     "move_up": "Move up",
     "move_down": "Move down",
     "remove_station": "Remove {{name}}",
@@ -92,6 +108,7 @@
     "walk_in": "Walk-in patient",
     "walk_in_hint": "Find the patient; they are added to the round and start the circuit.",
     "walk_in_flag": "WALK-IN",
+    "register_new": "Register a new patient",
     "not_arrived": "Not arrived",
     "done": "Done",
     "empty_column": "Nobody here.",

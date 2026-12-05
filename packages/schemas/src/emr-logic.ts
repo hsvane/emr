@@ -224,3 +224,50 @@ export function protocolState(
   if (ageMonths >= step.ageFromMonths - leadMonths) return 'upcoming';
   return 'future';
 }
+
+// --- screening section (plan/16 "Screening section") ----------------------------------------
+
+/** Pseudo-specialty of clinical notes from a specialty without its own chart tab. */
+export const OTHER_SPECIALTY = 'other';
+
+/**
+ * Chart section a screening station opens, besides a specialty code: demographics, vital
+ * signs, photos & videos, or "Other specialties" (a free-text specialist and specialty).
+ */
+export const FIXED_CHART_SECTIONS = ['general', 'vitals', 'media', OTHER_SPECIALTY] as const;
+export type FixedChartSection = (typeof FIXED_CHART_SECTIONS)[number];
+
+/** Built-in station codes whose section is not a specialty tab. */
+const STATION_SECTIONS: Record<string, FixedChartSection> = {
+  registration: 'general',
+  triage: 'vitals',
+  htc_review: 'media',
+};
+
+/**
+ * Section of a station without an explicit one: the built-in mapping, else the specialty with
+ * the same code, else "Other specialties".
+ */
+export function defaultChartSection(stationCode: string, specialtyCodes: readonly string[]): string {
+  return (
+    STATION_SECTIONS[stationCode] ??
+    (specialtyCodes.includes(stationCode) ? stationCode : OTHER_SPECIALTY)
+  );
+}
+
+/** Specialty a section writes under (vital signs are recorded as General & Nutrition). */
+export function sectionSpecialty(section: string): string | null {
+  if (section === 'vitals') return 'general_nutrition';
+  if (section === 'general' || section === 'media') return null;
+  return section;
+}
+
+/**
+ * QR card codes are printed outside the system (nominally 12 characters) and compared exactly,
+ * case included; any visible ASCII is accepted so a different printer does not lock anyone out.
+ */
+export const CARD_CODE_PATTERN = '^[\x21-\x7E]{4,64}$';
+
+export function normalizeCardCode(raw: string): string {
+  return raw.trim();
+}

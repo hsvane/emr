@@ -17,6 +17,7 @@ import {
   MessageCircle,
   MessageSquare,
   Route,
+  ScanLine,
   ScrollText,
   Server,
   Settings,
@@ -121,6 +122,9 @@ export function useNavItems(): NavItem[] {
   const items: NavItem[] = [];
   if (can('patients.read')) {
     items.push({ to: '/patients', label: t('nav.patients'), icon: UsersRound });
+  }
+  if (can('screening.run')) {
+    items.push({ to: '/screening', label: t('nav.screening'), icon: ScanLine });
   }
   if (can('rounds.read')) {
     items.push({ to: '/rounds', label: t('nav.rounds'), icon: CalendarDays });

@@ -6,6 +6,8 @@ import { Controller, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 
+import { FIXED_CHART_SECTIONS, OTHER_SPECIALTY } from '@mjolnir/schemas';
+
 import { DatePicker } from '@/components/date-picker';
 import { ErrorAlert, Field, SubmitButton } from '@/components/form';
 import { Alert, AlertDescription } from '@/components/ui/alert';
@@ -28,6 +30,7 @@ import {
   type RoundCandidate,
   type RoundStation,
 } from './api.js';
+import { roundDateRules } from './round-dates.js';
 import { moveItem, stationCodeOf } from './station-logic.js';
 
 export function SetupTab({ round }: { round: Round }) {
@@ -50,8 +53,11 @@ export function SetupTab({ round }: { round: Round }) {
 // --- round fields ---------------------------------------------------------------------------
 
 interface FieldValues {
+  /** Not editable here; carried for the date rules. */
+  type: Round['type'];
   name: string;
   hospital: string;
+  cityMunicipalityCode: string;
   status: Round['status'];
   screeningDate: string;
   surgeryStartDate: string;
@@ -63,12 +69,14 @@ interface FieldValues {
 }
 
 const valuesOf = (round: Round): FieldValues => ({
+  type: round.type,
   name: round.name,
   hospital: round.hospital,
+  cityMunicipalityCode: round.cityMunicipalityCode ?? '',
   status: round.status,
   screeningDate: round.screeningDate ?? '',
-  surgeryStartDate: round.surgeryStartDate,
-  surgeryEndDate: round.surgeryEndDate,
+  surgeryStartDate: round.surgeryStartDate ?? '',
+  surgeryEndDate: round.surgeryEndDate ?? '',
   tablesCount: round.tablesCount,
   firstCaseTime: round.firstCaseTime,
   closeTime: round.closeTime,
@@ -85,8 +93,9 @@ function useInvalidateRound(roundId: string) {
 }
 
 function RoundFields({ round, editable }: { round: Round; editable: boolean }) {
-  const { t } = useTranslation('rounds');
+  const { t, i18n } = useTranslation('rounds');
   const invalidate = useInvalidateRound(round.id);
+  const cities = useQuery(catalogQuery('municipality', round.organizationId));
   const form = useForm<FieldValues>({ defaultValues: valuesOf(round) });
   useEffect(() => {
     form.reset(valuesOf(round));
@@ -97,10 +106,11 @@ function RoundFields({ round, editable }: { round: Round; editable: boolean }) {
       roundsApi.update(round.id, {
         name: v.name.trim(),
         hospital: v.hospital.trim(),
+        cityMunicipalityCode: v.cityMunicipalityCode || null,
         status: v.status,
         screeningDate: v.screeningDate || null,
-        surgeryStartDate: v.surgeryStartDate,
-        surgeryEndDate: v.surgeryEndDate,
+        surgeryStartDate: v.surgeryStartDate || null,
+        surgeryEndDate: v.surgeryEndDate || null,
         tablesCount: Number(v.tablesCount),
         firstCaseTime: v.firstCaseTime,
         closeTime: v.closeTime,
@@ -113,6 +123,8 @@ function RoundFields({ round, editable }: { round: Round; editable: boolean }) {
   });
   const errors = form.formState.errors;
   const required = t('form.required');
+  const dateRules = roundDateRules(required, t('form.screening_required'));
+  const surgeryHint = round.type === 'local' ? t('fields.surgery_optional_hint') : undefined;
 
   return (
     <Card>
@@ -153,6 +165,27 @@ function RoundFields({ round, editable }: { round: Round; editable: boolean }) {
               />
             )}
           </Field>
+          <Field
+            label={t('fields.city')}
+            hint={t('fields.city_hint')}
+            error={errors.cityMunicipalityCode?.message}
+          >
+            {(props) => (
+              <Select
+                {...props}
+                disabled={!editable}
+                className="min-h-11"
+                {...form.register('cityMunicipalityCode', { required })}
+              >
+                <option value="">{t('fields.choose_city')}</option>
+                {activeEntries(cities.data, [round.cityMunicipalityCode]).map((entry) => (
+                  <option key={entry.code} value={entry.code}>
+                    {labelOf(entry.labels, i18n.language, entry.code)}
+                  </option>
+                ))}
+              </Select>
+            )}
+          </Field>
           <Field label={t('fields.status')}>
             {(props) => (
               <Select
@@ -174,6 +207,7 @@ function RoundFields({ round, editable }: { round: Round; editable: boolean }) {
               <Controller
                 control={form.control}
                 name="screeningDate"
+                rules={dateRules.screeningDate}
                 render={({ field }) => (
                   <DatePicker
                     {...props}
@@ -187,16 +221,21 @@ function RoundFields({ round, editable }: { round: Round; editable: boolean }) {
               />
             )}
           </Field>
-          <Field label={t('fields.surgery_start')} error={errors.surgeryStartDate?.message}>
+          <Field
+            label={t('fields.surgery_start')}
+            hint={surgeryHint}
+            error={errors.surgeryStartDate?.message}
+          >
             {(props) => (
               <Controller
                 control={form.control}
                 name="surgeryStartDate"
-                rules={{ required }}
+                rules={dateRules.surgeryStartDate}
                 render={({ field }) => (
                   <DatePicker
                     {...props}
                     mode="date"
+                    clearable={round.type === 'local'}
                     disabled={!editable}
                     value={field.value}
                     onChange={field.onChange}
@@ -205,16 +244,21 @@ function RoundFields({ round, editable }: { round: Round; editable: boolean }) {
               />
             )}
           </Field>
-          <Field label={t('fields.surgery_end')} error={errors.surgeryEndDate?.message}>
+          <Field
+            label={t('fields.surgery_end')}
+            hint={surgeryHint}
+            error={errors.surgeryEndDate?.message}
+          >
             {(props) => (
               <Controller
                 control={form.control}
                 name="surgeryEndDate"
-                rules={{ required }}
+                rules={dateRules.surgeryEndDate}
                 render={({ field }) => (
                   <DatePicker
                     {...props}
                     mode="date"
+                    clearable={round.type === 'local'}
                     disabled={!editable}
                     value={field.value}
                     onChange={field.onChange}
@@ -378,6 +422,9 @@ interface StationItem {
   kind: 'required' | 'optional';
   active: boolean;
   isCustom: boolean;
+  /** Chart section opened in the Screening section; sent only when `chartSectionSet`. */
+  chartSection: string;
+  chartSectionSet: boolean;
 }
 
 const itemsOf = (stations: RoundStation[]): StationItem[] =>
@@ -396,6 +443,14 @@ function StationsEditor({ round, editable }: { round: Round; editable: boolean }
   const [dragFrom, setDragFrom] = useState<number | null>(null);
   const [newName, setNewName] = useState('');
   const [dirty, setDirty] = useState(false);
+  const specialties = useQuery(catalogQuery('specialty', round.organizationId));
+  const sectionOptions = [
+    ...FIXED_CHART_SECTIONS.map((code) => ({ code, label: t(`setup.sections.${code}`) })),
+    ...activeEntries(specialties.data).map((entry) => ({
+      code: entry.code,
+      label: labelOf(entry.labels, i18n.language, entry.code),
+    })),
+  ];
 
   const update = (next: StationItem[]) => {
     setItems(next);
@@ -408,7 +463,13 @@ function StationsEditor({ round, editable }: { round: Round; editable: boolean }
     mutationFn: () =>
       roundsApi.putStations(
         round.id,
-        items.map(({ code, labels, kind, active }) => ({ code, labels, kind, active })),
+        items.map(({ code, labels, kind, active, chartSection, chartSectionSet }) => ({
+          code,
+          labels,
+          kind,
+          active,
+          chartSection: chartSectionSet ? chartSection : null,
+        })),
       ),
     onSuccess: invalidate,
   });
@@ -433,6 +494,8 @@ function StationsEditor({ round, editable }: { round: Round; editable: boolean }
         kind: 'optional',
         active: true,
         isCustom: true,
+        chartSection: OTHER_SPECIALTY,
+        chartSectionSet: false,
       },
     ]);
     setNewName('');
@@ -499,6 +562,22 @@ function StationsEditor({ round, editable }: { round: Round; editable: boolean }
                 >
                   {t(`setup.kinds.${item.kind}`)}
                 </button>
+                <Select
+                  aria-label={t('setup.chart_section', { name: label })}
+                  title={t('setup.chart_section', { name: label })}
+                  disabled={!editable}
+                  className="h-8 w-36 shrink-0 text-xs"
+                  value={item.chartSection}
+                  onChange={(event) =>
+                    patch(index, { chartSection: event.target.value, chartSectionSet: true })
+                  }
+                >
+                  {sectionOptions.map((option) => (
+                    <option key={option.code} value={option.code}>
+                      {option.label}
+                    </option>
+                  ))}
+                </Select>
                 {editable ? (
                   <>
                     <Button

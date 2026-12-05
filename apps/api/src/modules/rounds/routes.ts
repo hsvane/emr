@@ -10,6 +10,9 @@ import {
   AdvanceBody,
   ArriveBody,
   CandidatesBody,
+  CardBody,
+  CardLookupParams,
+  CoverBody,
   CreateRoundBody,
   DailyPlan,
   DailyPlanQuery,
@@ -24,6 +27,7 @@ import {
   RoundDocumentBody,
   RoundListQuery,
   ScreeningBoard,
+  ScreeningEntry,
   StationsBody,
   SurgeryCase,
   UpdateCaseBody,
@@ -241,6 +245,67 @@ const roundsRoutes: FastifyPluginAsyncTypebox = async (app) => {
       },
     },
     async (request) => screening.advance(request, urls, request.params.id, request.body),
+  );
+
+  // --- Screening section (QR cards, stations) -----------------------------------------------
+
+  app.get(
+    '/v1/rounds/:id/screening/cards/:code',
+    {
+      config: { permission: 'screening.run' },
+      schema: {
+        tags,
+        summary: 'The patient holding a QR card in this round',
+        params: CardLookupParams,
+        response: { 200: ScreeningEntry, ...errorResponses },
+      },
+    },
+    async (request) => screening.byCard(request, urls, request.params.id, request.params.code),
+  );
+
+  app.get(
+    '/v1/rounds/:id/screening/patients/:patientId',
+    {
+      config: { permission: 'screening.run' },
+      schema: {
+        tags,
+        summary: 'A patient of the screening',
+        params: CandidateParams,
+        response: { 200: ScreeningEntry, ...errorResponses },
+      },
+    },
+    async (request) =>
+      screening.patientEntry(request, urls, request.params.id, request.params.patientId),
+  );
+
+  app.put(
+    '/v1/screening-visits/:id/card',
+    {
+      config: { permission: 'screening.supervise' },
+      schema: {
+        tags,
+        summary: 'Link another QR card to a visit, or unlink it',
+        params: IdParams,
+        body: CardBody,
+        response: { 200: ScreeningEntry, ...errorResponses },
+      },
+    },
+    async (request) => screening.setCard(request, urls, request.params.id, request.body),
+  );
+
+  app.post(
+    '/v1/screening-visits/:id/cover',
+    {
+      config: { permission: 'screening.run' },
+      schema: {
+        tags,
+        summary: 'A station was covered: next station',
+        params: IdParams,
+        body: CoverBody,
+        response: { 200: ScreeningEntry, ...errorResponses },
+      },
+    },
+    async (request) => screening.cover(request, urls, request.params.id, request.body),
   );
 
   // --- planning -----------------------------------------------------------------------------

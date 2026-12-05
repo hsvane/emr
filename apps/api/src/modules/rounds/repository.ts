@@ -2,7 +2,20 @@
  * Rounds, screening and planning queries (plan/16). Every function takes a `Db` from `ctx.db`;
  * the organization scope is checked by the service on the round before any of these run.
  */
-import { and, asc, count, desc, eq, inArray, isNull, ne, or, type SQL } from 'drizzle-orm';
+import {
+  and,
+  asc,
+  count,
+  desc,
+  eq,
+  inArray,
+  isNotNull,
+  isNull,
+  ne,
+  or,
+  sql,
+  type SQL,
+} from 'drizzle-orm';
 
 import type { Db } from '@mjolnir/db';
 import {
@@ -20,7 +33,7 @@ import {
   surgeryRounds,
   users,
 } from '@mjolnir/db/schema/tenant';
-import type { Round, RoundStation } from '@mjolnir/schemas';
+import { defaultChartSection, type Round, type RoundStation } from '@mjolnir/schemas';
 
 export type RoundRow = typeof surgeryRounds.$inferSelect;
 export type StationRow = typeof roundStations.$inferSelect;
@@ -31,7 +44,8 @@ export type CaseProcedureRow = typeof surgeryCaseProcedures.$inferSelect;
 /** LOINC body weight, the observation the daily plan prints. */
 export const WEIGHT_CODE = '29463-7';
 
-export function toStation(row: StationRow): RoundStation {
+/** `specialtyCodes`: the organization's specialty catalog, to derive an unset chart section. */
+export function toStation(row: StationRow, specialtyCodes: readonly string[]): RoundStation {
   return {
     id: row.id,
     code: row.code,
@@ -40,12 +54,19 @@ export function toStation(row: StationRow): RoundStation {
     active: row.active,
     sort: row.sort,
     isCustom: row.isCustom,
+    chartSection: row.chartSection ?? defaultChartSection(row.code, specialtyCodes),
+    chartSectionSet: row.chartSection !== null,
   };
 }
 
 export function toRound(
   row: RoundRow,
-  extras: { candidateCount: number; durations: Record<string, number>; stations: StationRow[] },
+  extras: {
+    candidateCount: number;
+    durations: Record<string, number>;
+    stations: StationRow[];
+    specialtyCodes: readonly string[];
+  },
 ): Round {
   return {
     id: row.id,
@@ -65,7 +86,7 @@ export function toRound(
     status: row.status,
     candidateCount: extras.candidateCount,
     durations: extras.durations,
-    stations: extras.stations.map(toStation),
+    stations: extras.stations.map((station) => toStation(station, extras.specialtyCodes)),
   };
 }
 
@@ -75,23 +96,29 @@ export async function listRounds(
   db: Db,
   filter: { scope: SQL | undefined; organizationId?: string; status?: RoundRow['status'] },
 ): Promise<RoundRow[]> {
-  return db
-    .select()
-    .from(surgeryRounds)
-    .where(
-      and(
-        filter.scope,
-        filter.organizationId
-          ? or(
-              eq(surgeryRounds.organizationId, filter.organizationId),
-              eq(surgeryRounds.partnerOrgId, filter.organizationId),
-            )
-          : undefined,
-        filter.status ? eq(surgeryRounds.status, filter.status) : undefined,
-      ),
-    )
-    .orderBy(desc(surgeryRounds.surgeryStartDate), asc(surgeryRounds.id))
-    .limit(200);
+  return (
+    db
+      .select()
+      .from(surgeryRounds)
+      .where(
+        and(
+          filter.scope,
+          filter.organizationId
+            ? or(
+                eq(surgeryRounds.organizationId, filter.organizationId),
+                eq(surgeryRounds.partnerOrgId, filter.organizationId),
+              )
+            : undefined,
+          filter.status ? eq(surgeryRounds.status, filter.status) : undefined,
+        ),
+      )
+      // A local round without surgery dates sorts by its screening day (COALESCE is portable).
+      .orderBy(
+        desc(sql`coalesce(${surgeryRounds.surgeryStartDate}, ${surgeryRounds.screeningDate})`),
+        asc(surgeryRounds.id),
+      )
+      .limit(200)
+  );
 }
 
 export async function findRound(db: Db, id: string): Promise<RoundRow | null> {
@@ -195,6 +222,42 @@ export async function visitedStations(db: Db, visitIds: string[]): Promise<Map<s
     .orderBy(asc(screeningStationEvents.startedAt), asc(screeningStationEvents.id));
   for (const row of rows) map.set(row.visitId, [...(map.get(row.visitId) ?? []), row.code]);
   return map;
+}
+
+/** Stations of each visit whose event is finished (the station's data was saved). */
+export async function coveredStations(db: Db, visitIds: string[]): Promise<Map<string, string[]>> {
+  const map = new Map<string, string[]>();
+  if (visitIds.length === 0) return map;
+  const rows = await db
+    .select({ visitId: screeningStationEvents.visitId, code: screeningStationEvents.stationCode })
+    .from(screeningStationEvents)
+    .where(
+      and(
+        inArray(screeningStationEvents.visitId, visitIds),
+        isNotNull(screeningStationEvents.finishedAt),
+      ),
+    )
+    .orderBy(asc(screeningStationEvents.finishedAt), asc(screeningStationEvents.id));
+  for (const row of rows) {
+    const list = map.get(row.visitId) ?? [];
+    if (!list.includes(row.code)) map.set(row.visitId, [...list, row.code]);
+  }
+  return map;
+}
+
+/** The visit holding a QR card in a round (exact, case-sensitive match). */
+export async function findVisitByCard(
+  db: Db,
+  roundId: string,
+  cardCode: string,
+): Promise<VisitRow | null> {
+  const [row] = await db
+    .select()
+    .from(screeningVisits)
+    .where(and(eq(screeningVisits.roundId, roundId), eq(screeningVisits.cardCode, cardCode)))
+    .limit(1);
+  // MariaDB compares with a case-insensitive collation: re-check the exact code here.
+  return row && row.cardCode === cardCode ? row : null;
 }
 
 /** Closes the open station event of a visit (if any). */

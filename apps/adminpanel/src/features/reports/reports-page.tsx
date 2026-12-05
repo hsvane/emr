@@ -140,7 +140,8 @@ export function ReportsPage() {
                 <option value="">{t('filters.all_rounds')}</option>
                 {(rounds.data ?? []).map((round) => (
                   <option key={round.id} value={round.id}>
-                    {round.name} Â· {formatters.wall.date(round.surgeryStartDate)}
+                    {round.name} Â·{' '}
+                    {formatters.wall.date(round.surgeryStartDate ?? round.screeningDate ?? '')}
                   </option>
                 ))}
               </Select>

@@ -22,6 +22,7 @@
     "translations": "Traducciones",
     "patients": "Pacientes",
     "rounds": "Rondas",
+    "screening": "Screening",
     "reports": "Reportes",
     "admin": "Administración",
     "whatsapp": "WhatsApp",
@@ -181,6 +182,10 @@
       "super_admin": {
         "name": "Superadministrador",
         "description": "Admin. de organización sobre todas las organizaciones."
+      },
+      "screening": {
+        "name": "Screening",
+        "description": "Voluntario de screening: escanea tarjetas QR y completa la sección del historial de su estación."
       }
     },
     "delete_title": "¿Eliminar el rol {{name}}?"
@@ -319,7 +324,18 @@
     "platform.tenants": "Plataforma: tenants",
     "platform.settings": "Plataforma: configuración",
     "platform.jobs": "Plataforma: tareas",
-    "platform.migrations": "Plataforma: migraciones"
+    "platform.migrations": "Plataforma: migraciones",
+    "patients": "Pacientes",
+    "clinical": "Historia clínica",
+    "rounds": "Rondas",
+    "screening": "Screening",
+    "planning": "Planificación de cirugías",
+    "postop": "Postoperatorio",
+    "reports": "Reportes",
+    "whatsapp": "WhatsApp",
+    "organizations": "Organizaciones",
+    "orgs": "Alcance de organizaciones",
+    "catalogs": "Catálogos"
   },
   "permissions": {
     "users": {
@@ -381,6 +397,44 @@
       "migrations": {
         "run": "Ejecutar migraciones"
       }
+    },
+    "patients": {
+      "read": "Ver pacientes e historias",
+      "write": "Registrar y editar pacientes"
+    },
+    "clinical": {
+      "write": "Escribir en las pestañas de sus especialidades"
+    },
+    "rounds": {
+      "read": "Ver rondas",
+      "manage": "Configurar rondas"
+    },
+    "screening": {
+      "run": "Manejar el circuito de screening",
+      "record": "Screening: escribir la sección del historial de la estación",
+      "supervise": "Screening: estación Supervisor"
+    },
+    "planning": {
+      "manage": "Planificar cirugías"
+    },
+    "postop": {
+      "write": "Registrar postoperatorio"
+    },
+    "reports": {
+      "read": "Ver reportes"
+    },
+    "whatsapp": {
+      "send": "Enviar mensajes de WhatsApp",
+      "manage": "Administrar números y plantillas de WhatsApp"
+    },
+    "organizations": {
+      "manage": "Administrar organizaciones"
+    },
+    "orgs": {
+      "all": "Ver todas las organizaciones"
+    },
+    "catalogs": {
+      "manage": "Administrar catálogos"
     }
   },
   "files": {

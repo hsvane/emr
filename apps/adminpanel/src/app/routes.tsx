@@ -47,6 +47,8 @@ import { RoleEditPage } from '@/features/roles/role-edit-page';
 import { RolesPage } from '@/features/roles/roles-page';
 import { RoundPage } from '@/features/rounds/round-page';
 import { RoundsPage } from '@/features/rounds/rounds-page';
+import { ScreeningPatientPage } from '@/features/screening/screening-patient-page';
+import { ScreeningPage } from '@/features/screening/screening-page';
 import { SettingsPage } from '@/features/settings/settings-page';
 import { ReviewDaysPage } from '@/features/surgery/review-days-page';
 import { TranslationsReviewPage } from '@/features/translations/review-page';
@@ -186,6 +188,24 @@ export const routes: RouteObject[] = [
         element: (
           <RequirePermission permission="rounds.read">
             <RoundPage />
+          </RequirePermission>
+        ),
+      },
+      {
+        path: 'screening',
+        handle: { page: '/screening' },
+        element: (
+          <RequirePermission permission="screening.run">
+            <ScreeningPage />
+          </RequirePermission>
+        ),
+      },
+      {
+        path: 'screening/:roundId/patients/:patientId',
+        handle: { page: '/screening/:roundId/patients/:patientId' },
+        element: (
+          <RequirePermission permission="screening.run">
+            <ScreeningPatientPage />
           </RequirePermission>
         ),
       },

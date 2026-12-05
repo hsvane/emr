@@ -8,20 +8,22 @@ import type { Logger } from 'pino';
 
 import type { MjolnirConfig } from '@mjolnir/config';
 import { type KeyProvider, hashPassword, randomToken } from '@mjolnir/crypto';
-import en from '@mjolnir/i18n/messages/en/common.json' with { type: 'json' };
-import { RUNTIME_SETTINGS, SEEDED_ROLES, allSettings } from '@mjolnir/schemas';
+import { RUNTIME_SETTINGS, allSettings } from '@mjolnir/schemas';
 
 import { createSystemPools } from '../client.js';
 import { newId } from '../ids.js';
 import { seedEmrDemo } from './emr-demo.js';
 import { seedEmrReference } from './emr.js';
+import { seedRoles } from './roles.js';
 import { REQUIRED_TENANT_SCHEMA_VERSION } from '../migrate/index.js';
 import { tenants } from '../schema/platform/tenants.js';
-import { rolePermissions, roles, userRoles } from '../schema/tenant/roles.js';
+import { roles, userRoles } from '../schema/tenant/roles.js';
 import { settings } from '../schema/tenant/settings.js';
 import { users } from '../schema/tenant/users.js';
 import { encryptDbUrl, findSystemTenant } from '../tenant/registry.js';
 import type { Db } from '../types.js';
+
+export { seedRoles };
 
 export const SYSTEM_TENANT_SLUG = 'admin';
 
@@ -55,14 +57,6 @@ export interface SeedResult {
   ownerCreated: { email: string; password: string } | null;
 }
 
-/** Seeded role names come from the `en` catalog; tenants rename them later through the panel. */
-function seededRoleText(key: string): { name: string; description: string } {
-  const catalog = en.roles.seeded as Record<string, { name: string; description: string }>;
-  const entry = catalog[key];
-  if (!entry) throw new Error(`missing catalog entry for \`roles.seeded.${key}\``);
-  return entry;
-}
-
 async function seedSystemTenant(db: Db, options: SeedOptions): Promise<string> {
   const existing = await findSystemTenant(db);
   if (existing) return existing.id;
@@ -83,62 +77,6 @@ async function seedSystemTenant(db: Db, options: SeedOptions): Promise<string> {
   return id;
 }
 
-/**
- * Seeds the roles a database is entitled to. `includePlatform` adds `platform_admin`, which only
- * the system database carries. Missing permission rows are added to existing roles too, so a new
- * catalog entry reaches seeded roles after a deploy.
- */
-export async function seedRoles(
-  db: Db,
-  log: Logger,
-  { includePlatform }: { includePlatform: boolean },
-): Promise<string[]> {
-  const wanted = SEEDED_ROLES.filter((role) => includePlatform || !role.systemOnly);
-  const existing = await db
-    .select({ id: roles.id, key: roles.key })
-    .from(roles)
-    .where(
-      inArray(
-        roles.key,
-        wanted.map((role) => role.key),
-      ),
-    );
-  const idByKey = new Map(existing.map((row) => [row.key, row.id]));
-  const created: string[] = [];
-
-  for (const role of wanted) {
-    let roleId = idByKey.get(role.key);
-    if (roleId === undefined) {
-      roleId = newId();
-      const text = seededRoleText(role.key);
-      await db.insert(roles).values({
-        id: roleId,
-        key: role.key,
-        name: text.name,
-        description: text.description,
-        isSystem: true,
-      });
-      idByKey.set(role.key, roleId);
-      created.push(role.key);
-    }
-    const granted = new Set(
-      (
-        await db
-          .select({ permission: rolePermissions.permission })
-          .from(rolePermissions)
-          .where(eq(rolePermissions.roleId, roleId))
-      ).map((row) => row.permission),
-    );
-    const missing = role.permissions.filter((permission) => !granted.has(permission));
-    if (missing.length > 0) {
-      await db
-        .insert(rolePermissions)
-        .values(missing.map((permission) => ({ roleId: roleId as string, permission })));
-    }
-  }
-  if (created.length > 0) log.info({ roles: created }, 'roles created');
-  return created;
-}
 
 /**
  * Stores the registry default of every non-secret setting that has no row yet. A `null`

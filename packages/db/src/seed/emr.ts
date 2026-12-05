@@ -14,9 +14,9 @@ import { REPO_ROOT } from '@mjolnir/config';
 
 import { DB_PACKAGE_ROOT } from '../env.js';
 import { newId } from '../ids.js';
-import { icd10SearchText } from '../search-text.js';
 import { catalogEntries, icd10Codes } from '../schema/tenant/emr-orgs.js';
 import { protocolSteps } from '../schema/tenant/emr-postop.js';
+import { icd10SearchText } from '../search-text.js';
 import type { Db } from '../types.js';
 
 type Labels = Record<string, string>;

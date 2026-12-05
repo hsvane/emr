@@ -2,30 +2,85 @@
  * Screening day (plan/16, product SPEC §10): candidates arrive (or walk in), move through the
  * round's stations, and finish Approved (candidacy `ready`) or On hold (coded reason + next step,
  * the Stage 15 rule through `applyCandidacy`).
+ *
+ * The Screening section (plan/16 "Screening section") adds QR cards: each patient of the round
+ * carries a pre-printed card whose code is linked to their visit for this round only (the card
+ * is reused in later rounds). Saving a station's data "covers" it and moves the patient on.
  */
-import { eq } from 'drizzle-orm';
+import { and, eq, isNull } from 'drizzle-orm';
 import type { FastifyRequest } from 'fastify';
 
-import { newId } from '@mjolnir/db';
+import { newId, type Db } from '@mjolnir/db';
 import { screeningStationEvents, screeningVisits } from '@mjolnir/db/schema/tenant';
-import type { AdvanceBody, ArriveBody, ScreeningBoard, ScreeningCard } from '@mjolnir/schemas';
+import {
+  normalizeCardCode,
+  type AdvanceBody,
+  type ArriveBody,
+  type CardBody,
+  type CoverBody,
+  type ScreeningBoard,
+  type ScreeningCard,
+  type ScreeningEntry,
+} from '@mjolnir/schemas';
 
 import {
   candidatesOf,
+  coveredStations,
   findVisit,
+  findVisitByCard,
   findVisitOf,
   finishOpenEvent,
   stationsOf,
   visitedStations,
   visitsOf,
+  type RoundRow,
   type VisitRow,
 } from './repository.js';
 import { addCandidate, roundCity, roundDto, roundInScope } from './service.js';
+import type { RequestContext } from '../../lib/context.js';
 import { AppError } from '../../lib/problem.js';
 import { iso } from '../../lib/schemas.js';
 import type { UrlDeps } from '../files/service.js';
 import { actorId, patientInScope } from '../patients/access.js';
 import { applyCandidacy, fieldError, summariesOf } from '../patients/service.js';
+
+/** Cards of the given visits (or of one candidate without a visit yet). */
+async function cardsOf(
+  ctx: RequestContext,
+  urls: UrlDeps,
+  round: RoundRow,
+  rows: { patientId: string; visit: VisitRow | undefined; source: 'preloaded' | 'walk_in' }[],
+  db: Db,
+): Promise<Map<string, ScreeningCard>> {
+  const visitIds = rows.flatMap((row) => (row.visit ? [row.visit.id] : []));
+  const [summaries, visited, covered] = await Promise.all([
+    summariesOf(
+      ctx,
+      urls,
+      rows.map((row) => row.patientId),
+      await roundCity(db, round),
+    ),
+    visitedStations(db, visitIds),
+    coveredStations(db, visitIds),
+  ]);
+  const out = new Map<string, ScreeningCard>();
+  for (const { patientId, visit, source } of rows) {
+    const patient = summaries.get(patientId);
+    if (!patient) continue;
+    out.set(patientId, {
+      visitId: visit?.id ?? null,
+      patient,
+      stationCode: visit?.currentStationCode ?? null,
+      result: visit?.result ?? null,
+      source,
+      arrivedAt: visit ? iso(visit.arrivedAt) : null,
+      visitedStations: visit ? (visited.get(visit.id) ?? []) : [],
+      coveredStations: visit ? (covered.get(visit.id) ?? []) : [],
+      cardCode: visit?.cardCode ?? null,
+    });
+  }
+  return out;
+}
 
 export async function board(
   request: FastifyRequest,
@@ -40,33 +95,22 @@ export async function board(
     visitsOf(db, roundId),
     stationsOf(db, [roundId]),
   ]);
-  const summaries = await summariesOf(
+  const visitOf = new Map(visits.map((visit) => [visit.patientId, visit]));
+  const cards = await cardsOf(
     ctx,
     urls,
-    candidates.map((row) => row.patientId),
-    await roundCity(db, round),
-  );
-  const visited = await visitedStations(
+    round,
+    candidates.map((row) => ({
+      patientId: row.patientId,
+      visit: visitOf.get(row.patientId),
+      source: row.source,
+    })),
     db,
-    visits.map((visit) => visit.id),
   );
-  const sourceOf = new Map(candidates.map((row) => [row.patientId, row.source]));
-  const visitOf = new Map(visits.map((visit) => [visit.patientId, visit]));
-
-  const card = (patientId: string, visit: VisitRow | undefined): ScreeningCard | null => {
-    const patient = summaries.get(patientId);
-    if (!patient) return null;
-    return {
-      visitId: visit?.id ?? null,
-      patient,
-      stationCode: visit?.currentStationCode ?? null,
-      result: visit?.result ?? null,
-      source: sourceOf.get(patientId) ?? 'walk_in',
-      arrivedAt: visit ? iso(visit.arrivedAt) : null,
-      visitedStations: visit ? (visited.get(visit.id) ?? []) : [],
-    };
+  const cardOf = (patientId: string): ScreeningCard[] => {
+    const card = cards.get(patientId);
+    return card ? [card] : [];
   };
-  const present = (value: ScreeningCard | null): value is ScreeningCard => value !== null;
 
   const active = (stations.get(roundId) ?? []).filter((station) => station.active);
   const inProgress = visits.filter((visit) => visit.result === null);
@@ -74,23 +118,81 @@ export async function board(
     round: await roundDto(db, round),
     notArrived: candidates
       .filter((row) => !visitOf.has(row.patientId))
-      .map((row) => card(row.patientId, undefined))
-      .filter(present),
+      .flatMap((row) => cardOf(row.patientId)),
     columns: active.map((station) => ({
       stationCode: station.code,
       cards: inProgress
         .filter((visit) => visit.currentStationCode === station.code)
-        .map((visit) => card(visit.patientId, visit))
-        .filter(present),
+        .flatMap((visit) => cardOf(visit.patientId)),
     })),
     done: visits
       .filter((visit) => visit.result !== null)
-      .map((visit) => card(visit.patientId, visit))
-      .filter(present),
+      .flatMap((visit) => cardOf(visit.patientId)),
   };
 }
 
-/** A candidate arrives (or a registered patient walks in): the visit starts at the first station. */
+/** One patient of the round, as the Screening section shows it after a scan. */
+async function entry(
+  ctx: RequestContext,
+  urls: UrlDeps,
+  round: RoundRow,
+  patientId: string,
+  db: Db,
+): Promise<ScreeningEntry> {
+  const visit = (await findVisitOf(db, round.id, patientId)) ?? undefined;
+  const source =
+    (await candidatesOf(db, round.id)).find((row) => row.patientId === patientId)?.source ??
+    'walk_in';
+  const card = (await cardsOf(ctx, urls, round, [{ patientId, visit, source }], db)).get(patientId);
+  if (!card) throw new AppError({ status: 404, code: 'not_found' });
+  return { round: await roundDto(db, round), card };
+}
+
+/** The patient of a round holding a QR card; 404 `card_not_found` for a free card. */
+export async function byCard(
+  request: FastifyRequest,
+  urls: UrlDeps,
+  roundId: string,
+  rawCode: string,
+): Promise<ScreeningEntry> {
+  const ctx = request.ctx;
+  const round = await roundInScope(ctx, roundId);
+  const visit = await findVisitByCard(ctx.db.read, roundId, normalizeCardCode(rawCode));
+  if (!visit) throw new AppError({ status: 404, code: 'card_not_found' });
+  await patientInScope(ctx, visit.patientId);
+  return entry(ctx, urls, round, visit.patientId, ctx.db.read);
+}
+
+/** A patient of the round (Screening section, opened from the dashboard). */
+export async function patientEntry(
+  request: FastifyRequest,
+  urls: UrlDeps,
+  roundId: string,
+  patientId: string,
+): Promise<ScreeningEntry> {
+  const ctx = request.ctx;
+  const round = await roundInScope(ctx, roundId);
+  await patientInScope(ctx, patientId);
+  return entry(ctx, urls, round, patientId, ctx.db.read);
+}
+
+/** 409 `card_in_use` unless the card is free in this round (or already held by `visitId`). */
+async function assertCardFree(
+  db: Db,
+  roundId: string,
+  cardCode: string,
+  visitId: string | null,
+): Promise<void> {
+  const holder = await findVisitByCard(db, roundId, cardCode);
+  if (holder && holder.id !== visitId) {
+    throw new AppError({ status: 409, code: 'card_in_use', detail: cardCode });
+  }
+}
+
+/**
+ * A candidate arrives (or a registered patient walks in): the visit starts at the first station.
+ * With `cardCode` the QR card is linked to the visit (also for a patient already arrived).
+ */
 export async function arrive(
   request: FastifyRequest,
   urls: UrlDeps,
@@ -100,42 +202,183 @@ export async function arrive(
   const ctx = request.ctx;
   const round = await roundInScope(ctx, roundId, ctx.db.write);
   await patientInScope(ctx, body.patientId, ctx.db.write);
+  const cardCode = body.cardCode ? normalizeCardCode(body.cardCode) : null;
+  const existing = await findVisitOf(ctx.db.write, roundId, body.patientId);
+  if (cardCode) await assertCardFree(ctx.db.write, roundId, cardCode, existing?.id ?? null);
+  if (existing) {
+    if (cardCode && existing.cardCode !== cardCode) {
+      await ctx.db.transaction(async (tx) => {
+        await tx
+          .update(screeningVisits)
+          .set({ cardCode })
+          .where(eq(screeningVisits.id, existing.id));
+        await ctx.audit({
+          action: 'screening.card',
+          entityType: 'screening_visit',
+          entityId: existing.id,
+          before: { cardCode: existing.cardCode },
+          after: { cardCode },
+        });
+      });
+    }
+    return board(request, urls, roundId);
+  }
   const first = ((await stationsOf(ctx.db.write, [roundId])).get(roundId) ?? []).find(
     (station) => station.active,
   );
   if (!first) throw new AppError({ status: 409, code: 'conflict', detail: 'no active stations' });
-  if (!(await findVisitOf(ctx.db.write, roundId, body.patientId))) {
-    await ctx.db.transaction(async (tx) => {
-      const walkIn = await addCandidate(tx, roundId, body.patientId, 'walk_in');
-      const now = new Date();
-      const visitId = newId();
-      await tx.insert(screeningVisits).values({
-        id: visitId,
-        roundId,
+  await ctx.db.transaction(async (tx) => {
+    const walkIn = await addCandidate(tx, roundId, body.patientId, 'walk_in');
+    const now = new Date();
+    const visitId = newId();
+    await tx.insert(screeningVisits).values({
+      id: visitId,
+      roundId,
+      patientId: body.patientId,
+      currentStationCode: first.code,
+      result: null,
+      arrivedAt: now,
+      finishedAt: null,
+      cardCode,
+    });
+    await tx.insert(screeningStationEvents).values({
+      id: newId(),
+      visitId,
+      stationCode: first.code,
+      userId: actorId(ctx),
+      startedAt: now,
+      finishedAt: null,
+      notes: null,
+    });
+    await ctx.audit({
+      action: 'screening.arrive',
+      entityType: 'screening_visit',
+      entityId: visitId,
+      after: {
+        roundId: round.id,
         patientId: body.patientId,
-        currentStationCode: first.code,
-        result: null,
-        arrivedAt: now,
-        finishedAt: null,
-      });
+        walkIn,
+        station: first.code,
+        cardCode,
+      },
+    });
+  });
+  return board(request, urls, roundId);
+}
+
+/** Supervisor: link another card to a visit, or unlink it (`null`). */
+export async function setCard(
+  request: FastifyRequest,
+  urls: UrlDeps,
+  visitId: string,
+  body: CardBody,
+): Promise<ScreeningEntry> {
+  const ctx = request.ctx;
+  const visit = await findVisit(ctx.db.write, visitId);
+  if (!visit) throw new AppError({ status: 404, code: 'not_found' });
+  const round = await roundInScope(ctx, visit.roundId, ctx.db.write);
+  await patientInScope(ctx, visit.patientId, ctx.db.write);
+  const cardCode = body.cardCode ? normalizeCardCode(body.cardCode) : null;
+  if (cardCode) await assertCardFree(ctx.db.write, visit.roundId, cardCode, visit.id);
+  await ctx.db.transaction(async (tx) => {
+    await tx.update(screeningVisits).set({ cardCode }).where(eq(screeningVisits.id, visitId));
+    await ctx.audit({
+      action: 'screening.card',
+      entityType: 'screening_visit',
+      entityId: visitId,
+      before: { cardCode: visit.cardCode },
+      after: { cardCode },
+    });
+  });
+  return entry(ctx, urls, round, visit.patientId, ctx.db.write);
+}
+
+/**
+ * The station's data was saved: the station is covered (its event finished, or a finished event
+ * recorded when the patient came out of order). If the patient was at that station, they move to
+ * the next active station not covered yet; when every station is covered they stay where they
+ * are, waiting for the Supervisor's Approve or Hold.
+ */
+export async function cover(
+  request: FastifyRequest,
+  urls: UrlDeps,
+  visitId: string,
+  body: CoverBody,
+): Promise<ScreeningEntry> {
+  const ctx = request.ctx;
+  const visit = await findVisit(ctx.db.write, visitId);
+  if (!visit) throw new AppError({ status: 404, code: 'not_found' });
+  const round = await roundInScope(ctx, visit.roundId, ctx.db.write);
+  await patientInScope(ctx, visit.patientId, ctx.db.write);
+  const active = (
+    (await stationsOf(ctx.db.write, [visit.roundId])).get(visit.roundId) ?? []
+  ).filter((station) => station.active);
+  if (!active.some((station) => station.code === body.stationCode)) {
+    throw fieldError('/body/stationCode', 'unknown_code', body.stationCode);
+  }
+  const covered = new Set((await coveredStations(ctx.db.write, [visitId])).get(visitId) ?? []);
+  covered.add(body.stationCode);
+  const atStation = visit.currentStationCode === body.stationCode;
+  const next =
+    visit.result === null && (atStation || visit.currentStationCode === null)
+      ? active.find((station) => !covered.has(station.code))
+      : undefined;
+
+  await ctx.db.transaction(async (tx) => {
+    const now = new Date();
+    const userId = actorId(ctx);
+    const [open] = await tx
+      .select({ id: screeningStationEvents.id })
+      .from(screeningStationEvents)
+      .where(
+        and(
+          eq(screeningStationEvents.visitId, visitId),
+          eq(screeningStationEvents.stationCode, body.stationCode),
+          isNull(screeningStationEvents.finishedAt),
+        ),
+      )
+      .limit(1);
+    if (open) {
+      await tx
+        .update(screeningStationEvents)
+        .set({ finishedAt: now, userId })
+        .where(eq(screeningStationEvents.id, open.id));
+    } else {
       await tx.insert(screeningStationEvents).values({
         id: newId(),
         visitId,
-        stationCode: first.code,
-        userId: actorId(ctx),
+        stationCode: body.stationCode,
+        userId,
+        startedAt: now,
+        finishedAt: now,
+        notes: null,
+      });
+    }
+    if (next) {
+      await finishOpenEvent(tx, visitId, now, null);
+      await tx
+        .update(screeningVisits)
+        .set({ currentStationCode: next.code })
+        .where(eq(screeningVisits.id, visitId));
+      await tx.insert(screeningStationEvents).values({
+        id: newId(),
+        visitId,
+        stationCode: next.code,
+        userId,
         startedAt: now,
         finishedAt: null,
         notes: null,
       });
-      await ctx.audit({
-        action: 'screening.arrive',
-        entityType: 'screening_visit',
-        entityId: visitId,
-        after: { roundId: round.id, patientId: body.patientId, walkIn, station: first.code },
-      });
+    }
+    await ctx.audit({
+      action: 'screening.cover',
+      entityType: 'screening_visit',
+      entityId: visitId,
+      before: { station: visit.currentStationCode },
+      after: { covered: body.stationCode, station: next?.code ?? visit.currentStationCode },
     });
-  }
-  return board(request, urls, roundId);
+  });
+  return entry(ctx, urls, round, visit.patientId, ctx.db.write);
 }
 
 /**

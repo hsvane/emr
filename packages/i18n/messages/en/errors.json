@@ -65,6 +65,8 @@
   "not_author": "Only the author can edit this note",
   "invalid_link": "Invalid link",
   "no_recipients": "No contact of the selected patients can receive this message",
+  "card_not_found": "No patient has this card in this round",
+  "card_in_use": "This card is already linked to another patient in this round",
   "details": {
     "validation_failed": "{count} field(s) did not pass validation"
   }

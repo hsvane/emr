@@ -3,6 +3,7 @@
     "title": "Rondas",
     "description": "Misiones quirúrgicas y rondas locales: Screening, planificación y postoperatorio en un solo lugar.",
     "review_days": "Días de revisión",
+    "no_surgery": "sin cirugías",
     "new": "Nueva ronda",
     "empty": "Aún no hay rondas.",
     "name": "Ronda",
@@ -14,7 +15,10 @@
   },
   "types": { "mission": "Misión", "local": "Local" },
   "statuses": { "planning": "En planificación", "active": "Activa", "closed": "Cerrada" },
-  "form": { "required": "Obligatorio" },
+  "form": {
+    "required": "Obligatorio",
+    "screening_required": "Obligatorio si la ronda no tiene días de cirugía"
+  },
   "new": {
     "title": "Nueva ronda",
     "description": "Cada ronda tiene sus propias fechas, hospital, mesas y horarios. Las estaciones y duraciones parten de los valores por defecto.",
@@ -34,12 +38,17 @@
     "tables": "Mesas de operaciones",
     "turnover": "Recambio (minutos)",
     "first_case": "Primer caso a las",
-    "close_time": "Hora de cierre"
+    "close_time": "Hora de cierre",
+    "city": "Ciudad",
+    "city_hint": "Se preselecciona como municipio al registrar pacientes desde esta ronda.",
+    "choose_city": "Elegí una ciudad",
+    "surgery_optional_hint": "Dejá ambas vacías si solo son revisiones o toma de datos."
   },
   "header": {
     "screening": "Screening {{date}}",
     "surgery": "Cirugía {{from}} – {{to}}",
-    "tables": "Mesas: {{count}}"
+    "tables": "Mesas: {{count}}",
+    "no_surgery": "Sin cirugías"
   },
   "tabs": {
     "label": "Secciones de la ronda",
@@ -62,6 +71,13 @@
     "stations_hint": "Orden del circuito. Arrastrá para reordenar o usá las flechas. Las estaciones por defecto vienen de Admin; agregá las tuyas para esta ronda.",
     "use_station": "Usar {{name}}",
     "kinds": { "required": "Obligatoria", "optional": "Opcional" },
+    "chart_section": "Sección del historial que abre {{name}} en Screening",
+    "sections": {
+      "general": "Datos generales",
+      "vitals": "Signos vitales",
+      "media": "Fotos y videos",
+      "other": "Otras especialidades"
+    },
     "move_up": "Subir",
     "move_down": "Bajar",
     "remove_station": "Quitar {{name}}",
@@ -92,6 +108,7 @@
     "walk_in": "Paciente sin cita",
     "walk_in_hint": "Buscá al paciente; se agrega a la ronda y empieza el circuito.",
     "walk_in_flag": "SIN CITA",
+    "register_new": "Registrar un paciente nuevo",
     "not_arrived": "No llegaron",
     "done": "Terminado",
     "empty_column": "Nadie aquí.",

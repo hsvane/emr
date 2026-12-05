@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useDeferredValue, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router';
 
 import { DatePicker } from '@/components/date-picker';
 import { ErrorAlert, Field, SubmitButton } from '@/components/form';
@@ -201,6 +202,7 @@ export function ScreeningTab({ round }: { round: Round }) {
       <p className="text-xs text-muted-foreground">{t('screening.hint')}</p>
       {walkIn ? (
         <WalkInDialog
+          newPatientHref={can('patients.write') ? `/patients/new?roundId=${round.id}` : null}
           onClose={() => setWalkIn(false)}
           onPick={(patientId) =>
             arrive.mutate(patientId, {
@@ -304,11 +306,14 @@ function PatientCard({
 }
 
 function WalkInDialog({
+  newPatientHref,
   onClose,
   onPick,
   busy,
   error,
 }: {
+  /** Registration pre-filled with the round (organization and city); null without `patients.write`. */
+  newPatientHref: string | null;
   onClose: () => void;
   onPick: (patientId: string) => void;
   busy: boolean;
@@ -356,6 +361,11 @@ function WalkInDialog({
             </li>
           ))}
         </ul>
+        {newPatientHref ? (
+          <Button asChild variant="outline" className="min-h-11">
+            <Link to={newPatientHref}>{t('screening.register_new')}</Link>
+          </Button>
+        ) : null}
       </DialogContent>
     </Dialog>
   );
@@ -378,7 +388,7 @@ const HOLD_FIELDS: Record<string, keyof HoldValues> = {
   notes: 'notes',
 };
 
-function HoldDialog({
+export function HoldDialog({
   round,
   card,
   visitId,

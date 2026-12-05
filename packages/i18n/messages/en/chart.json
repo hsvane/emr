@@ -51,6 +51,16 @@
   "tab_studies": "Studies",
   "tab_prescriptions": "Prescriptions",
   "tab_media": "Photos & videos",
+  "tab_other": "Other specialties",
+  "other": {
+    "new": "New consult",
+    "hint": "Consults of a specialty without its own tab (for example a screening station). They are part of the medical record like any other note.",
+    "empty": "No consults of other specialties yet.",
+    "specialist": "Specialist",
+    "specialty": "Specialty",
+    "detail": "Consult detail",
+    "recorded_by": "recorded by {{name}}"
+  },
   "view_only": "View only · edited by {{specialty}}",
   "view_only_short": "view only",
   "path_title": "Treatment pathway",

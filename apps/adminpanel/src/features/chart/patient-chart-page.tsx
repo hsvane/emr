@@ -11,6 +11,7 @@ import { cn } from '@/lib/utils';
 
 import { chartQuery } from './api';
 import { MediaTab } from './media-tab';
+import { OtherSpecialtiesTab } from './other-specialties-tab';
 import { OverviewTab } from './overview';
 import { PrescriptionsTab } from './prescriptions-tab';
 import { useCatalog } from './shared';
@@ -54,6 +55,7 @@ export function PatientChartPage() {
       key: `${SPECIALTY_PREFIX}${entry.code}`,
       label: specialty.label(entry.code),
     })),
+    { key: 'other', label: t('tab_other') },
     { key: 'studies', label: t('tab_studies') },
     { key: 'prescriptions', label: t('tab_prescriptions') },
     { key: 'media', label: t('tab_media') },
@@ -115,6 +117,9 @@ export function PatientChartPage() {
                 label={current.label}
                 translate={translate}
               />
+            ) : null}
+            {current?.key === 'other' ? (
+              <OtherSpecialtiesTab chart={data} translate={translate} />
             ) : null}
             {current?.key === 'studies' ? <StudiesTab chart={data} /> : null}
             {current?.key === 'prescriptions' ? <PrescriptionsTab chart={data} /> : null}

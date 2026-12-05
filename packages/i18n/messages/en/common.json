@@ -22,6 +22,7 @@
     "translations": "Translations",
     "patients": "Patients",
     "rounds": "Rounds",
+    "screening": "Screening",
     "reports": "Reports",
     "admin": "Admin",
     "whatsapp": "WhatsApp",
@@ -181,6 +182,10 @@
       "super_admin": {
         "name": "Super-admin",
         "description": "Organization admin over every organization."
+      },
+      "screening": {
+        "name": "Screening",
+        "description": "Screening volunteer: scans QR cards and fills in the chart section of their station."
       }
     },
     "delete_title": "Delete the role {{name}}?"
@@ -319,7 +324,18 @@
     "platform.tenants": "Platform: tenants",
     "platform.settings": "Platform: settings",
     "platform.jobs": "Platform: jobs",
-    "platform.migrations": "Platform: migrations"
+    "platform.migrations": "Platform: migrations",
+    "patients": "Patients",
+    "clinical": "Clinical records",
+    "rounds": "Rounds",
+    "screening": "Screening",
+    "planning": "Surgery planning",
+    "postop": "Post-op",
+    "reports": "Reports",
+    "whatsapp": "WhatsApp",
+    "organizations": "Organizations",
+    "orgs": "Organization scope",
+    "catalogs": "Catalogs"
   },
   "permissions": {
     "users": {
@@ -381,6 +397,44 @@
       "migrations": {
         "run": "Run migrations"
       }
+    },
+    "patients": {
+      "read": "View patients and charts",
+      "write": "Register and edit patients"
+    },
+    "clinical": {
+      "write": "Write in the chart tabs of own specialties"
+    },
+    "rounds": {
+      "read": "View rounds",
+      "manage": "Set up rounds"
+    },
+    "screening": {
+      "run": "Run the screening circuit",
+      "record": "Screening: write the chart section of the station",
+      "supervise": "Screening: Supervisor station"
+    },
+    "planning": {
+      "manage": "Plan surgeries"
+    },
+    "postop": {
+      "write": "Record post-op"
+    },
+    "reports": {
+      "read": "View reports"
+    },
+    "whatsapp": {
+      "send": "Send WhatsApp messages",
+      "manage": "Manage WhatsApp numbers and templates"
+    },
+    "organizations": {
+      "manage": "Manage organizations"
+    },
+    "orgs": {
+      "all": "See every organization"
+    },
+    "catalogs": {
+      "manage": "Manage catalogs"
     }
   },
   "files": {

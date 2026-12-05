@@ -1,7 +1,7 @@
 /** Surgery rounds list and "New round" dialog (plan/16, wireframe "Rounds"). */
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
-import { Controller, useForm } from 'react-hook-form';
+import { useEffect, useState } from 'react';
+import { Controller, useForm, type UseFormReturn } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from 'react-router';
 
@@ -27,12 +27,13 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { useAuth } from '@/features/auth/session';
-import { organizationsQuery } from '@/features/emr/api';
+import { activeEntries, catalogQuery, labelOf, organizationsQuery } from '@/features/emr/api';
 import { useOrg, useOrgFilter } from '@/features/emr/org-context';
 import { useFormatters } from '@/lib/format';
 import { applyServerErrors } from '@/lib/forms';
 
 import { roundKeys, roundsApi, roundsQuery, type Round } from './api.js';
+import { roundDateRules } from './round-dates.js';
 
 export function RoundsPage() {
   const { t } = useTranslation('rounds');
@@ -72,10 +73,16 @@ function RoundsTable({ rounds }: { rounds: Round[] }) {
   const formatters = useFormatters();
   if (rounds.length === 0)
     return <p className="text-sm text-muted-foreground">{t('list.empty')}</p>;
-  const range = (round: Round) =>
-    round.surgeryStartDate === round.surgeryEndDate
-      ? formatters.wall.date(round.surgeryStartDate)
-      : `${formatters.wall.date(round.surgeryStartDate)} – ${formatters.wall.date(round.surgeryEndDate)}`;
+  const range = (round: Round) => {
+    const { surgeryStartDate: start, surgeryEndDate: end, screeningDate } = round;
+    if (!start || !end)
+      return screeningDate
+        ? `${formatters.wall.date(screeningDate)} · ${t('list.no_surgery')}`
+        : t('list.no_surgery');
+    return start === end
+      ? formatters.wall.date(start)
+      : `${formatters.wall.date(start)} – ${formatters.wall.date(end)}`;
+  };
   return (
     <div className="overflow-x-auto rounded-md border">
       <Table>
@@ -121,6 +128,7 @@ interface NewRoundValues {
   partnerOrgId: string;
   name: string;
   hospital: string;
+  cityMunicipalityCode: string;
   screeningDate: string;
   surgeryStartDate: string;
   surgeryEndDate: string;
@@ -131,7 +139,7 @@ interface NewRoundValues {
 }
 
 function NewRoundDialog({ onClose }: { onClose: () => void }) {
-  const { t } = useTranslation('rounds');
+  const { t, i18n } = useTranslation('rounds');
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { organizations, defaultOrganizationId } = useOrg();
@@ -143,6 +151,7 @@ function NewRoundDialog({ onClose }: { onClose: () => void }) {
       partnerOrgId: '',
       name: '',
       hospital: '',
+      cityMunicipalityCode: '',
       screeningDate: '',
       surgeryStartDate: '',
       surgeryEndDate: '',
@@ -157,6 +166,12 @@ function NewRoundDialog({ onClose }: { onClose: () => void }) {
   const all = useQuery(organizationsQuery()).data ?? [];
   const linked = all.find((org) => org.id === orgId)?.linkedOrganizationIds ?? [];
   const partners = all.filter((org) => org.kind !== 'local' && linked.includes(org.id));
+  const orgCity = all.find((org) => org.id === orgId)?.cityMunicipalityCode ?? '';
+  const cities = useQuery(catalogQuery('municipality', orgId || undefined));
+  // The round's city starts as the organization's; registration pre-selects it later.
+  useEffect(() => {
+    form.setValue('cityMunicipalityCode', orgCity);
+  }, [form, orgCity]);
 
   const create = useMutation({
     mutationFn: (v: NewRoundValues) =>
@@ -166,9 +181,10 @@ function NewRoundDialog({ onClose }: { onClose: () => void }) {
         ...(v.type === 'mission' && v.partnerOrgId ? { partnerOrgId: v.partnerOrgId } : {}),
         name: v.name.trim(),
         hospital: v.hospital.trim(),
+        cityMunicipalityCode: v.cityMunicipalityCode,
         screeningDate: v.screeningDate || null,
-        surgeryStartDate: v.surgeryStartDate,
-        surgeryEndDate: v.surgeryEndDate,
+        surgeryStartDate: v.surgeryStartDate || null,
+        surgeryEndDate: v.surgeryEndDate || null,
         tablesCount: Number(v.tablesCount),
         firstCaseTime: v.firstCaseTime,
         closeTime: v.closeTime,
@@ -185,6 +201,12 @@ function NewRoundDialog({ onClose }: { onClose: () => void }) {
   });
   const errors = form.formState.errors;
   const required = t('form.required');
+  const dateRules = roundDateRules(required, t('form.screening_required'));
+  const surgeryStart = form.watch('surgeryStartDate');
+  const surgeryEnd = form.watch('surgeryEndDate');
+  // Tables and OR times only matter when the round operates.
+  const operates = type === 'mission' || Boolean(surgeryStart || surgeryEnd);
+  const surgeryHint = type === 'local' ? t('fields.surgery_optional_hint') : undefined;
 
   return (
     <Dialog open onOpenChange={(open) => (open ? undefined : onClose())}>
@@ -247,11 +269,12 @@ function NewRoundDialog({ onClose }: { onClose: () => void }) {
               <Input {...props} className="min-h-11" {...form.register('hospital', { required })} />
             )}
           </Field>
-          <Field label={t('fields.screening_date')}>
+          <Field label={t('fields.screening_date')} error={errors.screeningDate?.message}>
             {(props) => (
               <Controller
                 control={form.control}
                 name="screeningDate"
+                rules={dateRules.screeningDate}
                 render={({ field }) => (
                   <DatePicker
                     {...props}
@@ -264,17 +287,41 @@ function NewRoundDialog({ onClose }: { onClose: () => void }) {
               />
             )}
           </Field>
-          <div className="hidden sm:block" />
-          <Field label={t('fields.surgery_start')} error={errors.surgeryStartDate?.message}>
+          <Field
+            label={t('fields.city')}
+            hint={t('fields.city_hint')}
+            error={errors.cityMunicipalityCode?.message}
+          >
+            {(props) => (
+              <Select
+                {...props}
+                className="min-h-11"
+                {...form.register('cityMunicipalityCode', { required })}
+              >
+                <option value="">{t('fields.choose_city')}</option>
+                {activeEntries(cities.data).map((entry) => (
+                  <option key={entry.code} value={entry.code}>
+                    {labelOf(entry.labels, i18n.language, entry.code)}
+                  </option>
+                ))}
+              </Select>
+            )}
+          </Field>
+          <Field
+            label={t('fields.surgery_start')}
+            hint={surgeryHint}
+            error={errors.surgeryStartDate?.message}
+          >
             {(props) => (
               <Controller
                 control={form.control}
                 name="surgeryStartDate"
-                rules={{ required }}
+                rules={dateRules.surgeryStartDate}
                 render={({ field }) => (
                   <DatePicker
                     {...props}
                     mode="date"
+                    clearable={type === 'local'}
                     value={field.value}
                     onChange={field.onChange}
                   />
@@ -282,16 +329,21 @@ function NewRoundDialog({ onClose }: { onClose: () => void }) {
               />
             )}
           </Field>
-          <Field label={t('fields.surgery_end')} error={errors.surgeryEndDate?.message}>
+          <Field
+            label={t('fields.surgery_end')}
+            hint={surgeryHint}
+            error={errors.surgeryEndDate?.message}
+          >
             {(props) => (
               <Controller
                 control={form.control}
                 name="surgeryEndDate"
-                rules={{ required }}
+                rules={dateRules.surgeryEndDate}
                 render={({ field }) => (
                   <DatePicker
                     {...props}
                     mode="date"
+                    clearable={type === 'local'}
                     value={field.value}
                     onChange={field.onChange}
                   />
@@ -299,50 +351,7 @@ function NewRoundDialog({ onClose }: { onClose: () => void }) {
               />
             )}
           </Field>
-          <Field label={t('fields.tables')}>
-            {(props) => (
-              <Input
-                {...props}
-                type="number"
-                min={1}
-                max={12}
-                className="min-h-11"
-                {...form.register('tablesCount', { valueAsNumber: true })}
-              />
-            )}
-          </Field>
-          <Field label={t('fields.turnover')}>
-            {(props) => (
-              <Input
-                {...props}
-                type="number"
-                min={0}
-                max={120}
-                className="min-h-11"
-                {...form.register('turnoverMinutes', { valueAsNumber: true })}
-              />
-            )}
-          </Field>
-          <Field label={t('fields.first_case')}>
-            {(props) => (
-              <Input
-                {...props}
-                type="time"
-                className="min-h-11 font-mono"
-                {...form.register('firstCaseTime')}
-              />
-            )}
-          </Field>
-          <Field label={t('fields.close_time')}>
-            {(props) => (
-              <Input
-                {...props}
-                type="time"
-                className="min-h-11 font-mono"
-                {...form.register('closeTime')}
-              />
-            )}
-          </Field>
+          {operates ? <OrFields form={form} /> : null}
           <div className="flex justify-end gap-2 sm:col-span-2">
             <Button type="button" variant="outline" className="min-h-11" onClick={onClose}>
               {t('common:actions.cancel')}
@@ -354,5 +363,58 @@ function NewRoundDialog({ onClose }: { onClose: () => void }) {
         </form>
       </DialogContent>
     </Dialog>
+  );
+}
+
+/** Operating tables, turnover and OR hours: only for a round with surgery days. */
+function OrFields({ form }: { form: UseFormReturn<NewRoundValues> }) {
+  const { t } = useTranslation('rounds');
+  return (
+    <>
+      <Field label={t('fields.tables')}>
+        {(props) => (
+          <Input
+            {...props}
+            type="number"
+            min={1}
+            max={12}
+            className="min-h-11"
+            {...form.register('tablesCount', { valueAsNumber: true })}
+          />
+        )}
+      </Field>
+      <Field label={t('fields.turnover')}>
+        {(props) => (
+          <Input
+            {...props}
+            type="number"
+            min={0}
+            max={120}
+            className="min-h-11"
+            {...form.register('turnoverMinutes', { valueAsNumber: true })}
+          />
+        )}
+      </Field>
+      <Field label={t('fields.first_case')}>
+        {(props) => (
+          <Input
+            {...props}
+            type="time"
+            className="min-h-11 font-mono"
+            {...form.register('firstCaseTime')}
+          />
+        )}
+      </Field>
+      <Field label={t('fields.close_time')}>
+        {(props) => (
+          <Input
+            {...props}
+            type="time"
+            className="min-h-11 font-mono"
+            {...form.register('closeTime')}
+          />
+        )}
+      </Field>
+    </>
   );
 }

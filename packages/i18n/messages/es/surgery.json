@@ -1,4 +1,5 @@
 {
+  "no_surgery_days": "Esta ronda no tiene días de cirugía.",
   "age_years_one": "{{count}} a",
   "age_years_other": "{{count}} a",
   "age_months_one": "{{count}} m",

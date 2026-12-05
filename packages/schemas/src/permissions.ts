@@ -34,6 +34,11 @@ export const PERMISSIONS = [
   'rounds.read',
   'rounds.manage',
   'screening.run',
+  // Screening section: write the chart section of a station for a patient whose screening visit
+  // is in progress, without holding that specialty (volunteers, often on one shared user).
+  'screening.record',
+  // The Supervisor station: general data, Approve/Hold, move to any station, relink a card.
+  'screening.supervise',
   'planning.manage',
   'postop.write',
   'reports.read',
@@ -80,6 +85,7 @@ export const SEEDED_ROLE_KEYS = [
   'partner_team',
   'org_admin',
   'super_admin',
+  'screening',
 ] as const;
 
 export type SeededRoleKey = (typeof SEEDED_ROLE_KEYS)[number];
@@ -162,9 +168,23 @@ const PARTNER_TEAM_PERMISSIONS: readonly Permission[] = [
   ...EMR_BASE,
   'clinical.write',
   'screening.run',
+  'screening.supervise',
   'planning.manage',
   'postop.write',
   'reports.read',
+];
+
+/**
+ * Screening volunteers (often one shared user): register patients, link QR cards and write the
+ * chart section of their station while the patient's screening visit is in progress. Without
+ * specialties, `clinical.write` alone edits nothing outside screening.
+ */
+const SCREENING_PERMISSIONS: readonly Permission[] = [
+  ...EMR_BASE,
+  'patients.write',
+  'clinical.write',
+  'screening.run',
+  'screening.record',
 ];
 
 const ORG_ADMIN_PERMISSIONS: readonly Permission[] = [
@@ -172,6 +192,7 @@ const ORG_ADMIN_PERMISSIONS: readonly Permission[] = [
     ...SPECIALIST_PERMISSIONS,
     ...DATA_REGISTRATION_PERMISSIONS,
     ...PARTNER_TEAM_PERMISSIONS,
+    ...SCREENING_PERMISSIONS,
     'users.write',
     'roles.manage',
     'audit.read',
@@ -199,4 +220,5 @@ export const SEEDED_ROLES: readonly SeededRole[] = [
   { key: 'partner_team', systemOnly: false, permissions: PARTNER_TEAM_PERMISSIONS },
   { key: 'org_admin', systemOnly: false, permissions: ORG_ADMIN_PERMISSIONS },
   { key: 'super_admin', systemOnly: false, permissions: [...ORG_ADMIN_PERMISSIONS, 'orgs.all'] },
+  { key: 'screening', systemOnly: false, permissions: SCREENING_PERMISSIONS },
 ];

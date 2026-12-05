@@ -4,6 +4,7 @@
 import { type Static, type TLiteral, type TSchema, type TUnion, Type } from '@sinclair/typebox';
 
 import { Id, NullableId, NullableString, NullableTimestamp, Timestamp } from './common.js';
+import { CARD_CODE_PATTERN } from './emr-logic.js';
 import {
   ClockTime,
   Code,
@@ -31,6 +32,10 @@ export const RoundStation = Type.Object({
   active: Type.Boolean(),
   sort: Type.Integer(),
   isCustom: Type.Boolean(),
+  /** Chart section opened in the Screening section (explicit, or derived from the code). */
+  chartSection: Type.String(),
+  /** False when `chartSection` is derived (no explicit choice saved). */
+  chartSectionSet: Type.Boolean(),
 });
 export type RoundStation = Static<typeof RoundStation>;
 
@@ -44,8 +49,8 @@ export const Round = Type.Object(
     hospital: Type.String(),
     cityMunicipalityCode: NullableString,
     screeningDate: Nullable(IsoDate),
-    surgeryStartDate: IsoDate,
-    surgeryEndDate: IsoDate,
+    surgeryStartDate: Nullable(IsoDate),
+    surgeryEndDate: Nullable(IsoDate),
     tablesCount: Type.Integer(),
     firstCaseTime: ClockTime,
     closeTime: ClockTime,
@@ -66,8 +71,8 @@ const RoundFields = {
   hospital: Type.String({ minLength: 1, maxLength: 200 }),
   cityMunicipalityCode: Type.Optional(Nullable(Code)),
   screeningDate: Type.Optional(Nullable(IsoDate)),
-  surgeryStartDate: IsoDate,
-  surgeryEndDate: IsoDate,
+  surgeryStartDate: Type.Optional(Nullable(IsoDate)),
+  surgeryEndDate: Type.Optional(Nullable(IsoDate)),
   tablesCount: Type.Optional(Type.Integer({ minimum: 1, maximum: 12 })),
   firstCaseTime: Type.Optional(ClockTime),
   closeTime: Type.Optional(ClockTime),
@@ -104,6 +109,8 @@ export const StationsBody = Type.Object(
           labels: LocalizedLabels,
           kind: Enum(['required', 'optional'] as const),
           active: Type.Boolean(),
+          /** `general`, `vitals`, `media`, `other` or a specialty code; null derives it. */
+          chartSection: Type.Optional(Nullable(Code)),
         },
         { additionalProperties: false },
       ),
@@ -136,6 +143,10 @@ export const ScreeningCard = Type.Object({
   source: Enum(['preloaded', 'walk_in'] as const),
   arrivedAt: NullableTimestamp,
   visitedStations: Type.Array(Type.String()),
+  /** Stations whose data was saved (their station event is finished). */
+  coveredStations: Type.Array(Type.String()),
+  /** QR card linked for this round, if any. */
+  cardCode: NullableString,
 });
 export type ScreeningCard = Static<typeof ScreeningCard>;
 
@@ -165,8 +176,36 @@ export const AdvanceBody = Type.Object(
 export type AdvanceBody = Static<typeof AdvanceBody>;
 
 /** A preloaded candidate arriving, or a walk-in (added as a candidate on the spot). */
-export const ArriveBody = Type.Object({ patientId: Id }, { additionalProperties: false });
+export const CardCode = Type.String({ minLength: 4, maxLength: 64, pattern: CARD_CODE_PATTERN });
+export const ArriveBody = Type.Object(
+  {
+    patientId: Id,
+    /** QR card to link for this round (Screening section); free in this round, else 409. */
+    cardCode: Type.Optional(CardCode),
+  },
+  { additionalProperties: false },
+);
 export type ArriveBody = Static<typeof ArriveBody>;
+
+/** Link, replace or (null) remove the QR card of a visit. */
+export const CardBody = Type.Object(
+  { cardCode: Nullable(CardCode) },
+  { additionalProperties: false },
+);
+export type CardBody = Static<typeof CardBody>;
+
+/** Saving a station's data in the Screening section covers it and moves to the next one. */
+export const CoverBody = Type.Object({ stationCode: Code }, { additionalProperties: false });
+export type CoverBody = Static<typeof CoverBody>;
+
+export const CardLookupParams = Type.Object({ id: Id, code: CardCode });
+
+/** One patient of the Screening section (a scanned card, or a row of the dashboard). */
+export const ScreeningEntry = Type.Object({
+  round: Type.Unsafe<Round>({ $ref: 'Round#' }),
+  card: ScreeningCard,
+});
+export type ScreeningEntry = Static<typeof ScreeningEntry>;
 
 export const RoundListQuery = Type.Object({
   organizationId: Type.Optional(Id),
@@ -251,7 +290,8 @@ export type UpdateCaseBody = Static<typeof UpdateCaseBody>;
 
 export const DailyPlan = Type.Object({
   round: Type.Unsafe<Round>({ $ref: 'Round#' }),
-  date: IsoDate,
+  /** Null for a local round without surgery days: there is no plan to print. */
+  date: Nullable(IsoDate),
   tables: Type.Array(
     Type.Object({
       tableNo: Type.Integer(),

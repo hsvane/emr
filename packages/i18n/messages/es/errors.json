@@ -65,6 +65,8 @@
   "not_author": "Solo el autor puede editar esta nota",
   "invalid_link": "Enlace no válido",
   "no_recipients": "Ningún contacto de los pacientes seleccionados puede recibir este mensaje",
+  "card_not_found": "Ningún paciente tiene esta tarjeta en esta ronda",
+  "card_in_use": "Esta tarjeta ya está vinculada a otro paciente en esta ronda",
   "details": {
     "validation_failed": "{count} campo(s) no superaron la validación"
   }

@@ -1,10 +1,10 @@
 /** New patient: the mobile-first registration form (plan/15, wireframe "Registration"). */
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Plus, Trash2 } from 'lucide-react';
-import { useMemo, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, type ReactNode } from 'react';
 import { Controller, useFieldArray, useForm, type Resolver } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import { useNavigate } from 'react-router';
+import { useNavigate, useSearchParams } from 'react-router';
 
 import { ageOn, CreatePatientBody, IDENTIFIER_TYPES, SEXES } from '@mjolnir/schemas';
 
@@ -24,6 +24,8 @@ import { cn } from '@/lib/utils';
 import { patientKeys, patientsApi } from './api.js';
 import { activeEntries, catalogQuery, labelOf } from '../emr/api.js';
 import { useOrg } from '../emr/org-context.js';
+import { roundQuery } from '../rounds/api.js';
+import { screeningApi } from '../screening/api.js';
 
 interface ContactValues {
   relationshipCode: string;
@@ -230,6 +232,36 @@ export function NewPatientPage() {
   const regions = useQuery(catalogQuery('region', organizationId));
   const municipalities = useQuery(catalogQuery('municipality', organizationId));
 
+  // Opened from a round (`?roundId=`): the patient belongs to the round's organization and the
+  // address starts at the round's city (country and region follow from the municipality).
+  const [searchParams] = useSearchParams();
+  const roundId = searchParams.get('roundId');
+  const cardCode = searchParams.get('card');
+  const round = useQuery({ ...roundQuery(roundId ?? ''), enabled: Boolean(roundId) });
+  const prefilled = useRef(false);
+  useEffect(() => {
+    if (prefilled.current || !round.data) return;
+    const city = round.data.cityMunicipalityCode;
+    if (organizationId !== round.data.organizationId) {
+      setValue('organizationId', round.data.organizationId);
+      if (!city) prefilled.current = true;
+      return;
+    }
+    if (!city) {
+      prefilled.current = true;
+      return;
+    }
+    if (!municipalities.data) return;
+    prefilled.current = true;
+    const entry = municipalities.data.find((e) => e.code === city);
+    const region = typeof entry?.meta?.regionCode === 'string' ? entry.meta.regionCode : '';
+    if (region) {
+      setValue('country', region.split('-')[0] ?? 'BO');
+      setValue('regionCode', region);
+    }
+    setValue('municipalityCode', city);
+  }, [round.data, organizationId, municipalities.data, setValue]);
+
   const regionOptions = activeEntries(regions.data).filter((entry) =>
     entry.code.startsWith(`${country}-`),
   );
@@ -246,6 +278,13 @@ export function NewPatientPage() {
     mutationFn: patientsApi.create,
     onSuccess: async (saved) => {
       await queryClient.invalidateQueries({ queryKey: patientKeys.all });
+      // Opened from the Screening section with a QR card: the patient joins the screening with
+      // it. A refused card (already in use) is shown there, where it can be linked again.
+      if (roundId && cardCode) {
+        await screeningApi.arrive(roundId, saved.patient.id, cardCode).catch(() => undefined);
+        void navigate(`/screening/${roundId}/patients/${saved.patient.id}`);
+        return;
+      }
       void navigate(`/patients/${saved.patient.id}`);
     },
     onError: (error) => {

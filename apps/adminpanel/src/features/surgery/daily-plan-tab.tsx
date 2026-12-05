@@ -38,6 +38,9 @@ export function DailyPlanTab({ roundId }: { roundId: string }) {
   if (plan.isPending) return <Skeleton className="h-80 w-full" />;
   if (plan.isError) return <ErrorAlert error={plan.error} />;
   const { round, date, tables } = plan.data;
+  // The tab is hidden for a round without surgery days; a direct link lands here.
+  if (!date || !round.surgeryStartDate || !round.surgeryEndDate)
+    return <p className="text-sm text-muted-foreground">{t('no_surgery_days')}</p>;
   const days = daysBetween(round.surgeryStartDate, round.surgeryEndDate);
 
   const sideText = (side: 'left' | 'right' | 'bilateral') =>

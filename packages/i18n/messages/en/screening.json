@@ -1,0 +1,114 @@
+{
+  "title": "Screening",
+  "description": "Scan the patient's QR card to open their data for your station. Saving the station's data marks it covered and sends the patient on.",
+  "round": "Round",
+  "no_rounds": "There is no open round. Create one in Rounds.",
+  "back": "Back to the screening",
+  "dashboard": "Patients in the screening",
+  "search": "Search by name, MRN or card",
+  "empty": "No patients yet. Add one with their QR card.",
+  "legend": "✓ covered · ● at this station now · ○ pending",
+  "age": "{{years}} y {{months}} m",
+  "stations": "Stations",
+  "not_in_screening": "This patient is not in this round's screening yet.",
+  "station": {
+    "choose": "Choose your station",
+    "yours": "Your station on this device",
+    "placeholder": "Choose…",
+    "supervisor": "Supervisor",
+    "device_hint": "Saved on this device only: every computer or phone keeps its own station."
+  },
+  "stats": {
+    "not_arrived": "Not arrived",
+    "in_progress": "In progress",
+    "approved": "Approved",
+    "on_hold": "On hold"
+  },
+  "col": {
+    "patient": "Patient",
+    "card": "Card",
+    "status": "Status"
+  },
+  "cell": {
+    "covered": "covered",
+    "here": "here now",
+    "pending": "pending"
+  },
+  "status": {
+    "at": "At {{station}}",
+    "all_covered": "All stations covered",
+    "not_arrived": "Not arrived"
+  },
+  "result": {
+    "approved": "Approved",
+    "on_hold": "On hold"
+  },
+  "scan": {
+    "button": "Scan QR",
+    "title": "Scan the patient's card",
+    "description": "Hold the QR code inside the frame. A beep confirms the reading.",
+    "camera": "Camera",
+    "hint": "Allow the camera when the browser asks.",
+    "manual": "Or type the card code",
+    "use_code": "Use code",
+    "state": {
+      "starting": "Starting the camera…",
+      "denied": "Camera permission refused",
+      "unavailable": "No camera available",
+      "insecure": "The camera needs a secure (https) connection"
+    },
+    "help": {
+      "denied": "The browser blocked the camera. Allow it in the site settings (the lock icon next to the address) and open the scanner again, or type the code below.",
+      "unavailable": "This device has no camera the browser can use. Type the code below.",
+      "insecure": "Browsers only open the camera on https pages. Type the code below, or open the system through its https address."
+    }
+  },
+  "free_card": {
+    "title": "Card without a patient",
+    "description": "No patient has the card {{code}} in this round yet.",
+    "link": "Link it to a patient"
+  },
+  "add": {
+    "button": "Add patient",
+    "title": "Add a patient to the screening",
+    "description": "Each patient gets a QR card that identifies them at every station of this round.",
+    "card": "Card",
+    "card_code": "Card code",
+    "patient": "Patient",
+    "search": "Find a registered patient",
+    "search_placeholder": "Name, MRN, guardian or phone",
+    "pick": "Add",
+    "no_results": "No patient found.",
+    "card_first": "Scan or type the card first.",
+    "register_new": "Register a new patient",
+    "to_screening": "Add to the screening"
+  },
+  "section": {
+    "title": "{{station}}",
+    "save": "Save",
+    "saved": "Saved.",
+    "finish_station": "Station done",
+    "view_only": "View only: you cannot edit this section.",
+    "recorded_this_round": "Recorded in this round",
+    "finished": "The screening of this patient is finished: {{result}}."
+  },
+  "covered": {
+    "next": "Station covered. Next: {{station}}.",
+    "all": "Station covered. Every station is done: the Supervisor decides.",
+    "scan_next": "Scan the next patient"
+  },
+  "supervisor": {
+    "title": "Supervisor",
+    "full_chart": "Open the full chart",
+    "decision": "Decision",
+    "covered_count": "{{covered}} of {{total}} stations covered.",
+    "approve": "Approve",
+    "hold": "Hold…",
+    "move": "Send to a station",
+    "send": "Send",
+    "card": "QR card",
+    "link_card": "Link card",
+    "unlink_card": "Unlink",
+    "general": "General data"
+  }
+}

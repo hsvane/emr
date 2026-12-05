@@ -15,17 +15,23 @@ import { cn } from '@/lib/utils';
 
 import { roundQuery, type Round } from './api.js';
 import { DocumentsTab } from './documents-tab.js';
+import { hasSurgery } from './round-dates.js';
 import { ScreeningTab } from './screening-tab.js';
 import { SetupTab } from './setup-tab.js';
 
 const TABS = ['setup', 'screening', 'planning', 'daily-plan', 'postop', 'documents'] as const;
+/** Tabs that only exist for a round with surgery days. */
+const SURGERY_TABS: readonly Tab[] = ['planning', 'daily-plan', 'postop'];
 type Tab = (typeof TABS)[number];
 
 const isTab = (value: string | undefined): value is Tab => TABS.includes(value as Tab);
 
-/** Screening during the screening date, else planning. */
-function defaultTab(round: Pick<Round, 'screeningDate'>, today = todayIso()): Tab {
-  return round.screeningDate === today ? 'screening' : 'planning';
+const tabsOf = (round: Round): readonly Tab[] =>
+  hasSurgery(round) ? TABS : TABS.filter((tab) => !SURGERY_TABS.includes(tab));
+
+/** Screening during the screening date (or always, without surgery), else planning. */
+function defaultTab(round: Round, today = todayIso()): Tab {
+  return round.screeningDate === today || !hasSurgery(round) ? 'screening' : 'planning';
 }
 
 export function RoundPage() {
@@ -33,7 +39,8 @@ export function RoundPage() {
   const round = useQuery(roundQuery(id));
   if (round.isPending) return <Skeleton className="h-40 w-full" />;
   if (round.isError) return <ErrorAlert error={round.error} />;
-  if (!isTab(tab)) return <Navigate to={`/rounds/${id}/${defaultTab(round.data)}`} replace />;
+  if (!isTab(tab) || !tabsOf(round.data).includes(tab))
+    return <Navigate to={`/rounds/${id}/${defaultTab(round.data)}`} replace />;
   return <RoundShell round={round.data} tab={tab} />;
 }
 
@@ -44,11 +51,15 @@ function RoundShell({ round, tab }: { round: Round; tab: Tab }) {
     round.screeningDate
       ? t('header.screening', { date: formatters.wall.date(round.screeningDate) })
       : null,
-    t('header.surgery', {
-      from: formatters.wall.date(round.surgeryStartDate),
-      to: formatters.wall.date(round.surgeryEndDate),
-    }),
-    t('header.tables', { count: round.tablesCount }),
+    ...(hasSurgery(round)
+      ? [
+          t('header.surgery', {
+            from: formatters.wall.date(round.surgeryStartDate),
+            to: formatters.wall.date(round.surgeryEndDate),
+          }),
+          t('header.tables', { count: round.tablesCount }),
+        ]
+      : [t('header.no_surgery')]),
   ].filter(Boolean);
 
   return (
@@ -68,7 +79,7 @@ function RoundShell({ round, tab }: { round: Round; tab: Tab }) {
         }
       />
       <nav aria-label={t('tabs.label')} className="-mx-1 flex gap-1 overflow-x-auto border-b px-1">
-        {TABS.map((key) => (
+        {tabsOf(round).map((key) => (
           <NavLink
             key={key}
             to={`/rounds/${round.id}/${key}`}

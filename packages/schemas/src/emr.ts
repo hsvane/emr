@@ -589,6 +589,9 @@ export const ClinicalNote = Type.Object({
   bodyLocale: NullableString,
   encounterDate: IsoDate,
   roundId: NullableId,
+  /** Only on `specialtyCode = "other"` (`OTHER_SPECIALTY`): the specialist and specialty as typed. */
+  specialistName: NullableString,
+  specialtyLabel: NullableString,
   createdAt: Timestamp,
   updatedAt: Timestamp,
 });
@@ -601,6 +604,9 @@ export const ClinicalNoteBody = Type.Object(
     body: Type.String({ minLength: 1, maxLength: 20000 }),
     encounterDate: Type.Optional(IsoDate),
     roundId: Type.Optional(Nullable(Id)),
+    /** Required with `specialtyCode: "other"`, refused otherwise. */
+    specialistName: Type.Optional(Nullable(Type.String({ maxLength: 200 }))),
+    specialtyLabel: Type.Optional(Nullable(Type.String({ maxLength: 200 }))),
   },
   { additionalProperties: false },
 );

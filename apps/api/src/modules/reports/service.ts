@@ -46,6 +46,8 @@ async function roundIdsFor(
   query: ReportQuery,
 ): Promise<string[]> {
   if (query.roundId) return [(await roundInScope(ctx, query.roundId)).id];
+  // The date of a round: its first surgery day, or its screening day when it has no surgery.
+  const roundDate = sql<string>`coalesce(${surgeryRounds.surgeryStartDate}, ${surgeryRounds.screeningDate})`;
   const conditions: (SQL | undefined)[] = [
     scope.all
       ? undefined
@@ -53,8 +55,8 @@ async function roundIdsFor(
           scopeFilter(surgeryRounds.organizationId, scope),
           scopeFilter(surgeryRounds.partnerOrgId, scope),
         ),
-    query.from ? gte(surgeryRounds.surgeryStartDate, query.from) : undefined,
-    query.to ? lte(surgeryRounds.surgeryStartDate, query.to) : undefined,
+    query.from ? gte(roundDate, query.from) : undefined,
+    query.to ? lte(roundDate, query.to) : undefined,
   ];
   const rows = await ctx.db.read
     .select({ id: surgeryRounds.id })

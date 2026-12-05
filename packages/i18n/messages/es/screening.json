@@ -1,0 +1,114 @@
+{
+  "title": "Screening",
+  "description": "Escanea la tarjeta QR del paciente para abrir sus datos en tu estación. Al guardar los datos de la estación queda cubierta y el paciente pasa a la siguiente.",
+  "round": "Ronda",
+  "no_rounds": "No hay ninguna ronda abierta. Crea una en Rondas.",
+  "back": "Volver al screening",
+  "dashboard": "Pacientes del screening",
+  "search": "Buscar por nombre, HC o tarjeta",
+  "empty": "Todavía no hay pacientes. Agrega uno con su tarjeta QR.",
+  "legend": "✓ cubierta · ● en esta estación ahora · ○ pendiente",
+  "age": "{{years}} a {{months}} m",
+  "stations": "Estaciones",
+  "not_in_screening": "Este paciente todavía no está en el screening de esta ronda.",
+  "station": {
+    "choose": "Elige tu estación",
+    "yours": "Tu estación en este equipo",
+    "placeholder": "Elegir…",
+    "supervisor": "Supervisor",
+    "device_hint": "Se guarda solo en este equipo: cada computadora o celular tiene su propia estación."
+  },
+  "stats": {
+    "not_arrived": "No llegaron",
+    "in_progress": "En curso",
+    "approved": "Aprobados",
+    "on_hold": "En espera"
+  },
+  "col": {
+    "patient": "Paciente",
+    "card": "Tarjeta",
+    "status": "Estado"
+  },
+  "cell": {
+    "covered": "cubierta",
+    "here": "aquí ahora",
+    "pending": "pendiente"
+  },
+  "status": {
+    "at": "En {{station}}",
+    "all_covered": "Todas las estaciones cubiertas",
+    "not_arrived": "No llegó"
+  },
+  "result": {
+    "approved": "Aprobado",
+    "on_hold": "En espera"
+  },
+  "scan": {
+    "button": "Escanear QR",
+    "title": "Escanea la tarjeta del paciente",
+    "description": "Pon el código QR dentro del recuadro. Un pitido confirma la lectura.",
+    "camera": "Cámara",
+    "hint": "Permite el uso de la cámara cuando el navegador lo pida.",
+    "manual": "O escribe el código de la tarjeta",
+    "use_code": "Usar código",
+    "state": {
+      "starting": "Encendiendo la cámara…",
+      "denied": "Permiso de cámara rechazado",
+      "unavailable": "No hay cámara disponible",
+      "insecure": "La cámara necesita una conexión segura (https)"
+    },
+    "help": {
+      "denied": "El navegador bloqueó la cámara. Permítela en la configuración del sitio (el candado junto a la dirección) y vuelve a abrir el escáner, o escribe el código abajo.",
+      "unavailable": "Este equipo no tiene una cámara que el navegador pueda usar. Escribe el código abajo.",
+      "insecure": "Los navegadores solo abren la cámara en páginas https. Escribe el código abajo o entra al sistema por su dirección https."
+    }
+  },
+  "free_card": {
+    "title": "Tarjeta sin paciente",
+    "description": "Ningún paciente tiene todavía la tarjeta {{code}} en esta ronda.",
+    "link": "Vincularla a un paciente"
+  },
+  "add": {
+    "button": "Agregar paciente",
+    "title": "Agregar un paciente al screening",
+    "description": "Cada paciente recibe una tarjeta QR que lo identifica en todas las estaciones de esta ronda.",
+    "card": "Tarjeta",
+    "card_code": "Código de la tarjeta",
+    "patient": "Paciente",
+    "search": "Buscar un paciente registrado",
+    "search_placeholder": "Nombre, HC, tutor o teléfono",
+    "pick": "Agregar",
+    "no_results": "No se encontró ningún paciente.",
+    "card_first": "Primero escanea o escribe la tarjeta.",
+    "register_new": "Registrar un paciente nuevo",
+    "to_screening": "Agregar al screening"
+  },
+  "section": {
+    "title": "{{station}}",
+    "save": "Guardar",
+    "saved": "Guardado.",
+    "finish_station": "Estación terminada",
+    "view_only": "Solo lectura: no puedes editar esta sección.",
+    "recorded_this_round": "Registrado en esta ronda",
+    "finished": "El screening de este paciente terminó: {{result}}."
+  },
+  "covered": {
+    "next": "Estación cubierta. Siguiente: {{station}}.",
+    "all": "Estación cubierta. Todas las estaciones están hechas: decide el Supervisor.",
+    "scan_next": "Escanear el siguiente paciente"
+  },
+  "supervisor": {
+    "title": "Supervisor",
+    "full_chart": "Abrir la historia completa",
+    "decision": "Decisión",
+    "covered_count": "{{covered}} de {{total}} estaciones cubiertas.",
+    "approve": "Aprobar",
+    "hold": "En espera…",
+    "move": "Enviar a una estación",
+    "send": "Enviar",
+    "card": "Tarjeta QR",
+    "link_card": "Vincular tarjeta",
+    "unlink_card": "Desvincular",
+    "general": "Datos generales"
+  }
+}

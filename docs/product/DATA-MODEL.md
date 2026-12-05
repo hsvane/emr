@@ -85,7 +85,7 @@ Rule: every active patient must have at least one open `next_steps` (validate wh
 
 | Table | Key fields |
 |---|---|
-| `surgery_rounds` | organization_id, partner_org_id (nullable), type (`mission`\|`local`), name, hospital, city_municipality_id, screening_date, surgery_start_date, surgery_end_date, tables_count, first_case_time, close_time, turnover_minutes |
+| `surgery_rounds` | organization_id, partner_org_id (nullable), type (`mission`\|`local`), name, hospital, city_municipality_id, screening_date, surgery_start_date, surgery_end_date (nullable for `local`: check-ups or data collection only), tables_count, first_case_time, close_time, turnover_minutes |
 | `round_procedure_durations` | round_id, procedure_code, minutes |
 | `screening_station_defaults` | organization_id, code, label, kind (`required`\|`optional`), sort |
 | `round_stations` | round_id, code, label, kind, active, sort, is_custom |

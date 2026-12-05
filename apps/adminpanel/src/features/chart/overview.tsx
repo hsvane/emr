@@ -406,7 +406,11 @@ function Timeline({ patientId }: { patientId: string }) {
                 ) : null}
                 <p className="text-xs text-muted-foreground">
                   {[
-                    entry.specialtyCode ? specialty.label(entry.specialtyCode) : null,
+                    entry.specialtyCode === 'other'
+                      ? t('tab_other')
+                      : entry.specialtyCode
+                        ? specialty.label(entry.specialtyCode)
+                        : null,
                     entry.actorName,
                   ]
                     .filter(Boolean)

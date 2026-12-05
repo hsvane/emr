@@ -477,6 +477,9 @@ function aRound(body?: unknown) {
   };
 }
 
+/** QR card linked to every isolation visit (each round is new, so it never collides). */
+const ISO_CARD = 'IsoCard00001';
+
 /** A screening visit (the patient arrived) addressed by its id. */
 async function aVisit(t: TestApp, tenant: string): Promise<IsolationFixture> {
   const { roundId, patientId } = await aRoundWithPatient(t, tenant);
@@ -484,7 +487,7 @@ async function aVisit(t: TestApp, tenant: string): Promise<IsolationFixture> {
   const res = await call(t, owner, {
     method: 'POST',
     url: `/v1/rounds/${roundId}/screening/arrive`,
-    payload: { patientId },
+    payload: { patientId, cardCode: ISO_CARD },
   });
   const board = res.json() as { columns: { cards: { visitId: string }[] }[] };
   const visitId = board.columns.flatMap((column) => column.cards)[0]?.visitId;
@@ -1068,6 +1071,36 @@ export const manifest: IsolationEntry[] = [
     method: 'POST',
     url: '/v1/screening-visits/:id/advance',
     factory: aVisit,
+    snapshot: roundSnapshot('screening'),
+  },
+  {
+    method: 'GET',
+    url: '/v1/rounds/:id/screening/cards/:code',
+    factory: async (t, tenant) => {
+      const visit = await aVisit(t, tenant);
+      return { params: { id: visit.params?.roundId ?? '', code: ISO_CARD } };
+    },
+    snapshot: roundSnapshot('screening'),
+  },
+  {
+    method: 'GET',
+    url: '/v1/rounds/:id/screening/patients/:patientId',
+    factory: aRound(),
+    snapshot: roundSnapshot('screening'),
+  },
+  {
+    method: 'PUT',
+    url: '/v1/screening-visits/:id/card',
+    factory: async (t, tenant) => ({ ...(await aVisit(t, tenant)), body: { cardCode: null } }),
+    snapshot: roundSnapshot('screening'),
+  },
+  {
+    method: 'POST',
+    url: '/v1/screening-visits/:id/cover',
+    factory: async (t, tenant) => ({
+      ...(await aVisit(t, tenant)),
+      body: { stationCode: 'registration' },
+    }),
     snapshot: roundSnapshot('screening'),
   },
   {
