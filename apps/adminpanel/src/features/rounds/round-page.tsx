@@ -41,7 +41,9 @@ function RoundShell({ round, tab }: { round: Round; tab: Tab }) {
   const { t } = useTranslation('rounds');
   const formatters = useFormatters();
   const dates = [
-    round.screeningDate ? t('header.screening', { date: formatters.wall.date(round.screeningDate) }) : null,
+    round.screeningDate
+      ? t('header.screening', { date: formatters.wall.date(round.screeningDate) })
+      : null,
     t('header.surgery', {
       from: formatters.wall.date(round.surgeryStartDate),
       to: formatters.wall.date(round.surgeryEndDate),

@@ -12,13 +12,7 @@ import { Input, Select } from '@/components/ui/input';
 import { uploadFile } from '@/features/files/api';
 import { todayIso, useFormatters } from '@/lib/format';
 
-import {
-  consentsQuery,
-  mediaQuery,
-  useAddConsent,
-  useAddMedia,
-  useDeleteMedia,
-} from './api';
+import { consentsQuery, mediaQuery, useAddConsent, useAddMedia, useDeleteMedia } from './api';
 import { controlClass, FormDialog, Panel, useCatalog } from './shared';
 
 type Session = (typeof MEDIA_SESSIONS)[number];
@@ -152,7 +146,11 @@ function ConsentDialog({
     try {
       const fileId = file ? (await uploadFile(file)).id : undefined;
       add.mutate(
-        { type, ...(fileId ? { fileId } : {}), ...(signedOn ? { signedAt: `${signedOn}T12:00:00.000Z` } : {}) },
+        {
+          type,
+          ...(fileId ? { fileId } : {}),
+          ...(signedOn ? { signedAt: `${signedOn}T12:00:00.000Z` } : {}),
+        },
         { onSuccess: () => onOpenChange(false) },
       );
     } catch (error) {
@@ -197,7 +195,9 @@ function ConsentDialog({
           )}
         </Field>
         <Field label={t('consent_signed')}>
-          {(props) => <DatePicker id={props.id} mode="date" value={signedOn} onChange={setSignedOn} />}
+          {(props) => (
+            <DatePicker id={props.id} mode="date" value={signedOn} onChange={setSignedOn} />
+          )}
         </Field>
       </div>
       <Field label={t('consent_file')}>
@@ -261,7 +261,10 @@ export function MediaTab({ chart }: { chart: PatientChart }) {
           ))}
         </div>
         {missing.length > 0 ? (
-          <p role="note" className="rounded-md border border-dashed p-2 text-sm text-muted-foreground">
+          <p
+            role="note"
+            className="rounded-md border border-dashed p-2 text-sm text-muted-foreground"
+          >
             {t('media_missing', { views: missing.map((v) => views.label(v)).join(', ') })}
           </p>
         ) : null}
@@ -278,7 +281,11 @@ export function MediaTab({ chart }: { chart: PatientChart }) {
                   <figure key={m.id} className="space-y-1">
                     {m.url ? (
                       m.kind === 'video' ? (
-                        <video src={m.url} controls className="aspect-square w-full rounded-md bg-muted object-cover" />
+                        <video
+                          src={m.url}
+                          controls
+                          className="aspect-square w-full rounded-md bg-muted object-cover"
+                        />
                       ) : (
                         <img
                           src={m.url}
@@ -328,7 +335,10 @@ export function MediaTab({ chart }: { chart: PatientChart }) {
         }
       >
         {chart.suggestions.some((s) => s.startsWith('consent:')) ? (
-          <ul role="note" className="space-y-0.5 rounded-md border border-dashed p-2 text-sm text-muted-foreground">
+          <ul
+            role="note"
+            className="space-y-0.5 rounded-md border border-dashed p-2 text-sm text-muted-foreground"
+          >
             {chart.suggestions
               .filter((s) => s.startsWith('consent:'))
               .map((s) => (

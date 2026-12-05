@@ -14,5 +14,11 @@ mjolnir.config
 # hand-maintained prose (design, plan, runbooks): prettier would rewrap tables and lists
 *.md
 
+# product handoff material, kept byte-for-byte as delivered: wireframes and design sources,
+# reference data and the UI glossary (CLAUDE.md "Two specs")
+design/
+packages/db/seed-data/reference-data.json
+packages/i18n/glossary-en-es.json
+
 # drizzle-kit output
 packages/db/migrations/**/meta/

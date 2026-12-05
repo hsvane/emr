@@ -16,7 +16,14 @@ interface RoundDto {
   durations: Record<string, number>;
 }
 interface Board {
-  cases: { id: string; patient: { id: string }; tableNo: number; plannedStart: string; plannedEnd: string; sort: number }[];
+  cases: {
+    id: string;
+    patient: { id: string };
+    tableNo: number;
+    plannedStart: string;
+    plannedEnd: string;
+    sort: number;
+  }[];
   ready: { id: string }[];
 }
 
@@ -52,7 +59,14 @@ describe('EMR rounds, screening and planning', () => {
     const org = await call(t, owner, {
       method: 'POST',
       url: '/v1/organizations',
-      payload: { name: 'Rotary Club Sirari', kind: 'local', country: 'BO', timezone: 'America/La_Paz', defaultLocale: 'es', mrnPrefix: 'SIR' },
+      payload: {
+        name: 'Rotary Club Sirari',
+        kind: 'local',
+        country: 'BO',
+        timezone: 'America/La_Paz',
+        defaultLocale: 'es',
+        mrnPrefix: 'SIR',
+      },
     });
     expect(org.statusCode, org.body).toBe(201);
     orgId = (org.json() as { id: string }).id;
@@ -110,11 +124,17 @@ describe('EMR rounds, screening and planning', () => {
         payload: { patientId },
       });
       expect(arrived.statusCode, arrived.body).toBe(200);
-      const board = arrived.json() as { columns: { cards: { visitId: string; patient: { id: string } }[] }[] };
-      visitIds = Object.fromEntries(board.columns.flatMap((c) => c.cards.map((card) => [card.patient.id, card.visitId])));
+      const board = arrived.json() as {
+        columns: { cards: { visitId: string; patient: { id: string } }[] }[];
+      };
+      visitIds = Object.fromEntries(
+        board.columns.flatMap((c) => c.cards.map((card) => [card.patient.id, card.visitId])),
+      );
     }
     // The fourth one walked in.
-    const candidates = (await call(t, owner, { url: `/v1/rounds/${round.id}/candidates` })).json() as { source: string }[];
+    const candidates = (
+      await call(t, owner, { url: `/v1/rounds/${round.id}/candidates` })
+    ).json() as { source: string }[];
     expect(candidates.filter((c) => c.source === 'walk_in')).toHaveLength(1);
 
     const toSurgery = await call(t, owner, {
@@ -183,9 +203,15 @@ describe('EMR rounds, screening and planning', () => {
   });
 
   it('sends a Not operated case back to ready with the reason audited', async () => {
-    const board = (await call(t, owner, { url: `/v1/rounds/${round.id}/planning` })).json() as Board;
+    const board = (
+      await call(t, owner, { url: `/v1/rounds/${round.id}/planning` })
+    ).json() as Board;
     const first = board.cases.find((c) => c.patient.id === patients[2]) as Board['cases'][number];
-    const missing = await call(t, owner, { method: 'PATCH', url: `/v1/cases/${first.id}`, payload: { status: 'not_operated' } });
+    const missing = await call(t, owner, {
+      method: 'PATCH',
+      url: `/v1/cases/${first.id}`,
+      payload: { status: 'not_operated' },
+    });
     expect(missing.statusCode).toBe(422);
     const res = await call(t, owner, {
       method: 'PATCH',
@@ -193,21 +219,29 @@ describe('EMR rounds, screening and planning', () => {
       payload: { status: 'not_operated', notOperatedReason: 'ate_before_surgery' },
     });
     expect(res.statusCode, res.body).toBe(200);
-    const after = (await call(t, owner, { url: `/v1/rounds/${round.id}/planning` })).json() as Board;
+    const after = (
+      await call(t, owner, { url: `/v1/rounds/${round.id}/planning` })
+    ).json() as Board;
     expect(after.cases.map((c) => c.patient.id)).not.toContain(patients[2]);
     expect(after.ready.map((p) => p.id)).toContain(patients[2]);
     const table = after.cases.filter((c) => c.tableNo === 1).sort((a, b) => a.sort - b.sort);
     expect(table.map((c) => c.plannedStart)).toEqual(['08:00', '08:40']);
-    const audit = (await call(t, owner, { url: '/v1/audit?action=planning.not_operated' })).json() as {
+    const audit = (
+      await call(t, owner, { url: '/v1/audit?action=planning.not_operated' })
+    ).json() as {
       items: { entityId: string; after: { notOperatedReason: string } }[];
     };
-    expect(audit.items.find((i) => i.entityId === first.id)?.after.notOperatedReason).toBe('ate_before_surgery');
+    expect(audit.items.find((i) => i.entityId === first.id)?.after.notOperatedReason).toBe(
+      'ate_before_surgery',
+    );
   });
 
   it('prints the daily OR plan per table', async () => {
     const res = await call(t, owner, { url: `/v1/rounds/${round.id}/daily-plan?date=2027-01-11` });
     expect(res.statusCode, res.body).toBe(200);
-    const plan = res.json() as { tables: { tableNo: number; cases: { start: string; end: string; procedures: string[] }[] }[] };
+    const plan = res.json() as {
+      tables: { tableNo: number; cases: { start: string; end: string; procedures: string[] }[] }[];
+    };
     expect(plan.tables).toHaveLength(2);
     expect(plan.tables[0]?.cases.map((c) => [c.start, c.end])).toEqual([
       ['08:00', '08:30'],
@@ -216,24 +250,46 @@ describe('EMR rounds, screening and planning', () => {
   });
 
   it('closes the loop: operative note → operated, discharge → follow-up next steps', async () => {
-    const users = (await call(t, owner, { url: '/v1/users?limit=100' })).json() as { items: { id: string; email: string }[] };
+    const users = (await call(t, owner, { url: '/v1/users?limit=100' })).json() as {
+      items: { id: string; email: string }[];
+    };
     const me = users.items.find((u) => u.email === t.owner.email) as { id: string };
-    await call(t, owner, { method: 'PUT', url: `/v1/users/${me.id}/specialties`, payload: { specialties: ['surgery'] } });
+    await call(t, owner, {
+      method: 'PUT',
+      url: `/v1/users/${me.id}/specialties`,
+      payload: { specialties: ['surgery'] },
+    });
     const rules = await call(t, owner, {
       method: 'PUT',
       url: '/v1/followup-rules',
       payload: {
         organizationId: orgId,
         rules: [
-          { procedureCode: 'palatoplasty', offsetDays: 7, labels: { en: 'Palate wound check', es: 'Control de herida de paladar' }, specialtyCode: 'surgery' },
-          { offsetDays: 30, labels: { en: 'One-month control', es: 'Control al mes' }, specialtyCode: 'surgery' },
-          { procedureCode: 'orthognathic', offsetDays: 3, labels: { en: 'Not this one', es: 'No esta' }, specialtyCode: 'surgery' },
+          {
+            procedureCode: 'palatoplasty',
+            offsetDays: 7,
+            labels: { en: 'Palate wound check', es: 'Control de herida de paladar' },
+            specialtyCode: 'surgery',
+          },
+          {
+            offsetDays: 30,
+            labels: { en: 'One-month control', es: 'Control al mes' },
+            specialtyCode: 'surgery',
+          },
+          {
+            procedureCode: 'orthognathic',
+            offsetDays: 3,
+            labels: { en: 'Not this one', es: 'No esta' },
+            specialtyCode: 'surgery',
+          },
         ],
       },
     });
     expect(rules.statusCode, rules.body).toBe(200);
 
-    const board = (await call(t, owner, { url: `/v1/rounds/${round.id}/planning` })).json() as Board;
+    const board = (
+      await call(t, owner, { url: `/v1/rounds/${round.id}/planning` })
+    ).json() as Board;
     const palate = board.cases.find((c) => c.patient.id === patients[1]) as Board['cases'][number];
     const early = await call(t, owner, { method: 'POST', url: `/v1/cases/${palate.id}/discharge` });
     expect((early.json() as { code: string }).code).toBe('invalid_transition');
@@ -241,25 +297,42 @@ describe('EMR rounds, screening and planning', () => {
     const note = await call(t, owner, {
       method: 'POST',
       url: `/v1/cases/${palate.id}/operative-note`,
-      payload: { procedurePerformed: 'Palatoplastia', findings: 'Fisura completa, cierre sin tensión.' },
+      payload: {
+        procedurePerformed: 'Palatoplastia',
+        findings: 'Fisura completa, cierre sin tensión.',
+      },
     });
     expect(note.statusCode, note.body).toBe(200);
     expect((note.json() as { case: { status: string } }).case.status).toBe('done');
-    const pacu = await call(t, owner, { method: 'POST', url: `/v1/cases/${palate.id}/pacu-notes`, payload: { body: 'Despierta sin incidentes.' } });
+    const pacu = await call(t, owner, {
+      method: 'POST',
+      url: `/v1/cases/${palate.id}/pacu-notes`,
+      payload: { body: 'Despierta sin incidentes.' },
+    });
     expect((pacu.json() as { pacuNotes: unknown[] }).pacuNotes).toHaveLength(1);
 
-    const cleared = await call(t, owner, { method: 'POST', url: `/v1/cases/${palate.id}/discharge` });
+    const cleared = await call(t, owner, {
+      method: 'POST',
+      url: `/v1/cases/${palate.id}/discharge`,
+    });
     expect(cleared.statusCode, cleared.body).toBe(200);
     expect((cleared.json() as { clearedByName: string | null }).clearedByName).not.toBeNull();
-    const steps = (await call(t, owner, { url: `/v1/patients/${patients[1]}/next-steps` })).json() as {
+    const steps = (
+      await call(t, owner, { url: `/v1/patients/${patients[1]}/next-steps` })
+    ).json() as {
       what: string;
       createdFrom: string;
       dueDate: string;
     }[];
-    const followups = steps.filter((s) => s.createdFrom === 'discharge').map((s) => s.what).sort();
+    const followups = steps
+      .filter((s) => s.createdFrom === 'discharge')
+      .map((s) => s.what)
+      .sort();
     expect(followups).toEqual(['One-month control', 'Palate wound check']);
 
-    const protocol = (await call(t, owner, { url: `/v1/patients/${patients[1]}/protocol` })).json() as {
+    const protocol = (
+      await call(t, owner, { url: `/v1/patients/${patients[1]}/protocol` })
+    ).json() as {
       steps: { step: { stepCode: string }; state: string }[];
     };
     expect(protocol.steps.find((s) => s.step.stepCode === 'palatoplasty')?.state).toBe('done');
@@ -268,7 +341,12 @@ describe('EMR rounds, screening and planning', () => {
     const day = await call(t, owner, {
       method: 'POST',
       url: '/v1/review-days',
-      payload: { organizationId: orgId, date: '2027-02-15', place: 'Club Rotario', patientIds: [patients[1]] },
+      payload: {
+        organizationId: orgId,
+        date: '2027-02-15',
+        place: 'Club Rotario',
+        patientIds: [patients[1]],
+      },
     });
     expect(day.statusCode, day.body).toBe(201);
     expect((day.json() as { patients: unknown[] }).patients).toHaveLength(1);

@@ -7,8 +7,14 @@ import { useTranslation } from 'react-i18next';
 import { DatePicker } from '@/components/date-picker';
 import { ErrorAlert, Field, SubmitButton } from '@/components/form';
 import { Button } from '@/components/ui/button';
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { Input, Select, Textarea  } from '@/components/ui/input';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
+import { Input, Select, Textarea } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useAuth } from '@/features/auth/session';
 import { activeEntries, catalogQuery, labelOf } from '@/features/emr/api';
@@ -69,7 +75,8 @@ export function ScreeningTab({ round }: { round: Round }) {
   const activeCodes = data.columns.map((column) => column.stationCode);
   const mineCodes = new Set(activeCodes.filter((code) => specialties.includes(code)));
   const canFilter = mineCodes.size > 0;
-  const visible = (code: ColumnKey) => !mine || !canFilter || code === 'not_arrived' || code === 'done' || mineCodes.has(code);
+  const visible = (code: ColumnKey) =>
+    !mine || !canFilter || code === 'not_arrived' || code === 'done' || mineCodes.has(code);
 
   const stats = [
     { key: 'not_arrived', n: data.notArrived.length },
@@ -84,11 +91,7 @@ export function ScreeningTab({ round }: { round: Round }) {
   };
 
   const cardView = (card: ScreeningCard, column: ColumnKey) => (
-    <PatientCard
-      key={card.patient.id}
-      card={card}
-      busy={arrive.isPending || advance.isPending}
-    >
+    <PatientCard key={card.patient.id} card={card} busy={arrive.isPending || advance.isPending}>
       {canRun && column === 'not_arrived' ? (
         <Button className="min-h-11 w-full" onClick={() => arrive.mutate(card.patient.id)}>
           {t('screening.arrived')}
@@ -99,7 +102,12 @@ export function ScreeningTab({ round }: { round: Round }) {
           {nextOf(column) ? (
             <Button
               className="min-h-11 w-full"
-              onClick={() => advance.mutate({ visitId: card.visitId as string, toStation: nextOf(column) as string })}
+              onClick={() =>
+                advance.mutate({
+                  visitId: card.visitId as string,
+                  toStation: nextOf(column) as string,
+                })
+              }
             >
               {t('screening.done_next', { station: stationLabel(nextOf(column) as string) })}
             </Button>
@@ -108,7 +116,9 @@ export function ScreeningTab({ round }: { round: Round }) {
             <Button
               variant="outline"
               className="min-h-11"
-              onClick={() => advance.mutate({ visitId: card.visitId as string, result: 'approved' })}
+              onClick={() =>
+                advance.mutate({ visitId: card.visitId as string, result: 'approved' })
+              }
             >
               {t('screening.approve')}
             </Button>
@@ -146,7 +156,11 @@ export function ScreeningTab({ round }: { round: Round }) {
           {canFilter ? (
             <label className="flex items-center gap-2 text-sm">
               {t('screening.show')}
-              <Select className="min-h-11 w-auto" value={mine ? 'mine' : 'all'} onChange={(e) => setMine(e.target.value === 'mine')}>
+              <Select
+                className="min-h-11 w-auto"
+                value={mine ? 'mine' : 'all'}
+                onChange={(e) => setMine(e.target.value === 'mine')}
+              >
                 <option value="all">{t('screening.all_stations')}</option>
                 <option value="mine">{t('screening.my_queue')}</option>
               </Select>
@@ -171,10 +185,14 @@ export function ScreeningTab({ round }: { round: Round }) {
             >
               <header className="flex items-center justify-between px-1">
                 <h2 className="text-sm font-semibold">{column.label}</h2>
-                <span className="rounded-full bg-background px-2 font-mono text-xs">{column.cards.length}</span>
+                <span className="rounded-full bg-background px-2 font-mono text-xs">
+                  {column.cards.length}
+                </span>
               </header>
               {column.cards.length === 0 ? (
-                <p className="px-1 py-2 text-xs text-muted-foreground">{t('screening.empty_column')}</p>
+                <p className="px-1 py-2 text-xs text-muted-foreground">
+                  {t('screening.empty_column')}
+                </p>
               ) : null}
               {column.cards.map((card) => cardView(card, column.key))}
             </section>
@@ -229,10 +247,16 @@ function PatientCard({
     .join('')
     .toUpperCase();
   const reason = patient.holdReasonCode
-    ? labelOf(holdReasons.data?.find((entry) => entry.code === patient.holdReasonCode)?.labels, i18n.language, patient.holdReasonCode)
+    ? labelOf(
+        holdReasons.data?.find((entry) => entry.code === patient.holdReasonCode)?.labels,
+        i18n.language,
+        patient.holdReasonCode,
+      )
     : null;
   return (
-    <article className={cn('space-y-2 rounded-md border bg-card p-3 shadow-xs', busy && 'opacity-70')}>
+    <article
+      className={cn('space-y-2 rounded-md border bg-card p-3 shadow-xs', busy && 'opacity-70')}
+    >
       <div className="flex items-center gap-2">
         <div
           aria-hidden="true"
@@ -254,16 +278,26 @@ function PatientCard({
         </div>
       </div>
       <div className="flex flex-wrap gap-1">
-        {card.source === 'walk_in' ? <FlagBadge tone="neutral">{t('screening.walk_in_flag')}</FlagBadge> : null}
-        {patient.outOfTown ? <FlagBadge tone="out_of_town">{t('setup.out_of_town')}</FlagBadge> : null}
+        {card.source === 'walk_in' ? (
+          <FlagBadge tone="neutral">{t('screening.walk_in_flag')}</FlagBadge>
+        ) : null}
+        {patient.outOfTown ? (
+          <FlagBadge tone="out_of_town">{t('setup.out_of_town')}</FlagBadge>
+        ) : null}
         {card.result ? (
-          <FlagBadge tone={card.result === 'approved' ? 'neutral' : 'overdue'}>{t(`screening.results.${card.result}`)}</FlagBadge>
+          <FlagBadge tone={card.result === 'approved' ? 'neutral' : 'overdue'}>
+            {t(`screening.results.${card.result}`)}
+          </FlagBadge>
         ) : null}
       </div>
       {card.arrivedAt && card.result === null ? (
-        <p className="text-xs text-muted-foreground">{t('screening.arrived_at', { time: formatters.time(card.arrivedAt) })}</p>
+        <p className="text-xs text-muted-foreground">
+          {t('screening.arrived_at', { time: formatters.time(card.arrivedAt) })}
+        </p>
       ) : null}
-      {card.result === 'on_hold' && reason ? <p className="text-xs text-muted-foreground">{reason}</p> : null}
+      {card.result === 'on_hold' && reason ? (
+        <p className="text-xs text-muted-foreground">{reason}</p>
+      ) : null}
       {children}
     </article>
   );
@@ -308,9 +342,15 @@ function WalkInDialog({
           {(search.data?.items ?? []).map((patient) => (
             <li key={patient.id} className="flex items-center justify-between gap-2 px-3 py-1">
               <span className="min-w-0 truncate text-sm">
-                {patient.displayName} <span className="font-mono text-xs text-muted-foreground">{patient.mrn}</span>
+                {patient.displayName}{' '}
+                <span className="font-mono text-xs text-muted-foreground">{patient.mrn}</span>
               </span>
-              <Button className="min-h-11" size="sm" disabled={busy} onClick={() => onPick(patient.id)}>
+              <Button
+                className="min-h-11"
+                size="sm"
+                disabled={busy}
+                onClick={() => onPick(patient.id)}
+              >
                 {t('screening.arrived')}
               </Button>
             </li>
@@ -362,7 +402,11 @@ function HoldDialog({
       roundsApi.advance(visitId, {
         result: 'on_hold',
         holdReasonCode: v.holdReasonCode,
-        nextStep: { what: v.what.trim(), specialtyCode: v.specialtyCode, ...(v.dueDate ? { dueDate: v.dueDate } : {}) },
+        nextStep: {
+          what: v.what.trim(),
+          specialtyCode: v.specialtyCode,
+          ...(v.dueDate ? { dueDate: v.dueDate } : {}),
+        },
         ...(v.notes.trim() ? { notes: v.notes.trim() } : {}),
       }),
     onSuccess: onDone,
@@ -387,7 +431,11 @@ function HoldDialog({
           <ErrorAlert error={submit.error ?? reasons.error ?? specialtyList.error} />
           <Field label={t('screening.hold_reason')} error={errors.holdReasonCode?.message}>
             {(props) => (
-              <Select {...props} className="min-h-11" {...form.register('holdReasonCode', { required })}>
+              <Select
+                {...props}
+                className="min-h-11"
+                {...form.register('holdReasonCode', { required })}
+              >
                 <option value="">{t('screening.choose')}</option>
                 {activeEntries(reasons.data).map((entry) => (
                   <option key={entry.code} value={entry.code}>
@@ -398,11 +446,17 @@ function HoldDialog({
             )}
           </Field>
           <Field label={t('screening.next_what')} error={errors.what?.message}>
-            {(props) => <Input {...props} className="min-h-11" {...form.register('what', { required })} />}
+            {(props) => (
+              <Input {...props} className="min-h-11" {...form.register('what', { required })} />
+            )}
           </Field>
           <Field label={t('screening.next_specialty')} error={errors.specialtyCode?.message}>
             {(props) => (
-              <Select {...props} className="min-h-11" {...form.register('specialtyCode', { required })}>
+              <Select
+                {...props}
+                className="min-h-11"
+                {...form.register('specialtyCode', { required })}
+              >
                 <option value="">{t('screening.choose')}</option>
                 {activeEntries(specialtyList.data).map((entry) => (
                   <option key={entry.code} value={entry.code}>
@@ -418,7 +472,13 @@ function HoldDialog({
                 control={form.control}
                 name="dueDate"
                 render={({ field }) => (
-                  <DatePicker {...props} mode="date" clearable value={field.value} onChange={field.onChange} />
+                  <DatePicker
+                    {...props}
+                    mode="date"
+                    clearable
+                    value={field.value}
+                    onChange={field.onChange}
+                  />
                 )}
               />
             )}

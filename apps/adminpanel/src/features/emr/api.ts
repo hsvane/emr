@@ -68,7 +68,11 @@ export function icd10Query(q: string) {
 }
 
 /** The label of a coded value in `locale`, falling back to English and then to the code. */
-export function labelOf(labels: Record<string, string> | null | undefined, locale: string, code = ''): string {
+export function labelOf(
+  labels: Record<string, string> | null | undefined,
+  locale: string,
+  code = '',
+): string {
   if (!labels) return code;
   return labels[locale] ?? labels[locale.split('-')[0] ?? ''] ?? labels.en ?? code;
 }
@@ -82,6 +86,11 @@ export function activeEntries(
 }
 
 /** Map `code → label` of a catalog in `locale`. */
-export function catalogLabels(entries: readonly CatalogEntry[] | undefined, locale: string): Map<string, string> {
-  return new Map((entries ?? []).map((entry) => [entry.code, labelOf(entry.labels, locale, entry.code)]));
+export function catalogLabels(
+  entries: readonly CatalogEntry[] | undefined,
+  locale: string,
+): Map<string, string> {
+  return new Map(
+    (entries ?? []).map((entry) => [entry.code, labelOf(entry.labels, locale, entry.code)]),
+  );
 }

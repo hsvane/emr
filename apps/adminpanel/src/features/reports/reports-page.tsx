@@ -64,9 +64,14 @@ function CatalogBars({
         ) : (
           <ul className="space-y-2">
             {rows.map((row) => (
-              <li key={row.code} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1">
+              <li
+                key={row.code}
+                className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1"
+              >
                 <span className="truncate text-sm">{labels?.get(row.code) ?? row.code}</span>
-                <span className="text-sm font-medium tabular-nums">{formatters.number(row.count)}</span>
+                <span className="text-sm font-medium tabular-nums">
+                  {formatters.number(row.count)}
+                </span>
                 <div className="col-span-2 h-2 rounded-full bg-muted">
                   <div
                     className="h-2 rounded-full bg-primary"
@@ -111,7 +116,12 @@ export function ReportsPage() {
   const notOperatedLabels = catalogLabels(notOperatedReasons.data, i18n.language);
   const holdLabels = catalogLabels(holdReasons.data, i18n.language);
   const statusRows = (data?.byStatus ?? []).map((row) => ({ code: row.status, count: row.count }));
-  const statusLabels = new Map(statusRows.map((row) => [row.code, t(`common:emr_status.${row.code}`, { defaultValue: row.code })]));
+  const statusLabels = new Map(
+    statusRows.map((row) => [
+      row.code,
+      t(`common:emr_status.${row.code}`, { defaultValue: row.code }),
+    ]),
+  );
   const empty = t('empty');
 
   return (
@@ -122,7 +132,11 @@ export function ReportsPage() {
         <CardContent className="grid gap-4 pt-6 sm:grid-cols-3">
           <Field label={t('filters.round')}>
             {(props) => (
-              <Select {...props} value={roundId} onChange={(event) => setRoundId(event.target.value)}>
+              <Select
+                {...props}
+                value={roundId}
+                onChange={(event) => setRoundId(event.target.value)}
+              >
                 <option value="">{t('filters.all_rounds')}</option>
                 {(rounds.data ?? []).map((round) => (
                   <option key={round.id} value={round.id}>
@@ -134,12 +148,26 @@ export function ReportsPage() {
           </Field>
           <Field label={t('filters.from')}>
             {(props) => (
-              <DatePicker {...props} mode="date" clearable value={from} max={to || undefined} onChange={setFrom} />
+              <DatePicker
+                {...props}
+                mode="date"
+                clearable
+                value={from}
+                max={to || undefined}
+                onChange={setFrom}
+              />
             )}
           </Field>
           <Field label={t('filters.to')}>
             {(props) => (
-              <DatePicker {...props} mode="date" clearable value={to} min={from || undefined} onChange={setTo} />
+              <DatePicker
+                {...props}
+                mode="date"
+                clearable
+                value={to}
+                min={from || undefined}
+                onChange={setTo}
+              />
             )}
           </Field>
         </CardContent>
@@ -167,15 +195,30 @@ export function ReportsPage() {
             ))}
           </div>
           <div className="grid gap-4 lg:grid-cols-2">
-            <CatalogBars title={t('sections.by_procedure')} rows={data.byProcedure} labels={proceduresLabels} empty={empty} />
+            <CatalogBars
+              title={t('sections.by_procedure')}
+              rows={data.byProcedure}
+              labels={proceduresLabels}
+              empty={empty}
+            />
             <CatalogBars
               title={t('sections.not_operated_by_reason')}
               rows={data.notOperatedByReason}
               labels={notOperatedLabels}
               empty={empty}
             />
-            <CatalogBars title={t('sections.holds_by_reason')} rows={data.holdsByReason} labels={holdLabels} empty={empty} />
-            <CatalogBars title={t('sections.by_status')} rows={statusRows} labels={statusLabels} empty={empty} />
+            <CatalogBars
+              title={t('sections.holds_by_reason')}
+              rows={data.holdsByReason}
+              labels={holdLabels}
+              empty={empty}
+            />
+            <CatalogBars
+              title={t('sections.by_status')}
+              rows={statusRows}
+              labels={statusLabels}
+              empty={empty}
+            />
           </div>
           <Card>
             <CardHeader>
@@ -232,4 +275,3 @@ export function ReportsPage() {
     </div>
   );
 }
-

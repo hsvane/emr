@@ -63,11 +63,19 @@ const scheduleOptions = (round: RoundRow) => ({
 });
 
 /** Renumbers one (day, table) column and recomputes every planned start in it. */
-async function reflow(tx: Db, round: RoundRow, caseDate: string | null, tableNo: number | null, order?: string[]) {
+async function reflow(
+  tx: Db,
+  round: RoundRow,
+  caseDate: string | null,
+  tableNo: number | null,
+  order?: string[],
+) {
   if (!caseDate || tableNo === null) return;
   const rows = await slotCases(tx, round.id, caseDate, tableNo);
   const byId = new Map(rows.map((row) => [row.id, row]));
-  const ordered = order ? order.flatMap((id) => (byId.has(id) ? [byId.get(id) as CaseRow] : [])) : rows;
+  const ordered = order
+    ? order.flatMap((id) => (byId.has(id) ? [byId.get(id) as CaseRow] : []))
+    : rows;
   const schedule = computeSchedule(
     ordered.map((row) => ({ id: row.id, durationMinutes: row.durationMinutes })),
     scheduleOptions(round),
@@ -89,8 +97,16 @@ async function caseDtos(
 ): Promise<SurgeryCase[]> {
   const city = await roundCity(db, round);
   const [summaries, procedures] = await Promise.all([
-    summariesOf(ctx, urls, rows.map((row) => row.patientId), city),
-    proceduresOf(db, rows.map((row) => row.id)),
+    summariesOf(
+      ctx,
+      urls,
+      rows.map((row) => row.patientId),
+      city,
+    ),
+    proceduresOf(
+      db,
+      rows.map((row) => row.id),
+    ),
   ]);
   // End times and overrun come from the same pure schedule the panel mirrors.
   const slots = new Map<string, { end: string; overrun: boolean }>();
@@ -123,7 +139,10 @@ async function caseDtos(
         durationMinutes: row.durationMinutes,
         durationAdjusted: row.durationAdjusted,
         adjustReason: row.adjustReason,
-        procedures: (procedures.get(row.id) ?? []).map((p) => ({ code: p.procedureCode, minutes: p.minutes })),
+        procedures: (procedures.get(row.id) ?? []).map((p) => ({
+          code: p.procedureCode,
+          minutes: p.minutes,
+        })),
         status: row.status,
         notOperatedReason: row.notOperatedReason,
         clearedAt: isoOrNull(row.clearedAt),
@@ -132,16 +151,31 @@ async function caseDtos(
   });
 }
 
-export async function caseDto(ctx: RequestContext, urls: UrlDeps, round: RoundRow, row: CaseRow, db?: Db) {
+export async function caseDto(
+  ctx: RequestContext,
+  urls: UrlDeps,
+  round: RoundRow,
+  row: CaseRow,
+  db?: Db,
+) {
   const [dto] = await caseDtos(ctx, urls, round, [row], db);
   if (!dto) throw new AppError({ status: 404, code: 'not_found' });
   return dto;
 }
 
 /** Ready candidates without a live case, out-of-town patients first (product SPEC §11). */
-async function readyList(ctx: RequestContext, urls: UrlDeps, round: RoundRow, cases: CaseRow[]): Promise<PatientSummary[]> {
-  const live = new Set(cases.filter((row) => row.status !== 'not_operated').map((row) => row.patientId));
-  const candidates = (await candidatesOf(ctx.db.read, round.id)).filter((row) => !live.has(row.patientId));
+async function readyList(
+  ctx: RequestContext,
+  urls: UrlDeps,
+  round: RoundRow,
+  cases: CaseRow[],
+): Promise<PatientSummary[]> {
+  const live = new Set(
+    cases.filter((row) => row.status !== 'not_operated').map((row) => row.patientId),
+  );
+  const candidates = (await candidatesOf(ctx.db.read, round.id)).filter(
+    (row) => !live.has(row.patientId),
+  );
   const summaries = await summariesOf(
     ctx,
     urls,
@@ -150,7 +184,10 @@ async function readyList(ctx: RequestContext, urls: UrlDeps, round: RoundRow, ca
   );
   return [...summaries.values()]
     .filter((summary) => summary.candidacyStatus === 'ready')
-    .sort((a, b) => Number(b.outOfTown) - Number(a.outOfTown) || a.displayName.localeCompare(b.displayName));
+    .sort(
+      (a, b) =>
+        Number(b.outOfTown) - Number(a.outOfTown) || a.displayName.localeCompare(b.displayName),
+    );
 }
 
 export async function planningBoard(
@@ -162,7 +199,9 @@ export async function planningBoard(
   const ctx = request.ctx;
   const round = await roundInScope(ctx, roundId);
   const all = await casesOf(ctx.db.read, roundId);
-  const onBoard = all.filter((row) => row.status !== 'not_operated' && (!date || row.caseDate === date));
+  const onBoard = all.filter(
+    (row) => row.status !== 'not_operated' && (!date || row.caseDate === date),
+  );
   return {
     round: await roundDto(ctx.db.read, round),
     days: roundDays(round),
@@ -181,7 +220,8 @@ async function procedureRows(
   if (new Set(codes).size !== codes.length) throw fieldError('/body/procedures', 'uniqueItems');
   return requested.map((p, index) => {
     const standard = durations[p.code];
-    if (standard === undefined) throw fieldError(`/body/procedures/${index}/code`, 'unknown_code', p.code);
+    if (standard === undefined)
+      throw fieldError(`/body/procedures/${index}/code`, 'unknown_code', p.code);
     return { procedureCode: p.code, minutes: p.minutes ?? standard };
   });
 }
@@ -200,30 +240,44 @@ export async function move(
   const round = await roundInScope(ctx, roundId, ctx.db.write);
   if (body.tableNo > round.tablesCount) throw fieldError('/body/tableNo', 'maximum');
   if (!roundDays(round).includes(body.caseDate)) throw fieldError('/body/caseDate', 'invalid');
-  if (Boolean(body.caseId) === Boolean(body.patientId)) throw fieldError('/body/caseId', 'required');
+  if (Boolean(body.caseId) === Boolean(body.patientId))
+    throw fieldError('/body/caseId', 'required');
 
   let existing: CaseRow | null = null;
-  let newCase: { patientId: string; procedures: { procedureCode: string; minutes: number }[] } | null = null;
+  let newCase: {
+    patientId: string;
+    procedures: { procedureCode: string; minutes: number }[];
+  } | null = null;
   if (body.caseId) {
     existing = await findCase(ctx.db.write, body.caseId);
-    if (!existing || existing.roundId !== roundId) throw new AppError({ status: 404, code: 'not_found' });
+    if (!existing || existing.roundId !== roundId)
+      throw new AppError({ status: 404, code: 'not_found' });
     if (existing.status !== 'planned') {
       throw new AppError({ status: 409, code: 'conflict', detail: `case is ${existing.status}` });
     }
   } else {
     const patientId = body.patientId as string;
     const patient = await patientInScope(ctx, patientId, ctx.db.write);
-    if (!(await isCandidate(ctx.db.write, roundId, patientId))) throw fieldError('/body/patientId', 'invalid');
+    if (!(await isCandidate(ctx.db.write, roundId, patientId)))
+      throw fieldError('/body/patientId', 'invalid');
     if (await liveCaseOf(ctx.db.write, roundId, patientId)) {
       throw new AppError({ status: 409, code: 'conflict', detail: 'patient already has a case' });
     }
     if (patient.candidacyStatus !== 'ready') {
-      throw new AppError({ status: 409, code: 'invalid_transition', detail: `${patient.candidacyStatus} → scheduled` });
+      throw new AppError({
+        status: 409,
+        code: 'invalid_transition',
+        detail: `${patient.candidacyStatus} → scheduled`,
+      });
     }
     if (!body.procedures) throw fieldError('/body/procedures', 'required');
     newCase = {
       patientId,
-      procedures: await procedureRows(ctx, round, body.procedures.map((code) => ({ code }))),
+      procedures: await procedureRows(
+        ctx,
+        round,
+        body.procedures.map((code) => ({ code })),
+      ),
     };
   }
 
@@ -250,7 +304,9 @@ export async function move(
         createdAt: now,
         updatedAt: now,
       });
-      await tx.insert(surgeryCaseProcedures).values(newCase.procedures.map((p) => ({ caseId, ...p })));
+      await tx
+        .insert(surgeryCaseProcedures)
+        .values(newCase.procedures.map((p) => ({ caseId, ...p })));
       const patient = await patientInScope(ctx, newCase.patientId, tx);
       await applyCandidacy(ctx, tx, patient, { status: 'scheduled', roundId });
     } else {
@@ -273,7 +329,9 @@ export async function move(
       action: 'planning.move',
       entityType: 'surgery_case',
       entityId: caseId,
-      before: existing ? { caseDate: existing.caseDate, tableNo: existing.tableNo, sort: existing.sort } : null,
+      before: existing
+        ? { caseDate: existing.caseDate, tableNo: existing.tableNo, sort: existing.sort }
+        : null,
       after: { caseDate: body.caseDate, tableNo: body.tableNo, index: body.index },
     });
   });
@@ -292,17 +350,32 @@ export async function updateCase(
   const round = await roundInScope(ctx, before.roundId, ctx.db.write);
   const patient = await patientInScope(ctx, before.patientId, ctx.db.write);
   if (body.status === 'planned' && before.status !== 'planned') {
-    throw new AppError({ status: 409, code: 'invalid_transition', detail: `${before.status} → planned` });
+    throw new AppError({
+      status: 409,
+      code: 'invalid_transition',
+      detail: `${before.status} → planned`,
+    });
   }
   if (body.status && body.status !== 'planned' && before.status !== 'planned') {
-    throw new AppError({ status: 409, code: 'invalid_transition', detail: `${before.status} → ${body.status}` });
+    throw new AppError({
+      status: 409,
+      code: 'invalid_transition',
+      detail: `${before.status} → ${body.status}`,
+    });
   }
   if (body.status === 'not_operated') {
     if (!body.notOperatedReason) throw fieldError('/body/notOperatedReason', 'required');
-    await assertCode(ctx, 'not_operated_reason', body.notOperatedReason, round.organizationId, '/body/notOperatedReason');
+    await assertCode(
+      ctx,
+      'not_operated_reason',
+      body.notOperatedReason,
+      round.organizationId,
+      '/body/notOperatedReason',
+    );
   }
 
-  const oldProcedures: CaseProcedureRow[] = (await proceduresOf(ctx.db.write, [caseId])).get(caseId) ?? [];
+  const oldProcedures: CaseProcedureRow[] =
+    (await proceduresOf(ctx.db.write, [caseId])).get(caseId) ?? [];
   const procedures = body.procedures
     ? await procedureRows(ctx, round, body.procedures)
     : oldProcedures.map((p) => ({ procedureCode: p.procedureCode, minutes: p.minutes }));
@@ -314,9 +387,15 @@ export async function updateCase(
     ...before,
     durationMinutes,
     durationAdjusted: adjust !== 0,
-    adjustReason: adjust !== 0 ? (body.adjustReason !== undefined ? body.adjustReason : before.adjustReason) : null,
+    adjustReason:
+      adjust !== 0
+        ? body.adjustReason !== undefined
+          ? body.adjustReason
+          : before.adjustReason
+        : null,
     status: body.status ?? before.status,
-    notOperatedReason: body.status === 'not_operated' ? (body.notOperatedReason ?? null) : before.notOperatedReason,
+    notOperatedReason:
+      body.status === 'not_operated' ? (body.notOperatedReason ?? null) : before.notOperatedReason,
     updatedAt: new Date(),
   };
 
@@ -351,8 +430,14 @@ export async function updateCase(
       action: body.status === 'not_operated' ? 'planning.not_operated' : 'planning.update_case',
       entityType: 'surgery_case',
       entityId: caseId,
-      before: { ...before, procedures: oldProcedures.map((p) => ({ code: p.procedureCode, minutes: p.minutes })) },
-      after: { ...after, procedures: procedures.map((p) => ({ code: p.procedureCode, minutes: p.minutes })) },
+      before: {
+        ...before,
+        procedures: oldProcedures.map((p) => ({ code: p.procedureCode, minutes: p.minutes })),
+      },
+      after: {
+        ...after,
+        procedures: procedures.map((p) => ({ code: p.procedureCode, minutes: p.minutes })),
+      },
     });
   });
   const fresh = await findCase(ctx.db.write, caseId);
@@ -369,11 +454,16 @@ export async function dailyPlan(
   const round = await roundInScope(ctx, roundId);
   const date = requested ?? round.surgeryStartDate;
   const db = ctx.db.read;
-  const rows = (await casesOf(db, roundId)).filter((row) => row.caseDate === date && row.status !== 'not_operated');
+  const rows = (await casesOf(db, roundId)).filter(
+    (row) => row.caseDate === date && row.status !== 'not_operated',
+  );
   const patientIds = rows.map((row) => row.patientId);
   const [summaries, procedures, weights, allergies] = await Promise.all([
     summariesOf(ctx, urls, patientIds, await roundCity(db, round)),
-    proceduresOf(db, rows.map((row) => row.id)),
+    proceduresOf(
+      db,
+      rows.map((row) => row.id),
+    ),
     latestWeights(db, patientIds),
     activeAllergies(db, patientIds),
   ]);

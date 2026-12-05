@@ -52,12 +52,17 @@ export function ProcedureDialog({
         <fieldset className="grid max-h-80 gap-1 overflow-y-auto">
           <legend className="sr-only">{t('procedures')}</legend>
           {entries.map((entry) => (
-            <label key={entry.code} className="flex min-h-11 cursor-pointer items-center gap-3 rounded-md px-2 hover:bg-muted">
+            <label
+              key={entry.code}
+              className="flex min-h-11 cursor-pointer items-center gap-3 rounded-md px-2 hover:bg-muted"
+            >
               <Checkbox
                 checked={selected.includes(entry.code)}
                 onCheckedChange={(value) => toggle(entry.code, value === true)}
               />
-              <span className="flex-1 text-sm">{labelOf(entry.labels, i18n.language, entry.code)}</span>
+              <span className="flex-1 text-sm">
+                {labelOf(entry.labels, i18n.language, entry.code)}
+              </span>
               {durations[entry.code] !== undefined ? (
                 <span className="font-mono text-xs text-muted-foreground">
                   {t('minutes', { count: durations[entry.code] })}

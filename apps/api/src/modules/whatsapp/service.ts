@@ -72,7 +72,11 @@ function toSender(row: SenderRow): WaSender {
   };
 }
 
-async function senderInScope(ctx: RequestContext, id: string, db: Db = ctx.db.read): Promise<SenderRow> {
+async function senderInScope(
+  ctx: RequestContext,
+  id: string,
+  db: Db = ctx.db.read,
+): Promise<SenderRow> {
   const [row] = await db.select().from(emrWaSenders).where(eq(emrWaSenders.id, id)).limit(1);
   if (!row) throw new AppError({ status: 404, code: 'not_found' });
   await assertOrgInScope(ctx, row.organizationId);
@@ -81,7 +85,10 @@ async function senderInScope(ctx: RequestContext, id: string, db: Db = ctx.db.re
 
 // --- senders --------------------------------------------------------------------------------
 
-export async function listSenders(request: FastifyRequest, organizationId?: string): Promise<WaSender[]> {
+export async function listSenders(
+  request: FastifyRequest,
+  organizationId?: string,
+): Promise<WaSender[]> {
   const ctx = request.ctx;
   const scope = narrowScope(await orgScope(ctx), organizationId);
   const rows = await ctx.db.read
@@ -92,7 +99,10 @@ export async function listSenders(request: FastifyRequest, organizationId?: stri
   return rows.map(toSender);
 }
 
-function checkJitter(body: { jitterMinS?: number | undefined; jitterMaxS?: number | undefined }, before?: SenderRow) {
+function checkJitter(
+  body: { jitterMinS?: number | undefined; jitterMaxS?: number | undefined },
+  before?: SenderRow,
+) {
   const low = body.jitterMinS ?? before?.jitterMinS ?? SENDER_DEFAULTS.jitterMinS;
   const high = body.jitterMaxS ?? before?.jitterMaxS ?? SENDER_DEFAULTS.jitterMaxS;
   if (high < low) throw fieldError('/body/jitterMaxS', 'invalid');
@@ -102,8 +112,12 @@ export async function createSender(request: FastifyRequest, body: WaSenderBody):
   const ctx = request.ctx;
   await assertOrgInScope(ctx, body.organizationId);
   checkJitter(body);
-  const [dup] = await ctx.db.write.select({ id: emrWaSenders.id }).from(emrWaSenders).where(eq(emrWaSenders.phone, body.phone));
-  if (dup) throw new AppError({ status: 409, code: 'conflict', detail: 'phone already registered' });
+  const [dup] = await ctx.db.write
+    .select({ id: emrWaSenders.id })
+    .from(emrWaSenders)
+    .where(eq(emrWaSenders.phone, body.phone));
+  if (dup)
+    throw new AppError({ status: 409, code: 'conflict', detail: 'phone already registered' });
   const now = new Date();
   const row: SenderRow = {
     id: newId(),
@@ -122,23 +136,40 @@ export async function createSender(request: FastifyRequest, body: WaSenderBody):
   };
   await ctx.db.transaction(async (tx) => {
     await tx.insert(emrWaSenders).values(row);
-    await ctx.audit({ action: 'whatsapp.sender_create', entityType: 'wa_sender', entityId: row.id, after: toSender(row) });
+    await ctx.audit({
+      action: 'whatsapp.sender_create',
+      entityType: 'wa_sender',
+      entityId: row.id,
+      after: toSender(row),
+    });
   });
   return toSender(row);
 }
 
-export async function updateSender(request: FastifyRequest, id: string, body: UpdateWaSenderBody): Promise<WaSender> {
+export async function updateSender(
+  request: FastifyRequest,
+  id: string,
+  body: UpdateWaSenderBody,
+): Promise<WaSender> {
   const ctx = request.ctx;
   const before = await senderInScope(ctx, id, ctx.db.write);
   checkJitter(body, before);
-  const patch = Object.fromEntries(Object.entries(body).filter(([, value]) => value !== undefined)) as Partial<SenderRow>;
+  const patch = Object.fromEntries(
+    Object.entries(body).filter(([, value]) => value !== undefined),
+  ) as Partial<SenderRow>;
   const after: SenderRow = { ...before, ...patch, updatedAt: new Date() };
   await ctx.db.transaction(async (tx) => {
     await tx
       .update(emrWaSenders)
       .set({ ...patch, updatedAt: after.updatedAt })
       .where(eq(emrWaSenders.id, id));
-    await ctx.audit({ action: 'whatsapp.sender_update', entityType: 'wa_sender', entityId: id, before: toSender(before), after: toSender(after) });
+    await ctx.audit({
+      action: 'whatsapp.sender_update',
+      entityType: 'wa_sender',
+      entityId: id,
+      before: toSender(before),
+      after: toSender(after),
+    });
   });
   return toSender(after);
 }
@@ -159,11 +190,17 @@ async function templateDtos(db: Db, rows: TemplateRow[]): Promise<WaTemplate[]> 
     organizationId: row.organizationId,
     name: row.name,
     locale: row.locale,
-    variants: variants.filter((v) => v.templateId === row.id).map((v) => ({ id: v.id, body: v.body })),
+    variants: variants
+      .filter((v) => v.templateId === row.id)
+      .map((v) => ({ id: v.id, body: v.body })),
   }));
 }
 
-async function templateInScope(ctx: RequestContext, id: string, db: Db = ctx.db.read): Promise<TemplateRow> {
+async function templateInScope(
+  ctx: RequestContext,
+  id: string,
+  db: Db = ctx.db.read,
+): Promise<TemplateRow> {
   const [row] = await db.select().from(emrWaTemplates).where(eq(emrWaTemplates.id, id)).limit(1);
   if (!row) throw new AppError({ status: 404, code: 'not_found' });
   await assertOrgInScope(ctx, row.organizationId);
@@ -173,11 +210,15 @@ async function templateInScope(ctx: RequestContext, id: string, db: Db = ctx.db.
 function checkVariants(variants: string[]): void {
   for (const [index, body] of variants.entries()) {
     const unknown = unknownTemplateVariables(body);
-    if (unknown.length > 0) throw fieldError(`/body/variants/${index}`, 'unknown_variable', unknown.join(', '));
+    if (unknown.length > 0)
+      throw fieldError(`/body/variants/${index}`, 'unknown_variable', unknown.join(', '));
   }
 }
 
-export async function listTemplates(request: FastifyRequest, organizationId?: string): Promise<WaTemplate[]> {
+export async function listTemplates(
+  request: FastifyRequest,
+  organizationId?: string,
+): Promise<WaTemplate[]> {
   const ctx = request.ctx;
   const scope = narrowScope(await orgScope(ctx), organizationId);
   const rows = await ctx.db.read
@@ -195,16 +236,31 @@ async function writeVariants(tx: Db, templateId: string, variants: string[]): Pr
     .values(variants.map((body, sort) => ({ id: newId(), templateId, body, sort })));
 }
 
-export async function createTemplate(request: FastifyRequest, body: WaTemplateBody): Promise<WaTemplate> {
+export async function createTemplate(
+  request: FastifyRequest,
+  body: WaTemplateBody,
+): Promise<WaTemplate> {
   const ctx = request.ctx;
   await assertOrgInScope(ctx, body.organizationId);
   checkVariants(body.variants);
   const now = new Date();
-  const row: TemplateRow = { id: newId(), organizationId: body.organizationId, name: body.name, locale: body.locale, createdAt: now, updatedAt: now };
+  const row: TemplateRow = {
+    id: newId(),
+    organizationId: body.organizationId,
+    name: body.name,
+    locale: body.locale,
+    createdAt: now,
+    updatedAt: now,
+  };
   await ctx.db.transaction(async (tx) => {
     await tx.insert(emrWaTemplates).values(row);
     await writeVariants(tx, row.id, body.variants);
-    await ctx.audit({ action: 'whatsapp.template_create', entityType: 'wa_template', entityId: row.id, after: { ...row, variants: body.variants } });
+    await ctx.audit({
+      action: 'whatsapp.template_create',
+      entityType: 'wa_template',
+      entityId: row.id,
+      after: { ...row, variants: body.variants },
+    });
   });
   const [dto] = await templateDtos(ctx.db.write, [row]);
   return dto as WaTemplate;
@@ -231,7 +287,13 @@ export async function updateTemplate(
       .set({ name: after.name, locale: after.locale, updatedAt: after.updatedAt })
       .where(eq(emrWaTemplates.id, id));
     if (body.variants) await writeVariants(tx, id, body.variants);
-    await ctx.audit({ action: 'whatsapp.template_update', entityType: 'wa_template', entityId: id, before: beforeDto, after: { ...after, variants: body.variants } });
+    await ctx.audit({
+      action: 'whatsapp.template_update',
+      entityType: 'wa_template',
+      entityId: id,
+      before: beforeDto,
+      after: { ...after, variants: body.variants },
+    });
   });
   const [dto] = await templateDtos(ctx.db.write, [after]);
   return dto as WaTemplate;
@@ -254,7 +316,8 @@ interface Resolved {
 
 /** The campaign filter, restricted to the keys of `GET /v1/patients`. */
 function listFilter(filter: Record<string, unknown>): Omit<ListFilter, 'scope'> {
-  const text = (key: string) => (typeof filter[key] === 'string' ? (filter[key] as string) : undefined);
+  const text = (key: string) =>
+    typeof filter[key] === 'string' ? (filter[key] as string) : undefined;
   const out: Omit<ListFilter, 'scope'> = { on: today() };
   const list = text('list');
   const q = text('q');
@@ -265,13 +328,19 @@ function listFilter(filter: Record<string, unknown>): Omit<ListFilter, 'scope'> 
   if (list) out.list = list;
   if (q) out.q = q;
   if (specialty) out.specialty = specialty;
-  if (ageGroup && (AGE_GROUPS as readonly string[]).includes(ageGroup)) out.ageGroup = ageGroup as AgeGroup;
-  if (status && (CANDIDACY_STATUSES as readonly string[]).includes(status)) out.status = status as CandidacyStatus;
+  if (ageGroup && (AGE_GROUPS as readonly string[]).includes(ageGroup))
+    out.ageGroup = ageGroup as AgeGroup;
+  if (status && (CANDIDACY_STATUSES as readonly string[]).includes(status))
+    out.status = status as CandidacyStatus;
   if (roundId) out.roundId = roundId;
   return out;
 }
 
-async function resolveRecipients(ctx: RequestContext, body: CampaignBody, sender: SenderRow): Promise<Resolved> {
+async function resolveRecipients(
+  ctx: RequestContext,
+  body: CampaignBody,
+  sender: SenderRow,
+): Promise<Resolved> {
   const db = ctx.db.read;
   const scope = narrowScope(await orgScope(ctx), body.organizationId);
   const page = await listPatientRows(
@@ -289,7 +358,10 @@ async function resolveRecipients(ctx: RequestContext, body: CampaignBody, sender
     : [];
   let replied: Set<string> | null = null;
   if (body.onlyRepliedBefore) {
-    const rows = await db.select({ phone: emrWaInbound.phone }).from(emrWaInbound).where(eq(emrWaInbound.senderId, sender.id));
+    const rows = await db
+      .select({ phone: emrWaInbound.phone })
+      .from(emrWaInbound)
+      .where(eq(emrWaInbound.senderId, sender.id));
     replied = new Set(rows.map((row) => digitsOf(row.phone)));
   }
   const audience = body.audience ?? 'guardians';
@@ -332,7 +404,12 @@ async function resolveRecipients(ctx: RequestContext, body: CampaignBody, sender
   return { recipients, skipped };
 }
 
-function render(template: { locale: string }, variant: string, recipient: Recipient, values: CampaignBody['values']): string {
+function render(
+  template: { locale: string },
+  variant: string,
+  recipient: Recipient,
+  values: CampaignBody['values'],
+): string {
   const text = renderTemplate(variant, {
     patient: recipient.patientName,
     guardian: recipient.guardianName,
@@ -348,7 +425,8 @@ async function campaignInputs(ctx: RequestContext, body: CampaignBody) {
   const sender = await senderInScope(ctx, body.senderId);
   const template = await templateInScope(ctx, body.templateId);
   if (sender.organizationId !== body.organizationId) throw fieldError('/body/senderId', 'invalid');
-  if (template.organizationId !== body.organizationId) throw fieldError('/body/templateId', 'invalid');
+  if (template.organizationId !== body.organizationId)
+    throw fieldError('/body/templateId', 'invalid');
   const [dto] = await templateDtos(ctx.db.read, [template]);
   const variants = dto?.variants ?? [];
   if (variants.length === 0) throw fieldError('/body/templateId', 'invalid');
@@ -361,7 +439,10 @@ function estimatedMinutes(sender: SenderRow, recipients: number): number {
   return Math.ceil((perMessage * recipients) / 60_000);
 }
 
-export async function preview(request: FastifyRequest, body: CampaignBody): Promise<CampaignPreview> {
+export async function preview(
+  request: FastifyRequest,
+  body: CampaignBody,
+): Promise<CampaignPreview> {
   const ctx = request.ctx;
   const { sender, template, variants, resolved } = await campaignInputs(ctx, body);
   return {
@@ -397,7 +478,10 @@ async function campaignDto(db: Db, row: CampaignRow): Promise<Campaign> {
  * then enqueues one paced `whatsapp.send` job per queued message: message n runs no earlier than
  * the sum of the first n sender delays. The job re-checks the rate limit before sending.
  */
-export async function createCampaign(request: FastifyRequest, body: CampaignBody): Promise<Campaign> {
+export async function createCampaign(
+  request: FastifyRequest,
+  body: CampaignBody,
+): Promise<Campaign> {
   const ctx = request.ctx;
   const { sender, template, variants, resolved } = await campaignInputs(ctx, body);
   if (resolved.recipients.length === 0) throw new AppError({ status: 422, code: 'no_recipients' });
@@ -408,7 +492,12 @@ export async function createCampaign(request: FastifyRequest, body: CampaignBody
     senderId: sender.id,
     templateId: template.id,
     createdBy: actorId(ctx),
-    source: { filter: body.filter, values: body.values, audience: body.audience ?? 'guardians', skipped: resolved.skipped },
+    source: {
+      filter: body.filter,
+      values: body.values,
+      audience: body.audience ?? 'guardians',
+      skipped: resolved.skipped,
+    },
     onlyRepliedBefore: body.onlyRepliedBefore ?? false,
     status: 'queued',
     createdAt: now,
@@ -433,12 +522,19 @@ export async function createCampaign(request: FastifyRequest, body: CampaignBody
   });
   await ctx.db.transaction(async (tx) => {
     await tx.insert(emrWaCampaigns).values(campaign);
-    for (let i = 0; i < messages.length; i += 200) await tx.insert(emrWaMessages).values(messages.slice(i, i + 200));
+    for (let i = 0; i < messages.length; i += 200)
+      await tx.insert(emrWaMessages).values(messages.slice(i, i + 200));
     await ctx.audit({
       action: 'whatsapp.campaign_create',
       entityType: 'wa_campaign',
       entityId: campaign.id,
-      after: { senderId: sender.id, templateId: template.id, filter: body.filter, recipients: messages.length, skipped: resolved.skipped },
+      after: {
+        senderId: sender.id,
+        templateId: template.id,
+        filter: body.filter,
+        recipients: messages.length,
+        skipped: resolved.skipped,
+      },
     });
   });
   let offset = 0;
@@ -450,11 +546,17 @@ export async function createCampaign(request: FastifyRequest, body: CampaignBody
       { runAt: new Date(now.getTime() + offset), singletonKey: `wa:${message.id}` },
     );
   }
-  const [fresh] = await ctx.db.write.select().from(emrWaCampaigns).where(eq(emrWaCampaigns.id, campaign.id));
+  const [fresh] = await ctx.db.write
+    .select()
+    .from(emrWaCampaigns)
+    .where(eq(emrWaCampaigns.id, campaign.id));
   return campaignDto(ctx.db.write, fresh ?? campaign);
 }
 
-export async function listCampaigns(request: FastifyRequest, organizationId?: string): Promise<Campaign[]> {
+export async function listCampaigns(
+  request: FastifyRequest,
+  organizationId?: string,
+): Promise<Campaign[]> {
   const ctx = request.ctx;
   const scope = narrowScope(await orgScope(ctx), organizationId);
   const rows = await ctx.db.read
@@ -468,7 +570,11 @@ export async function listCampaigns(request: FastifyRequest, organizationId?: st
 
 export async function getCampaign(request: FastifyRequest, id: string): Promise<Campaign> {
   const ctx = request.ctx;
-  const [row] = await ctx.db.read.select().from(emrWaCampaigns).where(eq(emrWaCampaigns.id, id)).limit(1);
+  const [row] = await ctx.db.read
+    .select()
+    .from(emrWaCampaigns)
+    .where(eq(emrWaCampaigns.id, id))
+    .limit(1);
   if (!row) throw new AppError({ status: 404, code: 'not_found' });
   await assertOrgInScope(ctx, row.organizationId);
   return campaignDto(ctx.db.read, row);
@@ -481,7 +587,12 @@ export async function getCampaign(request: FastifyRequest, id: string): Promise<
  * "BAJA"). Matching is on digits so `+591 700-00001` and `59170000001` are the same number.
  * Returns how many contacts changed.
  */
-export async function optOut(ctx: RequestContext, sender: SenderRow, phone: string, at: Date): Promise<number> {
+export async function optOut(
+  ctx: RequestContext,
+  sender: SenderRow,
+  phone: string,
+  at: Date,
+): Promise<number> {
   const digits = digitsOf(phone);
   if (digits.length < 6) return 0;
   const candidates = await ctx.db.write
@@ -499,8 +610,16 @@ export async function optOut(ctx: RequestContext, sender: SenderRow, phone: stri
   const ids = candidates.filter((c) => c.phone && digitsOf(c.phone) === digits).map((c) => c.id);
   if (ids.length === 0) return 0;
   await ctx.db.transaction(async (tx) => {
-    await tx.update(patientContacts).set({ whatsappOptedOutAt: at }).where(inArray(patientContacts.id, ids));
-    await ctx.audit({ action: 'whatsapp.opt_out', entityType: 'wa_sender', entityId: sender.id, after: { contacts: ids } });
+    await tx
+      .update(patientContacts)
+      .set({ whatsappOptedOutAt: at })
+      .where(inArray(patientContacts.id, ids));
+    await ctx.audit({
+      action: 'whatsapp.opt_out',
+      entityType: 'wa_sender',
+      entityId: sender.id,
+      after: { contacts: ids },
+    });
   });
   return ids.length;
 }

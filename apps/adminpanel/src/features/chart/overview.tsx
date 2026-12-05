@@ -3,7 +3,12 @@ import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { CANDIDACY_STATUSES, canTransition, type CandidacyStatus, type PatientChart } from '@mjolnir/schemas';
+import {
+  CANDIDACY_STATUSES,
+  canTransition,
+  type CandidacyStatus,
+  type PatientChart,
+} from '@mjolnir/schemas';
 import { TIMELINE_KINDS } from '@mjolnir/schemas';
 
 import { Field } from '@/components/form';
@@ -35,7 +40,13 @@ const STATE_CLASSES: Record<string, string> = {
   future: 'bg-[#e9edf0] text-[#3a4a56]',
 };
 
-function TreatmentPath({ patientId, organizationId }: { patientId: string; organizationId: string }) {
+function TreatmentPath({
+  patientId,
+  organizationId,
+}: {
+  patientId: string;
+  organizationId: string;
+}) {
   const { t, i18n } = useTranslation('chart');
   const path = useQuery(protocolQuery(patientId));
   const specialty = useCatalog('specialty', organizationId);
@@ -59,7 +70,9 @@ function TreatmentPath({ patientId, organizationId }: { patientId: string; organ
               >
                 {t(`path_state.${state}`)}
               </span>
-              <span className="font-medium">{labelOf(step.labels, i18n.language, step.stepCode)}</span>
+              <span className="font-medium">
+                {labelOf(step.labels, i18n.language, step.stepCode)}
+              </span>
               <span className="text-xs text-muted-foreground">
                 {specialty.label(step.specialtyCode)} ·{' '}
                 {t('path_window', { from: step.ageFromMonths, to: step.ageToMonths })}
@@ -293,8 +306,7 @@ function NextSteps({ chart, canWrite }: { chart: PatientChart; canWrite: boolean
         onOpenChange={setAdding}
         title={t('step_add')}
         onSubmit={() =>
-          stepValid(draft) &&
-          create.mutate(stepBody(draft), { onSuccess: () => setAdding(false) })
+          stepValid(draft) && create.mutate(stepBody(draft), { onSuccess: () => setAdding(false) })
         }
         busy={create.isPending}
         error={create.error}
@@ -377,7 +389,10 @@ function Timeline({ patientId }: { patientId: string }) {
       ) : timeline.data && timeline.data.length > 0 ? (
         <ul className="divide-y">
           {timeline.data.map((entry) => (
-            <li key={`${entry.kind}-${entry.id}`} className="grid grid-cols-[5.5rem_1fr] gap-3 py-2 text-sm">
+            <li
+              key={`${entry.kind}-${entry.id}`}
+              className="grid grid-cols-[5.5rem_1fr] gap-3 py-2 text-sm"
+            >
               <span className="font-mono text-xs text-muted-foreground">{fmt.date(entry.at)}</span>
               <div className="min-w-0">
                 <p>
@@ -386,9 +401,14 @@ function Timeline({ patientId }: { patientId: string }) {
                   </span>
                   <span className="font-medium">{entry.title}</span>
                 </p>
-                {entry.detail ? <p className="break-words text-muted-foreground">{entry.detail}</p> : null}
+                {entry.detail ? (
+                  <p className="break-words text-muted-foreground">{entry.detail}</p>
+                ) : null}
                 <p className="text-xs text-muted-foreground">
-                  {[entry.specialtyCode ? specialty.label(entry.specialtyCode) : null, entry.actorName]
+                  {[
+                    entry.specialtyCode ? specialty.label(entry.specialtyCode) : null,
+                    entry.actorName,
+                  ]
                     .filter(Boolean)
                     .join(' · ')}
                 </p>
@@ -403,7 +423,13 @@ function Timeline({ patientId }: { patientId: string }) {
   );
 }
 
-export function OverviewTab({ chart, onOpenTab }: { chart: PatientChart; onOpenTab: (tab: string) => void }) {
+export function OverviewTab({
+  chart,
+  onOpenTab,
+}: {
+  chart: PatientChart;
+  onOpenTab: (tab: string) => void;
+}) {
   const { t } = useTranslation('chart');
   const { can } = useAuth();
   const canWrite = can('patients.write') || can('clinical.write');
@@ -415,9 +441,15 @@ export function OverviewTab({ chart, onOpenTab }: { chart: PatientChart; onOpenT
           className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-dashed bg-muted/40 p-3 text-sm"
         >
           <span>
-            {t('suggestions_note', { count: chart.suggestions.length })} {t('suggestions_never_required')}
+            {t('suggestions_note', { count: chart.suggestions.length })}{' '}
+            {t('suggestions_never_required')}
           </span>
-          <Button size="sm" variant="outline" className="min-h-11 md:min-h-8" onClick={() => onOpenTab('media')}>
+          <Button
+            size="sm"
+            variant="outline"
+            className="min-h-11 md:min-h-8"
+            onClick={() => onOpenTab('media')}
+          >
             {t('tab_media')}
           </Button>
         </div>

@@ -138,7 +138,9 @@ export function SideCard({ chart }: { chart: PatientChart }) {
                       <a
                         className="font-mono text-primary underline"
                         href={
-                          g.whatsapp ? `https://wa.me/${g.phone.replace(/\D/g, '')}` : `tel:${g.phone}`
+                          g.whatsapp
+                            ? `https://wa.me/${g.phone.replace(/\D/g, '')}`
+                            : `tel:${g.phone}`
                         }
                       >
                         {g.whatsapp ? t('whatsapp') : t('phone')} {g.phone}
@@ -157,11 +159,15 @@ export function SideCard({ chart }: { chart: PatientChart }) {
         {patient.support.transport ? (
           <FlagBadge tone="neutral">{t('needs_transport')}</FlagBadge>
         ) : null}
-        {patient.support.lodging ? <FlagBadge tone="neutral">{t('needs_lodging')}</FlagBadge> : null}
+        {patient.support.lodging ? (
+          <FlagBadge tone="neutral">{t('needs_lodging')}</FlagBadge>
+        ) : null}
         {patient.support.financial ? (
           <FlagBadge tone="neutral">{t('needs_financial')}</FlagBadge>
         ) : null}
-        {patient.interpreterNeeded ? <FlagBadge tone="neutral">{t('interpreter')}</FlagBadge> : null}
+        {patient.interpreterNeeded ? (
+          <FlagBadge tone="neutral">{t('interpreter')}</FlagBadge>
+        ) : null}
       </div>
 
       {activeMedications.length > 0 ? (

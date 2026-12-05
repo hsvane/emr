@@ -86,7 +86,11 @@ export function useAdminItems(): NavItem[] {
   add(can('settings.read'), { to: '/settings', label: t('nav.settings'), icon: Settings });
   // AI only when the platform switch is on (§11.7); the tenant switch lives in its own Settings
   // tab, so the section stays reachable for whoever may turn it back on.
-  add(Boolean(config?.ai.enabled) && can('ai.use'), { to: '/ai', label: t('nav.ai'), icon: Sparkles });
+  add(Boolean(config?.ai.enabled) && can('ai.use'), {
+    to: '/ai',
+    label: t('nav.ai'),
+    icon: Sparkles,
+  });
   add(Boolean(config?.meta.enabled) && can('channels.manage'), {
     to: '/channels',
     label: t('nav.channels'),

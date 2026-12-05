@@ -66,7 +66,13 @@ export function isMinor(birthDate: string, on: string): boolean {
 
 // --- candidacy -----------------------------------------------------------------------------
 
-export const CANDIDACY_STATUSES = ['candidate', 'on_hold', 'ready', 'scheduled', 'operated'] as const;
+export const CANDIDACY_STATUSES = [
+  'candidate',
+  'on_hold',
+  'ready',
+  'scheduled',
+  'operated',
+] as const;
 export type CandidacyStatus = (typeof CANDIDACY_STATUSES)[number];
 
 const TRANSITIONS: Record<CandidacyStatus, readonly CandidacyStatus[]> = {

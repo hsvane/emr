@@ -145,7 +145,10 @@ export async function timelineSources(db: Db, patientId: string) {
       .from(nextSteps)
       .leftJoin(users, eq(users.id, nextSteps.doneBy))
       .where(and(eq(nextSteps.patientId, patientId), eq(nextSteps.status, 'done'))),
-    db.select({ id: surgeryCases.id }).from(surgeryCases).where(eq(surgeryCases.patientId, patientId)),
+    db
+      .select({ id: surgeryCases.id })
+      .from(surgeryCases)
+      .where(eq(surgeryCases.patientId, patientId)),
   ]);
   const caseIds = cases.map((c) => c.id);
   const [opNotes, pacu] = caseIds.length

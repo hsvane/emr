@@ -152,7 +152,14 @@ export type Icd10Code = Static<typeof Icd10Code>;
 // --- patients (plan/15) ---------------------------------------------------------------------
 
 export const SEXES = ['female', 'male', 'unknown'] as const;
-export const IDENTIFIER_TYPES = ['ci', 'birth_certificate', 'passport', 'ti', 'cc', 'other'] as const;
+export const IDENTIFIER_TYPES = [
+  'ci',
+  'birth_certificate',
+  'passport',
+  'ti',
+  'cc',
+  'other',
+] as const;
 export const CONDITION_STATUSES = ['pending', 'active', 'resolved'] as const;
 export const SIDES = ['left', 'right', 'bilateral'] as const;
 export const NEXT_STEP_STATUSES = ['open', 'done', 'cancelled'] as const;
@@ -471,7 +478,9 @@ export const PatientChart = Type.Object({
   ),
   openNextSteps: Type.Array(Type.Unsafe<NextStep>({ $ref: 'NextStep#' })),
   lastDone: LastDone,
-  latestWeight: Nullable(Type.Object({ value: Type.String(), unit: NullableString, at: Timestamp })),
+  latestWeight: Nullable(
+    Type.Object({ value: Type.String(), unit: NullableString, at: Timestamp }),
+  ),
   rounds: Type.Array(Type.Object({ id: Id, name: Type.String() })),
   /** Missing standard photo views and unsigned consents: a soft reminder, never a block. */
   suggestions: Type.Array(Type.String()),
@@ -735,7 +744,14 @@ export const ClinicalListQuery = Type.Object({
   translate: Type.Optional(LocaleTag),
 });
 
-export const TIMELINE_KINDS = ['note', 'vitals', 'study', 'prescription', 'status', 'step'] as const;
+export const TIMELINE_KINDS = [
+  'note',
+  'vitals',
+  'study',
+  'prescription',
+  'status',
+  'step',
+] as const;
 export const TimelineEntry = Type.Object({
   id: Id,
   kind: Enum(TIMELINE_KINDS),

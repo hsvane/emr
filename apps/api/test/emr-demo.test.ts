@@ -31,15 +31,21 @@ describe('EMR demo seed', () => {
     expect(await seedEmrDemo(db.write, log)).toBe(true);
     expect(await seedEmrDemo(db.write, log)).toBe(false);
 
-    const all = (await call(t, owner, { url: '/v1/patients' })).json() as { items: { displayName: string }[] };
+    const all = (await call(t, owner, { url: '/v1/patients' })).json() as {
+      items: { displayName: string }[];
+    };
     expect(all.items).toHaveLength(4);
     const onHold = (await call(t, owner, { url: '/v1/patients?list=on_hold' })).json() as {
       items: { displayName: string; holdReasonCode: string }[];
     };
     expect(onHold.items.map((p) => p.holdReasonCode)).toEqual(['E44.0']);
-    const outOfTown = (await call(t, owner, { url: '/v1/patients?list=out_of_town' })).json() as { items: unknown[] };
+    const outOfTown = (await call(t, owner, { url: '/v1/patients?list=out_of_town' })).json() as {
+      items: unknown[];
+    };
     expect(outOfTown.items).toHaveLength(2);
-    const rounds = (await call(t, owner, { url: '/v1/rounds' })).json() as { candidateCount: number }[];
+    const rounds = (await call(t, owner, { url: '/v1/rounds' })).json() as {
+      candidateCount: number;
+    }[];
     expect(rounds[0]?.candidateCount).toBe(2);
   });
 });

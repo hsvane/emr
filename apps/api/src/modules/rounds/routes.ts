@@ -51,7 +51,12 @@ const roundsRoutes: FastifyPluginAsyncTypebox = async (app) => {
     '/v1/rounds',
     {
       config: read,
-      schema: { tags, summary: 'Surgery rounds in scope', querystring: RoundListQuery, response: { 200: Type.Array(ref(Round)), ...errorResponses } },
+      schema: {
+        tags,
+        summary: 'Surgery rounds in scope',
+        querystring: RoundListQuery,
+        response: { 200: Type.Array(ref(Round)), ...errorResponses },
+      },
     },
     async (request) => service.list(request, request.query),
   );
@@ -60,7 +65,12 @@ const roundsRoutes: FastifyPluginAsyncTypebox = async (app) => {
     '/v1/rounds',
     {
       config: manage,
-      schema: { tags, summary: 'Create a round', body: CreateRoundBody, response: { 201: ref(Round), ...errorResponses } },
+      schema: {
+        tags,
+        summary: 'Create a round',
+        body: CreateRoundBody,
+        response: { 201: ref(Round), ...errorResponses },
+      },
     },
     async (request, reply) => reply.code(201).send(await service.create(request, request.body)),
   );
@@ -69,7 +79,12 @@ const roundsRoutes: FastifyPluginAsyncTypebox = async (app) => {
     '/v1/rounds/:id',
     {
       config: read,
-      schema: { tags, summary: 'Get a round', params: IdParams, response: { 200: ref(Round), ...errorResponses } },
+      schema: {
+        tags,
+        summary: 'Get a round',
+        params: IdParams,
+        response: { 200: ref(Round), ...errorResponses },
+      },
     },
     async (request) => service.get(request, request.params.id),
   );
@@ -78,7 +93,13 @@ const roundsRoutes: FastifyPluginAsyncTypebox = async (app) => {
     '/v1/rounds/:id',
     {
       config: manage,
-      schema: { tags, summary: 'Update a round', params: IdParams, body: UpdateRoundBody, response: { 200: ref(Round), ...errorResponses } },
+      schema: {
+        tags,
+        summary: 'Update a round',
+        params: IdParams,
+        body: UpdateRoundBody,
+        response: { 200: ref(Round), ...errorResponses },
+      },
     },
     async (request) => service.update(request, request.params.id, request.body),
   );
@@ -87,7 +108,13 @@ const roundsRoutes: FastifyPluginAsyncTypebox = async (app) => {
     '/v1/rounds/:id/durations',
     {
       config: manage,
-      schema: { tags, summary: 'Standard minutes per procedure for this round', params: IdParams, body: DurationsBody, response: { 200: ref(Round), ...errorResponses } },
+      schema: {
+        tags,
+        summary: 'Standard minutes per procedure for this round',
+        params: IdParams,
+        body: DurationsBody,
+        response: { 200: ref(Round), ...errorResponses },
+      },
     },
     async (request) => service.putDurations(request, request.params.id, request.body),
   );
@@ -96,7 +123,13 @@ const roundsRoutes: FastifyPluginAsyncTypebox = async (app) => {
     '/v1/rounds/:id/stations',
     {
       config: manage,
-      schema: { tags, summary: 'Replace the screening circuit', params: IdParams, body: StationsBody, response: { 200: ref(Round), ...errorResponses } },
+      schema: {
+        tags,
+        summary: 'Replace the screening circuit',
+        params: IdParams,
+        body: StationsBody,
+        response: { 200: ref(Round), ...errorResponses },
+      },
     },
     async (request) => service.putStations(request, request.params.id, request.body),
   );
@@ -105,7 +138,12 @@ const roundsRoutes: FastifyPluginAsyncTypebox = async (app) => {
     '/v1/rounds/:id/stations/reset',
     {
       config: manage,
-      schema: { tags, summary: 'Reset the circuit to the catalog defaults', params: IdParams, response: { 200: ref(Round), ...errorResponses } },
+      schema: {
+        tags,
+        summary: 'Reset the circuit to the catalog defaults',
+        params: IdParams,
+        response: { 200: ref(Round), ...errorResponses },
+      },
     },
     async (request) => service.resetStations(request, request.params.id),
   );
@@ -116,7 +154,12 @@ const roundsRoutes: FastifyPluginAsyncTypebox = async (app) => {
     '/v1/rounds/:id/candidates',
     {
       config: read,
-      schema: { tags, summary: 'Candidates of the round', params: IdParams, response: { 200: Type.Array(RoundCandidate), ...errorResponses } },
+      schema: {
+        tags,
+        summary: 'Candidates of the round',
+        params: IdParams,
+        response: { 200: Type.Array(RoundCandidate), ...errorResponses },
+      },
     },
     async (request) => service.candidates(request, urls, request.params.id),
   );
@@ -126,7 +169,13 @@ const roundsRoutes: FastifyPluginAsyncTypebox = async (app) => {
     {
       // `rounds.manage` or `patients.write`, checked in the service.
       config: { permission: 'patients.read' },
-      schema: { tags, summary: 'Preload candidates', params: IdParams, body: CandidatesBody, response: { 200: Type.Array(RoundCandidate), ...errorResponses } },
+      schema: {
+        tags,
+        summary: 'Preload candidates',
+        params: IdParams,
+        body: CandidatesBody,
+        response: { 200: Type.Array(RoundCandidate), ...errorResponses },
+      },
     },
     async (request) => service.addCandidates(request, urls, request.params.id, request.body),
   );
@@ -135,7 +184,12 @@ const roundsRoutes: FastifyPluginAsyncTypebox = async (app) => {
     '/v1/rounds/:id/candidates/:patientId',
     {
       config: { permission: 'patients.read' },
-      schema: { tags, summary: 'Remove a candidate', params: CandidateParams, response: { 204: NoContent, ...errorResponses } },
+      schema: {
+        tags,
+        summary: 'Remove a candidate',
+        params: CandidateParams,
+        response: { 204: NoContent, ...errorResponses },
+      },
     },
     async (request, reply) => {
       await service.removeCandidate(request, request.params.id, request.params.patientId);
@@ -149,7 +203,12 @@ const roundsRoutes: FastifyPluginAsyncTypebox = async (app) => {
     '/v1/rounds/:id/screening',
     {
       config: read,
-      schema: { tags, summary: 'Screening board', params: IdParams, response: { 200: ScreeningBoard, ...errorResponses } },
+      schema: {
+        tags,
+        summary: 'Screening board',
+        params: IdParams,
+        response: { 200: ScreeningBoard, ...errorResponses },
+      },
     },
     async (request) => screening.board(request, urls, request.params.id),
   );
@@ -158,7 +217,13 @@ const roundsRoutes: FastifyPluginAsyncTypebox = async (app) => {
     '/v1/rounds/:id/screening/arrive',
     {
       config: { permission: 'screening.run' },
-      schema: { tags, summary: 'A candidate arrives or a patient walks in', params: IdParams, body: ArriveBody, response: { 200: ScreeningBoard, ...errorResponses } },
+      schema: {
+        tags,
+        summary: 'A candidate arrives or a patient walks in',
+        params: IdParams,
+        body: ArriveBody,
+        response: { 200: ScreeningBoard, ...errorResponses },
+      },
     },
     async (request) => screening.arrive(request, urls, request.params.id, request.body),
   );
@@ -167,7 +232,13 @@ const roundsRoutes: FastifyPluginAsyncTypebox = async (app) => {
     '/v1/screening-visits/:id/advance',
     {
       config: { permission: 'screening.run' },
-      schema: { tags, summary: 'Next station, or finish Approved / On hold', params: IdParams, body: AdvanceBody, response: { 200: ScreeningBoard, ...errorResponses } },
+      schema: {
+        tags,
+        summary: 'Next station, or finish Approved / On hold',
+        params: IdParams,
+        body: AdvanceBody,
+        response: { 200: ScreeningBoard, ...errorResponses },
+      },
     },
     async (request) => screening.advance(request, urls, request.params.id, request.body),
   );
@@ -178,7 +249,13 @@ const roundsRoutes: FastifyPluginAsyncTypebox = async (app) => {
     '/v1/rounds/:id/planning',
     {
       config: read,
-      schema: { tags, summary: 'OR planning board', params: IdParams, querystring: PlanningQuery, response: { 200: PlanningBoard, ...errorResponses } },
+      schema: {
+        tags,
+        summary: 'OR planning board',
+        params: IdParams,
+        querystring: PlanningQuery,
+        response: { 200: PlanningBoard, ...errorResponses },
+      },
     },
     async (request) => planning.planningBoard(request, urls, request.params.id, request.query.date),
   );
@@ -187,7 +264,13 @@ const roundsRoutes: FastifyPluginAsyncTypebox = async (app) => {
     '/v1/rounds/:id/planning',
     {
       config: { permission: 'planning.manage' },
-      schema: { tags, summary: 'Move or schedule a case', params: IdParams, body: MoveCaseBody, response: { 200: PlanningBoard, ...errorResponses } },
+      schema: {
+        tags,
+        summary: 'Move or schedule a case',
+        params: IdParams,
+        body: MoveCaseBody,
+        response: { 200: PlanningBoard, ...errorResponses },
+      },
     },
     async (request) => planning.move(request, urls, request.params.id, request.body),
   );
@@ -196,7 +279,13 @@ const roundsRoutes: FastifyPluginAsyncTypebox = async (app) => {
     '/v1/cases/:id',
     {
       config: { permission: 'planning.manage' },
-      schema: { tags, summary: 'Procedures, duration adjustment, Not operated / Done', params: IdParams, body: UpdateCaseBody, response: { 200: ref(SurgeryCase), ...errorResponses } },
+      schema: {
+        tags,
+        summary: 'Procedures, duration adjustment, Not operated / Done',
+        params: IdParams,
+        body: UpdateCaseBody,
+        response: { 200: ref(SurgeryCase), ...errorResponses },
+      },
     },
     async (request) => planning.updateCase(request, urls, request.params.id, request.body),
   );
@@ -205,7 +294,13 @@ const roundsRoutes: FastifyPluginAsyncTypebox = async (app) => {
     '/v1/rounds/:id/daily-plan',
     {
       config: read,
-      schema: { tags, summary: 'Printable daily OR plan', params: IdParams, querystring: DailyPlanQuery, response: { 200: DailyPlan, ...errorResponses } },
+      schema: {
+        tags,
+        summary: 'Printable daily OR plan',
+        params: IdParams,
+        querystring: DailyPlanQuery,
+        response: { 200: DailyPlan, ...errorResponses },
+      },
     },
     async (request) => planning.dailyPlan(request, urls, request.params.id, request.query.date),
   );
@@ -216,7 +311,12 @@ const roundsRoutes: FastifyPluginAsyncTypebox = async (app) => {
     '/v1/rounds/:id/documents',
     {
       config: read,
-      schema: { tags, summary: 'Mission documents', params: IdParams, response: { 200: Type.Array(RoundDocument), ...errorResponses } },
+      schema: {
+        tags,
+        summary: 'Mission documents',
+        params: IdParams,
+        response: { 200: Type.Array(RoundDocument), ...errorResponses },
+      },
     },
     async (request) => service.documents(request, urls, request.params.id),
   );
@@ -225,16 +325,30 @@ const roundsRoutes: FastifyPluginAsyncTypebox = async (app) => {
     '/v1/rounds/:id/documents',
     {
       config: manage,
-      schema: { tags, summary: 'Attach an uploaded file as a document', params: IdParams, body: RoundDocumentBody, response: { 201: RoundDocument, ...errorResponses } },
+      schema: {
+        tags,
+        summary: 'Attach an uploaded file as a document',
+        params: IdParams,
+        body: RoundDocumentBody,
+        response: { 201: RoundDocument, ...errorResponses },
+      },
     },
-    async (request, reply) => reply.code(201).send(await service.addDocument(request, urls, request.params.id, request.body)),
+    async (request, reply) =>
+      reply
+        .code(201)
+        .send(await service.addDocument(request, urls, request.params.id, request.body)),
   );
 
   app.delete(
     '/v1/round-documents/:id',
     {
       config: manage,
-      schema: { tags, summary: 'Remove a document', params: IdParams, response: { 204: NoContent, ...errorResponses } },
+      schema: {
+        tags,
+        summary: 'Remove a document',
+        params: IdParams,
+        response: { 204: NoContent, ...errorResponses },
+      },
     },
     async (request, reply) => {
       await service.removeDocument(request, request.params.id);

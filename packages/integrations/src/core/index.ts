@@ -248,11 +248,7 @@ export interface ConnectorRegistry {
     provider: string,
     capability: T,
     type: string,
-  ): T extends 'oauth'
-    ? OAuthConnector
-    : T extends 'messaging'
-      ? MessagingConnector
-      : never;
+  ): T extends 'oauth' ? OAuthConnector : T extends 'messaging' ? MessagingConnector : never;
 }
 
 /**
@@ -280,11 +276,7 @@ export class DefaultConnectorRegistry implements ConnectorRegistry {
     provider: string,
     capability: T,
     type: string,
-  ): T extends 'oauth'
-    ? OAuthConnector
-    : T extends 'messaging'
-      ? MessagingConnector
-      : never {
+  ): T extends 'oauth' ? OAuthConnector : T extends 'messaging' ? MessagingConnector : never {
     const connector = this.connectors.get(provider)?.get(capability)?.get(type);
     if (!connector) {
       throw new Error(`No connector found for ${provider}/${capability}/${type}`);

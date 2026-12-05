@@ -16,7 +16,6 @@ import type {
 import { api } from '@/lib/api';
 import { request } from '@/lib/request';
 
-
 export type {
   Campaign,
   CampaignBody,
@@ -69,8 +68,7 @@ export function savedListsQuery() {
 }
 
 export const waApi = {
-  preview: (body: CampaignBody) =>
-    request(api.POST('/v1/wa/campaigns/preview', { body })),
+  preview: (body: CampaignBody) => request(api.POST('/v1/wa/campaigns/preview', { body })),
   send: (body: CampaignBody) => request(api.POST('/v1/wa/campaigns', { body })),
   createSender: (body: WaSenderBody) => request(api.POST('/v1/wa/senders', { body })),
   updateSender: (id: string, body: UpdateWaSenderBody) =>

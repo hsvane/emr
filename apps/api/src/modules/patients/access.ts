@@ -57,7 +57,10 @@ export function callerSpecialties(ctx: RequestContext): Promise<string[]> {
  * Everyone sees every chart tab; only the specialists of a tab edit it (product SPEC §3).
  * Needs `clinical.write` and the specialty; organization admins are not exempt.
  */
-export async function assertSpecialtyWrite(ctx: RequestContext, specialtyCode: string): Promise<void> {
+export async function assertSpecialtyWrite(
+  ctx: RequestContext,
+  specialtyCode: string,
+): Promise<void> {
   ctx.require('clinical.write');
   if (!(await callerSpecialties(ctx)).includes(specialtyCode)) {
     throw new AppError({ status: 403, code: 'specialty_forbidden', detail: specialtyCode });

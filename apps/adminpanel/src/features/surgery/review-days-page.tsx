@@ -77,7 +77,9 @@ export function ReviewDaysPage() {
               <div>
                 <h2 className="text-base font-semibold">
                   {wall.date(day.date)}
-                  {day.time ? <span className="ml-2 font-mono text-sm">{clockOf(wall.time, day.time)}</span> : null}
+                  {day.time ? (
+                    <span className="ml-2 font-mono text-sm">{clockOf(wall.time, day.time)}</span>
+                  ) : null}
                 </h2>
                 <p className="text-sm text-muted-foreground">
                   {day.place}
@@ -86,14 +88,22 @@ export function ReviewDaysPage() {
                 {day.notes ? <p className="pt-1 text-sm">{day.notes}</p> : null}
               </div>
               {canWrite ? (
-                <Button variant="ghost" size="icon" aria-label={t('edit')} onClick={() => setEditing(day)}>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  aria-label={t('edit')}
+                  onClick={() => setEditing(day)}
+                >
                   <Pencil />
                 </Button>
               ) : null}
             </div>
             <div className="space-y-1">
               <h3 className="text-sm font-semibold">
-                {t('review_patients')} <span className="font-mono text-xs text-muted-foreground">{day.patients.length}</span>
+                {t('review_patients')}{' '}
+                <span className="font-mono text-xs text-muted-foreground">
+                  {day.patients.length}
+                </span>
               </h3>
               {day.patients.length === 0 ? (
                 <p className="text-sm text-muted-foreground">{t('review_no_patients')}</p>
@@ -114,7 +124,9 @@ export function ReviewDaysPage() {
                           onClick={() =>
                             putPatients.mutate({
                               id: day.id,
-                              patientIds: day.patients.filter((x) => x.id !== p.id).map((x) => x.id),
+                              patientIds: day.patients
+                                .filter((x) => x.id !== p.id)
+                                .map((x) => x.id),
                             })
                           }
                         >
@@ -126,7 +138,12 @@ export function ReviewDaysPage() {
                 </ul>
               )}
               {canWrite ? (
-                <Button variant="outline" size="sm" className="mt-2 h-9" onClick={() => setAssigning(day)}>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="mt-2 h-9"
+                  onClick={() => setAssigning(day)}
+                >
                   <UserPlus />
                   {t('assign_patients')}
                 </Button>
@@ -135,7 +152,12 @@ export function ReviewDaysPage() {
           </Card>
         ))}
       </div>
-      {editing ? <ReviewDayDialog day={editing === 'new' ? null : editing} onClose={() => setEditing(null)} /> : null}
+      {editing ? (
+        <ReviewDayDialog
+          day={editing === 'new' ? null : editing}
+          onClose={() => setEditing(null)}
+        />
+      ) : null}
       {assigning ? <AssignDialog day={assigning} onClose={() => setAssigning(null)} /> : null}
     </div>
   );
@@ -147,7 +169,9 @@ function ReviewDayDialog({ day, onClose }: { day: ReviewDay | null; onClose: () 
   const locals = organizations.filter((org) => org.kind === 'local');
   const create = useCreateReviewDay();
   const update = useUpdateReviewDay();
-  const [organizationId, setOrganizationId] = useState(day?.organizationId ?? defaultOrganizationId ?? '');
+  const [organizationId, setOrganizationId] = useState(
+    day?.organizationId ?? defaultOrganizationId ?? '',
+  );
   const [date, setDate] = useState(day?.date ?? '');
   const [time, setTime] = useState(day?.time ?? '');
   const [place, setPlace] = useState(day?.place ?? '');
@@ -174,7 +198,11 @@ function ReviewDayDialog({ day, onClose }: { day: ReviewDay | null; onClose: () 
           {day === null && locals.length !== 1 ? (
             <Field label={t('organization')}>
               {(props) => (
-                <Select {...props} value={organizationId} onChange={(e) => setOrganizationId(e.target.value)}>
+                <Select
+                  {...props}
+                  value={organizationId}
+                  onChange={(e) => setOrganizationId(e.target.value)}
+                >
                   <option value="">{t('organization_placeholder')}</option>
                   {locals.map((org) => (
                     <option key={org.id} value={org.id}>
@@ -191,15 +219,37 @@ function ReviewDayDialog({ day, onClose }: { day: ReviewDay | null; onClose: () 
             </Field>
             <Field label={t('time')}>
               {(props) => (
-                <Input {...props} type="time" className="font-mono" value={time} onChange={(e) => setTime(e.target.value)} />
+                <Input
+                  {...props}
+                  type="time"
+                  className="font-mono"
+                  value={time}
+                  onChange={(e) => setTime(e.target.value)}
+                />
               )}
             </Field>
           </div>
           <Field label={t('place')}>
-            {(props) => <Input {...props} required maxLength={200} value={place} onChange={(e) => setPlace(e.target.value)} />}
+            {(props) => (
+              <Input
+                {...props}
+                required
+                maxLength={200}
+                value={place}
+                onChange={(e) => setPlace(e.target.value)}
+              />
+            )}
           </Field>
           <Field label={t('notes')}>
-            {(props) => <Textarea {...props} rows={3} maxLength={2000} value={notes} onChange={(e) => setNotes(e.target.value)} />}
+            {(props) => (
+              <Textarea
+                {...props}
+                rows={3}
+                maxLength={2000}
+                value={notes}
+                onChange={(e) => setNotes(e.target.value)}
+              />
+            )}
           </Field>
           <DialogFooter>
             <Button type="button" variant="outline" onClick={onClose}>
@@ -233,7 +283,9 @@ function AssignDialog({ day, onClose }: { day: ReviewDay; onClose: () => void })
       return next;
     });
 
-  const suggested = (followups.data?.items ?? []).filter((p) => p.nextStep?.createdFrom === 'discharge');
+  const suggested = (followups.data?.items ?? []).filter(
+    (p) => p.nextStep?.createdFrom === 'discharge',
+  );
   const shown = q.trim().length >= 2 ? (search.data?.items ?? []) : suggested;
   // Chosen patients stay visible even when the current list no longer includes them.
   const rows = [...selected.values(), ...shown.filter((p) => !selected.has(p.id))];
@@ -258,12 +310,17 @@ function AssignDialog({ day, onClose }: { day: ReviewDay; onClose: () => void })
         </p>
         <ul className="max-h-72 overflow-y-auto">
           {rows.length === 0 ? (
-            <li className="py-6 text-center text-sm text-muted-foreground">{t('no_patients_found')}</li>
+            <li className="py-6 text-center text-sm text-muted-foreground">
+              {t('no_patients_found')}
+            </li>
           ) : null}
           {rows.map((p) => (
             <li key={p.id}>
               <label className="flex min-h-11 cursor-pointer items-center gap-3 rounded-md px-2 hover:bg-muted">
-                <Checkbox checked={selected.has(p.id)} onCheckedChange={(value) => toggle(p, value === true)} />
+                <Checkbox
+                  checked={selected.has(p.id)}
+                  onCheckedChange={(value) => toggle(p, value === true)}
+                />
                 <span className="flex-1 text-sm">
                   {p.displayName} <span className="text-muted-foreground">{ageText(p)}</span>
                 </span>
@@ -278,7 +335,9 @@ function AssignDialog({ day, onClose }: { day: ReviewDay; onClose: () => void })
           </Button>
           <Button
             disabled={put.isPending}
-            onClick={() => put.mutate({ id: day.id, patientIds: [...selected.keys()] }, { onSuccess: onClose })}
+            onClick={() =>
+              put.mutate({ id: day.id, patientIds: [...selected.keys()] }, { onSuccess: onClose })
+            }
           >
             {t('save')}
           </Button>

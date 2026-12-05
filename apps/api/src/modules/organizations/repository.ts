@@ -42,7 +42,10 @@ export function toOrganization(row: OrganizationRow, linked: string[]): Organiza
   };
 }
 
-export async function listOrganizations(db: Db, ids: readonly string[] | null): Promise<OrganizationRow[]> {
+export async function listOrganizations(
+  db: Db,
+  ids: readonly string[] | null,
+): Promise<OrganizationRow[]> {
   const query = db.select().from(organizations);
   if (ids === null) return query.orderBy(asc(organizations.name));
   if (ids.length === 0) return [];
@@ -54,7 +57,10 @@ export async function findOrganization(db: Db, id: string): Promise<Organization
   return row ?? null;
 }
 
-export async function findOrganizationByPrefix(db: Db, prefix: string): Promise<OrganizationRow | null> {
+export async function findOrganizationByPrefix(
+  db: Db,
+  prefix: string,
+): Promise<OrganizationRow | null> {
   const [row] = await db
     .select()
     .from(organizations)
@@ -102,17 +108,24 @@ export async function linksOf(db: Db, ids: string[]): Promise<Map<string, string
 }
 
 /** Replaces the links of `org` (`local` → its partners; `partner` → its locals). */
-export async function replaceLinks(db: Db, org: OrganizationRow, otherIds: string[]): Promise<void> {
-  const column = org.kind === 'local' ? organizationLinks.localOrgId : organizationLinks.partnerOrgId;
+export async function replaceLinks(
+  db: Db,
+  org: OrganizationRow,
+  otherIds: string[],
+): Promise<void> {
+  const column =
+    org.kind === 'local' ? organizationLinks.localOrgId : organizationLinks.partnerOrgId;
   await db.delete(organizationLinks).where(eq(column, org.id));
   if (otherIds.length === 0) return;
-  await db.insert(organizationLinks).values(
-    otherIds.map((other) =>
-      org.kind === 'local'
-        ? { localOrgId: org.id, partnerOrgId: other }
-        : { localOrgId: other, partnerOrgId: org.id },
-    ),
-  );
+  await db
+    .insert(organizationLinks)
+    .values(
+      otherIds.map((other) =>
+        org.kind === 'local'
+          ? { localOrgId: org.id, partnerOrgId: other }
+          : { localOrgId: other, partnerOrgId: org.id },
+      ),
+    );
 }
 
 export async function listMembers(db: Db, organizationId: string): Promise<OrganizationMember[]> {
@@ -176,7 +189,10 @@ export async function memberOrganizationIds(db: Db, userId: string): Promise<str
 export async function specialtiesOf(db: Db, userIds: string[]): Promise<Map<string, string[]>> {
   const map = new Map<string, string[]>(userIds.map((id) => [id, []]));
   if (userIds.length === 0) return map;
-  const rows = await db.select().from(userSpecialties).where(inArray(userSpecialties.userId, userIds));
+  const rows = await db
+    .select()
+    .from(userSpecialties)
+    .where(inArray(userSpecialties.userId, userIds));
   for (const row of rows) map.get(row.userId)?.push(row.specialtyCode);
   for (const list of map.values()) list.sort();
   return map;
@@ -185,7 +201,9 @@ export async function specialtiesOf(db: Db, userIds: string[]): Promise<Map<stri
 export async function replaceSpecialties(db: Db, userId: string, codes: string[]): Promise<void> {
   await db.delete(userSpecialties).where(eq(userSpecialties.userId, userId));
   if (codes.length > 0) {
-    await db.insert(userSpecialties).values(codes.map((specialtyCode) => ({ userId, specialtyCode })));
+    await db
+      .insert(userSpecialties)
+      .values(codes.map((specialtyCode) => ({ userId, specialtyCode })));
   }
 }
 
@@ -220,7 +238,10 @@ export async function listCatalog(
       and(
         eq(catalogEntries.catalog, catalog),
         organizationId
-          ? or(isNull(catalogEntries.organizationId), eq(catalogEntries.organizationId, organizationId))
+          ? or(
+              isNull(catalogEntries.organizationId),
+              eq(catalogEntries.organizationId, organizationId),
+            )
           : isNull(catalogEntries.organizationId),
       ),
     )
@@ -323,7 +344,9 @@ export async function searchIcd10(db: Db, q: string, limit: number): Promise<Icd
   const rows = await db
     .select()
     .from(icd10Codes)
-    .where(term ? or(like(icd10Codes.code, codeLike), textMatch) : eq(icd10Codes.programSubset, true))
+    .where(
+      term ? or(like(icd10Codes.code, codeLike), textMatch) : eq(icd10Codes.programSubset, true),
+    )
     .orderBy(sql`case when ${icd10Codes.programSubset} then 0 else 1 end`, asc(icd10Codes.code))
     .limit(limit);
   return rows.map(toIcd10);

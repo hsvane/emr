@@ -11,7 +11,14 @@ export type PatientSummary = components['schemas']['PatientSummary'];
 export type { SavedList, SavedListBody, CreatePatientBody } from '@mjolnir/schemas';
 
 /** The filter keys sent to `GET /v1/patients` and, identically, to the WhatsApp page. */
-export const FILTER_KEYS = ['list', 'q', 'organizationId', 'specialty', 'ageGroup', 'roundId'] as const;
+export const FILTER_KEYS = [
+  'list',
+  'q',
+  'organizationId',
+  'specialty',
+  'ageGroup',
+  'roundId',
+] as const;
 export type FilterKey = (typeof FILTER_KEYS)[number];
 export type PatientFilters = Partial<Record<FilterKey, string>>;
 
@@ -83,8 +90,7 @@ export function roundsQuery(organizationId?: string) {
 
 export const patientsApi = {
   create: (body: CreatePatientBody) => request(api.POST('/v1/patients', { body })),
-  saveList: (body: SavedListBody) =>
-    request(api.POST('/v1/saved-lists', { body })),
+  saveList: (body: SavedListBody) => request(api.POST('/v1/saved-lists', { body })),
   deleteList: (id: string) =>
     request(api.DELETE('/v1/saved-lists/{id}', { params: { path: { id } } })),
 };

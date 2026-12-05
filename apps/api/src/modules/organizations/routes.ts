@@ -34,7 +34,11 @@ const organizationsRoutes: FastifyPluginAsyncTypebox = async (app) => {
     '/v1/me/emr',
     {
       config: { session: true },
-      schema: { tags, summary: 'Organizations in scope and own specialties', response: { 200: EmrMe, ...errorResponses } },
+      schema: {
+        tags,
+        summary: 'Organizations in scope and own specialties',
+        response: { 200: EmrMe, ...errorResponses },
+      },
     },
     async (request) => service.me(request),
   );
@@ -43,7 +47,11 @@ const organizationsRoutes: FastifyPluginAsyncTypebox = async (app) => {
     '/v1/organizations',
     {
       config: { permission: 'patients.read' },
-      schema: { tags, summary: 'Organizations in scope', response: { 200: Type.Array(ref(Organization)), ...errorResponses } },
+      schema: {
+        tags,
+        summary: 'Organizations in scope',
+        response: { 200: Type.Array(ref(Organization)), ...errorResponses },
+      },
     },
     async (request) => service.list(request),
   );
@@ -52,7 +60,12 @@ const organizationsRoutes: FastifyPluginAsyncTypebox = async (app) => {
     '/v1/organizations/:id',
     {
       config: { permission: 'patients.read' },
-      schema: { tags, summary: 'Get an organization', params: IdParams, response: { 200: ref(Organization), ...errorResponses } },
+      schema: {
+        tags,
+        summary: 'Get an organization',
+        params: IdParams,
+        response: { 200: ref(Organization), ...errorResponses },
+      },
     },
     async (request) => service.get(request, request.params.id),
   );
@@ -61,7 +74,12 @@ const organizationsRoutes: FastifyPluginAsyncTypebox = async (app) => {
     '/v1/organizations',
     {
       config: { permission: 'organizations.manage' },
-      schema: { tags, summary: 'Create an organization', body: OrganizationBody, response: { 201: ref(Organization), ...errorResponses } },
+      schema: {
+        tags,
+        summary: 'Create an organization',
+        body: OrganizationBody,
+        response: { 201: ref(Organization), ...errorResponses },
+      },
     },
     async (request, reply) => reply.code(201).send(await service.create(request, request.body)),
   );
@@ -114,7 +132,12 @@ const organizationsRoutes: FastifyPluginAsyncTypebox = async (app) => {
     '/v1/organizations/:id/members/:userId',
     {
       config: { permission: 'organizations.manage' },
-      schema: { tags, summary: 'Add a member', params: MemberParams, response: { 204: NoContent, ...errorResponses } },
+      schema: {
+        tags,
+        summary: 'Add a member',
+        params: MemberParams,
+        response: { 204: NoContent, ...errorResponses },
+      },
     },
     async (request, reply) => {
       await service.putMember(request, request.params.id, request.params.userId);
@@ -126,7 +149,12 @@ const organizationsRoutes: FastifyPluginAsyncTypebox = async (app) => {
     '/v1/organizations/:id/members/:userId',
     {
       config: { permission: 'organizations.manage' },
-      schema: { tags, summary: 'Remove a member', params: MemberParams, response: { 204: NoContent, ...errorResponses } },
+      schema: {
+        tags,
+        summary: 'Remove a member',
+        params: MemberParams,
+        response: { 204: NoContent, ...errorResponses },
+      },
     },
     async (request, reply) => {
       await service.deleteMember(request, request.params.id, request.params.userId);
@@ -138,7 +166,12 @@ const organizationsRoutes: FastifyPluginAsyncTypebox = async (app) => {
     '/v1/users/:id/specialties',
     {
       config: { permission: 'users.read' },
-      schema: { tags, summary: 'Specialties of a user', params: IdParams, response: { 200: SpecialtiesBody, ...errorResponses } },
+      schema: {
+        tags,
+        summary: 'Specialties of a user',
+        params: IdParams,
+        response: { 200: SpecialtiesBody, ...errorResponses },
+      },
     },
     async (request) => ({ specialties: await service.getSpecialties(request, request.params.id) }),
   );
@@ -156,7 +189,11 @@ const organizationsRoutes: FastifyPluginAsyncTypebox = async (app) => {
       },
     },
     async (request) => ({
-      specialties: await service.setSpecialties(request, request.params.id, request.body.specialties),
+      specialties: await service.setSpecialties(
+        request,
+        request.params.id,
+        request.body.specialties,
+      ),
     }),
   );
 
@@ -172,7 +209,8 @@ const organizationsRoutes: FastifyPluginAsyncTypebox = async (app) => {
         response: { 200: Type.Array(ref(CatalogEntry)), ...errorResponses },
       },
     },
-    async (request) => service.catalog(request, request.params.catalog, request.query.organizationId),
+    async (request) =>
+      service.catalog(request, request.params.catalog, request.query.organizationId),
   );
 
   app.post(
@@ -188,7 +226,9 @@ const organizationsRoutes: FastifyPluginAsyncTypebox = async (app) => {
       },
     },
     async (request, reply) =>
-      reply.code(201).send(await service.createEntry(request, request.params.catalog, request.body)),
+      reply
+        .code(201)
+        .send(await service.createEntry(request, request.params.catalog, request.body)),
   );
 
   app.patch(

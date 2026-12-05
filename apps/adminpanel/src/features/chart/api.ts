@@ -82,7 +82,8 @@ export function observationsQuery(id: string) {
 export function prescriptionsQuery(id: string) {
   return queryOptions({
     queryKey: chartKeys.prescriptions(id),
-    queryFn: () => request(api.GET('/v1/patients/{id}/prescriptions', { params: { path: { id } } })),
+    queryFn: () =>
+      request(api.GET('/v1/patients/{id}/prescriptions', { params: { path: { id } } })),
   });
 }
 
@@ -144,7 +145,10 @@ export function useAddPrescription(id: string) {
 export function useEndPrescription(id: string) {
   return useChartMutation(id, (rx: string) =>
     request(
-      api.PATCH('/v1/prescriptions/{id}', { params: { path: { id: rx } }, body: { status: 'ended' } }),
+      api.PATCH('/v1/prescriptions/{id}', {
+        params: { path: { id: rx } },
+        body: { status: 'ended' },
+      }),
     ),
   );
 }

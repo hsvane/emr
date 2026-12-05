@@ -210,9 +210,7 @@ export const routes: RouteObject[] = [
       {
         path: 'admin',
         handle: { page: '/admin' },
-        element: (
-          <AdminPage />
-        ),
+        element: <AdminPage />,
       },
       {
         path: 'admin/organizations',

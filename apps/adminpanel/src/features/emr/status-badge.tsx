@@ -22,11 +22,20 @@ const FLAG_CLASSES = {
   neutral: 'bg-[#e9edf0] text-[#3a4a56]',
 } as const;
 
-const pill = 'inline-flex items-center rounded-full px-2 py-0.5 text-xs font-semibold whitespace-nowrap';
+const pill =
+  'inline-flex items-center rounded-full px-2 py-0.5 text-xs font-semibold whitespace-nowrap';
 
-export function StatusBadge({ status, className }: { status: CandidacyStatus; className?: string }) {
+export function StatusBadge({
+  status,
+  className,
+}: {
+  status: CandidacyStatus;
+  className?: string;
+}) {
   const { t } = useTranslation();
-  return <span className={cn(pill, STATUS_CLASSES[status], className)}>{t(`emr_status.${status}`)}</span>;
+  return (
+    <span className={cn(pill, STATUS_CLASSES[status], className)}>{t(`emr_status.${status}`)}</span>
+  );
 }
 
 /** A small pill for flags (out of town, overdue) with caller-provided text. */

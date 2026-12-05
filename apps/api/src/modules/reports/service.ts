@@ -3,7 +3,19 @@
  * Not operated and held with their coded reasons, complications, and patients by candidacy.
  * Everything is restricted to the caller's organization scope; filters narrow it further.
  */
-import { and, count, eq, gte, inArray, isNotNull, isNull, lte, or, sql, type SQL } from 'drizzle-orm';
+import {
+  and,
+  count,
+  eq,
+  gte,
+  inArray,
+  isNotNull,
+  isNull,
+  lte,
+  or,
+  sql,
+  type SQL,
+} from 'drizzle-orm';
 
 import type { Db } from '@mjolnir/db';
 import {
@@ -28,12 +40,19 @@ const grouped = (rows: { code: string | null; n: number | string }[]) =>
     .map((row) => ({ code: row.code as string, count: Number(row.n) }))
     .sort((a, b) => b.count - a.count || a.code.localeCompare(b.code));
 
-async function roundIdsFor(ctx: RequestContext, scope: OrgScope, query: ReportQuery): Promise<string[]> {
+async function roundIdsFor(
+  ctx: RequestContext,
+  scope: OrgScope,
+  query: ReportQuery,
+): Promise<string[]> {
   if (query.roundId) return [(await roundInScope(ctx, query.roundId)).id];
   const conditions: (SQL | undefined)[] = [
     scope.all
       ? undefined
-      : or(scopeFilter(surgeryRounds.organizationId, scope), scopeFilter(surgeryRounds.partnerOrgId, scope)),
+      : or(
+          scopeFilter(surgeryRounds.organizationId, scope),
+          scopeFilter(surgeryRounds.partnerOrgId, scope),
+        ),
     query.from ? gte(surgeryRounds.surgeryStartDate, query.from) : undefined,
     query.to ? lte(surgeryRounds.surgeryStartDate, query.to) : undefined,
   ];
@@ -44,13 +63,17 @@ async function roundIdsFor(ctx: RequestContext, scope: OrgScope, query: ReportQu
   return rows.map((row) => row.id);
 }
 
-export async function programReport(ctx: RequestContext, query: ReportQuery): Promise<ProgramReport> {
+export async function programReport(
+  ctx: RequestContext,
+  query: ReportQuery,
+): Promise<ProgramReport> {
   const db: Db = ctx.db.read;
   const scope = narrowScope(await orgScope(ctx), query.organizationId);
   const roundIds = await roundIdsFor(ctx, scope, query);
   const inRounds = roundIds.length > 0;
   const roundCases = inRounds ? inArray(surgeryCases.roundId, roundIds) : sql`1 = 0`;
-  const caseFilter = (status: 'done' | 'not_operated') => and(roundCases, eq(surgeryCases.status, status));
+  const caseFilter = (status: 'done' | 'not_operated') =>
+    and(roundCases, eq(surgeryCases.status, status));
 
   const [seen] = inRounds
     ? await db
@@ -59,7 +82,10 @@ export async function programReport(ctx: RequestContext, query: ReportQuery): Pr
         .where(inArray(screeningVisits.roundId, roundIds))
     : [{ n: 0 }];
   const [operated] = await db.select({ n: count() }).from(surgeryCases).where(caseFilter('done'));
-  const [notOperated] = await db.select({ n: count() }).from(surgeryCases).where(caseFilter('not_operated'));
+  const [notOperated] = await db
+    .select({ n: count() })
+    .from(surgeryCases)
+    .where(caseFilter('not_operated'));
   const byProcedure = await db
     .select({ code: surgeryCaseProcedures.procedureCode, n: count() })
     .from(surgeryCaseProcedures)
@@ -79,7 +105,9 @@ export async function programReport(ctx: RequestContext, query: ReportQuery): Pr
         eq(candidacyEvents.status, 'on_hold'),
         scopeFilter(candidacyEvents.organizationId, scope),
         query.roundId ? eq(candidacyEvents.roundId, query.roundId) : undefined,
-        query.from ? gte(candidacyEvents.changedAt, new Date(`${query.from}T00:00:00Z`)) : undefined,
+        query.from
+          ? gte(candidacyEvents.changedAt, new Date(`${query.from}T00:00:00Z`))
+          : undefined,
         query.to ? lte(candidacyEvents.changedAt, new Date(`${query.to}T23:59:59Z`)) : undefined,
       ),
     )
@@ -110,7 +138,11 @@ export async function programReport(ctx: RequestContext, query: ReportQuery): Pr
     notOperatedByReason: grouped(notOperatedByReason),
     complications: complications
       .filter((row) => (row.text ?? '').trim() !== '')
-      .map((row) => ({ caseId: row.caseId, patientName: displayName(row), text: row.text as string })),
+      .map((row) => ({
+        caseId: row.caseId,
+        patientName: displayName(row),
+        text: row.text as string,
+      })),
     byStatus: byStatus.map((row) => ({ status: row.status, count: Number(row.n) })),
   };
 }

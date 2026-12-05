@@ -8,11 +8,7 @@ import { and, eq, isNull } from 'drizzle-orm';
 import type { Logger } from 'pino';
 
 import { newId } from '../ids.js';
-import {
-  catalogEntries,
-  organizationLinks,
-  organizations,
-} from '../schema/tenant/emr-orgs.js';
+import { catalogEntries, organizationLinks, organizations } from '../schema/tenant/emr-orgs.js';
 import {
   candidacyEvents,
   nextSteps,
@@ -62,7 +58,11 @@ const DEMO_PATIENTS: DemoPatient[] = [
       { relationshipCode: 'MTH', name: 'Rosa Mamani', phone: '+59170000001', guardian: true },
       { relationshipCode: 'FTH', name: 'Juan Choque', phone: '+59170000002', guardian: true },
     ],
-    nextStep: { what: 'Nutritional recovery follow-up', specialtyCode: 'general_nutrition', dueInDays: 21 },
+    nextStep: {
+      what: 'Nutritional recovery follow-up',
+      specialtyCode: 'general_nutrition',
+      dueInDays: 21,
+    },
   },
   {
     givenNames: 'Valentina',
@@ -74,8 +74,14 @@ const DEMO_PATIENTS: DemoPatient[] = [
     municipalityCode: 'BO-S-montero',
     cleft: { code: 'Q35.5', side: null },
     status: 'ready',
-    contacts: [{ relationshipCode: 'MTH', name: 'Carmen Flores', phone: '+59170000003', guardian: true }],
-    nextStep: { what: 'Palatoplasty — January 2027 mission', specialtyCode: 'surgery', dueInDays: 45 },
+    contacts: [
+      { relationshipCode: 'MTH', name: 'Carmen Flores', phone: '+59170000003', guardian: true },
+    ],
+    nextStep: {
+      what: 'Palatoplasty — January 2027 mission',
+      specialtyCode: 'surgery',
+      dueInDays: 45,
+    },
     round: 'preloaded',
   },
   {
@@ -89,7 +95,9 @@ const DEMO_PATIENTS: DemoPatient[] = [
     cleft: { code: 'Q37.5', side: 'left' },
     status: 'operated',
     support: { lodging: true, financial: true },
-    contacts: [{ relationshipCode: 'MTH', name: 'Teresa Cruz', phone: '+59170000004', guardian: true }],
+    contacts: [
+      { relationshipCode: 'MTH', name: 'Teresa Cruz', phone: '+59170000004', guardian: true },
+    ],
     nextStep: { what: 'Alveolar bone graft evaluation', specialtyCode: 'surgery', dueInDays: 60 },
   },
   {
@@ -104,7 +112,11 @@ const DEMO_PATIENTS: DemoPatient[] = [
     status: 'candidate',
     // "No phone" (SPEC §23): the guardian is recorded without one; a warning, never a block.
     contacts: [{ relationshipCode: 'MTH', name: 'Lucía Vargas', phone: null, guardian: true }],
-    nextStep: { what: 'Screening at the January 2027 mission', specialtyCode: 'surgery', dueInDays: 40 },
+    nextStep: {
+      what: 'Screening at the January 2027 mission',
+      specialtyCode: 'surgery',
+      dueInDays: 40,
+    },
     round: 'walk_in',
   },
 ];
@@ -114,7 +126,9 @@ function isoDay(date: Date): string {
 }
 
 function monthsAgo(months: number, now: Date): string {
-  const date = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - months, Math.min(now.getUTCDate(), 28)));
+  const date = new Date(
+    Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - months, Math.min(now.getUTCDate(), 28)),
+  );
   return isoDay(date);
 }
 
@@ -182,7 +196,9 @@ export async function seedEmrDemo(db: Db, log: Logger, now = new Date()): Promis
   const stations = await db
     .select()
     .from(catalogEntries)
-    .where(and(eq(catalogEntries.catalog, 'screening_station'), isNull(catalogEntries.organizationId)));
+    .where(
+      and(eq(catalogEntries.catalog, 'screening_station'), isNull(catalogEntries.organizationId)),
+    );
   if (stations.length > 0) {
     await db.insert(roundStations).values(
       stations
@@ -192,7 +208,10 @@ export async function seedEmrDemo(db: Db, log: Logger, now = new Date()): Promis
           roundId,
           code: row.code,
           labels: row.labels,
-          kind: (row.meta as { kind?: string } | null)?.kind === 'optional' ? ('optional' as const) : ('required' as const),
+          kind:
+            (row.meta as { kind?: string } | null)?.kind === 'optional'
+              ? ('optional' as const)
+              : ('required' as const),
           active: true,
           sort,
           isCustom: false,

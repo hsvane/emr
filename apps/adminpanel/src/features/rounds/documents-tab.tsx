@@ -37,7 +37,11 @@ export function DocumentsTab({ round }: { round: Round }) {
     mutationFn: async (files: File[]) => {
       for (const file of files) {
         const record = await uploadFile(file);
-        await roundsApi.addDocument(round.id, { fileId: record.id, categoryCode: chosen, title: file.name });
+        await roundsApi.addDocument(round.id, {
+          fileId: record.id,
+          categoryCode: chosen,
+          title: file.name,
+        });
       }
     },
     onSettled: refresh,
@@ -62,7 +66,9 @@ export function DocumentsTab({ round }: { round: Round }) {
   const chip = (active: boolean) =>
     cn(
       'min-h-11 rounded-full border px-3 text-sm',
-      active ? 'border-primary bg-primary/10 text-primary' : 'text-muted-foreground hover:text-foreground',
+      active
+        ? 'border-primary bg-primary/10 text-primary'
+        : 'text-muted-foreground hover:text-foreground',
     );
 
   return (
@@ -88,7 +94,12 @@ export function DocumentsTab({ round }: { round: Round }) {
         >
           <Field label={t('documents.category')} className="w-56">
             {(props) => (
-              <Select {...props} className="min-h-11" value={chosen} onChange={(event) => setCategory(event.target.value)}>
+              <Select
+                {...props}
+                className="min-h-11"
+                value={chosen}
+                onChange={(event) => setCategory(event.target.value)}
+              >
                 {activeEntries(categories.data).map((entry) => (
                   <option key={entry.code} value={entry.code}>
                     {labelOf(entry.labels, i18n.language, entry.code)}
@@ -108,14 +119,23 @@ export function DocumentsTab({ round }: { round: Round }) {
               event.target.value = '';
             }}
           />
-          <Button className="min-h-11" disabled={upload.isPending || !chosen} onClick={() => input.current?.click()}>
+          <Button
+            className="min-h-11"
+            disabled={upload.isPending || !chosen}
+            onClick={() => input.current?.click()}
+          >
             {upload.isPending ? t('documents.uploading') : t('documents.upload')}
           </Button>
           <p className="text-xs text-muted-foreground">{t('documents.drop')}</p>
         </div>
       ) : null}
       <div className="flex flex-wrap gap-2">
-        <button type="button" className={chip(filter === null)} aria-pressed={filter === null} onClick={() => setFilter(null)}>
+        <button
+          type="button"
+          className={chip(filter === null)}
+          aria-pressed={filter === null}
+          onClick={() => setFilter(null)}
+        >
           {t('documents.all')} · {all.length}
         </button>
         {[...counts.entries()].map(([code, count]) => (
@@ -144,7 +164,8 @@ export function DocumentsTab({ round }: { round: Round }) {
               <p className="truncate text-sm font-medium">{doc.title}</p>
               <p className="truncate text-xs text-muted-foreground">
                 {categoryName(doc.categoryCode)} · {formatters.bytes(doc.size)}
-                {doc.uploadedByName ? ` · ${doc.uploadedByName}` : ''} · {formatters.date(doc.createdAt)}
+                {doc.uploadedByName ? ` · ${doc.uploadedByName}` : ''} ·{' '}
+                {formatters.date(doc.createdAt)}
               </p>
             </div>
             {doc.url ? (
@@ -160,7 +181,9 @@ export function DocumentsTab({ round }: { round: Round }) {
                 size="icon"
                 aria-label={t('documents.delete_named', { name: doc.title })}
                 onClick={async () => {
-                  if (await confirm({ title: t('documents.delete_title'), description: doc.title })) {
+                  if (
+                    await confirm({ title: t('documents.delete_title'), description: doc.title })
+                  ) {
                     remove.mutate(doc.id);
                   }
                 }}

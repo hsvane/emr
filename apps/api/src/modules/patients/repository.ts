@@ -3,7 +3,23 @@
  * external providers and saved lists (plan/15). Queries never cross the org scope: list
  * functions take the scope filter, single-row functions are called after `patientInScope`.
  */
-import { and, asc, desc, eq, gte, inArray, isNotNull, isNull, like, lt, lte, ne, or, sql, type SQL } from 'drizzle-orm';
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  gte,
+  inArray,
+  isNotNull,
+  isNull,
+  like,
+  lt,
+  lte,
+  ne,
+  or,
+  sql,
+  type SQL,
+} from 'drizzle-orm';
 
 import { newId, type Db } from '@mjolnir/db';
 import {
@@ -50,11 +66,17 @@ export function fullFamily(father: string, mother: string | null | undefined): s
   return [father, mother].filter((part) => part && part.trim()).join(' ');
 }
 
-export function isOutOfTown(row: Pick<PatientRow, 'municipalityCode'>, cityCode: string | null): boolean {
+export function isOutOfTown(
+  row: Pick<PatientRow, 'municipalityCode'>,
+  cityCode: string | null,
+): boolean {
   return Boolean(row.municipalityCode && cityCode && row.municipalityCode !== cityCode);
 }
 
-export function toPatient(row: PatientRow, extras: { photoUrl: string | null; outOfTown: boolean; on: string }): Patient {
+export function toPatient(
+  row: PatientRow,
+  extras: { photoUrl: string | null; outOfTown: boolean; on: string },
+): Patient {
   const age = ageOn(row.birthDate, extras.on);
   return {
     id: row.id,
@@ -87,7 +109,11 @@ export function toPatient(row: PatientRow, extras: { photoUrl: string | null; ou
     neighborhoodReference: row.neighborhoodReference,
     postalCode: row.postalCode,
     outOfTown: extras.outOfTown,
-    support: { lodging: row.needsLodging, transport: row.needsTransport, financial: row.needsFinancial },
+    support: {
+      lodging: row.needsLodging,
+      transport: row.needsTransport,
+      financial: row.needsFinancial,
+    },
     supportNotes: row.supportNotes,
     candidacyStatus: row.candidacyStatus,
     holdReasonCode: row.holdReasonCode,
@@ -172,11 +198,20 @@ function ageGroupFilter(group: AgeGroup, on: string): SQL {
     case 'newborn':
       return gte(patients.birthDate, daysBefore(on, 28));
     case 'infant':
-      return and(gte(patients.birthDate, daysBefore(on, 364)), lt(patients.birthDate, daysBefore(on, 28))) as SQL;
+      return and(
+        gte(patients.birthDate, daysBefore(on, 364)),
+        lt(patients.birthDate, daysBefore(on, 28)),
+      ) as SQL;
     case 'child':
-      return and(lte(patients.birthDate, yearsBefore(on, 1)), sql`${patients.birthDate} > ${yearsBefore(on, 12)}`) as SQL;
+      return and(
+        lte(patients.birthDate, yearsBefore(on, 1)),
+        sql`${patients.birthDate} > ${yearsBefore(on, 12)}`,
+      ) as SQL;
     case 'adolescent':
-      return and(lte(patients.birthDate, yearsBefore(on, 12)), sql`${patients.birthDate} > ${yearsBefore(on, 18)}`) as SQL;
+      return and(
+        lte(patients.birthDate, yearsBefore(on, 12)),
+        sql`${patients.birthDate} > ${yearsBefore(on, 18)}`,
+      ) as SQL;
     case 'adult':
       return lte(patients.birthDate, yearsBefore(on, 18));
   }
@@ -193,7 +228,10 @@ function listCondition(list: string, on: string): SQL | undefined {
     case 'active':
       return undefined;
     case 'minors_ready':
-      return and(eq(patients.candidacyStatus, 'ready'), sql`${patients.birthDate} > ${yearsBefore(on, 18)}`);
+      return and(
+        eq(patients.candidacyStatus, 'ready'),
+        sql`${patients.birthDate} > ${yearsBefore(on, 18)}`,
+      );
     case 'on_hold':
       return eq(patients.candidacyStatus, 'on_hold');
     case 'next_step_overdue':
@@ -211,7 +249,11 @@ function listCondition(list: string, on: string): SQL | undefined {
         ne(patients.municipalityCode, organizations.cityMunicipalityCode),
       );
     case 'needs_support':
-      return or(eq(patients.needsLodging, true), eq(patients.needsTransport, true), eq(patients.needsFinancial, true));
+      return or(
+        eq(patients.needsLodging, true),
+        eq(patients.needsTransport, true),
+        eq(patients.needsFinancial, true),
+      );
     default:
       return sql`1 = 0`;
   }
@@ -277,7 +319,12 @@ export async function summarize(
     db
       .select()
       .from(patientConditions)
-      .where(and(inArray(patientConditions.patientId, ids), eq(patientConditions.isCleftDiagnosis, true))),
+      .where(
+        and(
+          inArray(patientConditions.patientId, ids),
+          eq(patientConditions.isCleftDiagnosis, true),
+        ),
+      ),
     db
       .select({ step: nextSteps, assignee: users.name })
       .from(nextSteps)
@@ -305,10 +352,13 @@ export async function summarize(
       .where(and(inArray(nextSteps.patientId, ids), eq(nextSteps.status, 'done')))
       .orderBy(desc(nextSteps.doneAt)),
   ]);
-  const first = <T extends { patientId: string }>(list: T[], id: string) => list.find((item) => item.patientId === id);
+  const first = <T extends { patientId: string }>(list: T[], id: string) =>
+    list.find((item) => item.patientId === id);
   return rows.map((row) => {
     const age = ageOn(row.birthDate, options.on);
-    const cleft = conditions.find((c) => c.patientId === row.id && c.status !== 'resolved') ?? first(conditions, row.id);
+    const cleft =
+      conditions.find((c) => c.patientId === row.id && c.status !== 'resolved') ??
+      first(conditions, row.id);
     const step = steps.find((s) => s.step.patientId === row.id);
     const guardian = contacts.find((c) => c.patientId === row.id);
     const note = first(notes, row.id);
@@ -337,8 +387,14 @@ export async function summarize(
       lastDone,
       municipalityCode: row.municipalityCode,
       outOfTown: isOutOfTown(row, city),
-      support: { lodging: row.needsLodging, transport: row.needsTransport, financial: row.needsFinancial },
-      guardian: guardian ? { name: guardian.name, phone: guardian.phone, whatsapp: guardian.whatsapp } : null,
+      support: {
+        lodging: row.needsLodging,
+        transport: row.needsTransport,
+        financial: row.needsFinancial,
+      },
+      guardian: guardian
+        ? { name: guardian.name, phone: guardian.phone, whatsapp: guardian.whatsapp }
+        : null,
       photoUrl: row.photoFileId ? (options.photoUrls.get(row.photoFileId) ?? null) : null,
     };
   });
@@ -388,7 +444,9 @@ export async function nextStepsOf(db: Db, patientId: string, status?: NextStepRo
     .select({ step: nextSteps, assignee: users.name })
     .from(nextSteps)
     .leftJoin(users, eq(users.id, nextSteps.assigneeUserId))
-    .where(and(eq(nextSteps.patientId, patientId), status ? eq(nextSteps.status, status) : undefined))
+    .where(
+      and(eq(nextSteps.patientId, patientId), status ? eq(nextSteps.status, status) : undefined),
+    )
     .orderBy(desc(nextSteps.createdAt));
 }
 
@@ -407,7 +465,10 @@ export async function findNextStep(db: Db, id: string): Promise<NextStepRow | nu
 
 export async function insertNextStep(
   db: Db,
-  values: Omit<NextStepRow, 'id' | 'createdAt' | 'updatedAt' | 'doneAt' | 'doneBy' | 'doneNote' | 'status'>,
+  values: Omit<
+    NextStepRow,
+    'id' | 'createdAt' | 'updatedAt' | 'doneAt' | 'doneBy' | 'doneNote' | 'status'
+  >,
 ): Promise<NextStepRow> {
   const now = new Date();
   const row: NextStepRow = {
@@ -438,7 +499,11 @@ export async function providersOf(db: Db, scope: SQL | undefined) {
 }
 
 export async function findProvider(db: Db, id: string) {
-  const [row] = await db.select().from(externalProviders).where(eq(externalProviders.id, id)).limit(1);
+  const [row] = await db
+    .select()
+    .from(externalProviders)
+    .where(eq(externalProviders.id, id))
+    .limit(1);
   return row ?? null;
 }
 
@@ -447,7 +512,12 @@ export async function savedListsOf(db: Db, scope: SQL | undefined, userId: strin
     .select()
     .from(savedLists)
     .where(
-      and(scope, userId ? or(isNull(savedLists.ownerUserId), eq(savedLists.ownerUserId, userId)) : isNull(savedLists.ownerUserId)),
+      and(
+        scope,
+        userId
+          ? or(isNull(savedLists.ownerUserId), eq(savedLists.ownerUserId, userId))
+          : isNull(savedLists.ownerUserId),
+      ),
     )
     .orderBy(asc(savedLists.sort), asc(savedLists.name));
 }

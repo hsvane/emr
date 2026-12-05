@@ -19,9 +19,22 @@ import {
 import { Input, Select } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
 import { useAuth } from '@/features/auth/session';
-import { activeEntries, catalogQuery, emrKeys, labelOf, organizationsQuery } from '@/features/emr/api';
+import {
+  activeEntries,
+  catalogQuery,
+  emrKeys,
+  labelOf,
+  organizationsQuery,
+} from '@/features/emr/api';
 
 import {
   adminApi,
@@ -95,16 +108,22 @@ export function OrganizationsPage() {
                       </TableHeader>
                       <TableBody>
                         {rows.map((org) => (
-                          <TableRow key={org.id} data-state={org.id === selectedId ? 'selected' : undefined}>
+                          <TableRow
+                            key={org.id}
+                            data-state={org.id === selectedId ? 'selected' : undefined}
+                          >
                             <TableCell className="font-medium">
                               {org.name}{' '}
-                              {org.active ? null : <Badge variant="outline">{t('common.inactive')}</Badge>}
+                              {org.active ? null : (
+                                <Badge variant="outline">{t('common.inactive')}</Badge>
+                              )}
                             </TableCell>
                             <TableCell className="font-mono">{org.mrnPrefix}</TableCell>
                             <TableCell>{org.country}</TableCell>
                             <TableCell>
-                              {org.linkedOrganizationIds.map((id) => byId.get(id)?.name ?? id).join(', ') ||
-                                '—'}
+                              {org.linkedOrganizationIds
+                                .map((id) => byId.get(id)?.name ?? id)
+                                .join(', ') || '—'}
                             </TableCell>
                             <TableCell className="space-x-2 text-right">
                               <Button
@@ -115,7 +134,11 @@ export function OrganizationsPage() {
                                 {t('organizations.manage_members')}
                               </Button>
                               {canManage ? (
-                                <Button variant="outline" className="min-h-11" onClick={() => setEditing(org)}>
+                                <Button
+                                  variant="outline"
+                                  className="min-h-11"
+                                  onClick={() => setEditing(org)}
+                                >
                                   {t('common.edit')}
                                 </Button>
                               ) : null}
@@ -198,7 +221,8 @@ function OrganizationDialog({
     event.preventDefault();
     const next: Record<string, string> = {};
     if (!values.name.trim()) next.name = t('common.required');
-    if (!/^[A-Z0-9]{2,8}$/.test(values.mrnPrefix)) next.mrnPrefix = t('organizations.mrn_prefix_format');
+    if (!/^[A-Z0-9]{2,8}$/.test(values.mrnPrefix))
+      next.mrnPrefix = t('organizations.mrn_prefix_format');
     if (!/^[A-Z]{2}$/.test(values.country)) next.country = t('organizations.country_format');
     if (!values.timezone.trim()) next.timezone = t('common.required');
     setErrors(next);
@@ -211,14 +235,21 @@ function OrganizationDialog({
     <Dialog open onOpenChange={(open) => (open ? null : onClose())}>
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-xl">
         <DialogHeader>
-          <DialogTitle>{organization ? t('organizations.edit') : t('organizations.new')}</DialogTitle>
+          <DialogTitle>
+            {organization ? t('organizations.edit') : t('organizations.new')}
+          </DialogTitle>
           <DialogDescription>{t('organizations.form_description')}</DialogDescription>
         </DialogHeader>
         <form onSubmit={submit} className="space-y-4">
           <ErrorAlert error={save.error} />
           <Field label={t('organizations.name')} error={errors.name}>
             {(props) => (
-              <Input {...props} value={values.name} maxLength={200} onChange={(e) => set('name', e.target.value)} />
+              <Input
+                {...props}
+                value={values.name}
+                maxLength={200}
+                onChange={(e) => set('name', e.target.value)}
+              />
             )}
           </Field>
           <div className="grid gap-4 sm:grid-cols-2">
@@ -253,7 +284,11 @@ function OrganizationDialog({
                 />
               )}
             </Field>
-            <Field label={t('organizations.country')} error={errors.country} hint={t('organizations.country_hint')}>
+            <Field
+              label={t('organizations.country')}
+              error={errors.country}
+              hint={t('organizations.country_hint')}
+            >
               {(props) => (
                 <Input
                   {...props}
@@ -280,7 +315,11 @@ function OrganizationDialog({
                 </Select>
               )}
             </Field>
-            <Field label={t('organizations.timezone')} error={errors.timezone} hint={t('organizations.timezone_hint')}>
+            <Field
+              label={t('organizations.timezone')}
+              error={errors.timezone}
+              hint={t('organizations.timezone_hint')}
+            >
               {(props) => (
                 <Input
                   {...props}
@@ -292,7 +331,11 @@ function OrganizationDialog({
             </Field>
             <Field label={t('organizations.default_locale')}>
               {(props) => (
-                <Select {...props} value={values.defaultLocale} onChange={(e) => set('defaultLocale', e.target.value)}>
+                <Select
+                  {...props}
+                  value={values.defaultLocale}
+                  onChange={(e) => set('defaultLocale', e.target.value)}
+                >
                   <option value="en">English</option>
                   <option value="es">Español</option>
                 </Select>
@@ -309,7 +352,9 @@ function OrganizationDialog({
           </div>
           <fieldset className="space-y-2">
             <legend className="text-sm font-medium">
-              {values.kind === 'partner' ? t('organizations.links_partner') : t('organizations.links_local')}
+              {values.kind === 'partner'
+                ? t('organizations.links_partner')
+                : t('organizations.links_local')}
             </legend>
             {candidates.length === 0 ? (
               <p className="text-muted-foreground text-sm">{t('organizations.none')}</p>
@@ -321,7 +366,9 @@ function OrganizationDialog({
                     checked={links.includes(org.id)}
                     onCheckedChange={(next) =>
                       setLinks((current) =>
-                        next === true ? [...current, org.id] : current.filter((id) => id !== org.id),
+                        next === true
+                          ? [...current, org.id]
+                          : current.filter((id) => id !== org.id),
                       )
                     }
                   />
@@ -360,7 +407,8 @@ function Members({ organization, canManage }: { organization: Organization; canM
     return entry ? labelOf(entry.labels, i18n.language, code) : code;
   };
 
-  const refresh = () => queryClient.invalidateQueries({ queryKey: membersQuery(organization.id).queryKey });
+  const refresh = () =>
+    queryClient.invalidateQueries({ queryKey: membersQuery(organization.id).queryKey });
   const add = useMutation({
     mutationFn: (userId: string) => adminApi.addMember(organization.id, userId),
     onSuccess: refresh,
@@ -436,7 +484,9 @@ function Members({ organization, canManage }: { organization: Organization; canM
         {canManage ? (
           <div className="space-y-2">
             <Field label={t('organizations.add_member')} hint={t('organizations.add_member_hint')}>
-              {(props) => <Input {...props} type="search" value={q} onChange={(e) => setQ(e.target.value)} />}
+              {(props) => (
+                <Input {...props} type="search" value={q} onChange={(e) => setQ(e.target.value)} />
+              )}
             </Field>
             <ul className="divide-y rounded-md border">
               {candidates.map((user) => (
@@ -445,7 +495,11 @@ function Members({ organization, canManage }: { organization: Organization; canM
                     <span className="font-medium">{user.name || user.email}</span>{' '}
                     <span className="text-muted-foreground text-xs">{user.email}</span>
                   </span>
-                  <Button className="min-h-11" disabled={add.isPending} onClick={() => add.mutate(user.id)}>
+                  <Button
+                    className="min-h-11"
+                    disabled={add.isPending}
+                    onClick={() => add.mutate(user.id)}
+                  >
                     {t('organizations.add')}
                   </Button>
                 </li>

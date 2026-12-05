@@ -121,7 +121,10 @@ function RoundFields({ round, editable }: { round: Round; editable: boolean }) {
         <CardDescription>{t('setup.round_hint')}</CardDescription>
       </CardHeader>
       <CardContent>
-        <form onSubmit={form.handleSubmit((v) => save.mutate(v))} className="grid gap-4 sm:grid-cols-2">
+        <form
+          onSubmit={form.handleSubmit((v) => save.mutate(v))}
+          className="grid gap-4 sm:grid-cols-2"
+        >
           <div className="sm:col-span-2">
             <ErrorAlert error={save.error} />
             {save.isSuccess && !form.formState.isDirty ? (
@@ -132,17 +135,32 @@ function RoundFields({ round, editable }: { round: Round; editable: boolean }) {
           </div>
           <Field label={t('fields.name')} error={errors.name?.message}>
             {(props) => (
-              <Input {...props} disabled={!editable} className="min-h-11" {...form.register('name', { required })} />
+              <Input
+                {...props}
+                disabled={!editable}
+                className="min-h-11"
+                {...form.register('name', { required })}
+              />
             )}
           </Field>
           <Field label={t('fields.hospital')} error={errors.hospital?.message}>
             {(props) => (
-              <Input {...props} disabled={!editable} className="min-h-11" {...form.register('hospital', { required })} />
+              <Input
+                {...props}
+                disabled={!editable}
+                className="min-h-11"
+                {...form.register('hospital', { required })}
+              />
             )}
           </Field>
           <Field label={t('fields.status')}>
             {(props) => (
-              <Select {...props} disabled={!editable} className="min-h-11" {...form.register('status')}>
+              <Select
+                {...props}
+                disabled={!editable}
+                className="min-h-11"
+                {...form.register('status')}
+              >
                 {(['planning', 'active', 'closed'] as const).map((s) => (
                   <option key={s} value={s}>
                     {t(`statuses.${s}`)}
@@ -176,7 +194,13 @@ function RoundFields({ round, editable }: { round: Round; editable: boolean }) {
                 name="surgeryStartDate"
                 rules={{ required }}
                 render={({ field }) => (
-                  <DatePicker {...props} mode="date" disabled={!editable} value={field.value} onChange={field.onChange} />
+                  <DatePicker
+                    {...props}
+                    mode="date"
+                    disabled={!editable}
+                    value={field.value}
+                    onChange={field.onChange}
+                  />
                 )}
               />
             )}
@@ -188,7 +212,13 @@ function RoundFields({ round, editable }: { round: Round; editable: boolean }) {
                 name="surgeryEndDate"
                 rules={{ required }}
                 render={({ field }) => (
-                  <DatePicker {...props} mode="date" disabled={!editable} value={field.value} onChange={field.onChange} />
+                  <DatePicker
+                    {...props}
+                    mode="date"
+                    disabled={!editable}
+                    value={field.value}
+                    onChange={field.onChange}
+                  />
                 )}
               />
             )}
@@ -274,7 +304,8 @@ function Durations({ round, editable }: { round: Round; editable: boolean }) {
     mutationFn: () => {
       const durations: Record<string, number> = {};
       for (const [code, value] of Object.entries(minutes)) {
-        if (value.trim() !== '' && Number.isFinite(Number(value))) durations[code] = Math.round(Number(value));
+        if (value.trim() !== '' && Number.isFinite(Number(value)))
+          durations[code] = Math.round(Number(value));
       }
       return roundsApi.putDurations(round.id, durations);
     },
@@ -300,7 +331,8 @@ function Durations({ round, editable }: { round: Round; editable: boolean }) {
             return (
               <li key={entry.code} className="flex items-center justify-between gap-3 px-3 py-2">
                 <label htmlFor={id} className="text-sm">
-                  {name} <span className="font-mono text-xs text-muted-foreground">{entry.code}</span>
+                  {name}{' '}
+                  <span className="font-mono text-xs text-muted-foreground">{entry.code}</span>
                 </label>
                 <span className="flex items-center gap-2">
                   <Input
@@ -312,7 +344,9 @@ function Durations({ round, editable }: { round: Round; editable: boolean }) {
                     disabled={!editable}
                     className="min-h-11 w-24 font-mono"
                     value={minutes[entry.code] ?? ''}
-                    onChange={(event) => setEdited((prev) => ({ ...prev, [entry.code]: event.target.value }))}
+                    onChange={(event) =>
+                      setEdited((prev) => ({ ...prev, [entry.code]: event.target.value }))
+                    }
                   />
                   <span className="text-xs text-muted-foreground">{t('setup.minutes')}</span>
                 </span>
@@ -322,7 +356,9 @@ function Durations({ round, editable }: { round: Round; editable: boolean }) {
         </ul>
         {editable ? (
           <div className="flex items-center justify-end gap-3">
-            {save.isSuccess ? <span className="text-sm text-muted-foreground">{t('common:state.saved')}</span> : null}
+            {save.isSuccess ? (
+              <span className="text-sm text-muted-foreground">{t('common:state.saved')}</span>
+            ) : null}
             <Button className="min-h-11" disabled={save.isPending} onClick={() => save.mutate()}>
               {t('setup.save_durations')}
             </Button>
@@ -345,9 +381,7 @@ interface StationItem {
 }
 
 const itemsOf = (stations: RoundStation[]): StationItem[] =>
-  [...stations]
-    .sort((a, b) => a.sort - b.sort)
-    .map((station) => ({ ...station, key: station.id }));
+  [...stations].sort((a, b) => a.sort - b.sort).map((station) => ({ ...station, key: station.id }));
 
 function Stations({ round, editable }: { round: Round; editable: boolean }) {
   // Re-mount the editor when the saved circuit changes so its local draft starts from it.
@@ -389,7 +423,17 @@ function StationsEditor({ round, editable }: { round: Round; editable: boolean }
     const labels = { en: name, es: name };
     update([
       ...items,
-      { key: `new-${items.length}-${name}`, code: stationCodeOf(name, items.map((i) => i.code)), labels, kind: 'optional', active: true, isCustom: true },
+      {
+        key: `new-${items.length}-${name}`,
+        code: stationCodeOf(
+          name,
+          items.map((i) => i.code),
+        ),
+        labels,
+        kind: 'optional',
+        active: true,
+        isCustom: true,
+      },
     ]);
     setNewName('');
   };
@@ -421,21 +465,36 @@ function StationsEditor({ round, editable }: { round: Round; editable: boolean }
                 onDragEnd={() => setDragFrom(null)}
                 className="flex min-h-11 items-center gap-2 rounded-md border bg-card px-2 py-1"
               >
-                {editable ? <GripVertical className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" /> : null}
+                {editable ? (
+                  <GripVertical
+                    className="size-4 shrink-0 text-muted-foreground"
+                    aria-hidden="true"
+                  />
+                ) : null}
                 <Checkbox
                   checked={item.active}
                   disabled={!editable}
                   aria-label={t('setup.use_station', { name: label })}
                   onCheckedChange={(checked) => patch(index, { active: checked === true })}
                 />
-                <span className="w-5 shrink-0 text-center font-mono text-xs text-muted-foreground">{index + 1}</span>
-                <span className={item.active ? 'min-w-0 flex-1 truncate text-sm' : 'min-w-0 flex-1 truncate text-sm text-muted-foreground line-through'}>
+                <span className="w-5 shrink-0 text-center font-mono text-xs text-muted-foreground">
+                  {index + 1}
+                </span>
+                <span
+                  className={
+                    item.active
+                      ? 'min-w-0 flex-1 truncate text-sm'
+                      : 'min-w-0 flex-1 truncate text-sm text-muted-foreground line-through'
+                  }
+                >
                   {label}
                 </span>
                 <button
                   type="button"
                   disabled={!editable}
-                  onClick={() => patch(index, { kind: item.kind === 'required' ? 'optional' : 'required' })}
+                  onClick={() =>
+                    patch(index, { kind: item.kind === 'required' ? 'optional' : 'required' })
+                  }
                   className="min-h-8 rounded-full border px-2 text-xs"
                 >
                   {t(`setup.kinds.${item.kind}`)}
@@ -513,7 +572,11 @@ function StationsEditor({ round, editable }: { round: Round; editable: boolean }
               >
                 {t('setup.reset_stations')}
               </Button>
-              <Button className="min-h-11" disabled={!dirty || save.isPending} onClick={() => save.mutate()}>
+              <Button
+                className="min-h-11"
+                disabled={!dirty || save.isPending}
+                onClick={() => save.mutate()}
+              >
                 {t('setup.save_stations')}
               </Button>
             </div>
@@ -535,7 +598,10 @@ function Candidates({ round, editable }: { round: Round; editable: boolean }) {
   const search = useQuery(patientSearchQuery(useDeferredValue(q)));
 
   const refresh = async () => {
-    await Promise.all([invalidate(), queryClient.invalidateQueries({ queryKey: roundKeys.candidates(round.id) })]);
+    await Promise.all([
+      invalidate(),
+      queryClient.invalidateQueries({ queryKey: roundKeys.candidates(round.id) }),
+    ]);
   };
   const add = useMutation({
     mutationFn: (patientId: string) => roundsApi.addCandidates(round.id, [patientId]),
@@ -552,7 +618,8 @@ function Candidates({ round, editable }: { round: Round; editable: boolean }) {
   const rows: RoundCandidate[] = candidates.data ?? [];
   const present = new Set(rows.map((row) => row.patient.id));
   const results = (search.data?.items ?? []).filter((patient) => !present.has(patient.id));
-  const count = (status: string) => rows.filter((row) => row.patient.candidacyStatus === status).length;
+  const count = (status: string) =>
+    rows.filter((row) => row.patient.candidacyStatus === status).length;
 
   return (
     <Card>
@@ -570,7 +637,9 @@ function Candidates({ round, editable }: { round: Round; editable: boolean }) {
             </div>
           ))}
           <div className="rounded-md border p-2">
-            <strong className="block font-mono text-lg">{rows.filter((r) => r.patient.outOfTown).length}</strong>
+            <strong className="block font-mono text-lg">
+              {rows.filter((r) => r.patient.outOfTown).length}
+            </strong>
             {t('setup.out_of_town')}
           </div>
         </div>
@@ -591,9 +660,13 @@ function Candidates({ round, editable }: { round: Round; editable: boolean }) {
             {results.length > 0 ? (
               <ul className="divide-y rounded-md border">
                 {results.map((patient) => (
-                  <li key={patient.id} className="flex items-center justify-between gap-2 px-3 py-1">
+                  <li
+                    key={patient.id}
+                    className="flex items-center justify-between gap-2 px-3 py-1"
+                  >
                     <span className="min-w-0 truncate text-sm">
-                      {patient.displayName} <span className="font-mono text-xs text-muted-foreground">{patient.mrn}</span>
+                      {patient.displayName}{' '}
+                      <span className="font-mono text-xs text-muted-foreground">{patient.mrn}</span>
                     </span>
                     <Button
                       type="button"
@@ -618,12 +691,17 @@ function Candidates({ round, editable }: { round: Round; editable: boolean }) {
           {rows.map((row) => (
             <li key={row.patient.id} className="flex items-center gap-2 px-3 py-2">
               <div className="min-w-0 flex-1">
-                <Link to={`/patients/${row.patient.id}`} className="block truncate text-sm font-medium hover:underline">
+                <Link
+                  to={`/patients/${row.patient.id}`}
+                  className="block truncate text-sm font-medium hover:underline"
+                >
                   {row.patient.displayName}
                 </Link>
                 <span className="font-mono text-xs text-muted-foreground">{row.patient.mrn}</span>
               </div>
-              {row.patient.outOfTown ? <FlagBadge tone="out_of_town">{t('setup.out_of_town')}</FlagBadge> : null}
+              {row.patient.outOfTown ? (
+                <FlagBadge tone="out_of_town">{t('setup.out_of_town')}</FlagBadge>
+              ) : null}
               <StatusBadge status={row.patient.candidacyStatus} />
               {editable ? (
                 <Button

@@ -10,7 +10,13 @@ import { users } from './users.js';
 import { t } from '../../dsl/index.js';
 import { translatable } from '../../translatable.js';
 
-export const CANDIDACY_STATUSES = ['candidate', 'on_hold', 'ready', 'scheduled', 'operated'] as const;
+export const CANDIDACY_STATUSES = [
+  'candidate',
+  'on_hold',
+  'ready',
+  'scheduled',
+  'operated',
+] as const;
 
 const orgRef = () =>
   t

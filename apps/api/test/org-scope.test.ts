@@ -41,14 +41,25 @@ describe('org scope', () => {
     });
     await db
       .insert(organizations)
-      .values([org(local, 'local', 'LOA'), org(otherLocal, 'local', 'LOB'), org(unlinked, 'local', 'LOC'), org(partner, 'partner', 'PAR')]);
+      .values([
+        org(local, 'local', 'LOA'),
+        org(otherLocal, 'local', 'LOB'),
+        org(unlinked, 'local', 'LOC'),
+        org(partner, 'partner', 'PAR'),
+      ]);
     await db.insert(organizationLinks).values([
       { partnerOrgId: partner, localOrgId: local },
       { partnerOrgId: partner, localOrgId: otherLocal },
     ]);
-    memberId = (await inviteAndAccept(t, owner, { email: 'member@example.test', roleKey: 'specialist' })).id;
-    partnerMemberId = (await inviteAndAccept(t, owner, { email: 'partner@example.test', roleKey: 'partner_team' })).id;
-    nobodyId = (await inviteAndAccept(t, owner, { email: 'nobody@example.test', roleKey: 'specialist' })).id;
+    memberId = (
+      await inviteAndAccept(t, owner, { email: 'member@example.test', roleKey: 'specialist' })
+    ).id;
+    partnerMemberId = (
+      await inviteAndAccept(t, owner, { email: 'partner@example.test', roleKey: 'partner_team' })
+    ).id;
+    nobodyId = (
+      await inviteAndAccept(t, owner, { email: 'nobody@example.test', roleKey: 'specialist' })
+    ).id;
     await db.insert(organizationMembers).values([
       { userId: memberId, organizationId: local },
       { userId: partnerMemberId, organizationId: partner },

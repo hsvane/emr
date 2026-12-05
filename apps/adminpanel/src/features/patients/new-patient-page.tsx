@@ -97,7 +97,13 @@ function toBody(values: FormValues): unknown {
     supportNotes: orNull(values.supportNotes),
     identifiers:
       values.identifierType && values.identifierValue.trim()
-        ? [{ type: values.identifierType, country: values.country, value: values.identifierValue.trim() }]
+        ? [
+            {
+              type: values.identifierType,
+              country: values.country,
+              value: values.identifierValue.trim(),
+            },
+          ]
         : [],
     ...(values.icd10Code
       ? {
@@ -253,12 +259,17 @@ export function NewPatientPage() {
   const municipalities = useQuery(catalogQuery('municipality', organizationId));
   const icd = useQuery(icd10Query(icdSearch.trim()));
 
-  const regionOptions = activeEntries(regions.data).filter((entry) => entry.code.startsWith(`${country}-`));
+  const regionOptions = activeEntries(regions.data).filter((entry) =>
+    entry.code.startsWith(`${country}-`),
+  );
   const municipalityOptions = activeEntries(municipalities.data).filter((entry) => {
     const region = entry.meta?.regionCode;
     return typeof region === 'string' && regionCode ? region === regionCode : true;
   });
-  const countryNames = useMemo(() => new Intl.DisplayNames(i18n.language, { type: 'region' }), [i18n.language]);
+  const countryNames = useMemo(
+    () => new Intl.DisplayNames(i18n.language, { type: 'region' }),
+    [i18n.language],
+  );
 
   const create = useMutation({
     mutationFn: patientsApi.create,
@@ -310,14 +321,30 @@ export function NewPatientPage() {
 
       <Section step={1} title={t('new.sections.patient')}>
         <Field label={`${t('new.given_names')} *`} error={fieldError('givenNames')}>
-          {(props) => <Input className="min-h-11" autoComplete="off" {...props} {...register('givenNames')} />}
+          {(props) => (
+            <Input className="min-h-11" autoComplete="off" {...props} {...register('givenNames')} />
+          )}
         </Field>
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label={`${t('new.father_family')} *`} error={fieldError('fatherFamily')}>
-            {(props) => <Input className="min-h-11" autoComplete="off" {...props} {...register('fatherFamily')} />}
+            {(props) => (
+              <Input
+                className="min-h-11"
+                autoComplete="off"
+                {...props}
+                {...register('fatherFamily')}
+              />
+            )}
           </Field>
           <Field label={t('new.mother_family')} error={fieldError('motherFamily')}>
-            {(props) => <Input className="min-h-11" autoComplete="off" {...props} {...register('motherFamily')} />}
+            {(props) => (
+              <Input
+                className="min-h-11"
+                autoComplete="off"
+                {...props}
+                {...register('motherFamily')}
+              />
+            )}
           </Field>
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
@@ -362,7 +389,9 @@ export function NewPatientPage() {
                 </div>
               )}
             />
-            {fieldError('sex') ? <p className="text-xs text-destructive">{fieldError('sex')}</p> : null}
+            {fieldError('sex') ? (
+              <p className="text-xs text-destructive">{fieldError('sex')}</p>
+            ) : null}
           </div>
         </div>
         {age ? (
@@ -386,7 +415,9 @@ export function NewPatientPage() {
             )}
           </Field>
           <Field label={t('new.identifier_value')} error={fieldError('identifierValue')}>
-            {(props) => <Input className="min-h-11 font-mono" {...props} {...register('identifierValue')} />}
+            {(props) => (
+              <Input className="min-h-11 font-mono" {...props} {...register('identifierValue')} />
+            )}
           </Field>
         </div>
       </Section>
@@ -400,7 +431,11 @@ export function NewPatientPage() {
           value={icdSearch}
           onChange={(event) => setIcdSearch(event.target.value)}
         />
-        <div role="radiogroup" aria-label={t('new.sections.diagnosis')} className="grid gap-2 sm:grid-cols-2">
+        <div
+          role="radiogroup"
+          aria-label={t('new.sections.diagnosis')}
+          className="grid gap-2 sm:grid-cols-2"
+        >
           {(icd.data ?? []).slice(0, 12).map((entry) => {
             const on = icd10Code === entry.code;
             return (
@@ -416,12 +451,16 @@ export function NewPatientPage() {
                 )}
               >
                 <span className="font-mono font-semibold">{entry.code}</span>{' '}
-                {i18n.language.startsWith('es') && entry.descriptionEs ? entry.descriptionEs : entry.descriptionEn}
+                {i18n.language.startsWith('es') && entry.descriptionEs
+                  ? entry.descriptionEs
+                  : entry.descriptionEn}
               </button>
             );
           })}
         </div>
-        {fieldError('icd10Code') ? <p className="text-xs text-destructive">{fieldError('icd10Code')}</p> : null}
+        {fieldError('icd10Code') ? (
+          <p className="text-xs text-destructive">{fieldError('icd10Code')}</p>
+        ) : null}
         <Field label={t('new.side')} error={fieldError('side')}>
           {(props) => (
             <Select className="min-h-11" {...props} {...register('side')}>
@@ -484,7 +523,9 @@ export function NewPatientPage() {
           )}
         </Field>
         <Field label={t('new.neighborhood')} error={fieldError('neighborhoodReference')}>
-          {(props) => <Input className="min-h-11" {...props} {...register('neighborhoodReference')} />}
+          {(props) => (
+            <Input className="min-h-11" {...props} {...register('neighborhoodReference')} />
+          )}
         </Field>
         <Field label={t('new.address')} error={fieldError('addressLine')}>
           {(props) => <Input className="min-h-11" {...props} {...register('addressLine')} />}
@@ -492,7 +533,9 @@ export function NewPatientPage() {
       </Section>
 
       <Section step={4} title={t('new.sections.contacts')}>
-        <p className={cn('text-sm', minor ? 'font-semibold' : 'text-muted-foreground')}>{t('new.guardian_hint')}</p>
+        <p className={cn('text-sm', minor ? 'font-semibold' : 'text-muted-foreground')}>
+          {t('new.guardian_hint')}
+        </p>
         {guardianMissing ? (
           <Alert variant={formState.submitCount > 0 ? 'destructive' : 'default'}>
             <AlertDescription>{t('new.guardian_required')}</AlertDescription>
@@ -503,9 +546,16 @@ export function NewPatientPage() {
           return (
             <div key={item.id} className="grid gap-3 rounded-lg border p-3">
               <div className="grid gap-3 sm:grid-cols-2">
-                <Field label={`${t('new.relationship')} *`} error={contactError(index, 'relationshipCode')}>
+                <Field
+                  label={`${t('new.relationship')} *`}
+                  error={contactError(index, 'relationshipCode')}
+                >
                   {(props) => (
-                    <Select className="min-h-11" {...props} {...register(`contacts.${index}.relationshipCode`)}>
+                    <Select
+                      className="min-h-11"
+                      {...props}
+                      {...register(`contacts.${index}.relationshipCode`)}
+                    >
                       <option value="">{t('new.choose')}</option>
                       {activeEntries(relationships.data).map((entry) => (
                         <option key={entry.code} value={entry.code}>
@@ -516,7 +566,13 @@ export function NewPatientPage() {
                   )}
                 </Field>
                 <Field label={`${t('new.contact_name')} *`} error={contactError(index, 'name')}>
-                  {(props) => <Input className="min-h-11" {...props} {...register(`contacts.${index}.name`)} />}
+                  {(props) => (
+                    <Input
+                      className="min-h-11"
+                      {...props}
+                      {...register(`contacts.${index}.name`)}
+                    />
+                  )}
                 </Field>
               </div>
               <Field label={t('new.phone')} error={contactError(index, 'phone')}>
@@ -591,7 +647,9 @@ export function NewPatientPage() {
               key={name}
               control={control}
               name={name}
-              render={({ field }) => <CheckField label={label} checked={field.value} onChange={field.onChange} />}
+              render={({ field }) => (
+                <CheckField label={label} checked={field.value} onChange={field.onChange} />
+              )}
             />
           ))}
         </div>
@@ -611,7 +669,9 @@ export function NewPatientPage() {
       <Section step={8} title={t('new.sections.program')}>
         <p className="text-sm text-muted-foreground">{t('new.program_hint')}</p>
         <Field label={`${t('new.next_what')} *`} error={fieldError('nextWhat')}>
-          {(props) => <Input className="min-h-11" maxLength={300} {...props} {...register('nextWhat')} />}
+          {(props) => (
+            <Input className="min-h-11" maxLength={300} {...props} {...register('nextWhat')} />
+          )}
         </Field>
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label={`${t('new.next_specialty')} *`} error={fieldError('nextSpecialty')}>
@@ -649,7 +709,12 @@ export function NewPatientPage() {
 
       <ErrorAlert error={create.error} />
       <div className="flex justify-end gap-2">
-        <Button type="button" variant="outline" className="min-h-11" onClick={() => void navigate('/patients')}>
+        <Button
+          type="button"
+          variant="outline"
+          className="min-h-11"
+          onClick={() => void navigate('/patients')}
+        >
           {t('common:actions.cancel')}
         </Button>
         <SubmitButton busy={create.isPending} className="min-h-11">

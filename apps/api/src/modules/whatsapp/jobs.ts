@@ -8,7 +8,13 @@
 import { and, eq } from 'drizzle-orm';
 
 import { newId } from '@mjolnir/db';
-import { emrWaCampaigns, emrWaInbound, emrWaMessages, emrWaSenders, patientContacts } from '@mjolnir/db/schema/tenant';
+import {
+  emrWaCampaigns,
+  emrWaInbound,
+  emrWaMessages,
+  emrWaSenders,
+  patientContacts,
+} from '@mjolnir/db/schema/tenant';
 import { isOptOut, sendDelayMs } from '@mjolnir/schemas';
 
 import { waDriver, WaDriverUnavailable } from './driver.js';
@@ -32,11 +38,20 @@ export const whatsappSend = defineJob<WaSendPayload>({
   maxAttempts: 3,
   async handler(ctx, payload, job) {
     const db = ctx.db.write;
-    const [message] = await db.select().from(emrWaMessages).where(eq(emrWaMessages.id, payload.messageId));
+    const [message] = await db
+      .select()
+      .from(emrWaMessages)
+      .where(eq(emrWaMessages.id, payload.messageId));
     if (!message || message.status !== 'queued') return;
-    const [campaign] = await db.select().from(emrWaCampaigns).where(eq(emrWaCampaigns.id, message.campaignId));
+    const [campaign] = await db
+      .select()
+      .from(emrWaCampaigns)
+      .where(eq(emrWaCampaigns.id, message.campaignId));
     if (!campaign) return;
-    const [sender] = await db.select().from(emrWaSenders).where(eq(emrWaSenders.id, campaign.senderId));
+    const [sender] = await db
+      .select()
+      .from(emrWaSenders)
+      .where(eq(emrWaSenders.id, campaign.senderId));
     if (!sender) return;
 
     const finish = async (values: Partial<typeof emrWaMessages.$inferInsert>) => {
@@ -55,7 +70,8 @@ export const whatsappSend = defineJob<WaSendPayload>({
         .where(eq(emrWaCampaigns.id, campaign.id));
     };
 
-    if (campaign.status === 'cancelled') return finish({ status: 'skipped', skipReason: 'cancelled' });
+    if (campaign.status === 'cancelled')
+      return finish({ status: 'skipped', skipReason: 'cancelled' });
     if (message.contactId) {
       const [contact] = await db
         .select({ optedOut: patientContacts.whatsappOptedOutAt })
@@ -71,16 +87,27 @@ export const whatsappSend = defineJob<WaSendPayload>({
     );
     if (!bucket.allowed) {
       const jitter = sendDelayMs({ ...sender, rateMessages: Number.MAX_SAFE_INTEGER });
-      await ctx.jobs.enqueue('whatsapp.send', payload, { runAt: new Date(bucket.resetAt.getTime() + jitter) });
+      await ctx.jobs.enqueue('whatsapp.send', payload, {
+        runAt: new Date(bucket.resetAt.getTime() + jitter),
+      });
       return;
     }
 
     try {
-      await waDriver().send({ tenantId: ctx.tenant.id, senderId: sender.id, phone: message.phone, body: message.renderedBody });
+      await waDriver().send({
+        tenantId: ctx.tenant.id,
+        senderId: sender.id,
+        phone: message.phone,
+        body: message.renderedBody,
+      });
     } catch (error) {
-      if (error instanceof WaDriverUnavailable) return finish({ status: 'failed', error: error.code });
+      if (error instanceof WaDriverUnavailable)
+        return finish({ status: 'failed', error: error.code });
       if (job.attempt >= job.maxAttempts) {
-        await finish({ status: 'failed', error: (error instanceof Error ? error.message : String(error)).slice(0, 500) });
+        await finish({
+          status: 'failed',
+          error: (error instanceof Error ? error.message : String(error)).slice(0, 500),
+        });
       }
       throw error;
     }
@@ -94,7 +121,10 @@ export const whatsappInbound = defineJob<WaInboundPayload>({
   queue: 'messaging',
   maxAttempts: 3,
   async handler(ctx, payload) {
-    const [sender] = await ctx.db.write.select().from(emrWaSenders).where(eq(emrWaSenders.id, payload.senderId));
+    const [sender] = await ctx.db.write
+      .select()
+      .from(emrWaSenders)
+      .where(eq(emrWaSenders.id, payload.senderId));
     if (!sender) return;
     const receivedAt = new Date(payload.receivedAt);
     await ctx.db.write.insert(emrWaInbound).values({

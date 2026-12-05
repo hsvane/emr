@@ -171,7 +171,11 @@ export async function findVisit(db: Db, id: string): Promise<VisitRow | null> {
   return row ?? null;
 }
 
-export async function findVisitOf(db: Db, roundId: string, patientId: string): Promise<VisitRow | null> {
+export async function findVisitOf(
+  db: Db,
+  roundId: string,
+  patientId: string,
+): Promise<VisitRow | null> {
   const [row] = await db
     .select()
     .from(screeningVisits)
@@ -194,11 +198,18 @@ export async function visitedStations(db: Db, visitIds: string[]): Promise<Map<s
 }
 
 /** Closes the open station event of a visit (if any). */
-export async function finishOpenEvent(db: Db, visitId: string, at: Date, notes: string | null): Promise<void> {
+export async function finishOpenEvent(
+  db: Db,
+  visitId: string,
+  at: Date,
+  notes: string | null,
+): Promise<void> {
   await db
     .update(screeningStationEvents)
     .set({ finishedAt: at, ...(notes ? { notes } : {}) })
-    .where(and(eq(screeningStationEvents.visitId, visitId), isNull(screeningStationEvents.finishedAt)));
+    .where(
+      and(eq(screeningStationEvents.visitId, visitId), isNull(screeningStationEvents.finishedAt)),
+    );
 }
 
 // --- planning -------------------------------------------------------------------------------
@@ -217,7 +228,11 @@ export async function findCase(db: Db, id: string): Promise<CaseRow | null> {
 }
 
 /** The live (not "not operated") case of a patient in a round, if any. */
-export async function liveCaseOf(db: Db, roundId: string, patientId: string): Promise<CaseRow | null> {
+export async function liveCaseOf(
+  db: Db,
+  roundId: string,
+  patientId: string,
+): Promise<CaseRow | null> {
   const [row] = await db
     .select()
     .from(surgeryCases)
@@ -233,7 +248,12 @@ export async function liveCaseOf(db: Db, roundId: string, patientId: string): Pr
 }
 
 /** Planned cases of one table on one day, in board order. */
-export async function slotCases(db: Db, roundId: string, caseDate: string, tableNo: number): Promise<CaseRow[]> {
+export async function slotCases(
+  db: Db,
+  roundId: string,
+  caseDate: string,
+  tableNo: number,
+): Promise<CaseRow[]> {
   return db
     .select()
     .from(surgeryCases)
@@ -248,7 +268,10 @@ export async function slotCases(db: Db, roundId: string, caseDate: string, table
     .orderBy(asc(surgeryCases.sort), asc(surgeryCases.id));
 }
 
-export async function proceduresOf(db: Db, caseIds: string[]): Promise<Map<string, CaseProcedureRow[]>> {
+export async function proceduresOf(
+  db: Db,
+  caseIds: string[],
+): Promise<Map<string, CaseProcedureRow[]>> {
   const map = new Map<string, CaseProcedureRow[]>();
   if (caseIds.length === 0) return map;
   const rows = await db
@@ -273,19 +296,26 @@ export async function latestWeights(db: Db, patientIds: string[]): Promise<Map<s
     .where(and(inArray(observations.patientId, patientIds), eq(observations.code, WEIGHT_CODE)))
     .orderBy(desc(observations.effectiveAt));
   for (const row of rows) {
-    if (!map.has(row.patientId)) map.set(row.patientId, [row.value, row.unit].filter(Boolean).join(' '));
+    if (!map.has(row.patientId))
+      map.set(row.patientId, [row.value, row.unit].filter(Boolean).join(' '));
   }
   return map;
 }
 
-export async function activeAllergies(db: Db, patientIds: string[]): Promise<Map<string, string[]>> {
+export async function activeAllergies(
+  db: Db,
+  patientIds: string[],
+): Promise<Map<string, string[]>> {
   const map = new Map<string, string[]>();
   if (patientIds.length === 0) return map;
   const rows = await db
     .select({ patientId: patientAllergies.patientId, substance: patientAllergies.substance })
     .from(patientAllergies)
-    .where(and(inArray(patientAllergies.patientId, patientIds), eq(patientAllergies.status, 'active')));
-  for (const row of rows) map.set(row.patientId, [...(map.get(row.patientId) ?? []), row.substance]);
+    .where(
+      and(inArray(patientAllergies.patientId, patientIds), eq(patientAllergies.status, 'active')),
+    );
+  for (const row of rows)
+    map.set(row.patientId, [...(map.get(row.patientId) ?? []), row.substance]);
   return map;
 }
 

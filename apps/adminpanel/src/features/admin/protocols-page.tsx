@@ -56,7 +56,12 @@ export function ProtocolsPage() {
             <p>{t('protocols.choose_org')}</p>
             <div className="flex flex-wrap gap-2">
               {locals.map((org) => (
-                <Button key={org.id} variant="outline" className="min-h-11" onClick={() => select(org.id)}>
+                <Button
+                  key={org.id}
+                  variant="outline"
+                  className="min-h-11"
+                  onClick={() => select(org.id)}
+                >
                   {org.name}
                 </Button>
               ))}
@@ -82,7 +87,10 @@ function useSpecialties(organizationId: string) {
   const specialties = useQuery(catalogQuery('specialty', organizationId));
   const procedures = useQuery(catalogQuery('procedure', organizationId));
   const options = (entries: CatalogEntry[] | undefined) =>
-    activeEntries(entries).map((entry) => ({ code: entry.code, label: labelOf(entry.labels, i18n.language, entry.code) }));
+    activeEntries(entries).map((entry) => ({
+      code: entry.code,
+      label: labelOf(entry.labels, i18n.language, entry.code),
+    }));
   return { specialties: options(specialties.data), procedures: options(procedures.data) };
 }
 
@@ -173,10 +181,15 @@ function ProtocolEditor({ organizationId }: { organizationId: string }) {
         {steps.isPending ? <Skeleton className="h-32 w-full" /> : null}
         {steps.data && !draft ? (
           <>
-            {steps.data.length === 0 ? <p className="text-muted-foreground text-sm">{t('protocols.no_steps')}</p> : null}
+            {steps.data.length === 0 ? (
+              <p className="text-muted-foreground text-sm">{t('protocols.no_steps')}</p>
+            ) : null}
             <ol className="divide-y rounded-md border">
               {steps.data.map((step) => (
-                <li key={step.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 p-3 text-sm">
+                <li
+                  key={step.id}
+                  className="flex flex-wrap items-center gap-x-4 gap-y-1 p-3 text-sm"
+                >
                   <span className="font-medium">{labelOf(step.labels, 'en', step.stepCode)}</span>
                   <Badge variant="outline" className="font-mono">
                     {step.cleftType}
@@ -185,7 +198,8 @@ function ProtocolEditor({ organizationId }: { organizationId: string }) {
                     {t('protocols.age_range', { from: step.ageFromMonths, to: step.ageToMonths })}
                   </span>
                   <span className="text-muted-foreground">
-                    {specialties.find((s) => s.code === step.specialtyCode)?.label ?? step.specialtyCode}
+                    {specialties.find((s) => s.code === step.specialtyCode)?.label ??
+                      step.specialtyCode}
                   </span>
                   {step.active ? null : <Badge variant="outline">{t('common.inactive')}</Badge>}
                 </li>
@@ -213,11 +227,33 @@ function ProtocolEditor({ organizationId }: { organizationId: string }) {
         {draft ? (
           <div className="space-y-4">
             {draft.map((row, index) => (
-              <fieldset key={index} className="grid gap-3 rounded-md border p-3 sm:grid-cols-2 lg:grid-cols-4">
-                <LabeledInput label={t('protocols.cleft_type')} value={row.cleftType} mono onChange={(v) => update(index, { cleftType: v })} hint={t('protocols.cleft_type_hint')} />
-                <LabeledInput label={t('protocols.step_code')} value={row.stepCode} mono onChange={(v) => update(index, { stepCode: v })} />
-                <LabeledInput label="English" value={row.en} onChange={(v) => update(index, { en: v })} />
-                <LabeledInput label="Español" value={row.es} onChange={(v) => update(index, { es: v })} />
+              <fieldset
+                key={index}
+                className="grid gap-3 rounded-md border p-3 sm:grid-cols-2 lg:grid-cols-4"
+              >
+                <LabeledInput
+                  label={t('protocols.cleft_type')}
+                  value={row.cleftType}
+                  mono
+                  onChange={(v) => update(index, { cleftType: v })}
+                  hint={t('protocols.cleft_type_hint')}
+                />
+                <LabeledInput
+                  label={t('protocols.step_code')}
+                  value={row.stepCode}
+                  mono
+                  onChange={(v) => update(index, { stepCode: v })}
+                />
+                <LabeledInput
+                  label="English"
+                  value={row.en}
+                  onChange={(v) => update(index, { en: v })}
+                />
+                <LabeledInput
+                  label="Español"
+                  value={row.es}
+                  onChange={(v) => update(index, { es: v })}
+                />
                 <LabeledSelect
                   label={t('protocols.specialty')}
                   value={row.specialtyCode}
@@ -231,8 +267,18 @@ function ProtocolEditor({ organizationId }: { organizationId: string }) {
                   empty={t('protocols.any_procedure')}
                   onChange={(v) => update(index, { procedureCode: v })}
                 />
-                <LabeledInput label={t('protocols.age_from')} value={row.ageFromMonths} numeric onChange={(v) => update(index, { ageFromMonths: v })} />
-                <LabeledInput label={t('protocols.age_to')} value={row.ageToMonths} numeric onChange={(v) => update(index, { ageToMonths: v })} />
+                <LabeledInput
+                  label={t('protocols.age_from')}
+                  value={row.ageFromMonths}
+                  numeric
+                  onChange={(v) => update(index, { ageFromMonths: v })}
+                />
+                <LabeledInput
+                  label={t('protocols.age_to')}
+                  value={row.ageToMonths}
+                  numeric
+                  onChange={(v) => update(index, { ageToMonths: v })}
+                />
                 <div className="flex min-h-11 items-center gap-2">
                   <Checkbox
                     id={`step-active-${index}`}
@@ -365,15 +411,25 @@ function FollowupEditor({ organizationId }: { organizationId: string }) {
         {rules.isPending ? <Skeleton className="h-32 w-full" /> : null}
         {rules.data && !draft ? (
           <>
-            {rules.data.length === 0 ? <p className="text-muted-foreground text-sm">{t('protocols.no_rules')}</p> : null}
+            {rules.data.length === 0 ? (
+              <p className="text-muted-foreground text-sm">{t('protocols.no_rules')}</p>
+            ) : null}
             <ul className="divide-y rounded-md border">
               {rules.data.map((rule) => (
-                <li key={rule.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 p-3 text-sm">
+                <li
+                  key={rule.id}
+                  className="flex flex-wrap items-center gap-x-4 gap-y-1 p-3 text-sm"
+                >
                   <span className="font-medium">{labelOf(rule.labels, i18n.language, '')}</span>
-                  <span className="text-muted-foreground">{procedureLabel(rule.procedureCode)}</span>
-                  <span className="text-muted-foreground">{t('protocols.after_days', { count: rule.offsetDays })}</span>
                   <span className="text-muted-foreground">
-                    {specialties.find((s) => s.code === rule.specialtyCode)?.label ?? rule.specialtyCode}
+                    {procedureLabel(rule.procedureCode)}
+                  </span>
+                  <span className="text-muted-foreground">
+                    {t('protocols.after_days', { count: rule.offsetDays })}
+                  </span>
+                  <span className="text-muted-foreground">
+                    {specialties.find((s) => s.code === rule.specialtyCode)?.label ??
+                      rule.specialtyCode}
                   </span>
                   {rule.active ? null : <Badge variant="outline">{t('common.inactive')}</Badge>}
                 </li>
@@ -389,9 +445,20 @@ function FollowupEditor({ organizationId }: { organizationId: string }) {
         {draft ? (
           <div className="space-y-4">
             {draft.map((row, index) => (
-              <fieldset key={index} className="grid gap-3 rounded-md border p-3 sm:grid-cols-2 lg:grid-cols-3">
-                <LabeledInput label="English" value={row.en} onChange={(v) => update(index, { en: v })} />
-                <LabeledInput label="Español" value={row.es} onChange={(v) => update(index, { es: v })} />
+              <fieldset
+                key={index}
+                className="grid gap-3 rounded-md border p-3 sm:grid-cols-2 lg:grid-cols-3"
+              >
+                <LabeledInput
+                  label="English"
+                  value={row.en}
+                  onChange={(v) => update(index, { en: v })}
+                />
+                <LabeledInput
+                  label="Español"
+                  value={row.es}
+                  onChange={(v) => update(index, { es: v })}
+                />
                 <LabeledSelect
                   label={t('protocols.procedure')}
                   value={row.procedureCode}
@@ -405,7 +472,12 @@ function FollowupEditor({ organizationId }: { organizationId: string }) {
                   options={specialties}
                   onChange={(v) => update(index, { specialtyCode: v })}
                 />
-                <LabeledInput label={t('protocols.offset_days')} value={row.offsetDays} numeric onChange={(v) => update(index, { offsetDays: v })} />
+                <LabeledInput
+                  label={t('protocols.offset_days')}
+                  value={row.offsetDays}
+                  numeric
+                  onChange={(v) => update(index, { offsetDays: v })}
+                />
                 <div className="flex items-end gap-4">
                   <div className="flex min-h-11 items-center gap-2">
                     <Checkbox
@@ -434,7 +506,14 @@ function FollowupEditor({ organizationId }: { organizationId: string }) {
                 onClick={() =>
                   setDraft((rows) => [
                     ...(rows ?? []),
-                    { procedureCode: '', en: '', es: '', specialtyCode: '', offsetDays: '30', active: true },
+                    {
+                      procedureCode: '',
+                      en: '',
+                      es: '',
+                      specialtyCode: '',
+                      offsetDays: '30',
+                      active: true,
+                    },
                   ])
                 }
               >

@@ -127,7 +127,8 @@ async function main(argv: string[]): Promise<number> {
     }
     case 'seed:demo': {
       // Invented patients of product SPEC §23; never real data. Single mode: the system DB is the tenant.
-      if (config.TENANCY_MODE !== 'single') throw new Error('seed:demo runs in single-tenant mode only');
+      if (config.TENANCY_MODE !== 'single')
+        throw new Error('seed:demo runs in single-tenant mode only');
       const created = await seedDemo({ config, keys: keys(), log });
       log.info({ created }, 'seed:demo finished');
       return 0;

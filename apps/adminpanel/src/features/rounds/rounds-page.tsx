@@ -9,10 +9,23 @@ import { DatePicker } from '@/components/date-picker';
 import { ErrorAlert, Field, PageHeader, SubmitButton } from '@/components/form';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 import { Input, Select } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
 import { useAuth } from '@/features/auth/session';
 import { organizationsQuery } from '@/features/emr/api';
 import { useOrg, useOrgFilter } from '@/features/emr/org-context';
@@ -57,7 +70,8 @@ export function RoundsPage() {
 function RoundsTable({ rounds }: { rounds: Round[] }) {
   const { t } = useTranslation('rounds');
   const formatters = useFormatters();
-  if (rounds.length === 0) return <p className="text-sm text-muted-foreground">{t('list.empty')}</p>;
+  if (rounds.length === 0)
+    return <p className="text-sm text-muted-foreground">{t('list.empty')}</p>;
   const range = (round: Round) =>
     round.surgeryStartDate === round.surgeryEndDate
       ? formatters.wall.date(round.surgeryStartDate)
@@ -79,7 +93,10 @@ function RoundsTable({ rounds }: { rounds: Round[] }) {
           {rounds.map((round) => (
             <TableRow key={round.id}>
               <TableCell>
-                <Link className="font-medium text-primary hover:underline" to={`/rounds/${round.id}`}>
+                <Link
+                  className="font-medium text-primary hover:underline"
+                  to={`/rounds/${round.id}`}
+                >
                   {round.name}
                 </Link>
               </TableCell>
@@ -176,7 +193,10 @@ function NewRoundDialog({ onClose }: { onClose: () => void }) {
           <DialogTitle>{t('new.title')}</DialogTitle>
           <DialogDescription>{t('new.description')}</DialogDescription>
         </DialogHeader>
-        <form onSubmit={form.handleSubmit((v) => create.mutate(v))} className="grid gap-4 sm:grid-cols-2">
+        <form
+          onSubmit={form.handleSubmit((v) => create.mutate(v))}
+          className="grid gap-4 sm:grid-cols-2"
+        >
           <div className="sm:col-span-2">
             <ErrorAlert error={create.error} />
           </div>
@@ -190,7 +210,11 @@ function NewRoundDialog({ onClose }: { onClose: () => void }) {
           </Field>
           <Field label={t('fields.organization')} error={errors.organizationId?.message}>
             {(props) => (
-              <Select {...props} className="min-h-11" {...form.register('organizationId', { required })}>
+              <Select
+                {...props}
+                className="min-h-11"
+                {...form.register('organizationId', { required })}
+              >
                 {locals.map((org) => (
                   <option key={org.id} value={org.id}>
                     {org.name}
@@ -214,10 +238,14 @@ function NewRoundDialog({ onClose }: { onClose: () => void }) {
             </Field>
           ) : null}
           <Field label={t('fields.name')} error={errors.name?.message}>
-            {(props) => <Input {...props} className="min-h-11" {...form.register('name', { required })} />}
+            {(props) => (
+              <Input {...props} className="min-h-11" {...form.register('name', { required })} />
+            )}
           </Field>
           <Field label={t('fields.hospital')} error={errors.hospital?.message}>
-            {(props) => <Input {...props} className="min-h-11" {...form.register('hospital', { required })} />}
+            {(props) => (
+              <Input {...props} className="min-h-11" {...form.register('hospital', { required })} />
+            )}
           </Field>
           <Field label={t('fields.screening_date')}>
             {(props) => (
@@ -225,7 +253,13 @@ function NewRoundDialog({ onClose }: { onClose: () => void }) {
                 control={form.control}
                 name="screeningDate"
                 render={({ field }) => (
-                  <DatePicker {...props} mode="date" clearable value={field.value} onChange={field.onChange} />
+                  <DatePicker
+                    {...props}
+                    mode="date"
+                    clearable
+                    value={field.value}
+                    onChange={field.onChange}
+                  />
                 )}
               />
             )}
@@ -238,7 +272,12 @@ function NewRoundDialog({ onClose }: { onClose: () => void }) {
                 name="surgeryStartDate"
                 rules={{ required }}
                 render={({ field }) => (
-                  <DatePicker {...props} mode="date" value={field.value} onChange={field.onChange} />
+                  <DatePicker
+                    {...props}
+                    mode="date"
+                    value={field.value}
+                    onChange={field.onChange}
+                  />
                 )}
               />
             )}
@@ -250,7 +289,12 @@ function NewRoundDialog({ onClose }: { onClose: () => void }) {
                 name="surgeryEndDate"
                 rules={{ required }}
                 render={({ field }) => (
-                  <DatePicker {...props} mode="date" value={field.value} onChange={field.onChange} />
+                  <DatePicker
+                    {...props}
+                    mode="date"
+                    value={field.value}
+                    onChange={field.onChange}
+                  />
                 )}
               />
             )}
@@ -281,12 +325,22 @@ function NewRoundDialog({ onClose }: { onClose: () => void }) {
           </Field>
           <Field label={t('fields.first_case')}>
             {(props) => (
-              <Input {...props} type="time" className="min-h-11 font-mono" {...form.register('firstCaseTime')} />
+              <Input
+                {...props}
+                type="time"
+                className="min-h-11 font-mono"
+                {...form.register('firstCaseTime')}
+              />
             )}
           </Field>
           <Field label={t('fields.close_time')}>
             {(props) => (
-              <Input {...props} type="time" className="min-h-11 font-mono" {...form.register('closeTime')} />
+              <Input
+                {...props}
+                type="time"
+                className="min-h-11 font-mono"
+                {...form.register('closeTime')}
+              />
             )}
           </Field>
           <div className="flex justify-end gap-2 sm:col-span-2">

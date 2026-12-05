@@ -85,15 +85,21 @@ function Board({ roundId, board }: { roundId: string; board: PlanningBoard }) {
   const today = new Date().toISOString().slice(0, 10);
   const day = pickedDay ?? (board.days.includes(today) ? today : (board.days[0] ?? ''));
   const [drag, setDrag] = useState<Drag>(null);
-  const [scheduling, setScheduling] = useState<{ patient: PatientSummary; target: Target } | null>(null);
+  const [scheduling, setScheduling] = useState<{ patient: PatientSummary; target: Target } | null>(
+    null,
+  );
   const [editing, setEditing] = useState<SurgeryCase | null>(null);
   const [refusing, setRefusing] = useState<SurgeryCase | null>(null);
 
-  const tables = useMemo(() => Array.from({ length: round.tablesCount }, (_, i) => i + 1), [round.tablesCount]);
+  const tables = useMemo(
+    () => Array.from({ length: round.tablesCount }, (_, i) => i + 1),
+    [round.tablesCount],
+  );
   const columns = useMemo(() => {
     const result = new Map<number, SurgeryCase[]>(tables.map((n) => [n, []]));
     for (const item of board.cases) {
-      if (item.caseDate !== day || item.tableNo === null || item.status === 'not_operated') continue;
+      if (item.caseDate !== day || item.tableNo === null || item.status === 'not_operated')
+        continue;
       result.get(item.tableNo)?.push(item);
     }
     for (const list of result.values()) list.sort((a, b) => a.sort - b.sort);
@@ -117,7 +123,12 @@ function Board({ roundId, board }: { roundId: string; board: PlanningBoard }) {
 
   const shift = (item: SurgeryCase, delta: number) => {
     if (item.caseDate === null || item.tableNo === null) return;
-    move.mutate({ caseId: item.id, caseDate: item.caseDate, tableNo: item.tableNo, index: item.sort + delta });
+    move.mutate({
+      caseId: item.id,
+      caseDate: item.caseDate,
+      tableNo: item.tableNo,
+      index: item.sort + delta,
+    });
   };
 
   const columnDrop = (tableNo: number, event: React.DragEvent) => {
@@ -129,8 +140,17 @@ function Board({ roundId, board }: { roundId: string; board: PlanningBoard }) {
     event.preventDefault();
     event.stopPropagation();
     if (!drag) return;
-    const others = (columns.get(tableNo) ?? []).filter((c) => !(drag.kind === 'case' && c.id === drag.id));
-    place(drag, { caseDate: day, tableNo, index: Math.max(0, others.findIndex((c) => c.id === target.id)) });
+    const others = (columns.get(tableNo) ?? []).filter(
+      (c) => !(drag.kind === 'case' && c.id === drag.id),
+    );
+    place(drag, {
+      caseDate: day,
+      tableNo,
+      index: Math.max(
+        0,
+        others.findIndex((c) => c.id === target.id),
+      ),
+    });
   };
 
   const moveMenu = (item: NonNullable<Drag>) =>
@@ -139,7 +159,10 @@ function Board({ roundId, board }: { roundId: string; board: PlanningBoard }) {
         <DropdownMenuSubTrigger>{dayLabel(d)}</DropdownMenuSubTrigger>
         <DropdownMenuSubContent>
           {tables.map((n) => (
-            <DropdownMenuItem key={n} onSelect={() => place(item, { caseDate: d, tableNo: n, index: 9999 })}>
+            <DropdownMenuItem
+              key={n}
+              onSelect={() => place(item, { caseDate: d, tableNo: n, index: 9999 })}
+            >
               {t('table', { n })}
             </DropdownMenuItem>
           ))}
@@ -181,7 +204,9 @@ function Board({ roundId, board }: { roundId: string; board: PlanningBoard }) {
             }}
             className={cn(
               'min-h-11 rounded-lg border px-4 text-sm font-medium',
-              d === day ? 'border-primary bg-primary text-primary-foreground' : 'bg-card hover:bg-muted',
+              d === day
+                ? 'border-primary bg-primary text-primary-foreground'
+                : 'bg-card hover:bg-muted',
             )}
           >
             {dayLabel(d)}
@@ -193,7 +218,10 @@ function Board({ roundId, board }: { roundId: string; board: PlanningBoard }) {
       </div>
 
       <div className="grid gap-4 lg:grid-cols-[1fr_280px]">
-        <div className="grid gap-3" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))' }}>
+        <div
+          className="grid gap-3"
+          style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))' }}
+        >
           {tables.map((n) => {
             const list = columns.get(n) ?? [];
             const overrun = list.some((c) => c.overrun);
@@ -209,7 +237,10 @@ function Board({ roundId, board }: { roundId: string; board: PlanningBoard }) {
                 <header className="flex items-baseline justify-between px-1">
                   <h3 className="text-sm font-semibold">{t('table', { n })}</h3>
                   <span className="font-mono text-xs text-muted-foreground">
-                    {t('column_summary', { count: list.length, end: clockOf(wall.time, last?.plannedEnd) || '—' })}
+                    {t('column_summary', {
+                      count: list.length,
+                      end: clockOf(wall.time, last?.plannedEnd) || '—',
+                    })}
                   </span>
                 </header>
                 {overrun ? (
@@ -222,7 +253,9 @@ function Board({ roundId, board }: { roundId: string; board: PlanningBoard }) {
                   </Alert>
                 ) : null}
                 {list.length === 0 ? (
-                  <p className="px-1 py-6 text-center text-sm text-muted-foreground">{t('column_empty')}</p>
+                  <p className="px-1 py-6 text-center text-sm text-muted-foreground">
+                    {t('column_empty')}
+                  </p>
                 ) : null}
                 {list.map((item, index) => {
                   const done = item.status === 'done';
@@ -254,9 +287,12 @@ function Board({ roundId, board }: { roundId: string; board: PlanningBoard }) {
                         ) : null}
                         <div className="min-w-0 flex-1">
                           <div className="font-mono text-sm font-semibold">
-                            {clockOf(wall.time, item.plannedStart)}–{clockOf(wall.time, item.plannedEnd)}
+                            {clockOf(wall.time, item.plannedStart)}–
+                            {clockOf(wall.time, item.plannedEnd)}
                           </div>
-                          <div className="truncate text-sm font-medium">{patientLine(item.patient)}</div>
+                          <div className="truncate text-sm font-medium">
+                            {patientLine(item.patient)}
+                          </div>
                           <div className="text-xs text-muted-foreground">
                             {item.procedures.map((p) => procedures.label(p.code)).join(' + ')}
                           </div>
@@ -285,7 +321,12 @@ function Board({ roundId, board }: { roundId: string; board: PlanningBoard }) {
                             </Button>
                             <DropdownMenu>
                               <DropdownMenuTrigger asChild>
-                                <Button variant="ghost" size="icon" className="size-9" aria-label={t('case_actions')}>
+                                <Button
+                                  variant="ghost"
+                                  size="icon"
+                                  className="size-9"
+                                  aria-label={t('case_actions')}
+                                >
                                   <MoreVertical />
                                 </Button>
                               </DropdownMenuTrigger>
@@ -301,25 +342,36 @@ function Board({ roundId, board }: { roundId: string; board: PlanningBoard }) {
                                 </DropdownMenuItem>
                                 <DropdownMenuItem
                                   onSelect={() =>
-                                    update.mutate({ id: item.id, body: { adjustMinutes: adjustOf(item) + 15 } })
+                                    update.mutate({
+                                      id: item.id,
+                                      body: { adjustMinutes: adjustOf(item) + 15 },
+                                    })
                                   }
                                 >
                                   {t('add_15')}
                                 </DropdownMenuItem>
                                 <DropdownMenuItem
                                   onSelect={() =>
-                                    update.mutate({ id: item.id, body: { adjustMinutes: adjustOf(item) - 15 } })
+                                    update.mutate({
+                                      id: item.id,
+                                      body: { adjustMinutes: adjustOf(item) - 15 },
+                                    })
                                   }
                                 >
                                   {t('remove_15')}
                                 </DropdownMenuItem>
                                 <DropdownMenuSeparator />
                                 <DropdownMenuItem
-                                  onSelect={() => update.mutate({ id: item.id, body: { status: 'done' } })}
+                                  onSelect={() =>
+                                    update.mutate({ id: item.id, body: { status: 'done' } })
+                                  }
                                 >
                                   {t('mark_done')}
                                 </DropdownMenuItem>
-                                <DropdownMenuItem variant="destructive" onSelect={() => setRefusing(item)}>
+                                <DropdownMenuItem
+                                  variant="destructive"
+                                  onSelect={() => setRefusing(item)}
+                                >
                                   {t('not_operated')}
                                 </DropdownMenuItem>
                               </DropdownMenuContent>
@@ -331,9 +383,13 @@ function Board({ roundId, board }: { roundId: string; board: PlanningBoard }) {
                         <span className="font-mono text-xs text-muted-foreground">
                           {t('minutes', { count: item.durationMinutes })}
                         </span>
-                        {item.durationAdjusted ? <Badge variant="outline">{t('adjusted')}</Badge> : null}
+                        {item.durationAdjusted ? (
+                          <Badge variant="outline">{t('adjusted')}</Badge>
+                        ) : null}
                         {item.overrun ? <FlagBadge tone="overdue">{t('overrun')}</FlagBadge> : null}
-                        {item.patient.outOfTown ? <FlagBadge tone="out_of_town">{t('out_of_town')}</FlagBadge> : null}
+                        {item.patient.outOfTown ? (
+                          <FlagBadge tone="out_of_town">{t('out_of_town')}</FlagBadge>
+                        ) : null}
                         {done ? <Badge>{t('done')}</Badge> : null}
                       </div>
                     </Card>
@@ -344,9 +400,13 @@ function Board({ roundId, board }: { roundId: string; board: PlanningBoard }) {
           })}
         </div>
 
-        <aside aria-label={t('ready_list')} className="space-y-2 rounded-xl border bg-card p-3 lg:self-start">
+        <aside
+          aria-label={t('ready_list')}
+          className="space-y-2 rounded-xl border bg-card p-3 lg:self-start"
+        >
           <h3 className="text-sm font-semibold">
-            {t('ready_list')} <span className="font-mono text-xs text-muted-foreground">{board.ready.length}</span>
+            {t('ready_list')}{' '}
+            <span className="font-mono text-xs text-muted-foreground">{board.ready.length}</span>
           </h3>
           <p className="text-xs text-muted-foreground">{t('ready_hint')}</p>
           {board.ready.length === 0 ? (
@@ -368,9 +428,13 @@ function Board({ roundId, board }: { roundId: string; board: PlanningBoard }) {
                 <div className="min-w-0 flex-1">
                   <div className="truncate text-sm font-medium">{patientLine(p)}</div>
                   <div className="flex flex-wrap gap-1 pt-0.5">
-                    {p.outOfTown ? <FlagBadge tone="out_of_town">{t('out_of_town')}</FlagBadge> : null}
+                    {p.outOfTown ? (
+                      <FlagBadge tone="out_of_town">{t('out_of_town')}</FlagBadge>
+                    ) : null}
                     {p.cleftDiagnosis ? (
-                      <span className="font-mono text-xs text-muted-foreground">{p.cleftDiagnosis.code}</span>
+                      <span className="font-mono text-xs text-muted-foreground">
+                        {p.cleftDiagnosis.code}
+                      </span>
                     ) : null}
                   </div>
                 </div>
@@ -382,7 +446,9 @@ function Board({ roundId, board }: { roundId: string; board: PlanningBoard }) {
                         {t('add_to')}
                       </Button>
                     </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end">{moveMenu({ kind: 'patient', id: p.id })}</DropdownMenuContent>
+                    <DropdownMenuContent align="end">
+                      {moveMenu({ kind: 'patient', id: p.id })}
+                    </DropdownMenuContent>
                   </DropdownMenu>
                 ) : null}
               </li>
@@ -396,7 +462,10 @@ function Board({ roundId, board }: { roundId: string; board: PlanningBoard }) {
           <h3 className="text-sm font-semibold">{t('not_operated_list')}</h3>
           <ul className="divide-y rounded-lg border bg-card text-sm">
             {notOperated.map((item) => (
-              <li key={item.id} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2">
+              <li
+                key={item.id}
+                className="flex flex-wrap items-center justify-between gap-2 px-3 py-2"
+              >
                 <span>{patientLine(item.patient)}</span>
                 <span className="text-muted-foreground">
                   {item.notOperatedReason ? reasons.label(item.notOperatedReason) : ''}
@@ -491,7 +560,9 @@ function NotOperatedDialog({
       <DialogContent>
         <DialogHeader>
           <DialogTitle>{t('not_operated')}</DialogTitle>
-          <DialogDescription>{t('not_operated_text', { name: item.patient.displayName })}</DialogDescription>
+          <DialogDescription>
+            {t('not_operated_text', { name: item.patient.displayName })}
+          </DialogDescription>
         </DialogHeader>
         <ErrorAlert error={error} />
         <Select aria-label={t('reason')} value={code} onChange={(e) => setCode(e.target.value)}>

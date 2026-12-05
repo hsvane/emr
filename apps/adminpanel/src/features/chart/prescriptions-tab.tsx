@@ -164,29 +164,39 @@ export function PrescriptionsTab({ chart }: { chart: PatientChart }) {
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b text-left text-xs text-muted-foreground">
-                {['col_date', 'rx_medication', 'rx_dose', 'rx_duration', 'rx_prescriber', 'col_status'].map(
-                  (key) => (
-                    <th key={key} scope="col" className="py-1 pr-3 font-medium whitespace-nowrap">
-                      {t(key)}
-                    </th>
-                  ),
-                )}
+                {[
+                  'col_date',
+                  'rx_medication',
+                  'rx_dose',
+                  'rx_duration',
+                  'rx_prescriber',
+                  'col_status',
+                ].map((key) => (
+                  <th key={key} scope="col" className="py-1 pr-3 font-medium whitespace-nowrap">
+                    {t(key)}
+                  </th>
+                ))}
                 <th scope="col" className="py-1" />
               </tr>
             </thead>
             <tbody>
               {list.data.map((rx) => (
                 <tr key={rx.id} className="border-b align-top last:border-0">
-                  <td className="py-1.5 pr-3 font-mono text-xs">{fmt.wall.date(rx.prescribedOn)}</td>
+                  <td className="py-1.5 pr-3 font-mono text-xs">
+                    {fmt.wall.date(rx.prescribedOn)}
+                  </td>
                   <td className="py-1.5 pr-3 font-medium">{rx.medication}</td>
                   <td className="py-1.5 pr-3">{rx.dose}</td>
                   <td className="py-1.5 pr-3">{rx.duration ?? ''}</td>
                   <td className="py-1.5 pr-3">
-                    {[rx.prescriberName, specialty.label(rx.specialtyCode)].filter(Boolean).join(' · ')}
+                    {[rx.prescriberName, specialty.label(rx.specialtyCode)]
+                      .filter(Boolean)
+                      .join(' · ')}
                   </td>
                   <td className="py-1.5 pr-3">{t(`rx_status.${rx.status}`)}</td>
                   <td className="py-1.5">
-                    {rx.status === 'active' && chart.editableSpecialties.includes(rx.specialtyCode) ? (
+                    {rx.status === 'active' &&
+                    chart.editableSpecialties.includes(rx.specialtyCode) ? (
                       <Button
                         size="sm"
                         variant="ghost"

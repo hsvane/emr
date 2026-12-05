@@ -26,7 +26,13 @@ export function usePersistLocale(): (locale: string) => void {
   return persistLocale.mutate;
 }
 
-export function Header({ appName, onLocaleChange }: { appName: string; onLocaleChange: (locale: string) => void }) {
+export function Header({
+  appName,
+  onLocaleChange,
+}: {
+  appName: string;
+  onLocaleChange: (locale: string) => void;
+}) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   return (
@@ -39,7 +45,11 @@ export function Header({ appName, onLocaleChange }: { appName: string; onLocaleC
         </SheetTrigger>
         <SheetContent side="left" className="bg-sidebar w-64 border-0 p-0">
           <SheetTitle className="sr-only">{appName}</SheetTitle>
-          <SidebarContent appName={appName} onNavigate={() => setOpen(false)} onLocaleChange={onLocaleChange} />
+          <SidebarContent
+            appName={appName}
+            onNavigate={() => setOpen(false)}
+            onLocaleChange={onLocaleChange}
+          />
         </SheetContent>
       </Sheet>
       <span className="font-semibold md:hidden">{appName}</span>

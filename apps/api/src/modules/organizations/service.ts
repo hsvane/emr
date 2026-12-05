@@ -61,7 +61,9 @@ export async function me(request: FastifyRequest): Promise<EmrMe> {
   const userId = ctx.principal.kind === 'user' ? ctx.principal.id : null;
   const members = new Set(userId ? await memberOrganizationIds(ctx.db.read, userId) : []);
   const rows = await listOrganizations(ctx.db.read, scope.all ? null : [...scope.ids]);
-  const specialties = userId ? ((await specialtiesOf(ctx.db.read, [userId])).get(userId) ?? []) : [];
+  const specialties = userId
+    ? ((await specialtiesOf(ctx.db.read, [userId])).get(userId) ?? [])
+    : [];
   return {
     organizations: rows
       .filter((row) => row.active)
@@ -87,7 +89,10 @@ export async function get(request: FastifyRequest, id: string): Promise<Organiza
   return getOne(request.ctx, id);
 }
 
-export async function create(request: FastifyRequest, body: OrganizationBody): Promise<Organization> {
+export async function create(
+  request: FastifyRequest,
+  body: OrganizationBody,
+): Promise<Organization> {
   const ctx = request.ctx;
   // A new organization starts outside everyone's scope, so only `orgs.all` may create one.
   ctx.require('orgs.all');
@@ -106,7 +111,12 @@ export async function create(request: FastifyRequest, body: OrganizationBody): P
       active: body.active ?? true,
     });
     const org = toOrganization(row, []);
-    await ctx.audit({ action: 'organizations.create', entityType: 'organization', entityId: row.id, after: org });
+    await ctx.audit({
+      action: 'organizations.create',
+      entityType: 'organization',
+      entityId: row.id,
+      after: org,
+    });
     return org;
   });
 }
@@ -118,8 +128,16 @@ export async function update(
 ): Promise<Organization> {
   const ctx = request.ctx;
   const before = await getOne(ctx, id);
-  if (body.kind !== undefined && body.kind !== before.kind && before.linkedOrganizationIds.length > 0) {
-    throw new AppError({ status: 409, code: 'conflict', detail: 'remove the links before changing kind' });
+  if (
+    body.kind !== undefined &&
+    body.kind !== before.kind &&
+    before.linkedOrganizationIds.length > 0
+  ) {
+    throw new AppError({
+      status: 409,
+      code: 'conflict',
+      detail: 'remove the links before changing kind',
+    });
   }
   if (body.mrnPrefix && body.mrnPrefix !== before.mrnPrefix) {
     throw new AppError({ status: 409, code: 'conflict', detail: 'mrnPrefix cannot change' });
@@ -188,10 +206,15 @@ export async function members(request: FastifyRequest, id: string): Promise<Orga
   return listMembers(request.ctx.db.read, id);
 }
 
-export async function putMember(request: FastifyRequest, id: string, userId: string): Promise<void> {
+export async function putMember(
+  request: FastifyRequest,
+  id: string,
+  userId: string,
+): Promise<void> {
   const ctx = request.ctx;
   await assertOrgInScope(ctx, id);
-  if (!(await findUserById(ctx.db.read, userId))) throw new AppError({ status: 404, code: 'not_found' });
+  if (!(await findUserById(ctx.db.read, userId)))
+    throw new AppError({ status: 404, code: 'not_found' });
   await ctx.db.transaction(async (tx) => {
     if (await addMember(tx, id, userId)) {
       await ctx.audit({
@@ -204,7 +227,11 @@ export async function putMember(request: FastifyRequest, id: string, userId: str
   });
 }
 
-export async function deleteMember(request: FastifyRequest, id: string, userId: string): Promise<void> {
+export async function deleteMember(
+  request: FastifyRequest,
+  id: string,
+  userId: string,
+): Promise<void> {
   const ctx = request.ctx;
   await assertOrgInScope(ctx, id);
   await ctx.db.transaction(async (tx) => {
@@ -219,7 +246,8 @@ export async function deleteMember(request: FastifyRequest, id: string, userId: 
 }
 
 export async function getSpecialties(request: FastifyRequest, userId: string): Promise<string[]> {
-  if (!(await findUserById(request.ctx.db.read, userId))) throw new AppError({ status: 404, code: 'not_found' });
+  if (!(await findUserById(request.ctx.db.read, userId)))
+    throw new AppError({ status: 404, code: 'not_found' });
   return (await specialtiesOf(request.ctx.db.read, [userId])).get(userId) ?? [];
 }
 
@@ -229,7 +257,8 @@ export async function setSpecialties(
   codes: string[],
 ): Promise<string[]> {
   const ctx = request.ctx;
-  if (!(await findUserById(ctx.db.read, userId))) throw new AppError({ status: 404, code: 'not_found' });
+  if (!(await findUserById(ctx.db.read, userId)))
+    throw new AppError({ status: 404, code: 'not_found' });
   const known = new Set((await listCatalog(ctx.db.read, 'specialty', null)).map((row) => row.code));
   const unique = [...new Set(codes)].sort();
   const unknown = unique.filter((code) => !known.has(code));
@@ -237,13 +266,23 @@ export async function setSpecialties(
     throw new AppError({
       status: 422,
       code: 'validation_failed',
-      errors: unknown.map((code) => ({ path: '/body/specialties', code: 'unknown_code', message: code })),
+      errors: unknown.map((code) => ({
+        path: '/body/specialties',
+        code: 'unknown_code',
+        message: code,
+      })),
     });
   }
   const before = (await specialtiesOf(ctx.db.read, [userId])).get(userId) ?? [];
   await ctx.db.transaction(async (tx) => {
     await replaceSpecialties(tx, userId, unique);
-    await ctx.audit({ action: 'users.specialties', entityType: 'user', entityId: userId, before, after: unique });
+    await ctx.audit({
+      action: 'users.specialties',
+      entityType: 'user',
+      entityId: userId,
+      before,
+      after: unique,
+    });
   });
   return unique;
 }
@@ -298,7 +337,12 @@ export async function createEntry(
       meta: body.meta ?? null,
     });
     const entry = toCatalogEntry(row);
-    await ctx.audit({ action: 'catalogs.create', entityType: 'catalog_entry', entityId: row.id, after: entry });
+    await ctx.audit({
+      action: 'catalogs.create',
+      entityType: 'catalog_entry',
+      entityId: row.id,
+      after: entry,
+    });
     return entry;
   });
 }
@@ -324,11 +368,21 @@ export async function updateEntry(
       ...(body.meta !== undefined ? { meta: body.meta } : {}),
     });
     const after = toCatalogEntry((await findCatalogEntry(tx, id)) ?? row);
-    await ctx.audit({ action: 'catalogs.update', entityType: 'catalog_entry', entityId: id, before, after });
+    await ctx.audit({
+      action: 'catalogs.update',
+      entityType: 'catalog_entry',
+      entityId: id,
+      before,
+      after,
+    });
     return after;
   });
 }
 
-export async function icd10(request: FastifyRequest, q: string | undefined, limit: number): Promise<Icd10Code[]> {
+export async function icd10(
+  request: FastifyRequest,
+  q: string | undefined,
+  limit: number,
+): Promise<Icd10Code[]> {
   return searchIcd10(request.ctx.db.read, q ?? '', limit);
 }

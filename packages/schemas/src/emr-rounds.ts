@@ -4,7 +4,14 @@
 import { type Static, type TLiteral, type TSchema, type TUnion, Type } from '@sinclair/typebox';
 
 import { Id, NullableId, NullableString, NullableTimestamp, Timestamp } from './common.js';
-import { ClockTime, Code, IsoDate, LocalizedLabels, NextStepBody, type PatientSummary } from './emr.js';
+import {
+  ClockTime,
+  Code,
+  IsoDate,
+  LocalizedLabels,
+  NextStepBody,
+  type PatientSummary,
+} from './emr.js';
 
 const Enum = <const T extends readonly string[]>(values: T) =>
   Type.Union(values.map((value) => Type.Literal(value))) as TUnion<TLiteral<T[number]>[]>;
@@ -78,7 +85,12 @@ export const UpdateRoundBody = Type.Partial(Type.Object(RoundFields), {
 export type UpdateRoundBody = Static<typeof UpdateRoundBody>;
 
 export const DurationsBody = Type.Object(
-  { durations: Type.Record(Type.String({ maxLength: 64 }), Type.Integer({ minimum: 0, maximum: 720 })) },
+  {
+    durations: Type.Record(
+      Type.String({ maxLength: 64 }),
+      Type.Integer({ minimum: 0, maximum: 720 }),
+    ),
+  },
   { additionalProperties: false },
 );
 export type DurationsBody = Static<typeof DurationsBody>;
@@ -132,7 +144,9 @@ export const ScreeningBoard = Type.Object({
   /** Candidates not arrived yet. */
   notArrived: Type.Array(ScreeningCard),
   /** `stationCode → cards`, in station order. */
-  columns: Type.Array(Type.Object({ stationCode: Type.String(), cards: Type.Array(ScreeningCard) })),
+  columns: Type.Array(
+    Type.Object({ stationCode: Type.String(), cards: Type.Array(ScreeningCard) }),
+  ),
   done: Type.Array(ScreeningCard),
 });
 export type ScreeningBoard = Static<typeof ScreeningBoard>;
@@ -215,10 +229,16 @@ export type MoveCaseBody = Static<typeof MoveCaseBody>;
 export const UpdateCaseBody = Type.Object(
   {
     procedures: Type.Optional(
-      Type.Array(Type.Object({ code: Code, minutes: Type.Optional(Type.Integer({ minimum: 0, maximum: 720 })) }), {
-        minItems: 1,
-        maxItems: 10,
-      }),
+      Type.Array(
+        Type.Object({
+          code: Code,
+          minutes: Type.Optional(Type.Integer({ minimum: 0, maximum: 720 })),
+        }),
+        {
+          minItems: 1,
+          maxItems: 10,
+        },
+      ),
     ),
     adjustMinutes: Type.Optional(Type.Integer({ minimum: -240, maximum: 240, multipleOf: 15 })),
     adjustReason: Type.Optional(Nullable(Type.String({ maxLength: 300 }))),
@@ -337,9 +357,12 @@ export const ReviewDayBody = Type.Object(
   { additionalProperties: false },
 );
 export type ReviewDayBody = Static<typeof ReviewDayBody>;
-export const UpdateReviewDayBody = Type.Partial(Type.Omit(ReviewDayBody, ['organizationId', 'patientIds']), {
-  additionalProperties: false,
-});
+export const UpdateReviewDayBody = Type.Partial(
+  Type.Omit(ReviewDayBody, ['organizationId', 'patientIds']),
+  {
+    additionalProperties: false,
+  },
+);
 export type UpdateReviewDayBody = Static<typeof UpdateReviewDayBody>;
 export const ReviewDayPatientsBody = Type.Object(
   { patientIds: Type.Array(Id, { maxItems: 200 }) },

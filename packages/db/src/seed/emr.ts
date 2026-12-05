@@ -23,8 +23,19 @@ type Labels = Record<string, string>;
 interface ReferenceData {
   specialties: { code: string; label: Labels }[];
   hold_reasons: { code: string; system: string; label: Labels }[];
-  procedures: { code: string; default_minutes: number; is_addon?: boolean; confirmed?: boolean; label: Labels }[];
-  screening_station_defaults: { code: string; kind: string; mission_only?: boolean; label: Labels }[];
+  procedures: {
+    code: string;
+    default_minutes: number;
+    is_addon?: boolean;
+    confirmed?: boolean;
+    label: Labels;
+  }[];
+  screening_station_defaults: {
+    code: string;
+    kind: string;
+    mission_only?: boolean;
+    label: Labels;
+  }[];
   photo_views: { code: string; label: Labels }[];
   round_document_categories: { code: string; label: Labels }[];
   relationship_types_hl7_rolecode: Record<string, Labels>;
@@ -63,10 +74,16 @@ const STUDY_TYPES: [string, Labels][] = [
 
 const PROTOCOL_LABELS: Record<string, Labels> = {
   newborn_team_evaluation: { en: 'Newborn team evaluation', es: 'Evaluación del equipo al nacer' },
-  feeding_nutrition: { en: 'Feeding and nutrition follow-up', es: 'Seguimiento de alimentación y nutrición' },
+  feeding_nutrition: {
+    en: 'Feeding and nutrition follow-up',
+    es: 'Seguimiento de alimentación y nutrición',
+  },
   cheiloplasty: { en: 'Cheiloplasty (lip repair)', es: 'Queiloplastia (cierre de labio)' },
   palatoplasty: { en: 'Palatoplasty (palate repair)', es: 'Palatoplastia (cierre de paladar)' },
-  speech_hearing_evaluation: { en: 'Speech and hearing evaluation', es: 'Evaluación de habla y audición' },
+  speech_hearing_evaluation: {
+    en: 'Speech and hearing evaluation',
+    es: 'Evaluación de habla y audición',
+  },
   alveolar_bone_graft: { en: 'Alveolar bone graft', es: 'Injerto óseo alveolar' },
   orthodontics: { en: 'Orthodontics', es: 'Ortodoncia' },
 };
@@ -94,8 +111,19 @@ export function loadReferenceData(): ReferenceData {
 /** Every global catalog row the reference data defines, in display order. */
 export function referenceEntries(data: ReferenceData = loadReferenceData()): SeedEntry[] {
   const out: SeedEntry[] = [];
-  const add = (catalog: string, code: string, labels: Labels, meta: Record<string, unknown> | null = null) =>
-    out.push({ catalog, code, labels, sort: out.filter((e) => e.catalog === catalog).length, meta });
+  const add = (
+    catalog: string,
+    code: string,
+    labels: Labels,
+    meta: Record<string, unknown> | null = null,
+  ) =>
+    out.push({
+      catalog,
+      code,
+      labels,
+      sort: out.filter((e) => e.catalog === catalog).length,
+      meta,
+    });
   for (const s of data.specialties) add('specialty', s.code, s.label);
   for (const h of data.hold_reasons) add('hold_reason', h.code, h.label, { system: h.system });
   for (const p of data.procedures) {
@@ -107,7 +135,10 @@ export function referenceEntries(data: ReferenceData = loadReferenceData()): See
     });
   }
   for (const s of data.screening_station_defaults) {
-    add('screening_station', s.code, s.label, { kind: s.kind, missionOnly: s.mission_only ?? false });
+    add('screening_station', s.code, s.label, {
+      kind: s.kind,
+      missionOnly: s.mission_only ?? false,
+    });
   }
   for (const v of data.photo_views) add('photo_view', v.code, v.label);
   for (const c of data.round_document_categories) add('document_category', c.code, c.label);
@@ -115,7 +146,8 @@ export function referenceEntries(data: ReferenceData = loadReferenceData()): See
     add('relationship', code, labels);
   }
   for (const [country, regions] of Object.entries(data.regions_iso3166_2)) {
-    for (const [code, name] of Object.entries(regions)) add('region', code, { en: name, es: name }, { country });
+    for (const [code, name] of Object.entries(regions))
+      add('region', code, { en: name, es: name }, { country });
   }
   for (const [region, names] of Object.entries(data.municipalities_sample)) {
     for (const name of names) {
@@ -169,7 +201,12 @@ async function seedProtocol(db: Db): Promise<void> {
       specialtyCode: step.specialty,
       ageFromMonths: step.age_months[0],
       ageToMonths: step.age_months[1],
-      procedureCode: step.step === 'cheiloplasty' ? 'cheiloplasty_unilateral' : ['palatoplasty', 'alveolar_bone_graft'].includes(step.step) ? step.step : null,
+      procedureCode:
+        step.step === 'cheiloplasty'
+          ? 'cheiloplasty_unilateral'
+          : ['palatoplasty', 'alveolar_bone_graft'].includes(step.step)
+            ? step.step
+            : null,
       sort: index,
       active: true,
     })),
@@ -200,7 +237,9 @@ export function parseCsvLine(line: string): string[] {
 }
 
 function readCsv(file: string): Record<string, string>[] {
-  const lines = readFileSync(file, 'utf8').split(/\r?\n/).filter((line) => line.trim());
+  const lines = readFileSync(file, 'utf8')
+    .split(/\r?\n/)
+    .filter((line) => line.trim());
   const header = parseCsvLine(lines[0] ?? '');
   return lines.slice(1).map((line) => {
     const cells = parseCsvLine(line);
@@ -213,7 +252,9 @@ const ICD_DIR = resolve(REPO_ROOT, 'docs/standards/icd10cm');
 async function seedIcd10(db: Db, log: Logger): Promise<number> {
   const [row] = await db.select({ n: count() }).from(icd10Codes);
   if (Number(row?.n ?? 0) > 0) return 0;
-  const subset = new Set(readCsv(resolve(ICD_DIR, 'icd10cm_2027_cleft_program_subset.csv')).map((r) => r.code));
+  const subset = new Set(
+    readCsv(resolve(ICD_DIR, 'icd10cm_2027_cleft_program_subset.csv')).map((r) => r.code),
+  );
   const codes = readCsv(resolve(ICD_DIR, 'icd10cm_2027_codes.csv'));
   for (let i = 0; i < codes.length; i += 1000) {
     await db.insert(icd10Codes).values(
@@ -244,7 +285,13 @@ export async function hasGlobalEntry(db: Db, catalog: string, code: string): Pro
   const [row] = await db
     .select({ id: catalogEntries.id })
     .from(catalogEntries)
-    .where(and(eq(catalogEntries.catalog, catalog), eq(catalogEntries.code, code), isNull(catalogEntries.organizationId)))
+    .where(
+      and(
+        eq(catalogEntries.catalog, catalog),
+        eq(catalogEntries.code, code),
+        isNull(catalogEntries.organizationId),
+      ),
+    )
     .limit(1);
   return Boolean(row);
 }

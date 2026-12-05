@@ -64,7 +64,9 @@ export function DailyPlanTab({ roundId }: { roundId: string }) {
               onClick={() => setPicked(d)}
               className={cn(
                 'min-h-11 rounded-lg border px-4 text-sm font-medium',
-                d === date ? 'border-primary bg-primary text-primary-foreground' : 'bg-card hover:bg-muted',
+                d === date
+                  ? 'border-primary bg-primary text-primary-foreground'
+                  : 'bg-card hover:bg-muted',
               )}
             >
               {wall.date(d)}
@@ -82,7 +84,8 @@ export function DailyPlanTab({ roundId }: { roundId: string }) {
 
       <div className="space-y-1">
         <h2 className="text-lg font-semibold">
-          {t('daily_title', { name: round.name })} · <span className="font-mono">{wall.date(date)}</span>
+          {t('daily_title', { name: round.name })} ·{' '}
+          <span className="font-mono">{wall.date(date)}</span>
         </h2>
         <p className="text-sm text-muted-foreground">
           {round.hospital} · {t('provisional_note')}
@@ -117,31 +120,44 @@ export function DailyPlanTab({ roundId }: { roundId: string }) {
                       </td>
                       <td className="px-3 py-2">
                         <div className="font-medium">{item.patient.displayName}</div>
-                        <div className="font-mono text-xs text-muted-foreground">{item.patient.mrn}</div>
+                        <div className="font-mono text-xs text-muted-foreground">
+                          {item.patient.mrn}
+                        </div>
                       </td>
                       <td className="px-3 py-2 whitespace-nowrap">{ageText(item.patient)}</td>
-                      <td className="px-3 py-2 font-mono whitespace-nowrap">{item.weight ?? '—'}</td>
+                      <td className="px-3 py-2 font-mono whitespace-nowrap">
+                        {item.weight ?? '—'}
+                      </td>
                       <td className="px-3 py-2">
                         {item.patient.cleftDiagnosis ? (
                           <span className="font-mono">
                             {item.patient.cleftDiagnosis.code}
-                            {item.patient.cleftDiagnosis.side ? ` · ${sideText(item.patient.cleftDiagnosis.side)}` : ''}
+                            {item.patient.cleftDiagnosis.side
+                              ? ` · ${sideText(item.patient.cleftDiagnosis.side)}`
+                              : ''}
                           </span>
                         ) : (
                           '—'
                         )}
                       </td>
-                      <td className="px-3 py-2">{item.procedures.map((c) => procedures.label(c)).join(' + ')}</td>
+                      <td className="px-3 py-2">
+                        {item.procedures.map((c) => procedures.label(c)).join(' + ')}
+                      </td>
                       <td className="px-3 py-2">
                         <div className="flex flex-wrap gap-1">
                           {item.alerts.map((alert) => (
-                            <FlagBadge key={alert} tone={alert === 'overrun' ? 'overdue' : 'out_of_town'}>
+                            <FlagBadge
+                              key={alert}
+                              tone={alert === 'overrun' ? 'overdue' : 'out_of_town'}
+                            >
                               {alertText(alert)}
                             </FlagBadge>
                           ))}
                         </div>
                       </td>
-                      <td className="px-3 py-2 font-mono whitespace-nowrap">{item.guardianPhone ?? '—'}</td>
+                      <td className="px-3 py-2 font-mono whitespace-nowrap">
+                        {item.guardianPhone ?? '—'}
+                      </td>
                     </tr>
                   ))}
                 </tbody>

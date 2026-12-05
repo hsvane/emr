@@ -105,7 +105,9 @@ export function GroupMessagePage() {
           templateId: template.id,
           filter,
           values: {
-            ...(needed.has('date') && values.date ? { date: formatters.wall.date(values.date) } : {}),
+            ...(needed.has('date') && values.date
+              ? { date: formatters.wall.date(values.date) }
+              : {}),
             ...(needed.has('time') && values.time ? { time: values.time } : {}),
             ...(needed.has('hospital') && values.hospital ? { hospital: values.hospital } : {}),
           },
@@ -127,10 +129,12 @@ export function GroupMessagePage() {
     },
   });
 
-  const changed = <T,>(setter: (value: T) => void) => (value: T) => {
-    setter(value);
-    setPreview(null);
-  };
+  const changed =
+    <T,>(setter: (value: T) => void) =>
+    (value: T) => {
+      setter(value);
+      setPreview(null);
+    };
   const setList = (list: string) => {
     const next = new URLSearchParams(params);
     if (list) next.set('list', list);
@@ -143,7 +147,8 @@ export function GroupMessagePage() {
       const savedName = saved.data?.find((item) => item.id === value || item.name === value)?.name;
       return t(`panel.lists.${value}`, { defaultValue: savedName ?? value });
     }
-    if (key === 'organizationId') return orgs.data?.find((item) => item.id === value)?.name ?? value;
+    if (key === 'organizationId')
+      return orgs.data?.find((item) => item.id === value)?.name ?? value;
     if (key === 'status') return t(`common:emr_status.${value}`, { defaultValue: value });
     return value;
   };
@@ -462,7 +467,9 @@ function countsText(campaign: Campaign, t: Translate): string {
   const entries = Object.entries(campaign.counts);
   if (entries.length === 0) return '—';
   return entries
-    .map(([status, count]) => `${t(`panel.msg_status.${status}`, { defaultValue: status })}: ${count}`)
+    .map(
+      ([status, count]) => `${t(`panel.msg_status.${status}`, { defaultValue: status })}: ${count}`,
+    )
     .join(' · ');
 }
 

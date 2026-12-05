@@ -32,7 +32,14 @@ describe('EMR WhatsApp group messages', () => {
     const org = await call(t, owner, {
       method: 'POST',
       url: '/v1/organizations',
-      payload: { name: 'Rotary Club Sirari', kind: 'local', country: 'BO', timezone: 'America/La_Paz', defaultLocale: 'es', mrnPrefix: 'SIR' },
+      payload: {
+        name: 'Rotary Club Sirari',
+        kind: 'local',
+        country: 'BO',
+        timezone: 'America/La_Paz',
+        defaultLocale: 'es',
+        mrnPrefix: 'SIR',
+      },
     });
     orgId = (org.json() as { id: string }).id;
     for (const [index, guardian] of guardians.entries()) {
@@ -46,7 +53,15 @@ describe('EMR WhatsApp group messages', () => {
           birthDate: '2025-06-01',
           sex: 'male',
           country: 'BO',
-          contacts: [{ relationshipCode: 'MTH', name: guardian.name, phone: guardian.phone, whatsapp: true, isLegalGuardian: true }],
+          contacts: [
+            {
+              relationshipCode: 'MTH',
+              name: guardian.name,
+              phone: guardian.phone,
+              whatsapp: true,
+              isLegalGuardian: true,
+            },
+          ],
           nextStep: { what: 'Screening', specialtyCode: 'surgery' },
         },
       });
@@ -63,7 +78,15 @@ describe('EMR WhatsApp group messages', () => {
         birthDate: '2025-06-01',
         sex: 'male',
         country: 'BO',
-        contacts: [{ relationshipCode: 'FTH', name: 'Luis Flores', phone: '+59170000014', whatsapp: false, isLegalGuardian: true }],
+        contacts: [
+          {
+            relationshipCode: 'FTH',
+            name: 'Luis Flores',
+            phone: '+59170000014',
+            whatsapp: false,
+            isLegalGuardian: true,
+          },
+        ],
         nextStep: { what: 'Screening', specialtyCode: 'surgery' },
       },
     });
@@ -71,7 +94,15 @@ describe('EMR WhatsApp group messages', () => {
     const sender = await call(t, owner, {
       method: 'POST',
       url: '/v1/wa/senders',
-      payload: { organizationId: orgId, phone: '+59170099999', label: 'Rotary', rateMessages: 2, rateSeconds: 60, jitterMinS: 0, jitterMaxS: 0 },
+      payload: {
+        organizationId: orgId,
+        phone: '+59170099999',
+        label: 'Rotary',
+        rateMessages: 2,
+        rateSeconds: 60,
+        jitterMinS: 0,
+        jitterMaxS: 0,
+      },
     });
     expect(sender.statusCode, sender.body).toBe(201);
     senderId = (sender.json() as { id: string }).id;
@@ -82,7 +113,10 @@ describe('EMR WhatsApp group messages', () => {
         organizationId: orgId,
         name: 'Screening reminder',
         locale: 'es',
-        variants: ['Hola {guardian}, {patient} tiene evaluación el {date}.', 'Estimada {guardian}: recordamos la evaluación de {patient} el {date}.'],
+        variants: [
+          'Hola {guardian}, {patient} tiene evaluación el {date}.',
+          'Estimada {guardian}: recordamos la evaluación de {patient} el {date}.',
+        ],
       },
     });
     expect(template.statusCode, template.body).toBe(201);
@@ -103,7 +137,11 @@ describe('EMR WhatsApp group messages', () => {
   async function runPendingSendsOnce(): Promise<void> {
     for (const job of t.queue.pending().filter((j) => j.name === 'whatsapp.send')) {
       await t.queue.cancel(job.id);
-      await t.queue.enqueue(job.queue, { name: job.name, tenantId: job.tenantId, payload: job.payload });
+      await t.queue.enqueue(job.queue, {
+        name: job.name,
+        tenantId: job.tenantId,
+        payload: job.payload,
+      });
     }
   }
 
@@ -123,7 +161,11 @@ describe('EMR WhatsApp group messages', () => {
       payload: { organizationId: orgId, senderId, templateId, ...campaign },
     });
     expect(res.statusCode, res.body).toBe(200);
-    const preview = res.json() as { recipients: number; skipped: Record<string, number>; samples: { body: string }[] };
+    const preview = res.json() as {
+      recipients: number;
+      skipped: Record<string, number>;
+      samples: { body: string }[];
+    };
     expect(preview.recipients).toBe(3);
     expect(preview.skipped).toEqual({ no_whatsapp: 1 });
     expect(preview.samples[0]?.body).toMatch(/tiene evaluación el 11 de enero\.\n\nResponda BAJA/);
@@ -141,15 +183,24 @@ describe('EMR WhatsApp group messages', () => {
     await runPendingSendsOnce();
     // 2 messages per 60 s: the third waits for the next window.
     expect(sent).toHaveLength(2);
-    expect(sent.every((m) => m.body.endsWith('Responda BAJA para no recibir más estos mensajes.'))).toBe(true);
+    expect(
+      sent.every((m) => m.body.endsWith('Responda BAJA para no recibir más estos mensajes.')),
+    ).toBe(true);
     const pending = t.queue.pending().filter((job) => job.name === 'whatsapp.send');
     expect(pending).toHaveLength(1);
 
-    const waiting = guardians.find((g) => !sent.some((m) => m.phone === g.phone)) as { phone: string };
+    const waiting = guardians.find((g) => !sent.some((m) => m.phone === g.phone)) as {
+      phone: string;
+    };
     await t.queue.enqueue('messaging', {
       name: 'whatsapp.inbound',
       tenantId: t.tenantIds.admin as string,
-      payload: { senderId, phone: waiting.phone.replace('+', ''), body: '  baja ', receivedAt: new Date().toISOString() },
+      payload: {
+        senderId,
+        phone: waiting.phone.replace('+', ''),
+        body: '  baja ',
+        receivedAt: new Date().toISOString(),
+      },
     });
     await runPendingSendsOnce();
     expect(sent).toHaveLength(2);

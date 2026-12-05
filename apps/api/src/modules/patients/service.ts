@@ -87,7 +87,13 @@ import {
 } from './repository.js';
 import type { RequestContext } from '../../lib/context.js';
 import type { CursorCodec } from '../../lib/cursor.js';
-import { assertOrgInScope, inScope, narrowScope, orgScope, scopeFilter } from '../../lib/org-scope.js';
+import {
+  assertOrgInScope,
+  inScope,
+  narrowScope,
+  orgScope,
+  scopeFilter,
+} from '../../lib/org-scope.js';
 import { AppError } from '../../lib/problem.js';
 import { iso } from '../../lib/schemas.js';
 import type { UrlDeps } from '../files/service.js';
@@ -127,7 +133,13 @@ async function checkContacts(
   contacts: PatientContactBody[],
 ): Promise<string[]> {
   for (const [index, contact] of contacts.entries()) {
-    await assertCode(ctx, 'relationship', contact.relationshipCode, organizationId, `/body/contacts/${index}/relationshipCode`);
+    await assertCode(
+      ctx,
+      'relationship',
+      contact.relationshipCode,
+      organizationId,
+      `/body/contacts/${index}/relationshipCode`,
+    );
   }
   if (isMinor(birthDate, today()) && !contacts.some((contact) => contact.isLegalGuardian)) {
     throw new AppError({ status: 422, code: 'guardian_required' });
@@ -160,7 +172,8 @@ function stepAssignee(step: NextStepBody): {
   externalProviderId: string | null;
 } {
   const assigneeType =
-    step.assigneeType ?? (step.assigneeUserId ? 'user' : step.externalProviderId ? 'external' : 'unassigned');
+    step.assigneeType ??
+    (step.assigneeUserId ? 'user' : step.externalProviderId ? 'external' : 'unassigned');
   return {
     assigneeType,
     assigneeUserId: assigneeType === 'user' ? (step.assigneeUserId ?? null) : null,
@@ -186,7 +199,12 @@ export async function addNextStep(
     createdBy: actorId(ctx),
   });
   const dto = toNextStep(row, null, today());
-  await ctx.audit({ action: 'next_steps.create', entityType: 'next_step', entityId: row.id, after: dto });
+  await ctx.audit({
+    action: 'next_steps.create',
+    entityType: 'next_step',
+    entityId: row.id,
+    after: dto,
+  });
   return dto;
 }
 
@@ -202,14 +220,23 @@ export async function list(
   const scope = narrowScope(await orgScope(ctx), query.organizationId);
   const limit = query.limit ?? 50;
   const offset = query.cursor
-    ? cursor.decode(query.cursor, (v): v is { o: number } => typeof (v as { o?: unknown }).o === 'number').o
+    ? cursor.decode(
+        query.cursor,
+        (v): v is { o: number } => typeof (v as { o?: unknown }).o === 'number',
+      ).o
     : 0;
   const on = today();
   let roundCity: string | null | undefined;
-  const roundId = query.roundId ?? (query.list?.startsWith('round:') ? query.list.slice(6) : undefined);
+  const roundId =
+    query.roundId ?? (query.list?.startsWith('round:') ? query.list.slice(6) : undefined);
   if (roundId) {
-    const [round] = await ctx.db.read.select().from(surgeryRounds).where(eq(surgeryRounds.id, roundId)).limit(1);
-    if (!round || !inScope(await orgScope(ctx), round.organizationId)) throw new AppError({ status: 404, code: 'not_found' });
+    const [round] = await ctx.db.read
+      .select()
+      .from(surgeryRounds)
+      .where(eq(surgeryRounds.id, roundId))
+      .limit(1);
+    if (!round || !inScope(await orgScope(ctx), round.organizationId))
+      throw new AppError({ status: 404, code: 'not_found' });
     roundCity = round.cityMunicipalityCode;
   }
   const page = await listPatientRows(
@@ -226,7 +253,11 @@ export async function list(
     },
     { offset, limit },
   );
-  const photos = await signFiles(ctx, urls, page.rows.map((row) => row.photoFileId));
+  const photos = await signFiles(
+    ctx,
+    urls,
+    page.rows.map((row) => row.photoFileId),
+  );
   const items = await summarize(ctx.db.read, page.rows, {
     on,
     photoUrls: new Map([...photos].map(([id, file]) => [id, file.url])),
@@ -243,7 +274,11 @@ export async function summariesOf(
   cityOverride?: string | null,
 ): Promise<Map<string, PatientSummary>> {
   const rows = await patientRowsByIds(ctx.db.read, ids);
-  const photos = await signFiles(ctx, urls, rows.map((row) => row.photoFileId));
+  const photos = await signFiles(
+    ctx,
+    urls,
+    rows.map((row) => row.photoFileId),
+  );
   const summaries = await summarize(ctx.db.read, rows, {
     on: today(),
     photoUrls: new Map([...photos].map(([id, file]) => [id, file.url])),
@@ -252,7 +287,12 @@ export async function summariesOf(
   return new Map(summaries.map((summary) => [summary.id, summary]));
 }
 
-async function patientDto(ctx: RequestContext, urls: UrlDeps, row: PatientRow, db: Db = ctx.db.read): Promise<Patient> {
+async function patientDto(
+  ctx: RequestContext,
+  urls: UrlDeps,
+  row: PatientRow,
+  db: Db = ctx.db.read,
+): Promise<Patient> {
   const org = await findOrganization(db, row.organizationId);
   const photos = await signFiles(ctx, urls, [row.photoFileId]);
   return toPatient(row, {
@@ -294,38 +334,59 @@ function conditionDto(row: ConditionRow, descriptions: Map<string, string>) {
 
 const STANDARD_VIEWS = ['frontal', 'profile', 'nasal_base', 'intraoral'];
 
-export async function chart(request: FastifyRequest, urls: UrlDeps, id: string): Promise<PatientChart> {
+export async function chart(
+  request: FastifyRequest,
+  urls: UrlDeps,
+  id: string,
+): Promise<PatientChart> {
   const ctx = request.ctx;
   const row = await patientInScope(ctx, id);
   const db = ctx.db.read;
   const on = today();
-  const [contacts, identifiers, conditions, allergies, steps, meds, weights, media, signed, rounds, summary] =
-    await Promise.all([
-      contactsOf(db, id),
-      identifiersOf(db, id),
-      conditionsOf(db, id),
-      allergiesOf(db, id),
-      nextStepsOf(db, id, 'open'),
-      db
-        .select()
-        .from(prescriptions)
-        .where(and(eq(prescriptions.patientId, id), eq(prescriptions.status, 'active'))),
-      db
-        .select()
-        .from(observations)
-        .where(and(eq(observations.patientId, id), eq(observations.code, '29463-7')))
-        .orderBy(desc(observations.effectiveAt))
-        .limit(1),
-      db.select({ view: patientMedia.viewCode, session: patientMedia.session }).from(patientMedia).where(eq(patientMedia.patientId, id)),
-      db.select({ type: consents.type }).from(consents).where(eq(consents.patientId, id)),
-      db
-        .select({ id: surgeryRounds.id, name: surgeryRounds.name })
-        .from(roundCandidates)
-        .innerJoin(surgeryRounds, eq(surgeryRounds.id, roundCandidates.roundId))
-        .where(eq(roundCandidates.patientId, id)),
-      summariesOf(ctx, urls, [id]),
-    ]);
-  const descriptions = await icd10Descriptions(db, conditions.map((c) => c.icd10Code));
+  const [
+    contacts,
+    identifiers,
+    conditions,
+    allergies,
+    steps,
+    meds,
+    weights,
+    media,
+    signed,
+    rounds,
+    summary,
+  ] = await Promise.all([
+    contactsOf(db, id),
+    identifiersOf(db, id),
+    conditionsOf(db, id),
+    allergiesOf(db, id),
+    nextStepsOf(db, id, 'open'),
+    db
+      .select()
+      .from(prescriptions)
+      .where(and(eq(prescriptions.patientId, id), eq(prescriptions.status, 'active'))),
+    db
+      .select()
+      .from(observations)
+      .where(and(eq(observations.patientId, id), eq(observations.code, '29463-7')))
+      .orderBy(desc(observations.effectiveAt))
+      .limit(1),
+    db
+      .select({ view: patientMedia.viewCode, session: patientMedia.session })
+      .from(patientMedia)
+      .where(eq(patientMedia.patientId, id)),
+    db.select({ type: consents.type }).from(consents).where(eq(consents.patientId, id)),
+    db
+      .select({ id: surgeryRounds.id, name: surgeryRounds.name })
+      .from(roundCandidates)
+      .innerJoin(surgeryRounds, eq(surgeryRounds.id, roundCandidates.roundId))
+      .where(eq(roundCandidates.patientId, id)),
+    summariesOf(ctx, urls, [id]),
+  ]);
+  const descriptions = await icd10Descriptions(
+    db,
+    conditions.map((c) => c.icd10Code),
+  );
   const suggestions: string[] = [];
   const views = new Set(media.map((m) => m.view).filter(Boolean));
   for (const view of STANDARD_VIEWS) if (!views.has(view)) suggestions.push(`photo:${view}`);
@@ -338,9 +399,20 @@ export async function chart(request: FastifyRequest, urls: UrlDeps, id: string):
   return {
     patient: await patientDto(ctx, urls, row),
     contacts: contacts.map(contactDto),
-    identifiers: identifiers.map((i) => ({ id: i.id, type: i.type, country: i.country, value: i.value })),
+    identifiers: identifiers.map((i) => ({
+      id: i.id,
+      type: i.type,
+      country: i.country,
+      value: i.value,
+    })),
     conditions: conditions.map((c) => conditionDto(c, descriptions)),
-    allergies: allergies.map((a) => ({ id: a.id, substance: a.substance, reaction: a.reaction, severity: a.severity, status: a.status })),
+    allergies: allergies.map((a) => ({
+      id: a.id,
+      substance: a.substance,
+      reaction: a.reaction,
+      severity: a.severity,
+      status: a.status,
+    })),
     activeMedications: meds.map((m) => ({ id: m.id, medication: m.medication, dose: m.dose })),
     openNextSteps: steps.map((s) => toNextStep(s.step, s.assignee, on)),
     lastDone: summary.get(id)?.lastDone ?? null,
@@ -356,7 +428,11 @@ export async function chart(request: FastifyRequest, urls: UrlDeps, id: string):
 
 // --- create & update ------------------------------------------------------------------------
 
-function contactValues(patient: Pick<PatientRow, 'id' | 'organizationId'>, contact: PatientContactBody, index: number) {
+function contactValues(
+  patient: Pick<PatientRow, 'id' | 'organizationId'>,
+  contact: PatientContactBody,
+  index: number,
+) {
   const now = new Date();
   return {
     id: newId(),
@@ -378,14 +454,26 @@ function contactValues(patient: Pick<PatientRow, 'id' | 'organizationId'>, conta
   };
 }
 
-export async function create(request: FastifyRequest, urls: UrlDeps, body: CreatePatientBody): Promise<PatientSaved> {
+export async function create(
+  request: FastifyRequest,
+  urls: UrlDeps,
+  body: CreatePatientBody,
+): Promise<PatientSaved> {
   const ctx = request.ctx;
   await assertOrgInScope(ctx, body.organizationId);
   const org = await findOrganization(ctx.db.read, body.organizationId);
   if (!org || !org.active) throw new AppError({ status: 404, code: 'not_found' });
-  const warnings = await checkContacts(ctx, org.id, body.birthDate, body.phone, body.email, body.contacts);
+  const warnings = await checkContacts(
+    ctx,
+    org.id,
+    body.birthDate,
+    body.phone,
+    body.email,
+    body.contacts,
+  );
   if (body.birthDate > today()) throw fieldError('/body/birthDate', 'future_date');
-  if (body.cleftDiagnosis) await assertIcd10(ctx, body.cleftDiagnosis.icd10Code, '/body/cleftDiagnosis/icd10Code');
+  if (body.cleftDiagnosis)
+    await assertIcd10(ctx, body.cleftDiagnosis.icd10Code, '/body/cleftDiagnosis/icd10Code');
   await checkNextStep(ctx, org.id, body.nextStep, '/body/nextStep');
   if (body.photoFileId) await assertFile(ctx, body.photoFileId, '/body/photoFileId');
   if (!body.photoFileId) warnings.push('no_photo');
@@ -433,13 +521,21 @@ export async function create(request: FastifyRequest, urls: UrlDeps, body: Creat
     };
     await tx.insert(patients).values(values);
     if (body.contacts.length > 0) {
-      await tx.insert(patientContacts).values(body.contacts.map((c, i) => contactValues(values, c, i)));
+      await tx
+        .insert(patientContacts)
+        .values(body.contacts.map((c, i) => contactValues(values, c, i)));
     }
     for (const identifier of body.identifiers ?? []) {
-      await tx.insert(patientIdentifiers).values({ id: newId(), organizationId: org.id, patientId: id, ...identifier });
+      await tx
+        .insert(patientIdentifiers)
+        .values({ id: newId(), organizationId: org.id, patientId: id, ...identifier });
     }
     if (body.cleftDiagnosis) {
-      await tx.insert(patientConditions).values(conditionValues(values, { ...body.cleftDiagnosis, isCleftDiagnosis: true }, ctx.locale));
+      await tx
+        .insert(patientConditions)
+        .values(
+          conditionValues(values, { ...body.cleftDiagnosis, isCleftDiagnosis: true }, ctx.locale),
+        );
     }
     await tx.insert(candidacyEvents).values({
       id: newId(),
@@ -457,14 +553,23 @@ export async function create(request: FastifyRequest, urls: UrlDeps, body: Creat
       action: 'patients.create',
       entityType: 'patient',
       entityId: id,
-      after: { ...values, contacts: body.contacts, identifiers: body.identifiers ?? [], cleftDiagnosis: body.cleftDiagnosis ?? null },
+      after: {
+        ...values,
+        contacts: body.contacts,
+        identifiers: body.identifiers ?? [],
+        cleftDiagnosis: body.cleftDiagnosis ?? null,
+      },
     });
     return values;
   });
   return { patient: await patientDto(ctx, urls, row, ctx.db.write), warnings };
 }
 
-function conditionValues(patient: Pick<PatientRow, 'id' | 'organizationId'>, body: PatientConditionBody, locale: string) {
+function conditionValues(
+  patient: Pick<PatientRow, 'id' | 'organizationId'>,
+  body: PatientConditionBody,
+  locale: string,
+) {
   const now = new Date();
   return {
     id: newId(),
@@ -482,7 +587,12 @@ function conditionValues(patient: Pick<PatientRow, 'id' | 'organizationId'>, bod
   };
 }
 
-export async function update(request: FastifyRequest, urls: UrlDeps, id: string, body: UpdatePatientBody): Promise<PatientSaved> {
+export async function update(
+  request: FastifyRequest,
+  urls: UrlDeps,
+  id: string,
+  body: UpdatePatientBody,
+): Promise<PatientSaved> {
   const ctx = request.ctx;
   const before = await patientInScope(ctx, id, ctx.db.write);
   if (body.photoFileId) await assertFile(ctx, body.photoFileId, '/body/photoFileId');
@@ -493,7 +603,8 @@ export async function update(request: FastifyRequest, urls: UrlDeps, id: string,
     throw new AppError({ status: 422, code: 'guardian_required' });
   }
   const father = body.fatherFamily?.trim() ?? before.fatherFamily;
-  const mother = body.motherFamily !== undefined ? body.motherFamily?.trim() || null : before.motherFamily;
+  const mother =
+    body.motherFamily !== undefined ? body.motherFamily?.trim() || null : before.motherFamily;
   const changes: Partial<PatientRow> = {
     ...Object.fromEntries(Object.entries(body).filter(([, value]) => value !== undefined)),
     fatherFamily: father,
@@ -506,7 +617,13 @@ export async function update(request: FastifyRequest, urls: UrlDeps, id: string,
   const row = await ctx.db.transaction(async (tx) => {
     await tx.update(patients).set(changes).where(eq(patients.id, id));
     const after = { ...before, ...changes } as PatientRow;
-    await ctx.audit({ action: 'patients.update', entityType: 'patient', entityId: id, before, after });
+    await ctx.audit({
+      action: 'patients.update',
+      entityType: 'patient',
+      entityId: id,
+      before,
+      after,
+    });
     return after;
   });
   const warnings: string[] = [];
@@ -518,7 +635,10 @@ export async function remove(request: FastifyRequest, id: string): Promise<void>
   const ctx = request.ctx;
   const before = await patientInScope(ctx, id);
   await ctx.db.transaction(async (tx) => {
-    await tx.update(patients).set({ deletedAt: new Date(), updatedBy: actorId(ctx) }).where(eq(patients.id, id));
+    await tx
+      .update(patients)
+      .set({ deletedAt: new Date(), updatedBy: actorId(ctx) })
+      .where(eq(patients.id, id));
     await ctx.audit({ action: 'patients.delete', entityType: 'patient', entityId: id, before });
   });
 }
@@ -526,11 +646,22 @@ export async function remove(request: FastifyRequest, id: string): Promise<void>
 export async function putContacts(request: FastifyRequest, id: string, body: ContactsBody) {
   const ctx = request.ctx;
   const patient = await patientInScope(ctx, id);
-  const warnings = await checkContacts(ctx, patient.organizationId, patient.birthDate, patient.phone, patient.email, body.contacts);
+  const warnings = await checkContacts(
+    ctx,
+    patient.organizationId,
+    patient.birthDate,
+    patient.phone,
+    patient.email,
+    body.contacts,
+  );
   const before = (await contactsOf(ctx.db.read, id)).map(contactDto);
   await ctx.db.transaction(async (tx) => {
     // Opt-outs survive a rewrite of the contact list (same phone keeps its opt-out).
-    const optedOut = new Map(before.filter((c) => c.phone && c.whatsappOptedOutAt).map((c) => [c.phone, c.whatsappOptedOutAt]));
+    const optedOut = new Map(
+      before
+        .filter((c) => c.phone && c.whatsappOptedOutAt)
+        .map((c) => [c.phone, c.whatsappOptedOutAt]),
+    );
     await tx.delete(patientContacts).where(eq(patientContacts.patientId, id));
     if (body.contacts.length > 0) {
       await tx.insert(patientContacts).values(
@@ -541,26 +672,46 @@ export async function putContacts(request: FastifyRequest, id: string, body: Con
         }),
       );
     }
-    await ctx.audit({ action: 'patients.contacts', entityType: 'patient', entityId: id, before, after: body.contacts });
+    await ctx.audit({
+      action: 'patients.contacts',
+      entityType: 'patient',
+      entityId: id,
+      before,
+      after: body.contacts,
+    });
   });
   return { contacts: (await contactsOf(ctx.db.write, id)).map(contactDto), warnings };
 }
 
 // --- conditions, allergies, identifiers -----------------------------------------------------
 
-export async function addCondition(request: FastifyRequest, id: string, body: PatientConditionBody) {
+export async function addCondition(
+  request: FastifyRequest,
+  id: string,
+  body: PatientConditionBody,
+) {
   const ctx = request.ctx;
   const patient = await patientInScope(ctx, id);
   await assertIcd10(ctx, body.icd10Code, '/body/icd10Code');
   const values = conditionValues(patient, body, ctx.locale);
   await ctx.db.transaction(async (tx) => {
     await tx.insert(patientConditions).values(values);
-    await ctx.audit({ action: 'conditions.create', entityType: 'condition', entityId: values.id, after: values });
+    await ctx.audit({
+      action: 'conditions.create',
+      entityType: 'condition',
+      entityId: values.id,
+      after: values,
+    });
   });
   return conditionDto(values, await icd10Descriptions(ctx.db.read, [values.icd10Code]));
 }
 
-export async function updateCondition(request: FastifyRequest, id: string, conditionId: string, body: PatientConditionBody) {
+export async function updateCondition(
+  request: FastifyRequest,
+  id: string,
+  conditionId: string,
+  body: PatientConditionBody,
+) {
   const ctx = request.ctx;
   await patientInScope(ctx, id);
   const [before] = await ctx.db.read
@@ -568,7 +719,8 @@ export async function updateCondition(request: FastifyRequest, id: string, condi
     .from(patientConditions)
     .where(and(eq(patientConditions.id, conditionId), eq(patientConditions.patientId, id)));
   if (!before) throw new AppError({ status: 404, code: 'not_found' });
-  if (body.icd10Code !== before.icd10Code) await assertIcd10(ctx, body.icd10Code, '/body/icd10Code');
+  if (body.icd10Code !== before.icd10Code)
+    await assertIcd10(ctx, body.icd10Code, '/body/icd10Code');
   const after: ConditionRow = {
     ...before,
     icd10Code: body.icd10Code,
@@ -582,7 +734,13 @@ export async function updateCondition(request: FastifyRequest, id: string, condi
   };
   await ctx.db.transaction(async (tx) => {
     await tx.update(patientConditions).set(after).where(eq(patientConditions.id, conditionId));
-    await ctx.audit({ action: 'conditions.update', entityType: 'condition', entityId: conditionId, before, after });
+    await ctx.audit({
+      action: 'conditions.update',
+      entityType: 'condition',
+      entityId: conditionId,
+      before,
+      after,
+    });
   });
   return conditionDto(after, await icd10Descriptions(ctx.db.read, [after.icd10Code]));
 }
@@ -595,12 +753,24 @@ export async function deleteChild(
 ): Promise<void> {
   const ctx = request.ctx;
   await patientInScope(ctx, id);
-  const table = { condition: patientConditions, allergy: patientAllergies, identifier: patientIdentifiers }[kind];
-  const [before] = await ctx.db.read.select().from(table).where(and(eq(table.id, childId), eq(table.patientId, id)));
+  const table = {
+    condition: patientConditions,
+    allergy: patientAllergies,
+    identifier: patientIdentifiers,
+  }[kind];
+  const [before] = await ctx.db.read
+    .select()
+    .from(table)
+    .where(and(eq(table.id, childId), eq(table.patientId, id)));
   if (!before) throw new AppError({ status: 404, code: 'not_found' });
   await ctx.db.transaction(async (tx) => {
     await tx.delete(table).where(eq(table.id, childId));
-    await ctx.audit({ action: `${kind === 'allergy' ? 'allergies' : `${kind}s`}.delete`, entityType: kind, entityId: childId, before });
+    await ctx.audit({
+      action: `${kind === 'allergy' ? 'allergies' : `${kind}s`}.delete`,
+      entityType: kind,
+      entityId: childId,
+      before,
+    });
   });
 }
 
@@ -621,18 +791,38 @@ export async function addAllergy(request: FastifyRequest, id: string, body: Pati
   };
   await ctx.db.transaction(async (tx) => {
     await tx.insert(patientAllergies).values(values);
-    await ctx.audit({ action: 'allergies.create', entityType: 'allergy', entityId: values.id, after: values });
+    await ctx.audit({
+      action: 'allergies.create',
+      entityType: 'allergy',
+      entityId: values.id,
+      after: values,
+    });
   });
-  return { id: values.id, substance: values.substance, reaction: values.reaction, severity: values.severity, status: values.status };
+  return {
+    id: values.id,
+    substance: values.substance,
+    reaction: values.reaction,
+    severity: values.severity,
+    status: values.status,
+  };
 }
 
-export async function addIdentifier(request: FastifyRequest, id: string, body: PatientIdentifierBody) {
+export async function addIdentifier(
+  request: FastifyRequest,
+  id: string,
+  body: PatientIdentifierBody,
+) {
   const ctx = request.ctx;
   const patient = await patientInScope(ctx, id);
   const values = { id: newId(), organizationId: patient.organizationId, patientId: id, ...body };
   await ctx.db.transaction(async (tx) => {
     await tx.insert(patientIdentifiers).values(values);
-    await ctx.audit({ action: 'identifiers.create', entityType: 'identifier', entityId: values.id, after: values });
+    await ctx.audit({
+      action: 'identifiers.create',
+      entityType: 'identifier',
+      entityId: values.id,
+      after: values,
+    });
   });
   return { id: values.id, type: values.type, country: values.country, value: values.value };
 }
@@ -661,10 +851,17 @@ export async function applyCandidacy(
   }
   if (to === 'on_hold') {
     if (!change.holdReasonCode) throw fieldError('/body/holdReasonCode', 'required');
-    await assertCode(ctx, 'hold_reason', change.holdReasonCode, patient.organizationId, '/body/holdReasonCode');
+    await assertCode(
+      ctx,
+      'hold_reason',
+      change.holdReasonCode,
+      patient.organizationId,
+      '/body/holdReasonCode',
+    );
     if (!change.nextStep) throw new AppError({ status: 422, code: 'next_step_required' });
   }
-  if (change.nextStep) await checkNextStep(ctx, patient.organizationId, change.nextStep, '/body/nextStep');
+  if (change.nextStep)
+    await checkNextStep(ctx, patient.organizationId, change.nextStep, '/body/nextStep');
   const now = new Date();
   const after: PatientRow = {
     ...patient,
@@ -703,12 +900,22 @@ export async function applyCandidacy(
     entityType: 'patient',
     entityId: patient.id,
     before: { status: patient.candidacyStatus, holdReasonCode: patient.holdReasonCode },
-    after: { status: to, holdReasonCode: after.holdReasonCode, notes: change.notes ?? null, roundId: change.roundId ?? null },
+    after: {
+      status: to,
+      holdReasonCode: after.holdReasonCode,
+      notes: change.notes ?? null,
+      roundId: change.roundId ?? null,
+    },
   });
   return after;
 }
 
-export async function changeCandidacy(request: FastifyRequest, urls: UrlDeps, id: string, body: CandidacyBody): Promise<Patient> {
+export async function changeCandidacy(
+  request: FastifyRequest,
+  urls: UrlDeps,
+  id: string,
+  body: CandidacyBody,
+): Promise<Patient> {
   const ctx = request.ctx;
   if (!ctx.can('patients.write') && !ctx.can('screening.run')) ctx.require('patients.write');
   const patient = await patientInScope(ctx, id, ctx.db.write);
@@ -743,7 +950,11 @@ function requireStepWriter(ctx: RequestContext): void {
   if (!ctx.can('patients.write') && !ctx.can('clinical.write')) ctx.require('patients.write');
 }
 
-export async function createStep(request: FastifyRequest, id: string, body: NextStepBody): Promise<NextStep> {
+export async function createStep(
+  request: FastifyRequest,
+  id: string,
+  body: NextStepBody,
+): Promise<NextStep> {
   const ctx = request.ctx;
   requireStepWriter(ctx);
   const patient = await patientInScope(ctx, id);
@@ -751,14 +962,19 @@ export async function createStep(request: FastifyRequest, id: string, body: Next
   return ctx.db.transaction((tx) => addNextStep(ctx, tx, patient, body, 'manual'));
 }
 
-export async function updateStep(request: FastifyRequest, stepId: string, body: UpdateNextStepBody): Promise<NextStep> {
+export async function updateStep(
+  request: FastifyRequest,
+  stepId: string,
+  body: UpdateNextStepBody,
+): Promise<NextStep> {
   const ctx = request.ctx;
   requireStepWriter(ctx);
   const before = await findNextStep(ctx.db.write, stepId);
   if (!before) throw new AppError({ status: 404, code: 'not_found' });
   const patient = await patientInScope(ctx, before.patientId, ctx.db.write);
   const closing = body.status !== undefined && body.status !== 'open' && before.status === 'open';
-  if (body.replacement) await checkNextStep(ctx, patient.organizationId, body.replacement, '/body/replacement');
+  if (body.replacement)
+    await checkNextStep(ctx, patient.organizationId, body.replacement, '/body/replacement');
   return ctx.db.transaction(async (tx) => {
     if (closing && !body.replacement && patient.deceasedAt === null) {
       // Never lose track: the last open step can only close with a replacement (product SPEC §7).
@@ -776,7 +992,13 @@ export async function updateStep(request: FastifyRequest, stepId: string, body: 
     };
     await tx.update(nextSteps).set(changes).where(eq(nextSteps.id, stepId));
     const after = { ...before, ...changes };
-    await ctx.audit({ action: 'next_steps.update', entityType: 'next_step', entityId: stepId, before, after });
+    await ctx.audit({
+      action: 'next_steps.update',
+      entityType: 'next_step',
+      entityId: stepId,
+      before,
+      after,
+    });
     if (body.replacement) await addNextStep(ctx, tx, patient, body.replacement, 'manual');
     return toNextStep(after, null, today());
   });
@@ -785,15 +1007,30 @@ export async function updateStep(request: FastifyRequest, stepId: string, body: 
 // --- external providers & saved lists -------------------------------------------------------
 
 function providerDto(row: typeof externalProviders.$inferSelect): ExternalProvider {
-  return { id: row.id, organizationId: row.organizationId, name: row.name, kind: row.kind, place: row.place, phone: row.phone };
+  return {
+    id: row.id,
+    organizationId: row.organizationId,
+    name: row.name,
+    kind: row.kind,
+    place: row.place,
+    phone: row.phone,
+  };
 }
 
-export async function providers(request: FastifyRequest, organizationId?: string): Promise<ExternalProvider[]> {
+export async function providers(
+  request: FastifyRequest,
+  organizationId?: string,
+): Promise<ExternalProvider[]> {
   const scope = narrowScope(await orgScope(request.ctx), organizationId);
-  return (await providersOf(request.ctx.db.read, scopeFilter(externalProviders.organizationId, scope))).map(providerDto);
+  return (
+    await providersOf(request.ctx.db.read, scopeFilter(externalProviders.organizationId, scope))
+  ).map(providerDto);
 }
 
-export async function createProvider(request: FastifyRequest, body: ExternalProviderBody): Promise<ExternalProvider> {
+export async function createProvider(
+  request: FastifyRequest,
+  body: ExternalProviderBody,
+): Promise<ExternalProvider> {
   const ctx = request.ctx;
   requireStepWriter(ctx);
   await assertOrgInScope(ctx, body.organizationId);
@@ -810,22 +1047,38 @@ export async function createProvider(request: FastifyRequest, body: ExternalProv
   };
   await ctx.db.transaction(async (tx) => {
     await tx.insert(externalProviders).values(row);
-    await ctx.audit({ action: 'external_providers.create', entityType: 'external_provider', entityId: row.id, after: row });
+    await ctx.audit({
+      action: 'external_providers.create',
+      entityType: 'external_provider',
+      entityId: row.id,
+      after: row,
+    });
   });
   return providerDto(row);
 }
 
 function savedListDto(row: typeof savedLists.$inferSelect): SavedList {
-  return { id: row.id, organizationId: row.organizationId, name: row.name, shared: row.ownerUserId === null, filter: row.filter };
+  return {
+    id: row.id,
+    organizationId: row.organizationId,
+    name: row.name,
+    shared: row.ownerUserId === null,
+    filter: row.filter,
+  };
 }
 
 export async function listSaved(request: FastifyRequest): Promise<SavedList[]> {
   const ctx = request.ctx;
   const scope = await orgScope(ctx);
-  return (await savedListsOf(ctx.db.read, scopeFilter(savedLists.organizationId, scope), actorId(ctx))).map(savedListDto);
+  return (
+    await savedListsOf(ctx.db.read, scopeFilter(savedLists.organizationId, scope), actorId(ctx))
+  ).map(savedListDto);
 }
 
-export async function createSaved(request: FastifyRequest, body: SavedListBody): Promise<SavedList> {
+export async function createSaved(
+  request: FastifyRequest,
+  body: SavedListBody,
+): Promise<SavedList> {
   const ctx = request.ctx;
   await assertOrgInScope(ctx, body.organizationId);
   const shared = body.shared ?? false;
@@ -845,7 +1098,12 @@ export async function createSaved(request: FastifyRequest, body: SavedListBody):
   };
   await ctx.db.transaction(async (tx) => {
     await tx.insert(savedLists).values(row);
-    await ctx.audit({ action: 'saved_lists.create', entityType: 'saved_list', entityId: row.id, after: row });
+    await ctx.audit({
+      action: 'saved_lists.create',
+      entityType: 'saved_list',
+      entityId: row.id,
+      after: row,
+    });
   });
   return savedListDto(row);
 }
@@ -853,11 +1111,17 @@ export async function createSaved(request: FastifyRequest, body: SavedListBody):
 export async function deleteSaved(request: FastifyRequest, id: string): Promise<void> {
   const ctx = request.ctx;
   const row = await findSavedList(ctx.db.read, id);
-  if (!row || !inScope(await orgScope(ctx), row.organizationId)) throw new AppError({ status: 404, code: 'not_found' });
+  if (!row || !inScope(await orgScope(ctx), row.organizationId))
+    throw new AppError({ status: 404, code: 'not_found' });
   if (row.ownerUserId === null) ctx.require('patients.write');
   else if (row.ownerUserId !== actorId(ctx)) throw new AppError({ status: 404, code: 'not_found' });
   await ctx.db.transaction(async (tx) => {
     await tx.delete(savedLists).where(eq(savedLists.id, id));
-    await ctx.audit({ action: 'saved_lists.delete', entityType: 'saved_list', entityId: id, before: row });
+    await ctx.audit({
+      action: 'saved_lists.delete',
+      entityType: 'saved_list',
+      entityId: id,
+      before: row,
+    });
   });
 }

@@ -18,7 +18,13 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useAuth } from '@/features/auth/session';
 import { useFormatters } from '@/lib/format';
 
-import { postopQuery, useDischarge, useOperativeNote, usePacuNote, type PostopCase } from './api.js';
+import {
+  postopQuery,
+  useDischarge,
+  useOperativeNote,
+  usePacuNote,
+  type PostopCase,
+} from './api.js';
 import { clockOf, useAgeText, useCatalog } from './labels.js';
 
 export function PostopTab({ roundId }: { roundId: string }) {
@@ -57,7 +63,9 @@ function PostopCard({ roundId, item }: { roundId: string; item: PostopCase }) {
         <div>
           <h3 className="text-base font-semibold">
             {item.case.patient.displayName}{' '}
-            <span className="text-sm font-normal text-muted-foreground">{ageText(item.case.patient)}</span>
+            <span className="text-sm font-normal text-muted-foreground">
+              {ageText(item.case.patient)}
+            </span>
           </h3>
           <p className="text-sm text-muted-foreground">
             {procedureText}
@@ -88,11 +96,13 @@ function PostopCard({ roundId, item }: { roundId: string; item: PostopCase }) {
             {item.operativeNote.findings ? <p>{item.operativeNote.findings}</p> : null}
             {item.operativeNote.complications ? (
               <p>
-                <span className="font-medium">{t('complications')}:</span> {item.operativeNote.complications}
+                <span className="font-medium">{t('complications')}:</span>{' '}
+                {item.operativeNote.complications}
               </p>
             ) : null}
             <p className="text-xs text-muted-foreground">
-              {item.operativeNote.surgeonName ?? t('unknown_author')} · {dateTime(item.operativeNote.createdAt)}
+              {item.operativeNote.surgeonName ?? t('unknown_author')} ·{' '}
+              {dateTime(item.operativeNote.createdAt)}
             </p>
           </div>
         ) : null}
@@ -156,7 +166,15 @@ function PostopCard({ roundId, item }: { roundId: string; item: PostopCase }) {
   );
 }
 
-function OperativeNoteForm({ roundId, item, initial }: { roundId: string; item: PostopCase; initial: string }) {
+function OperativeNoteForm({
+  roundId,
+  item,
+  initial,
+}: {
+  roundId: string;
+  item: PostopCase;
+  initial: string;
+}) {
   const { t } = useTranslation('surgery');
   const save = useOperativeNote(roundId);
   const note = item.operativeNote;

@@ -15,7 +15,11 @@ export interface StepDraft {
   dueDate: string;
 }
 
-export const emptyStep = (specialtyCode = ''): StepDraft => ({ what: '', specialtyCode, dueDate: '' });
+export const emptyStep = (specialtyCode = ''): StepDraft => ({
+  what: '',
+  specialtyCode,
+  dueDate: '',
+});
 
 export function stepValid(draft: StepDraft): boolean {
   return draft.what.trim() !== '' && draft.specialtyCode !== '';

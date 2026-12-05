@@ -61,7 +61,11 @@ export function UserSpecialties({ userId }: { userId: string }) {
                     checked={value.includes(entry.code)}
                     disabled={!canWrite}
                     onCheckedChange={(next) =>
-                      setDraft(next === true ? [...value, entry.code] : value.filter((code) => code !== entry.code))
+                      setDraft(
+                        next === true
+                          ? [...value, entry.code]
+                          : value.filter((code) => code !== entry.code),
+                      )
                     }
                   />
                   <Label htmlFor={id} className="font-normal">
@@ -78,7 +82,11 @@ export function UserSpecialties({ userId }: { userId: string }) {
           </Alert>
         ) : null}
         {canWrite ? (
-          <Button className="min-h-11" disabled={draft === null || save.isPending} onClick={() => save.mutate(value)}>
+          <Button
+            className="min-h-11"
+            disabled={draft === null || save.isPending}
+            onClick={() => save.mutate(value)}
+          >
             {t('common.save')}
           </Button>
         ) : null}

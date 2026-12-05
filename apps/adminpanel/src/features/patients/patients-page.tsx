@@ -8,10 +8,23 @@ import { Link, useNavigate, useSearchParams } from 'react-router';
 import { useConfirm } from '@/components/confirm-dialog';
 import { ErrorAlert, PageHeader } from '@/components/form';
 import { Button } from '@/components/ui/button';
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 import { Input, Select } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
 import { useFormatters } from '@/lib/format';
 import { cn } from '@/lib/utils';
 
@@ -140,7 +153,12 @@ export function PatientsPage() {
         actions={
           <>
             {can('whatsapp.send') ? (
-              <Button type="button" variant="outline" className="min-h-11" onClick={messageThisList}>
+              <Button
+                type="button"
+                variant="outline"
+                className="min-h-11"
+                onClick={messageThisList}
+              >
                 <MessageSquare aria-hidden="true" />
                 {t('message_list')}
               </Button>
@@ -306,7 +324,8 @@ export function PatientsPage() {
                         >
                           {row.displayName}
                           <span className="block font-mono text-xs font-normal text-muted-foreground">
-                            {row.mrn} · {t('age_short', { years: row.ageYears, months: row.ageMonths })}
+                            {row.mrn} ·{' '}
+                            {t('age_short', { years: row.ageYears, months: row.ageMonths })}
                           </span>
                         </Link>
                       </TableCell>
@@ -347,12 +366,18 @@ export function PatientsPage() {
                             </span>
                             <span className="block text-xs text-muted-foreground">
                               {labelOf(
-                                specialties.data?.find((s) => s.code === step.specialtyCode)?.labels,
+                                specialties.data?.find((s) => s.code === step.specialtyCode)
+                                  ?.labels,
                                 i18n.language,
                                 step.specialtyCode,
                               )}
                               {step.dueDate ? (
-                                <span className={cn('font-mono', step.overdue && 'font-semibold text-destructive')}>
+                                <span
+                                  className={cn(
+                                    'font-mono',
+                                    step.overdue && 'font-semibold text-destructive',
+                                  )}
+                                >
                                   {' · '}
                                   {formatters.wall.date(step.dueDate)}
                                 </span>
@@ -367,13 +392,18 @@ export function PatientsPage() {
                         <div className="flex flex-wrap items-center gap-1">
                           <span>
                             {row.municipalityCode
-                              ? (municipalityLabels.get(row.municipalityCode) ?? row.municipalityCode)
+                              ? (municipalityLabels.get(row.municipalityCode) ??
+                                row.municipalityCode)
                               : '—'}
                           </span>
-                          {row.outOfTown ? <FlagBadge tone="out_of_town">{t('out_of_town')}</FlagBadge> : null}
+                          {row.outOfTown ? (
+                            <FlagBadge tone="out_of_town">{t('out_of_town')}</FlagBadge>
+                          ) : null}
                         </div>
                         {support.length > 0 ? (
-                          <span className="block text-xs text-muted-foreground">{support.join(' · ')}</span>
+                          <span className="block text-xs text-muted-foreground">
+                            {support.join(' · ')}
+                          </span>
                         ) : null}
                       </TableCell>
                     </TableRow>

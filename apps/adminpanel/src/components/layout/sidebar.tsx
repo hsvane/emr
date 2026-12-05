@@ -78,7 +78,9 @@ export function OrgSelector() {
           className="border-sidebar-ring bg-sidebar-accent/40 hover:bg-sidebar-accent/70 mx-2 mb-2 flex items-center gap-2 rounded-lg border px-3 py-2 text-left"
         >
           <span className="flex min-w-0 flex-1 flex-col">
-            <span className="text-[11px] tracking-wide text-[#a9bcc6] uppercase">{t('shell.organization')}</span>
+            <span className="text-[11px] tracking-wide text-[#a9bcc6] uppercase">
+              {t('shell.organization')}
+            </span>
             <span className="truncate text-sm font-semibold text-white">
               {selected?.name ?? t('shell.all_organizations')}
             </span>
@@ -98,7 +100,9 @@ export function OrgSelector() {
             <Check className={selected?.id === org.id ? 'opacity-100' : 'opacity-0'} />
             <span className="flex flex-col">
               <span>{org.name}</span>
-              <span className="text-muted-foreground text-xs">{t(`shell.org_kind.${org.kind}`)}</span>
+              <span className="text-muted-foreground text-xs">
+                {t(`shell.org_kind.${org.kind}`)}
+              </span>
             </span>
           </DropdownMenuItem>
         ))}
@@ -124,7 +128,10 @@ function LocaleToggle({ onChange }: { onChange?: (locale: Locale) => void }) {
             lang={locale}
             aria-pressed={active}
             onClick={() => void changeLocale(locale).then(() => onChange?.(locale))}
-            className={cn('px-2 py-1.5 uppercase', active ? 'bg-[#e6eef2] text-[#0f2a38]' : 'hover:text-white')}
+            className={cn(
+              'px-2 py-1.5 uppercase',
+              active ? 'bg-[#e6eef2] text-[#0f2a38]' : 'hover:text-white',
+            )}
           >
             {locale}
           </button>
@@ -138,7 +145,10 @@ function SidebarFooter({ onLocaleChange }: { onLocaleChange?: (locale: Locale) =
   const { t, i18n } = useTranslation();
   const { me, can } = useAuth();
   const { specialties } = useOrg();
-  const specialtyCatalog = useQuery({ ...catalogQuery('specialty'), enabled: can('patients.read') });
+  const specialtyCatalog = useQuery({
+    ...catalogQuery('specialty'),
+    enabled: can('patients.read'),
+  });
   const labels = catalogLabels(specialtyCatalog.data, i18n.language);
   const specialtyText = specialties.map((code) => labels.get(code) ?? code).join(' · ');
   return (
@@ -153,7 +163,9 @@ function SidebarFooter({ onLocaleChange }: { onLocaleChange?: (locale: Locale) =
           <span className="truncate text-sm font-semibold text-white">
             {me.user?.name || me.user?.email || t('impersonation.support_session')}
           </span>
-          {specialtyText ? <span className="truncate text-xs text-[#a9bcc6]">{specialtyText}</span> : null}
+          {specialtyText ? (
+            <span className="truncate text-xs text-[#a9bcc6]">{specialtyText}</span>
+          ) : null}
         </div>
         <LocaleToggle {...(onLocaleChange ? { onChange: onLocaleChange } : {})} />
       </div>

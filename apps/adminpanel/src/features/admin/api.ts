@@ -42,7 +42,8 @@ export function membersQuery(id: string) {
 export function userSearchQuery(q: string) {
   return queryOptions({
     queryKey: adminKeys.userSearch(q),
-    queryFn: () => request(api.GET('/v1/users', { params: { query: { limit: 20, ...(q ? { q } : {}) } } })),
+    queryFn: () =>
+      request(api.GET('/v1/users', { params: { query: { limit: 20, ...(q ? { q } : {}) } } })),
   });
 }
 
@@ -51,7 +52,10 @@ export function catalogAdminQuery(catalog: CatalogName, organizationId?: string)
   return queryOptions({
     queryKey: adminKeys.catalogAll(catalog, organizationId),
     queryFn: () =>
-      request(api.GET('/v1/catalogs/{catalog}', { params: { path: { catalog }, query: organizationId ? { organizationId } : {} } }),
+      request(
+        api.GET('/v1/catalogs/{catalog}', {
+          params: { path: { catalog }, query: organizationId ? { organizationId } : {} },
+        }),
       ),
   });
 }
@@ -66,14 +70,16 @@ export function protocolQuery(organizationId: string) {
 export function followupQuery(organizationId: string) {
   return queryOptions({
     queryKey: adminKeys.followup(organizationId),
-    queryFn: () => request(api.GET('/v1/followup-rules', { params: { query: { organizationId } } })),
+    queryFn: () =>
+      request(api.GET('/v1/followup-rules', { params: { query: { organizationId } } })),
   });
 }
 
 export function specialtiesQuery(userId: string) {
   return queryOptions({
     queryKey: adminKeys.specialties(userId),
-    queryFn: () => request(api.GET('/v1/users/{id}/specialties', { params: { path: { id: userId } } })),
+    queryFn: () =>
+      request(api.GET('/v1/users/{id}/specialties', { params: { path: { id: userId } } })),
   });
 }
 
@@ -83,21 +89,31 @@ export const adminApi = {
   updateOrganization: (id: string, body: Partial<OrganizationValues>) =>
     request(api.PATCH('/v1/organizations/{id}', { params: { path: { id } }, body })),
   setLinks: (id: string, organizationIds: string[]) =>
-    request(api.PUT('/v1/organizations/{id}/links', { params: { path: { id } }, body: { organizationIds } })),
+    request(
+      api.PUT('/v1/organizations/{id}/links', {
+        params: { path: { id } },
+        body: { organizationIds },
+      }),
+    ),
   addMember: (id: string, userId: string) =>
-    request(api.PUT('/v1/organizations/{id}/members/{userId}', { params: { path: { id, userId } } })),
+    request(
+      api.PUT('/v1/organizations/{id}/members/{userId}', { params: { path: { id, userId } } }),
+    ),
   removeMember: (id: string, userId: string) =>
-    request(api.DELETE('/v1/organizations/{id}/members/{userId}', { params: { path: { id, userId } } })),
+    request(
+      api.DELETE('/v1/organizations/{id}/members/{userId}', { params: { path: { id, userId } } }),
+    ),
   createEntry: (catalog: CatalogName, body: CatalogEntryBody) =>
     request(api.POST('/v1/catalogs/{catalog}', { params: { path: { catalog } }, body })),
   updateEntry: (catalog: CatalogName, id: string, body: UpdateCatalogEntryBody) =>
     request(api.PATCH('/v1/catalogs/{catalog}/{id}', { params: { path: { catalog, id } }, body })),
-  setProtocol: (body: ProtocolBody) =>
-    request(api.PUT('/v1/protocols', { body })),
-  setFollowup: (body: FollowupRulesBody) =>
-    request(api.PUT('/v1/followup-rules', { body })),
+  setProtocol: (body: ProtocolBody) => request(api.PUT('/v1/protocols', { body })),
+  setFollowup: (body: FollowupRulesBody) => request(api.PUT('/v1/followup-rules', { body })),
   setSpecialties: (userId: string, specialties: string[]) =>
     request(
-      api.PUT('/v1/users/{id}/specialties', { params: { path: { id: userId } }, body: { specialties } }),
+      api.PUT('/v1/users/{id}/specialties', {
+        params: { path: { id: userId } },
+        body: { specialties },
+      }),
     ),
 };

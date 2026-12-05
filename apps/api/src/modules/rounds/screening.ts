@@ -27,7 +27,11 @@ import type { UrlDeps } from '../files/service.js';
 import { actorId, patientInScope } from '../patients/access.js';
 import { applyCandidacy, fieldError, summariesOf } from '../patients/service.js';
 
-export async function board(request: FastifyRequest, urls: UrlDeps, roundId: string): Promise<ScreeningBoard> {
+export async function board(
+  request: FastifyRequest,
+  urls: UrlDeps,
+  roundId: string,
+): Promise<ScreeningBoard> {
   const ctx = request.ctx;
   const round = await roundInScope(ctx, roundId);
   const db = ctx.db.read;
@@ -36,8 +40,16 @@ export async function board(request: FastifyRequest, urls: UrlDeps, roundId: str
     visitsOf(db, roundId),
     stationsOf(db, [roundId]),
   ]);
-  const summaries = await summariesOf(ctx, urls, candidates.map((row) => row.patientId), await roundCity(db, round));
-  const visited = await visitedStations(db, visits.map((visit) => visit.id));
+  const summaries = await summariesOf(
+    ctx,
+    urls,
+    candidates.map((row) => row.patientId),
+    await roundCity(db, round),
+  );
+  const visited = await visitedStations(
+    db,
+    visits.map((visit) => visit.id),
+  );
   const sourceOf = new Map(candidates.map((row) => [row.patientId, row.source]));
   const visitOf = new Map(visits.map((visit) => [visit.patientId, visit]));
 
@@ -88,7 +100,9 @@ export async function arrive(
   const ctx = request.ctx;
   const round = await roundInScope(ctx, roundId, ctx.db.write);
   await patientInScope(ctx, body.patientId, ctx.db.write);
-  const first = ((await stationsOf(ctx.db.write, [roundId])).get(roundId) ?? []).find((station) => station.active);
+  const first = ((await stationsOf(ctx.db.write, [roundId])).get(roundId) ?? []).find(
+    (station) => station.active,
+  );
   if (!first) throw new AppError({ status: 409, code: 'conflict', detail: 'no active stations' });
   if (!(await findVisitOf(ctx.db.write, roundId, body.patientId))) {
     await ctx.db.transaction(async (tx) => {

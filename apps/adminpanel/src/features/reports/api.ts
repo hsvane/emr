@@ -34,7 +34,9 @@ export function roundsListQuery(organizationId?: string) {
   return queryOptions({
     queryKey: ['reports', 'rounds', organizationId ?? null] as const,
     queryFn: () =>
-      request(api.GET('/v1/rounds', { params: { query: organizationId ? { organizationId } : {} } })),
+      request(
+        api.GET('/v1/rounds', { params: { query: organizationId ? { organizationId } : {} } }),
+      ),
     staleTime: 60_000,
   });
 }

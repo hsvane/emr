@@ -71,7 +71,11 @@ export interface ClinicalDeps {
   urls: UrlDeps;
 }
 
-async function assertSpecialtyCode(ctx: RequestContext, code: string, organizationId: string): Promise<void> {
+async function assertSpecialtyCode(
+  ctx: RequestContext,
+  code: string,
+  organizationId: string,
+): Promise<void> {
   if (!(await catalogHas(ctx.db.read, 'specialty', code, organizationId))) {
     throw new AppError({
       status: 422,
@@ -120,7 +124,9 @@ export async function listNotes(
         query.translate,
       )
     : undefined;
-  return rows.map(({ note, author }) => noteDto(note, author, texts?.get(note.id) ?? note.body ?? ''));
+  return rows.map(({ note, author }) =>
+    noteDto(note, author, texts?.get(note.id) ?? note.body ?? ''),
+  );
 }
 
 export async function createNote(
@@ -152,7 +158,12 @@ export async function createNote(
   };
   await ctx.db.transaction(async (tx) => {
     await tx.insert(clinicalNotes).values(row);
-    await ctx.audit({ action: 'clinical_notes.create', entityType: 'clinical_note', entityId: row.id, after: row });
+    await ctx.audit({
+      action: 'clinical_notes.create',
+      entityType: 'clinical_note',
+      entityId: row.id,
+      after: row,
+    });
   });
   await afterTranslatableWrite(ctx, deps.config, {
     entityType: 'clinical_note',
@@ -178,7 +189,9 @@ export async function updateNote(
   if (found.note.authorId !== actorId(ctx)) throw new AppError({ status: 403, code: 'not_author' });
   const before = found.note;
   const bodyChanged = body.body !== undefined && body.body !== before.body;
-  const locale = bodyChanged ? (await detectSourceLocale(ctx, deps.config, body.body)).locale : before.bodyLocale;
+  const locale = bodyChanged
+    ? (await detectSourceLocale(ctx, deps.config, body.body)).locale
+    : before.bodyLocale;
   const after: NoteRow = {
     ...before,
     ...(body.noteType !== undefined ? { noteType: body.noteType } : {}),
@@ -189,7 +202,13 @@ export async function updateNote(
   };
   await ctx.db.transaction(async (tx) => {
     await tx.update(clinicalNotes).set(after).where(eq(clinicalNotes.id, id));
-    await ctx.audit({ action: 'clinical_notes.update', entityType: 'clinical_note', entityId: id, before, after });
+    await ctx.audit({
+      action: 'clinical_notes.update',
+      entityType: 'clinical_note',
+      entityId: id,
+      before,
+      after,
+    });
   });
   if (bodyChanged) {
     await afterTranslatableWrite(ctx, deps.config, {
@@ -216,7 +235,10 @@ function observationDto(row: typeof observations.$inferSelect): ObservationDto {
   };
 }
 
-export async function listObservations(request: FastifyRequest, patientId: string): Promise<ObservationDto[]> {
+export async function listObservations(
+  request: FastifyRequest,
+  patientId: string,
+): Promise<ObservationDto[]> {
   await patientInScope(request.ctx, patientId);
   return (await observationsOf(request.ctx.db.read, patientId)).map(observationDto);
 }
@@ -246,14 +268,22 @@ export async function createObservation(
   };
   await ctx.db.transaction(async (tx) => {
     await tx.insert(observations).values(row);
-    await ctx.audit({ action: 'observations.create', entityType: 'observation', entityId: row.id, after: row });
+    await ctx.audit({
+      action: 'observations.create',
+      entityType: 'observation',
+      entityId: row.id,
+      after: row,
+    });
   });
   return observationDto(row);
 }
 
 // --- prescriptions --------------------------------------------------------------------------
 
-function prescriptionDto(row: typeof prescriptions.$inferSelect, prescriber: string | null): Prescription {
+function prescriptionDto(
+  row: typeof prescriptions.$inferSelect,
+  prescriber: string | null,
+): Prescription {
   return {
     id: row.id,
     specialtyCode: row.specialtyCode,
@@ -268,7 +298,10 @@ function prescriptionDto(row: typeof prescriptions.$inferSelect, prescriber: str
   };
 }
 
-export async function listPrescriptions(request: FastifyRequest, patientId: string): Promise<Prescription[]> {
+export async function listPrescriptions(
+  request: FastifyRequest,
+  patientId: string,
+): Promise<Prescription[]> {
   await patientInScope(request.ctx, patientId);
   return (await prescriptionsOf(request.ctx.db.read, patientId)).map(({ rx, prescriber }) =>
     prescriptionDto(rx, prescriber),
@@ -302,7 +335,12 @@ export async function createPrescription(
   };
   await ctx.db.transaction(async (tx) => {
     await tx.insert(prescriptions).values(row);
-    await ctx.audit({ action: 'prescriptions.create', entityType: 'prescription', entityId: row.id, after: row });
+    await ctx.audit({
+      action: 'prescriptions.create',
+      entityType: 'prescription',
+      entityId: row.id,
+      after: row,
+    });
   });
   return prescriptionDto(row, null);
 }
@@ -325,15 +363,29 @@ export async function updatePrescription(
   };
   await ctx.db.transaction(async (tx) => {
     await tx.update(prescriptions).set(after).where(eq(prescriptions.id, id));
-    await ctx.audit({ action: 'prescriptions.update', entityType: 'prescription', entityId: id, before, after });
+    await ctx.audit({
+      action: 'prescriptions.update',
+      entityType: 'prescription',
+      entityId: id,
+      before,
+      after,
+    });
   });
   return prescriptionDto(after, null);
 }
 
 // --- studies --------------------------------------------------------------------------------
 
-async function studyDtos(ctx: RequestContext, deps: ClinicalDeps, rows: (typeof studies.$inferSelect)[]): Promise<Study[]> {
-  const files = await signFiles(ctx, deps.urls, rows.map((row) => row.fileId));
+async function studyDtos(
+  ctx: RequestContext,
+  deps: ClinicalDeps,
+  rows: (typeof studies.$inferSelect)[],
+): Promise<Study[]> {
+  const files = await signFiles(
+    ctx,
+    deps.urls,
+    rows.map((row) => row.fileId),
+  );
   return rows.map((row) => ({
     id: row.id,
     kind: row.kind,
@@ -349,7 +401,11 @@ async function studyDtos(ctx: RequestContext, deps: ClinicalDeps, rows: (typeof 
   }));
 }
 
-export async function listStudies(request: FastifyRequest, deps: ClinicalDeps, patientId: string): Promise<Study[]> {
+export async function listStudies(
+  request: FastifyRequest,
+  deps: ClinicalDeps,
+  patientId: string,
+): Promise<Study[]> {
   await patientInScope(request.ctx, patientId);
   return studyDtos(request.ctx, deps, await studiesOf(request.ctx.db.read, patientId));
 }
@@ -365,7 +421,11 @@ export async function createStudy(
   await assertSpecialtyCode(ctx, body.specialtyCode, patient.organizationId);
   await assertSpecialtyWrite(ctx, body.specialtyCode);
   const missing = (path: string) =>
-    new AppError({ status: 422, code: 'validation_failed', errors: [{ path, code: 'required', message: path }] });
+    new AppError({
+      status: 422,
+      code: 'validation_failed',
+      errors: [{ path, code: 'required', message: path }],
+    });
   if (body.kind === 'file') {
     if (!body.fileId) throw missing('/body/fileId');
     await assertFile(ctx, body.fileId, '/body/fileId');
@@ -391,7 +451,12 @@ export async function createStudy(
   };
   await ctx.db.transaction(async (tx) => {
     await tx.insert(studies).values(row);
-    await ctx.audit({ action: 'studies.create', entityType: 'study', entityId: row.id, after: row });
+    await ctx.audit({
+      action: 'studies.create',
+      entityType: 'study',
+      entityId: row.id,
+      after: row,
+    });
   });
   return (await studyDtos(ctx, deps, [row]))[0] as Study;
 }
@@ -416,11 +481,19 @@ function requireMediaWriter(ctx: RequestContext): void {
   }
 }
 
-export async function listMedia(request: FastifyRequest, deps: ClinicalDeps, patientId: string): Promise<PatientMedia[]> {
+export async function listMedia(
+  request: FastifyRequest,
+  deps: ClinicalDeps,
+  patientId: string,
+): Promise<PatientMedia[]> {
   const ctx = request.ctx;
   await patientInScope(ctx, patientId);
   const rows = await mediaOf(ctx.db.read, patientId);
-  const files = await signFiles(ctx, deps.urls, rows.map((row) => row.fileId));
+  const files = await signFiles(
+    ctx,
+    deps.urls,
+    rows.map((row) => row.fileId),
+  );
   return rows.map((row) => ({
     id: row.id,
     fileId: row.fileId,
@@ -451,7 +524,11 @@ export async function addMedia(
       errors: [{ path: '/body/fileId', code: 'unknown_file', message: body.fileId }],
     });
   }
-  const kind = file.mime.startsWith('video/') ? 'video' : file.mime.startsWith('image/') ? 'photo' : null;
+  const kind = file.mime.startsWith('video/')
+    ? 'video'
+    : file.mime.startsWith('image/')
+      ? 'photo'
+      : null;
   if (!kind) throw new AppError({ status: 415, code: 'unsupported_media_type' });
   const row = {
     id: newId(),
@@ -496,11 +573,19 @@ export async function deleteMedia(request: FastifyRequest, id: string): Promise<
   });
 }
 
-export async function listConsents(request: FastifyRequest, deps: ClinicalDeps, patientId: string): Promise<Consent[]> {
+export async function listConsents(
+  request: FastifyRequest,
+  deps: ClinicalDeps,
+  patientId: string,
+): Promise<Consent[]> {
   const ctx = request.ctx;
   await patientInScope(ctx, patientId);
   const rows = await consentsOf(ctx.db.read, patientId);
-  const files = await signFiles(ctx, deps.urls, rows.map((row) => row.fileId));
+  const files = await signFiles(
+    ctx,
+    deps.urls,
+    rows.map((row) => row.fileId),
+  );
   return rows.map((row) => ({
     id: row.id,
     type: row.type,
@@ -531,7 +616,13 @@ export async function addConsent(
       throw new AppError({
         status: 422,
         code: 'validation_failed',
-        errors: [{ path: '/body/signedByContactId', code: 'unknown_contact', message: body.signedByContactId }],
+        errors: [
+          {
+            path: '/body/signedByContactId',
+            code: 'unknown_contact',
+            message: body.signedByContactId,
+          },
+        ],
       });
     }
   }
@@ -548,14 +639,23 @@ export async function addConsent(
   };
   await ctx.db.transaction(async (tx) => {
     await tx.insert(consents).values(row);
-    await ctx.audit({ action: 'consents.create', entityType: 'consent', entityId: row.id, after: row });
+    await ctx.audit({
+      action: 'consents.create',
+      entityType: 'consent',
+      entityId: row.id,
+      after: row,
+    });
   });
   return (await listConsents(request, deps, patientId)).find((c) => c.id === row.id) as Consent;
 }
 
 // --- timeline -------------------------------------------------------------------------------
 
-export async function timeline(request: FastifyRequest, patientId: string, kinds?: string[]): Promise<TimelineEntry[]> {
+export async function timeline(
+  request: FastifyRequest,
+  patientId: string,
+  kinds?: string[],
+): Promise<TimelineEntry[]> {
   const ctx = request.ctx;
   await patientInScope(ctx, patientId);
   const s = await timelineSources(ctx.db.read, patientId);
@@ -638,4 +738,3 @@ export async function timeline(request: FastifyRequest, patientId: string, kinds
     .filter((entry) => !wanted || wanted.has(entry.kind))
     .sort((a, b) => b.at.localeCompare(a.at));
 }
-

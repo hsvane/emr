@@ -41,7 +41,13 @@ import {
   type RoundRow,
 } from './repository.js';
 import type { RequestContext } from '../../lib/context.js';
-import { assertOrgInScope, inScope, narrowScope, orgScope, scopeFilter } from '../../lib/org-scope.js';
+import {
+  assertOrgInScope,
+  inScope,
+  narrowScope,
+  orgScope,
+  scopeFilter,
+} from '../../lib/org-scope.js';
 import { AppError } from '../../lib/problem.js';
 import { iso } from '../../lib/schemas.js';
 import type { UrlDeps } from '../files/service.js';
@@ -50,15 +56,27 @@ import { actorId, assertFile, patientInScope, signFiles } from '../patients/acce
 import { assertCode, fieldError, summariesOf } from '../patients/service.js';
 
 /** Defaults from product SPEC §5 examples (3 tables, 10 min turnover); editable per round. */
-const ROUND_DEFAULTS = { tablesCount: 3, firstCaseTime: '07:00', closeTime: '17:00', turnoverMinutes: 10 };
+const ROUND_DEFAULTS = {
+  tablesCount: 3,
+  firstCaseTime: '07:00',
+  closeTime: '17:00',
+  turnoverMinutes: 10,
+};
 
 /** The round `id` if its organization (or its partner team) is in scope; 404 otherwise. */
-export async function roundInScope(ctx: RequestContext, id: string, db: Db = ctx.db.read): Promise<RoundRow> {
+export async function roundInScope(
+  ctx: RequestContext,
+  id: string,
+  db: Db = ctx.db.read,
+): Promise<RoundRow> {
   const row = await findRound(db, id);
   const scope = await orgScope(ctx);
   if (
     !row ||
-    !(inScope(scope, row.organizationId) || (row.partnerOrgId !== null && inScope(scope, row.partnerOrgId)))
+    !(
+      inScope(scope, row.organizationId) ||
+      (row.partnerOrgId !== null && inScope(scope, row.partnerOrgId))
+    )
   ) {
     throw new AppError({ status: 404, code: 'not_found' });
   }
@@ -99,12 +117,18 @@ export async function roundDto(db: Db, row: RoundRow): Promise<Round> {
   return dto as Round;
 }
 
-function checkDates(round: Pick<RoundRow, 'surgeryStartDate' | 'surgeryEndDate' | 'firstCaseTime' | 'closeTime'>) {
-  if (round.surgeryEndDate < round.surgeryStartDate) throw fieldError('/body/surgeryEndDate', 'invalid');
+function checkDates(
+  round: Pick<RoundRow, 'surgeryStartDate' | 'surgeryEndDate' | 'firstCaseTime' | 'closeTime'>,
+) {
+  if (round.surgeryEndDate < round.surgeryStartDate)
+    throw fieldError('/body/surgeryEndDate', 'invalid');
   if (round.closeTime <= round.firstCaseTime) throw fieldError('/body/closeTime', 'invalid');
 }
 
-async function checkPartner(ctx: RequestContext, partnerOrgId: string | null | undefined): Promise<void> {
+async function checkPartner(
+  ctx: RequestContext,
+  partnerOrgId: string | null | undefined,
+): Promise<void> {
   if (!partnerOrgId) return;
   await assertOrgInScope(ctx, partnerOrgId);
   const org = await findOrganization(ctx.db.read, partnerOrgId);
@@ -158,7 +182,13 @@ export async function create(request: FastifyRequest, body: CreateRoundBody): Pr
   if (org?.kind !== 'local') throw fieldError('/body/organizationId', 'invalid');
   await checkPartner(ctx, body.partnerOrgId);
   if (body.cityMunicipalityCode) {
-    await assertCode(ctx, 'municipality', body.cityMunicipalityCode, body.organizationId, '/body/cityMunicipalityCode');
+    await assertCode(
+      ctx,
+      'municipality',
+      body.cityMunicipalityCode,
+      body.organizationId,
+      '/body/cityMunicipalityCode',
+    );
   }
   const now = new Date();
   const row: RoundRow = {
@@ -185,19 +215,36 @@ export async function create(request: FastifyRequest, body: CreateRoundBody): Pr
     await tx.insert(surgeryRounds).values(row);
     const stations = await defaultStations(tx, row);
     if (stations.length > 0) await tx.insert(roundStations).values(stations);
-    await ctx.audit({ action: 'rounds.create', entityType: 'surgery_round', entityId: row.id, after: row });
+    await ctx.audit({
+      action: 'rounds.create',
+      entityType: 'surgery_round',
+      entityId: row.id,
+      after: row,
+    });
   });
   return roundDto(ctx.db.write, row);
 }
 
-export async function update(request: FastifyRequest, id: string, body: UpdateRoundBody): Promise<Round> {
+export async function update(
+  request: FastifyRequest,
+  id: string,
+  body: UpdateRoundBody,
+): Promise<Round> {
   const ctx = request.ctx;
   const before = await roundInScope(ctx, id, ctx.db.write);
   if (body.partnerOrgId !== undefined) await checkPartner(ctx, body.partnerOrgId);
   if (body.cityMunicipalityCode) {
-    await assertCode(ctx, 'municipality', body.cityMunicipalityCode, before.organizationId, '/body/cityMunicipalityCode');
+    await assertCode(
+      ctx,
+      'municipality',
+      body.cityMunicipalityCode,
+      before.organizationId,
+      '/body/cityMunicipalityCode',
+    );
   }
-  const patch = Object.fromEntries(Object.entries(body).filter(([, value]) => value !== undefined)) as Partial<RoundRow>;
+  const patch = Object.fromEntries(
+    Object.entries(body).filter(([, value]) => value !== undefined),
+  ) as Partial<RoundRow>;
   const after: RoundRow = { ...before, ...patch, updatedAt: new Date() };
   checkDates(after);
   await ctx.db.transaction(async (tx) => {
@@ -205,27 +252,47 @@ export async function update(request: FastifyRequest, id: string, body: UpdateRo
       .update(surgeryRounds)
       .set({ ...patch, updatedAt: after.updatedAt })
       .where(eq(surgeryRounds.id, id));
-    await ctx.audit({ action: 'rounds.update', entityType: 'surgery_round', entityId: id, before, after });
+    await ctx.audit({
+      action: 'rounds.update',
+      entityType: 'surgery_round',
+      entityId: id,
+      before,
+      after,
+    });
   });
   return roundDto(ctx.db.write, after);
 }
 
-export async function putDurations(request: FastifyRequest, id: string, body: DurationsBody): Promise<Round> {
+export async function putDurations(
+  request: FastifyRequest,
+  id: string,
+  body: DurationsBody,
+): Promise<Round> {
   const ctx = request.ctx;
   const round = await roundInScope(ctx, id, ctx.db.write);
-  const known = new Set((await listCatalog(ctx.db.read, 'procedure', round.organizationId)).map((row) => row.code));
+  const known = new Set(
+    (await listCatalog(ctx.db.read, 'procedure', round.organizationId)).map((row) => row.code),
+  );
   const unknown = Object.keys(body.durations).filter((code) => !known.has(code));
   if (unknown.length > 0) {
     throw new AppError({
       status: 422,
       code: 'validation_failed',
-      errors: unknown.map((code) => ({ path: '/body/durations', code: 'unknown_code', message: code })),
+      errors: unknown.map((code) => ({
+        path: '/body/durations',
+        code: 'unknown_code',
+        message: code,
+      })),
     });
   }
   const before = await effectiveDurations(ctx.db.write, round);
   await ctx.db.transaction(async (tx) => {
     await tx.delete(roundProcedureDurations).where(eq(roundProcedureDurations.roundId, id));
-    const rows = Object.entries(body.durations).map(([procedureCode, minutes]) => ({ roundId: id, procedureCode, minutes }));
+    const rows = Object.entries(body.durations).map(([procedureCode, minutes]) => ({
+      roundId: id,
+      procedureCode,
+      minutes,
+    }));
     if (rows.length > 0) await tx.insert(roundProcedureDurations).values(rows);
     await ctx.audit({
       action: 'rounds.durations',
@@ -238,13 +305,19 @@ export async function putDurations(request: FastifyRequest, id: string, body: Du
   return roundDto(ctx.db.write, round);
 }
 
-export async function putStations(request: FastifyRequest, id: string, body: StationsBody): Promise<Round> {
+export async function putStations(
+  request: FastifyRequest,
+  id: string,
+  body: StationsBody,
+): Promise<Round> {
   const ctx = request.ctx;
   const round = await roundInScope(ctx, id, ctx.db.write);
   const codes = body.stations.map((station) => station.code);
   if (new Set(codes).size !== codes.length) throw fieldError('/body/stations', 'uniqueItems');
   const catalogCodes = new Set(
-    (await listCatalog(ctx.db.read, 'screening_station', round.organizationId)).map((row) => row.code),
+    (await listCatalog(ctx.db.read, 'screening_station', round.organizationId)).map(
+      (row) => row.code,
+    ),
   );
   const before = (await stationsOf(ctx.db.write, [id])).get(id) ?? [];
   await ctx.db.transaction(async (tx) => {
@@ -302,11 +375,20 @@ export async function roundCity(db: Db, round: RoundRow): Promise<string | null>
   return org?.city ?? null;
 }
 
-export async function candidates(request: FastifyRequest, urls: UrlDeps, id: string): Promise<CandidateDto[]> {
+export async function candidates(
+  request: FastifyRequest,
+  urls: UrlDeps,
+  id: string,
+): Promise<CandidateDto[]> {
   const ctx = request.ctx;
   const round = await roundInScope(ctx, id);
   const rows = await candidatesOf(ctx.db.read, id);
-  const summaries = await summariesOf(ctx, urls, rows.map((row) => row.patientId), await roundCity(ctx.db.read, round));
+  const summaries = await summariesOf(
+    ctx,
+    urls,
+    rows.map((row) => row.patientId),
+    await roundCity(ctx.db.read, round),
+  );
   return rows.flatMap((row) => {
     const patient = summaries.get(row.patientId);
     return patient ? [{ patient, source: row.source, addedAt: iso(row.addedAt) }] : [];
@@ -347,13 +429,22 @@ export async function addCandidates(
       if (await addCandidate(tx, id, patientId, 'preloaded')) added.push(patientId);
     }
     if (added.length > 0) {
-      await ctx.audit({ action: 'rounds.candidates_add', entityType: 'surgery_round', entityId: id, after: { patientIds: added } });
+      await ctx.audit({
+        action: 'rounds.candidates_add',
+        entityType: 'surgery_round',
+        entityId: id,
+        after: { patientIds: added },
+      });
     }
   });
   return candidates(request, urls, id);
 }
 
-export async function removeCandidate(request: FastifyRequest, id: string, patientId: string): Promise<void> {
+export async function removeCandidate(
+  request: FastifyRequest,
+  id: string,
+  patientId: string,
+): Promise<void> {
   const ctx = request.ctx;
   if (!ctx.can('rounds.manage')) ctx.require('patients.write');
   await roundInScope(ctx, id, ctx.db.write);
@@ -362,7 +453,12 @@ export async function removeCandidate(request: FastifyRequest, id: string, patie
     await tx
       .delete(roundCandidates)
       .where(and(eq(roundCandidates.roundId, id), eq(roundCandidates.patientId, patientId)));
-    await ctx.audit({ action: 'rounds.candidates_remove', entityType: 'surgery_round', entityId: id, before: { patientId } });
+    await ctx.audit({
+      action: 'rounds.candidates_remove',
+      entityType: 'surgery_round',
+      entityId: id,
+      before: { patientId },
+    });
   });
 }
 
@@ -375,11 +471,19 @@ function documentKind(mime: string): RoundDocument['kind'] {
   return 'other';
 }
 
-export async function documents(request: FastifyRequest, urls: UrlDeps, id: string): Promise<RoundDocument[]> {
+export async function documents(
+  request: FastifyRequest,
+  urls: UrlDeps,
+  id: string,
+): Promise<RoundDocument[]> {
   const ctx = request.ctx;
   await roundInScope(ctx, id);
   const rows = await documentsOf(ctx.db.read, id);
-  const signed = await signFiles(ctx, urls, rows.map((row) => row.doc.fileId));
+  const signed = await signFiles(
+    ctx,
+    urls,
+    rows.map((row) => row.doc.fileId),
+  );
   return rows.map((row) => ({
     id: row.doc.id,
     fileId: row.doc.fileId,
@@ -404,7 +508,13 @@ export async function addDocument(
   const ctx = request.ctx;
   const round = await roundInScope(ctx, id, ctx.db.write);
   await assertFile(ctx, body.fileId, '/body/fileId');
-  await assertCode(ctx, 'document_category', body.categoryCode, round.organizationId, '/body/categoryCode');
+  await assertCode(
+    ctx,
+    'document_category',
+    body.categoryCode,
+    round.organizationId,
+    '/body/categoryCode',
+  );
   const file = (await signFiles(ctx, urls, [body.fileId])).get(body.fileId);
   const row = {
     id: newId(),
@@ -418,7 +528,12 @@ export async function addDocument(
   };
   await ctx.db.transaction(async (tx) => {
     await tx.insert(roundDocuments).values(row);
-    await ctx.audit({ action: 'round_documents.create', entityType: 'round_document', entityId: row.id, after: row });
+    await ctx.audit({
+      action: 'round_documents.create',
+      entityType: 'round_document',
+      entityId: row.id,
+      after: row,
+    });
   });
   const created = (await documents(request, urls, id)).find((doc) => doc.id === row.id);
   if (!created) throw new AppError({ status: 404, code: 'not_found' });
@@ -432,6 +547,11 @@ export async function removeDocument(request: FastifyRequest, documentId: string
   await roundInScope(ctx, row.roundId, ctx.db.write);
   await ctx.db.transaction(async (tx) => {
     await tx.delete(roundDocuments).where(eq(roundDocuments.id, documentId));
-    await ctx.audit({ action: 'round_documents.delete', entityType: 'round_document', entityId: documentId, before: row });
+    await ctx.audit({
+      action: 'round_documents.delete',
+      entityType: 'round_document',
+      entityId: documentId,
+      before: row,
+    });
   });
 }

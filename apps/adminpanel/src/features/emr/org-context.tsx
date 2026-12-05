@@ -63,7 +63,11 @@ export function OrgProvider({ children }: { children: ReactNode }) {
     const selected = organizations.find((org) => org.id === selectedId) ?? null;
     const locals = organizations.filter((org) => org.kind === 'local');
     const defaultOrganizationId =
-      selected?.kind === 'local' ? selected.id : locals.length === 1 ? (locals[0]?.id ?? null) : null;
+      selected?.kind === 'local'
+        ? selected.id
+        : locals.length === 1
+          ? (locals[0]?.id ?? null)
+          : null;
     return {
       organizations,
       selected,

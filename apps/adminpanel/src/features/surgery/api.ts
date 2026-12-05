@@ -24,10 +24,12 @@ export type { DailyPlan, PatientSummary, PlanningBoard, PostopCase, ReviewDay, S
 export const surgeryKeys = {
   round: (roundId: string) => ['surgery', roundId] as const,
   planning: (roundId: string) => ['surgery', roundId, 'planning'] as const,
-  dailyPlan: (roundId: string, date: string | undefined) => ['surgery', roundId, 'daily', date ?? null] as const,
+  dailyPlan: (roundId: string, date: string | undefined) =>
+    ['surgery', roundId, 'daily', date ?? null] as const,
   postop: (roundId: string) => ['surgery', roundId, 'postop'] as const,
   reviewDays: ['surgery', 'review-days'] as const,
-  reviewDayList: (organizationId: string | undefined) => ['surgery', 'review-days', organizationId ?? null] as const,
+  reviewDayList: (organizationId: string | undefined) =>
+    ['surgery', 'review-days', organizationId ?? null] as const,
   followupPatients: (organizationId: string | undefined) =>
     ['surgery', 'followup-patients', organizationId ?? null] as const,
   patientSearch: (q: string, organizationId: string | undefined) =>
@@ -37,7 +39,8 @@ export const surgeryKeys = {
 export function planningQuery(roundId: string) {
   return queryOptions({
     queryKey: surgeryKeys.planning(roundId),
-    queryFn: () => request(api.GET('/v1/rounds/{id}/planning', { params: { path: { id: roundId } } })),
+    queryFn: () =>
+      request(api.GET('/v1/rounds/{id}/planning', { params: { path: { id: roundId } } })),
   });
 }
 
@@ -56,7 +59,8 @@ export function dailyPlanQuery(roundId: string, date: string | undefined) {
 export function postopQuery(roundId: string) {
   return queryOptions({
     queryKey: surgeryKeys.postop(roundId),
-    queryFn: () => request(api.GET('/v1/rounds/{id}/postop', { params: { path: { id: roundId } } })),
+    queryFn: () =>
+      request(api.GET('/v1/rounds/{id}/postop', { params: { path: { id: roundId } } })),
   });
 }
 
@@ -64,7 +68,9 @@ export function reviewDaysQuery(organizationId: string | undefined) {
   return queryOptions({
     queryKey: surgeryKeys.reviewDayList(organizationId),
     queryFn: () =>
-      request(api.GET('/v1/review-days', { params: { query: organizationId ? { organizationId } : {} } })),
+      request(
+        api.GET('/v1/review-days', { params: { query: organizationId ? { organizationId } : {} } }),
+      ),
   });
 }
 
@@ -75,7 +81,9 @@ export function followupPatientsQuery(organizationId: string | undefined) {
     queryFn: () =>
       request(
         api.GET('/v1/patients', {
-          params: { query: { list: 'active', limit: 200, ...(organizationId ? { organizationId } : {}) } },
+          params: {
+            query: { list: 'active', limit: 200, ...(organizationId ? { organizationId } : {}) },
+          },
         }),
       ),
   });
@@ -137,7 +145,8 @@ export function usePacuNote(roundId: string) {
 export function useDischarge(roundId: string) {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: (id: string) => request(api.POST('/v1/cases/{id}/discharge', { params: { path: { id } } })),
+    mutationFn: (id: string) =>
+      request(api.POST('/v1/cases/{id}/discharge', { params: { path: { id } } })),
     onSuccess: () => client.invalidateQueries({ queryKey: surgeryKeys.postop(roundId) }),
   });
 }
@@ -163,7 +172,12 @@ export function usePutReviewDayPatients() {
   const client = useQueryClient();
   return useMutation({
     mutationFn: ({ id, patientIds }: { id: string; patientIds: string[] }) =>
-      request(api.PUT('/v1/review-days/{id}/patients', { params: { path: { id } }, body: { patientIds } })),
+      request(
+        api.PUT('/v1/review-days/{id}/patients', {
+          params: { path: { id } },
+          body: { patientIds },
+        }),
+      ),
     onSuccess: () => client.invalidateQueries({ queryKey: surgeryKeys.reviewDays }),
   });
 }

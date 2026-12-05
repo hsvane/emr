@@ -21,7 +21,14 @@ import {
 import { Input, Select } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
 import { useAuth } from '@/features/auth/session';
 import { emrKeys } from '@/features/emr/api';
 import { useOrg } from '@/features/emr/org-context';
@@ -51,7 +58,8 @@ function formOf(catalog: CatalogName, entry: CatalogEntry | null): EntryForm {
     active: entry?.active ?? true,
     organizationId: entry?.organizationId ?? '',
     defaultMinutes: typeof meta.defaultMinutes === 'number' ? String(meta.defaultMinutes) : '',
-    kind: typeof meta.kind === 'string' ? meta.kind : catalog === 'screening_station' ? 'required' : '',
+    kind:
+      typeof meta.kind === 'string' ? meta.kind : catalog === 'screening_station' ? 'required' : '',
   };
 }
 
@@ -71,7 +79,8 @@ export function CatalogsPage() {
       queryClient.invalidateQueries({ queryKey: ['admin', 'catalog'] }),
     ]);
   const toggle = useMutation({
-    mutationFn: (entry: CatalogEntry) => adminApi.updateEntry(catalog, entry.id, { active: !entry.active }),
+    mutationFn: (entry: CatalogEntry) =>
+      adminApi.updateEntry(catalog, entry.id, { active: !entry.active }),
     onSuccess: refresh,
   });
 
@@ -91,10 +100,16 @@ export function CatalogsPage() {
       <div className="grid max-w-md gap-1.5">
         <Field
           label={t('catalogs.catalog')}
-          hint={selected ? t('catalogs.scope_org', { name: selected.name }) : t('catalogs.scope_global')}
+          hint={
+            selected ? t('catalogs.scope_org', { name: selected.name }) : t('catalogs.scope_global')
+          }
         >
           {(props) => (
-            <Select {...props} value={catalog} onChange={(e) => setCatalog(e.target.value as CatalogName)}>
+            <Select
+              {...props}
+              value={catalog}
+              onChange={(e) => setCatalog(e.target.value as CatalogName)}
+            >
               {CATALOGS.map((name) => (
                 <option key={name} value={name}>
                   {t(`catalogs.names.${name}`)}
@@ -134,18 +149,30 @@ export function CatalogsPage() {
                         <Badge variant={entry.organizationId ? 'secondary' : 'outline'}>
                           {entry.organizationId ? t('catalogs.organization') : t('catalogs.global')}
                         </Badge>
-                        {entry.active ? null : <Badge variant="outline">{t('common.inactive')}</Badge>}
+                        {entry.active ? null : (
+                          <Badge variant="outline">{t('common.inactive')}</Badge>
+                        )}
                         {typeof entry.meta?.defaultMinutes === 'number' ? (
-                          <Badge variant="outline">{t('catalogs.minutes', { count: entry.meta.defaultMinutes })}</Badge>
+                          <Badge variant="outline">
+                            {t('catalogs.minutes', { count: entry.meta.defaultMinutes })}
+                          </Badge>
                         ) : null}
                         {typeof entry.meta?.kind === 'string' ? (
-                          <Badge variant="outline">{t(`catalogs.station_kinds.${entry.meta.kind}`, { defaultValue: entry.meta.kind })}</Badge>
+                          <Badge variant="outline">
+                            {t(`catalogs.station_kinds.${entry.meta.kind}`, {
+                              defaultValue: entry.meta.kind,
+                            })}
+                          </Badge>
                         ) : null}
                       </TableCell>
                       <TableCell className="space-x-2 text-right">
                         {canManage ? (
                           <>
-                            <Button variant="outline" className="min-h-11" onClick={() => setEditing(entry)}>
+                            <Button
+                              variant="outline"
+                              className="min-h-11"
+                              onClick={() => setEditing(entry)}
+                            >
                               {t('common.edit')}
                             </Button>
                             <Button
@@ -199,7 +226,9 @@ function EntryDialog({
   const [form, setForm] = useState<EntryForm>(() => {
     const initial = formOf(catalog, entry);
     // A new entry defaults to the selected organization (global needs `orgs.all`).
-    return entry || initial.organizationId ? initial : { ...initial, organizationId: selected?.id ?? '' };
+    return entry || initial.organizationId
+      ? initial
+      : { ...initial, organizationId: selected?.id ?? '' };
   });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const set = <K extends keyof EntryForm>(key: K, value: EntryForm[K]) =>
@@ -239,7 +268,8 @@ function EntryDialog({
   const submit = (event: FormEvent) => {
     event.preventDefault();
     const next: Record<string, string> = {};
-    if (!entry && !/^[A-Za-z0-9_.-]+$/.test(form.code.trim())) next.code = t('catalogs.code_format');
+    if (!entry && !/^[A-Za-z0-9_.-]+$/.test(form.code.trim()))
+      next.code = t('catalogs.code_format');
     if (!form.en.trim()) next.en = t('common.required');
     if (!Number.isInteger(Number(form.sort))) next.sort = t('catalogs.sort_format');
     if (catalog === 'procedure' && form.defaultMinutes && !(Number(form.defaultMinutes) > 0)) {
@@ -258,7 +288,11 @@ function EntryDialog({
         </DialogHeader>
         <form onSubmit={submit} className="space-y-4">
           <ErrorAlert error={save.error} />
-          <Field label={t('catalogs.code')} error={errors.code} hint={entry ? t('catalogs.code_fixed') : undefined}>
+          <Field
+            label={t('catalogs.code')}
+            error={errors.code}
+            hint={entry ? t('catalogs.code_fixed') : undefined}
+          >
             {(props) => (
               <Input
                 {...props}
@@ -272,20 +306,43 @@ function EntryDialog({
           </Field>
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label={`${t('catalogs.label')} (English)`} error={errors.en}>
-              {(props) => <Input {...props} value={form.en} maxLength={200} onChange={(e) => set('en', e.target.value)} />}
+              {(props) => (
+                <Input
+                  {...props}
+                  value={form.en}
+                  maxLength={200}
+                  onChange={(e) => set('en', e.target.value)}
+                />
+              )}
             </Field>
             <Field label={`${t('catalogs.label')} (Español)`}>
-              {(props) => <Input {...props} value={form.es} maxLength={200} onChange={(e) => set('es', e.target.value)} />}
+              {(props) => (
+                <Input
+                  {...props}
+                  value={form.es}
+                  maxLength={200}
+                  onChange={(e) => set('es', e.target.value)}
+                />
+              )}
             </Field>
             <Field label={t('catalogs.sort')} error={errors.sort}>
               {(props) => (
-                <Input {...props} inputMode="numeric" value={form.sort} onChange={(e) => set('sort', e.target.value)} />
+                <Input
+                  {...props}
+                  inputMode="numeric"
+                  value={form.sort}
+                  onChange={(e) => set('sort', e.target.value)}
+                />
               )}
             </Field>
             {entry ? null : (
               <Field label={t('catalogs.scope')}>
                 {(props) => (
-                  <Select {...props} value={form.organizationId} onChange={(e) => set('organizationId', e.target.value)}>
+                  <Select
+                    {...props}
+                    value={form.organizationId}
+                    onChange={(e) => set('organizationId', e.target.value)}
+                  >
                     {orgsAll ? <option value="">{t('catalogs.global')}</option> : null}
                     {organizations
                       .filter((org) => org.kind === 'local')
@@ -299,7 +356,11 @@ function EntryDialog({
               </Field>
             )}
             {catalog === 'procedure' ? (
-              <Field label={t('catalogs.default_minutes')} error={errors.defaultMinutes} hint={t('catalogs.default_minutes_hint')}>
+              <Field
+                label={t('catalogs.default_minutes')}
+                error={errors.defaultMinutes}
+                hint={t('catalogs.default_minutes_hint')}
+              >
                 {(props) => (
                   <Input
                     {...props}
@@ -313,7 +374,11 @@ function EntryDialog({
             {catalog === 'screening_station' ? (
               <Field label={t('catalogs.station_kind')}>
                 {(props) => (
-                  <Select {...props} value={form.kind} onChange={(e) => set('kind', e.target.value)}>
+                  <Select
+                    {...props}
+                    value={form.kind}
+                    onChange={(e) => set('kind', e.target.value)}
+                  >
                     {STATION_KINDS.map((kind) => (
                       <option key={kind} value={kind}>
                         {t(`catalogs.station_kinds.${kind}`)}
@@ -325,7 +390,11 @@ function EntryDialog({
             ) : null}
           </div>
           <div className="flex min-h-11 items-center gap-2">
-            <Checkbox id="entry-active" checked={form.active} onCheckedChange={(next) => set('active', next === true)} />
+            <Checkbox
+              id="entry-active"
+              checked={form.active}
+              onCheckedChange={(next) => set('active', next === true)}
+            />
             <Label htmlFor="entry-active">{t('common.active')}</Label>
           </div>
           <DialogFooter>

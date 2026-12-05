@@ -25,7 +25,9 @@ export function AdminPage() {
               <Icon className="text-primary mt-0.5 size-5 shrink-0" />
               <span className="flex flex-col gap-1">
                 <span className="font-semibold">{label}</span>
-                {description ? <span className="text-muted-foreground text-sm">{description}</span> : null}
+                {description ? (
+                  <span className="text-muted-foreground text-sm">{description}</span>
+                ) : null}
               </span>
             </Link>
           </li>

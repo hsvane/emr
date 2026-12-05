@@ -44,7 +44,13 @@ import { AppError } from '../../lib/problem.js';
 import { iso } from '../../lib/schemas.js';
 import type { UrlDeps } from '../files/service.js';
 import { actorId, assertSpecialtyWrite, patientInScope, today } from '../patients/access.js';
-import { addNextStep, applyCandidacy, assertCode, fieldError, summariesOf } from '../patients/service.js';
+import {
+  addNextStep,
+  applyCandidacy,
+  assertCode,
+  fieldError,
+  summariesOf,
+} from '../patients/service.js';
 import { caseDto } from '../rounds/planning.js';
 import { casesOf, findCase, type CaseRow } from '../rounds/repository.js';
 import { roundInScope } from '../rounds/service.js';
@@ -64,7 +70,10 @@ function addDays(date: string, days: number): string {
 async function userNames(db: Db, ids: (string | null)[]): Promise<Map<string, string>> {
   const unique = [...new Set(ids.filter((id): id is string => Boolean(id)))];
   if (unique.length === 0) return new Map();
-  const rows = await db.select({ id: users.id, name: users.name }).from(users).where(inArray(users.id, unique));
+  const rows = await db
+    .select({ id: users.id, name: users.name })
+    .from(users)
+    .where(inArray(users.id, unique));
   return new Map(rows.map((row) => [row.id, row.name]));
 }
 
@@ -87,7 +96,11 @@ async function postopDtos(
   if (ids.length === 0) return [];
   const [opNotes, pacu] = await Promise.all([
     db.select().from(operativeNotes).where(inArray(operativeNotes.caseId, ids)),
-    db.select().from(pacuNotes).where(inArray(pacuNotes.caseId, ids)).orderBy(asc(pacuNotes.createdAt)),
+    db
+      .select()
+      .from(pacuNotes)
+      .where(inArray(pacuNotes.caseId, ids))
+      .orderBy(asc(pacuNotes.createdAt)),
   ]);
   const names = await userNames(db, [
     ...opNotes.map((n) => n.surgeonId),
@@ -123,14 +136,22 @@ async function postopDtos(
   return out;
 }
 
-export async function roundPostop(request: FastifyRequest, deps: PostopDeps, roundId: string): Promise<PostopCase[]> {
+export async function roundPostop(
+  request: FastifyRequest,
+  deps: PostopDeps,
+  roundId: string,
+): Promise<PostopCase[]> {
   const ctx = request.ctx;
   const round = await roundInScope(ctx, roundId);
   const rows = (await casesOf(ctx.db.read, roundId)).filter((row) => row.status !== 'not_operated');
   return postopDtos(ctx, deps, round, rows);
 }
 
-async function onePostop(ctx: RequestContext, deps: PostopDeps, caseId: string): Promise<PostopCase> {
+async function onePostop(
+  ctx: RequestContext,
+  deps: PostopDeps,
+  caseId: string,
+): Promise<PostopCase> {
   const { row, round } = await caseInScope(ctx, caseId, ctx.db.write);
   const [dto] = await postopDtos(ctx, deps, round, [row], ctx.db.write);
   return dto as PostopCase;
@@ -153,8 +174,13 @@ export async function saveOperativeNote(
   }
   await assertSpecialtyWrite(ctx, 'surgery');
   const patient = await patientInScope(ctx, row.patientId, ctx.db.write);
-  const locale = body.findings ? (await detectSourceLocale(ctx, deps.config, body.findings)).locale : null;
-  const [before] = await ctx.db.write.select().from(operativeNotes).where(eq(operativeNotes.caseId, caseId));
+  const locale = body.findings
+    ? (await detectSourceLocale(ctx, deps.config, body.findings)).locale
+    : null;
+  const [before] = await ctx.db.write
+    .select()
+    .from(operativeNotes)
+    .where(eq(operativeNotes.caseId, caseId));
   const now = new Date();
   const values = {
     surgeonId: actorId(ctx),
@@ -169,7 +195,10 @@ export async function saveOperativeNote(
     if (before) await tx.update(operativeNotes).set(values).where(eq(operativeNotes.id, before.id));
     else await tx.insert(operativeNotes).values({ id, caseId, ...values, createdAt: now });
     if (row.status === 'planned') {
-      await tx.update(surgeryCases).set({ status: 'done', updatedAt: now }).where(eq(surgeryCases.id, caseId));
+      await tx
+        .update(surgeryCases)
+        .set({ status: 'done', updatedAt: now })
+        .where(eq(surgeryCases.id, caseId));
       await applyCandidacy(ctx, tx, patient, { status: 'operated', roundId: row.roundId });
     }
     await ctx.audit({
@@ -191,7 +220,8 @@ export async function addPacuNote(
 ): Promise<PostopCase> {
   const ctx = request.ctx;
   const { row } = await caseInScope(ctx, caseId, ctx.db.write);
-  if (row.status === 'not_operated') throw new AppError({ status: 409, code: 'conflict', detail: 'case not operated' });
+  if (row.status === 'not_operated')
+    throw new AppError({ status: 409, code: 'conflict', detail: 'case not operated' });
   const { locale } = await detectSourceLocale(ctx, deps.config, body.body);
   const note = {
     id: newId(),
@@ -203,7 +233,12 @@ export async function addPacuNote(
   };
   await ctx.db.transaction(async (tx) => {
     await tx.insert(pacuNotes).values(note);
-    await ctx.audit({ action: 'postop.pacu_note', entityType: 'pacu_note', entityId: note.id, after: note });
+    await ctx.audit({
+      action: 'postop.pacu_note',
+      entityType: 'pacu_note',
+      entityId: note.id,
+      after: note,
+    });
   });
   return onePostop(ctx, deps, caseId);
 }
@@ -213,11 +248,19 @@ export async function addPacuNote(
  * per active follow-up rule of the round's organization that matches the case's procedures (or
  * has no procedure), due on the discharge date plus the rule's offset.
  */
-export async function discharge(request: FastifyRequest, deps: PostopDeps, caseId: string): Promise<PostopCase> {
+export async function discharge(
+  request: FastifyRequest,
+  deps: PostopDeps,
+  caseId: string,
+): Promise<PostopCase> {
   const ctx = request.ctx;
   const { row, round } = await caseInScope(ctx, caseId, ctx.db.write);
   if (row.status !== 'done') {
-    throw new AppError({ status: 409, code: 'invalid_transition', detail: `${row.status} → discharged` });
+    throw new AppError({
+      status: 409,
+      code: 'invalid_transition',
+      detail: `${row.status} → discharged`,
+    });
   }
   if (row.clearedAt) return onePostop(ctx, deps, caseId);
   const patient = await patientInScope(ctx, row.patientId, ctx.db.write);
@@ -235,7 +278,10 @@ export async function discharge(request: FastifyRequest, deps: PostopDeps, caseI
         eq(followupRules.organizationId, round.organizationId),
         eq(followupRules.active, true),
         procedures.length > 0
-          ? or(isNull(followupRules.procedureCode), inArray(followupRules.procedureCode, procedures))
+          ? or(
+              isNull(followupRules.procedureCode),
+              inArray(followupRules.procedureCode, procedures),
+            )
           : isNull(followupRules.procedureCode),
       ),
     )
@@ -254,7 +300,11 @@ export async function discharge(request: FastifyRequest, deps: PostopDeps, caseI
         tx,
         patient,
         {
-          what: rule.labels[locale] ?? rule.labels.en ?? Object.values(rule.labels)[0] ?? rule.specialtyCode,
+          what:
+            rule.labels[locale] ??
+            rule.labels.en ??
+            Object.values(rule.labels)[0] ??
+            rule.specialtyCode,
           specialtyCode: rule.specialtyCode,
           dueDate: addDays(on, rule.offsetDays),
         },
@@ -275,13 +325,25 @@ export async function discharge(request: FastifyRequest, deps: PostopDeps, caseI
 
 type ReviewDayRow = typeof reviewDays.$inferSelect;
 
-async function reviewDayDtos(ctx: RequestContext, deps: PostopDeps, rows: ReviewDayRow[], db: Db = ctx.db.read): Promise<ReviewDay[]> {
+async function reviewDayDtos(
+  ctx: RequestContext,
+  deps: PostopDeps,
+  rows: ReviewDayRow[],
+  db: Db = ctx.db.read,
+): Promise<ReviewDay[]> {
   const ids = rows.map((row) => row.id);
   const links = ids.length
     ? await db.select().from(reviewDayPatients).where(inArray(reviewDayPatients.reviewDayId, ids))
     : [];
-  const summaries = await summariesOf(ctx, deps.urls, links.map((link) => link.patientId));
-  const names = await userNames(db, rows.map((row) => row.doctorUserId));
+  const summaries = await summariesOf(
+    ctx,
+    deps.urls,
+    links.map((link) => link.patientId),
+  );
+  const names = await userNames(
+    db,
+    rows.map((row) => row.doctorUserId),
+  );
   return rows.map((row) => ({
     id: row.id,
     organizationId: row.organizationId,
@@ -300,30 +362,49 @@ async function reviewDayDtos(ctx: RequestContext, deps: PostopDeps, rows: Review
   }));
 }
 
-async function reviewDayInScope(ctx: RequestContext, id: string, db: Db = ctx.db.read): Promise<ReviewDayRow> {
+async function reviewDayInScope(
+  ctx: RequestContext,
+  id: string,
+  db: Db = ctx.db.read,
+): Promise<ReviewDayRow> {
   const [row] = await db.select().from(reviewDays).where(eq(reviewDays.id, id)).limit(1);
   if (!row) throw new AppError({ status: 404, code: 'not_found' });
   await assertOrgInScope(ctx, row.organizationId);
   return row;
 }
 
-export async function listReviewDays(request: FastifyRequest, deps: PostopDeps, query: ReviewDayQuery): Promise<ReviewDay[]> {
+export async function listReviewDays(
+  request: FastifyRequest,
+  deps: PostopDeps,
+  query: ReviewDayQuery,
+): Promise<ReviewDay[]> {
   const ctx = request.ctx;
   const scope = narrowScope(await orgScope(ctx), query.organizationId);
   const rows = await ctx.db.read
     .select()
     .from(reviewDays)
-    .where(and(scopeFilter(reviewDays.organizationId, scope), gte(reviewDays.date, query.from ?? today())))
+    .where(
+      and(
+        scopeFilter(reviewDays.organizationId, scope),
+        gte(reviewDays.date, query.from ?? today()),
+      ),
+    )
     .orderBy(asc(reviewDays.date), asc(reviewDays.id))
     .limit(200);
   return reviewDayDtos(ctx, deps, rows);
 }
 
-async function replacePatients(ctx: RequestContext, tx: Db, day: ReviewDayRow, patientIds: string[]): Promise<void> {
+async function replacePatients(
+  ctx: RequestContext,
+  tx: Db,
+  day: ReviewDayRow,
+  patientIds: string[],
+): Promise<void> {
   const unique = [...new Set(patientIds)];
   for (const patientId of unique) {
     const patient = await patientInScope(ctx, patientId, tx);
-    if (patient.organizationId !== day.organizationId) throw fieldError('/body/patientIds', 'invalid', patientId);
+    if (patient.organizationId !== day.organizationId)
+      throw fieldError('/body/patientIds', 'invalid', patientId);
   }
   await tx.delete(reviewDayPatients).where(eq(reviewDayPatients.reviewDayId, day.id));
   if (unique.length > 0) {
@@ -333,7 +414,11 @@ async function replacePatients(ctx: RequestContext, tx: Db, day: ReviewDayRow, p
   }
 }
 
-export async function createReviewDay(request: FastifyRequest, deps: PostopDeps, body: ReviewDayBody): Promise<ReviewDay> {
+export async function createReviewDay(
+  request: FastifyRequest,
+  deps: PostopDeps,
+  body: ReviewDayBody,
+): Promise<ReviewDay> {
   const ctx = request.ctx;
   await assertOrgInScope(ctx, body.organizationId);
   const row: ReviewDayRow = {
@@ -349,7 +434,12 @@ export async function createReviewDay(request: FastifyRequest, deps: PostopDeps,
   await ctx.db.transaction(async (tx) => {
     await tx.insert(reviewDays).values(row);
     if (body.patientIds) await replacePatients(ctx, tx, row, body.patientIds);
-    await ctx.audit({ action: 'review_days.create', entityType: 'review_day', entityId: row.id, after: { ...row, patientIds: body.patientIds ?? [] } });
+    await ctx.audit({
+      action: 'review_days.create',
+      entityType: 'review_day',
+      entityId: row.id,
+      after: { ...row, patientIds: body.patientIds ?? [] },
+    });
   });
   const [dto] = await reviewDayDtos(ctx, deps, [row], ctx.db.write);
   return dto as ReviewDay;
@@ -363,11 +453,19 @@ export async function updateReviewDay(
 ): Promise<ReviewDay> {
   const ctx = request.ctx;
   const before = await reviewDayInScope(ctx, id, ctx.db.write);
-  const patch = Object.fromEntries(Object.entries(body).filter(([, value]) => value !== undefined)) as Partial<ReviewDayRow>;
+  const patch = Object.fromEntries(
+    Object.entries(body).filter(([, value]) => value !== undefined),
+  ) as Partial<ReviewDayRow>;
   const after = { ...before, ...patch };
   await ctx.db.transaction(async (tx) => {
     await tx.update(reviewDays).set(patch).where(eq(reviewDays.id, id));
-    await ctx.audit({ action: 'review_days.update', entityType: 'review_day', entityId: id, before, after });
+    await ctx.audit({
+      action: 'review_days.update',
+      entityType: 'review_day',
+      entityId: id,
+      before,
+      after,
+    });
   });
   const [dto] = await reviewDayDtos(ctx, deps, [after], ctx.db.write);
   return dto as ReviewDay;
@@ -383,7 +481,12 @@ export async function putReviewDayPatients(
   const day = await reviewDayInScope(ctx, id, ctx.db.write);
   await ctx.db.transaction(async (tx) => {
     await replacePatients(ctx, tx, day, body.patientIds);
-    await ctx.audit({ action: 'review_days.patients', entityType: 'review_day', entityId: id, after: { patientIds: body.patientIds } });
+    await ctx.audit({
+      action: 'review_days.patients',
+      entityType: 'review_day',
+      entityId: id,
+      after: { patientIds: body.patientIds },
+    });
   });
   const [dto] = await reviewDayDtos(ctx, deps, [day], ctx.db.write);
   return dto as ReviewDay;
@@ -412,20 +515,38 @@ async function rulesOf(db: Db, organizationId: string): Promise<FollowupRule[]> 
   return rows.map(toRule);
 }
 
-export async function listRules(request: FastifyRequest, organizationId: string | undefined): Promise<FollowupRule[]> {
+export async function listRules(
+  request: FastifyRequest,
+  organizationId: string | undefined,
+): Promise<FollowupRule[]> {
   const ctx = request.ctx;
   if (!organizationId) throw fieldError('/querystring/organizationId', 'required');
   await assertOrgInScope(ctx, organizationId);
   return rulesOf(ctx.db.read, organizationId);
 }
 
-export async function putRules(request: FastifyRequest, body: FollowupRulesBody): Promise<FollowupRule[]> {
+export async function putRules(
+  request: FastifyRequest,
+  body: FollowupRulesBody,
+): Promise<FollowupRule[]> {
   const ctx = request.ctx;
   await assertOrgInScope(ctx, body.organizationId);
   for (const [index, rule] of body.rules.entries()) {
-    await assertCode(ctx, 'specialty', rule.specialtyCode, body.organizationId, `/body/rules/${index}/specialtyCode`);
+    await assertCode(
+      ctx,
+      'specialty',
+      rule.specialtyCode,
+      body.organizationId,
+      `/body/rules/${index}/specialtyCode`,
+    );
     if (rule.procedureCode) {
-      await assertCode(ctx, 'procedure', rule.procedureCode, body.organizationId, `/body/rules/${index}/procedureCode`);
+      await assertCode(
+        ctx,
+        'procedure',
+        rule.procedureCode,
+        body.organizationId,
+        `/body/rules/${index}/procedureCode`,
+      );
     }
   }
   const before = await rulesOf(ctx.db.write, body.organizationId);
@@ -445,7 +566,13 @@ export async function putRules(request: FastifyRequest, body: FollowupRulesBody)
         })),
       );
     }
-    await ctx.audit({ action: 'followup_rules.replace', entityType: 'organization', entityId: body.organizationId, before, after: body.rules });
+    await ctx.audit({
+      action: 'followup_rules.replace',
+      entityType: 'organization',
+      entityId: body.organizationId,
+      before,
+      after: body.rules,
+    });
   });
   return rulesOf(ctx.db.write, body.organizationId);
 }
@@ -480,23 +607,46 @@ async function protocolOf(db: Db, organizationId: string | null): Promise<StepRo
       .orderBy(asc(protocolSteps.sort));
     if (own.length > 0) return own;
   }
-  return db.select().from(protocolSteps).where(isNull(protocolSteps.organizationId)).orderBy(asc(protocolSteps.sort));
+  return db
+    .select()
+    .from(protocolSteps)
+    .where(isNull(protocolSteps.organizationId))
+    .orderBy(asc(protocolSteps.sort));
 }
 
-export async function listProtocol(request: FastifyRequest, organizationId: string | undefined): Promise<ProtocolStep[]> {
+export async function listProtocol(
+  request: FastifyRequest,
+  organizationId: string | undefined,
+): Promise<ProtocolStep[]> {
   const ctx = request.ctx;
   if (organizationId) await assertOrgInScope(ctx, organizationId);
   return (await protocolOf(ctx.db.read, organizationId ?? null)).map(toStep);
 }
 
-export async function putProtocol(request: FastifyRequest, body: ProtocolBody): Promise<ProtocolStep[]> {
+export async function putProtocol(
+  request: FastifyRequest,
+  body: ProtocolBody,
+): Promise<ProtocolStep[]> {
   const ctx = request.ctx;
   await assertOrgInScope(ctx, body.organizationId);
   for (const [index, step] of body.steps.entries()) {
-    if (step.ageToMonths < step.ageFromMonths) throw fieldError(`/body/steps/${index}/ageToMonths`, 'invalid');
-    await assertCode(ctx, 'specialty', step.specialtyCode, body.organizationId, `/body/steps/${index}/specialtyCode`);
+    if (step.ageToMonths < step.ageFromMonths)
+      throw fieldError(`/body/steps/${index}/ageToMonths`, 'invalid');
+    await assertCode(
+      ctx,
+      'specialty',
+      step.specialtyCode,
+      body.organizationId,
+      `/body/steps/${index}/specialtyCode`,
+    );
     if (step.procedureCode) {
-      await assertCode(ctx, 'procedure', step.procedureCode, body.organizationId, `/body/steps/${index}/procedureCode`);
+      await assertCode(
+        ctx,
+        'procedure',
+        step.procedureCode,
+        body.organizationId,
+        `/body/steps/${index}/procedureCode`,
+      );
     }
   }
   const before = (await protocolOf(ctx.db.write, body.organizationId)).map(toStep);
@@ -519,7 +669,13 @@ export async function putProtocol(request: FastifyRequest, body: ProtocolBody): 
         })),
       );
     }
-    await ctx.audit({ action: 'protocols.replace', entityType: 'organization', entityId: body.organizationId, before, after: body.steps });
+    await ctx.audit({
+      action: 'protocols.replace',
+      entityType: 'organization',
+      entityId: body.organizationId,
+      before,
+      after: body.steps,
+    });
   });
   return (await protocolOf(ctx.db.write, body.organizationId)).map(toStep);
 }
@@ -529,14 +685,19 @@ export async function putProtocol(request: FastifyRequest, body: ProtocolBody): 
  * (`cleft_type` is an ICD-10 prefix or `any`), each `done` when a case with its procedure was
  * operated, else placed by age (`due`, `upcoming` within 60 days, `overdue`, `future`).
  */
-export async function patientProtocol(request: FastifyRequest, patientId: string): Promise<PatientProtocol> {
+export async function patientProtocol(
+  request: FastifyRequest,
+  patientId: string,
+): Promise<PatientProtocol> {
   const ctx = request.ctx;
   const patient = await patientInScope(ctx, patientId);
   const db = ctx.db.read;
   const [cleft] = await db
     .select({ code: patientConditions.icd10Code })
     .from(patientConditions)
-    .where(and(eq(patientConditions.patientId, patientId), eq(patientConditions.isCleftDiagnosis, true)))
+    .where(
+      and(eq(patientConditions.patientId, patientId), eq(patientConditions.isCleftDiagnosis, true)),
+    )
     .limit(1);
   const operated = await db
     .select({ code: surgeryCaseProcedures.procedureCode })
@@ -547,7 +708,8 @@ export async function patientProtocol(request: FastifyRequest, patientId: string
   const age = ageOn(patient.birthDate, today());
   const ageMonths = age.totalMonths;
   const steps = (await protocolOf(db, patient.organizationId)).filter(
-    (step) => step.active && (step.cleftType === 'any' || (cleft?.code ?? '').startsWith(step.cleftType)),
+    (step) =>
+      step.active && (step.cleftType === 'any' || (cleft?.code ?? '').startsWith(step.cleftType)),
   );
   return {
     ageMonths,
@@ -555,7 +717,10 @@ export async function patientProtocol(request: FastifyRequest, patientId: string
       // Procedure steps match any variant (`cheiloplasty_unilateral` covers `cheiloplasty`).
       const family = step.procedureCode?.split('_')[0];
       const isDone =
-        step.procedureCode !== null && [...done].some((code) => code === step.procedureCode || (family && code.startsWith(family)));
+        step.procedureCode !== null &&
+        [...done].some(
+          (code) => code === step.procedureCode || (family && code.startsWith(family)),
+        );
       return { step: toStep(step), state: isDone ? 'done' : protocolState(step, ageMonths) };
     }),
   };

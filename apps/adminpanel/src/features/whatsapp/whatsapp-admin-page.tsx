@@ -26,7 +26,14 @@ import {
 } from '@/components/ui/dialog';
 import { Input, Select, Textarea } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
 import { applyServerErrors, typeboxResolver } from '@/lib/forms';
 import { fieldErrorsOf } from '@/lib/request';
 
@@ -178,10 +185,7 @@ export function WhatsAppAdminPage() {
       </Card>
 
       {sender ? (
-        <SenderDialog
-          sender={sender === 'new' ? null : sender}
-          onClose={() => setSender(null)}
-        />
+        <SenderDialog sender={sender === 'new' ? null : sender} onClose={() => setSender(null)} />
       ) : null}
       {template ? (
         <TemplateDialog
@@ -200,7 +204,8 @@ function SenderDialog({ sender, onClose }: { sender: WaSender | null; onClose: (
   const form = useForm<SenderForm>({
     resolver: typeboxResolver(WaSenderBody),
     defaultValues: {
-      organizationId: sender?.organizationId ?? org.defaultOrganizationId ?? org.organizations[0]?.id ?? '',
+      organizationId:
+        sender?.organizationId ?? org.defaultOrganizationId ?? org.organizations[0]?.id ?? '',
       phone: sender?.phone ?? '',
       label: sender?.label ?? '',
       rateMessages: sender?.rateMessages ?? 1,
@@ -252,27 +257,55 @@ function SenderDialog({ sender, onClose }: { sender: WaSender | null; onClose: (
           <div className="grid grid-cols-2 gap-4">
             <Field label={t('panel.rate_messages')} error={errors.rateMessages?.message}>
               {(props) => (
-                <Input {...props} type="number" min={1} max={60} {...form.register('rateMessages', number)} />
+                <Input
+                  {...props}
+                  type="number"
+                  min={1}
+                  max={60}
+                  {...form.register('rateMessages', number)}
+                />
               )}
             </Field>
             <Field label={t('panel.rate_seconds')} error={errors.rateSeconds?.message}>
               {(props) => (
-                <Input {...props} type="number" min={1} max={3600} {...form.register('rateSeconds', number)} />
+                <Input
+                  {...props}
+                  type="number"
+                  min={1}
+                  max={3600}
+                  {...form.register('rateSeconds', number)}
+                />
               )}
             </Field>
             <Field label={t('panel.jitter_min')} error={errors.jitterMinS?.message}>
               {(props) => (
-                <Input {...props} type="number" min={0} max={600} {...form.register('jitterMinS', number)} />
+                <Input
+                  {...props}
+                  type="number"
+                  min={0}
+                  max={600}
+                  {...form.register('jitterMinS', number)}
+                />
               )}
             </Field>
             <Field label={t('panel.jitter_max')} error={errors.jitterMaxS?.message}>
               {(props) => (
-                <Input {...props} type="number" min={0} max={600} {...form.register('jitterMaxS', number)} />
+                <Input
+                  {...props}
+                  type="number"
+                  min={0}
+                  max={600}
+                  {...form.register('jitterMaxS', number)}
+                />
               )}
             </Field>
           </div>
           <p className="text-xs text-muted-foreground">{t('panel.rate_hint')}</p>
-          <ErrorAlert error={save.error && Object.keys(fieldErrorsOf(save.error)).length === 0 ? save.error : null} />
+          <ErrorAlert
+            error={
+              save.error && Object.keys(fieldErrorsOf(save.error)).length === 0 ? save.error : null
+            }
+          />
           <DialogFooter>
             <Button type="button" variant="outline" onClick={onClose}>
               {t('common:actions.cancel')}
@@ -285,7 +318,13 @@ function SenderDialog({ sender, onClose }: { sender: WaSender | null; onClose: (
   );
 }
 
-function TemplateDialog({ template, onClose }: { template: WaTemplate | null; onClose: () => void }) {
+function TemplateDialog({
+  template,
+  onClose,
+}: {
+  template: WaTemplate | null;
+  onClose: () => void;
+}) {
   const { t } = useTranslation('whatsapp');
   const org = useOrg();
   const queryClient = useQueryClient();
@@ -338,7 +377,12 @@ function TemplateDialog({ template, onClose }: { template: WaTemplate | null; on
         >
           <Field label={t('panel.name')} error={problems.name}>
             {(props) => (
-              <Input {...props} value={name} maxLength={120} onChange={(e) => setName(e.target.value)} />
+              <Input
+                {...props}
+                value={name}
+                maxLength={120}
+                onChange={(e) => setName(e.target.value)}
+              />
             )}
           </Field>
           <div className="grid grid-cols-2 gap-4">
@@ -395,7 +439,9 @@ function TemplateDialog({ template, onClose }: { template: WaTemplate | null; on
                         variant="ghost"
                         size="sm"
                         className="justify-self-end"
-                        onClick={() => setVariants((current) => current.filter((_, i) => i !== index))}
+                        onClick={() =>
+                          setVariants((current) => current.filter((_, i) => i !== index))
+                        }
                       >
                         {t('panel.remove_variant')}
                       </Button>
@@ -415,12 +461,19 @@ function TemplateDialog({ template, onClose }: { template: WaTemplate | null; on
               {t('panel.add_variant')}
             </Button>
           ) : null}
-          <ErrorAlert error={save.error && Object.keys(fieldErrorsOf(save.error)).length === 0 ? save.error : null} />
+          <ErrorAlert
+            error={
+              save.error && Object.keys(fieldErrorsOf(save.error)).length === 0 ? save.error : null
+            }
+          />
           <DialogFooter>
             <Button type="button" variant="outline" onClick={onClose}>
               {t('common:actions.cancel')}
             </Button>
-            <SubmitButton busy={save.isPending} disabled={hasUnknown || filled === 0 || !name.trim()}>
+            <SubmitButton
+              busy={save.isPending}
+              disabled={hasUnknown || filled === 0 || !name.trim()}
+            >
               {t('common:actions.save')}
             </SubmitButton>
           </DialogFooter>
