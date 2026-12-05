@@ -97,7 +97,8 @@ log "install workspace dependencies (hoisted, as in apps/api/Dockerfile: workspa
 cd "$REL"
 # tsup inlines packages/db into apps/api/dist, so its third-party imports (mysql2, pg) must resolve
 # from the root node_modules. Set the hoist in this release's copy of the workspace file, not only
-# as a CLI flag: the first production release installed without public hoisting despite the flag.
+# as a CLI flag: pnpm verifies and reinstalls before every `pnpm run` (the migrations below), and
+# that reinstall ignores the flag. It undid the hoist on the first production release.
 printf '\n# Added by deploy/release.sh on the host only.\nshamefullyHoist: true\n' >> pnpm-workspace.yaml
 pnpm install --frozen-lockfile --shamefully-hoist
 for pkg in mysql2 pg; do
